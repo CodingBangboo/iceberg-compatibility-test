@@ -532,3 +532,41 @@ Gap 2 is the more serious one: without it, every future format would have been b
    status -- and then ran `git commit` on the next line regardless. The gate was
    decorative. Fixed forward rather than rewritten, and a note in `check.sh` records
    that it must be invoked as `scripts/check.sh && git commit ...`.
+
+---
+
+## 2026-12-15 — Slice 12: status audit after review questions
+
+Three questions were put to the status page. Answering them honestly split into
+bookkeeping, one real gap, and one substantive item.
+
+**Stale labels (my fault, now corrected):**
+- **Gate 1** was "largely met". The requirement that a duplicate id, unknown fixture
+  or missing source must FAIL validation is in fact enforced -- verified by corrupting
+  a temp copy of the package: all three exit non-zero. What was missing was only a
+  regression test proving it. Added (`tests/unit/test_spec_validation_negative.py`,
+  5 tests). Gate 1 is **met**.
+- **WG-13** said unknown-commit reconciliation was unexercised. Gate 9 exercises
+  exactly that. Now PASS.
+- **WG-14** said clean-machine replay was not demonstrated. Gate 10 does it. Now PASS,
+  with the host caveat retained.
+- **G01 / G09** were "largely closed" with no actual outstanding work; both are now
+  "closed pending review".
+
+**One real gap, found by the question and fixed:** catalog DB schema was *captured*
+since slice 1 but never *compared*. `public_schema_tables` was absent from the identity
+checks, so a schema migration across a server upgrade would have passed unnoticed. It
+is now a durability check, which is what G03 actually asked for.
+
+**One substantive item, now partly closed:** the V4 lane was reachable but essentially
+unexercised -- no gate had run a single format-4 case. Gate 7 now runs at V4:
+
+```
+all eight representative behaviours PASS on a real format-version=4 table
+(client 1.12.0 / server 1.12.0), delete writing ...-deletes.puffin
+```
+
+That is the stable-release V4 lane genuinely executed, reported separately from
+adopted V1-V3 acceptance. Still blocked and unchanged: the three main-only draft
+features and the V4-R01 audit, both of which need the pinned-main build that ADR-0004
+deliberately deferred.

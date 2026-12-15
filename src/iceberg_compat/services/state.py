@@ -222,6 +222,10 @@ _IDENTITY_CHECKS = (
     ("metadata_file.table_uuid", lambda o: o.metadata_file.get("table_uuid")),
     ("metadata_file.format_version", lambda o: o.metadata_file.get("format_version")),
     ("namespace.properties", lambda o: (o.catalog.get("namespace") or {}).get("properties")),
+    # G03 asks for backend schema evidence, and a server upgrade may legitimately
+    # migrate it -- but it must never change unnoticed. Captured since the first
+    # slice; it was not actually COMPARED until this was added.
+    ("catalog_db.public_schema_tables", lambda o: o.catalog_db.get("public_schema_tables")),
 )
 
 

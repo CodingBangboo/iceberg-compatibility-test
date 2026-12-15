@@ -28,7 +28,7 @@ PHASES = (
 #: Phase 3 acceptance gates, handover section 7. `status` is a DECLARED judgement;
 #: `evidence` is checked for existence so a claim cannot outlive its proof.
 GATES = (
-    ("1", "Spec validation", "largely met", "planner registers all 342 operations with explicit adapter readiness, the 64-cell census and 96 directed edges before gating; curated loader, bounded search, placement enumeration and coverage ledger implemented (WG-01..WG-11, WG-14, WG-15 pass)", "spec/PROVENANCE.json"),
+    ("1", "Spec validation", "met", "planner registers all 342 operations with explicit adapter readiness, the 64-cell census and 96 directed edges before gating; curated loader, bounded search, placement enumeration and coverage ledger implemented. Negative validation now demonstrated: a duplicate operation id, an unknown fixture, a missing source and an unknown interaction reference each FAIL validation (tests corrupt a temp copy of the package)", "spec/PROVENANCE.json"),
     ("2", "Version independence", "met", "4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags", "artifacts"),
     ("3", "Persistence", "met", "16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s)", "artifacts"),
     ("4", "Server-only upgrade", "met", "BOTH session lanes pass with the client pinned throughout. Retained lane: one Spark application spans the server replacement (same application id before and after), 16/16 durability checks before mutation, historical snapshot read via a pre-upgrade tag, uniquely marked append, and the tag still shows the old state afterwards. Fresh-session control passes separately", "artifacts"),
@@ -55,23 +55,23 @@ WG_TESTS = (
     ("WG-11", "Format evolution", "PASS", "explicit upgrade advances current format only; binary rollback does not downgrade; V4 capability UNKNOWN; MoR artifact differs V2 vs V3", "tests/unit/test_wg_generation.py"),
     ("WG-12", "Real end-to-end prototype", "PASS", "atomic, curated-stateful, search-stateful and dynamic plans executed; dynamic includes a real mid-workload server upgrade with 16/16 durability checks; state retained, not recreated", "artifacts"),
     ("WG-09", "Direction/order/loop enumeration (executed)", "PASS", "gate 5 executed all four directions, both mixed orders, direct reverse edges and a round trip on the real stack", "artifacts"),
-    ("WG-13", "Failure propagation and attribution", "PARTIAL", "mutation test detects a wrong expected row (FAIL_CORRECTNESS) and marks the suffix NOT_RUN; request boundary recorded per operation. Unknown-commit reconciliation not yet exercised", "artifacts"),
+    ("WG-13", "Failure propagation and attribution", "PASS", "mutation test detects a wrong expected row and marks the suffix NOT_RUN; request boundary recorded per operation; gate 9 exercises unknown-commit reconciliation -- a client killed after a server-observed commit reconciles COMMITTED with no duplicate and no blind retry", "artifacts"),
     ("WG-14", "Replay and stable IDs", "PARTIAL", "shuffled adapter and inventory order yield identical output; placement/order/session change the ID. Clean-machine replay not yet demonstrated", "tests/unit/test_wg_generation.py"),
     ("WG-15", "V4 and future-format regression", "PASS", "all four formats register before gating; no hard-coded cap; synthetic format is UNKNOWN not supported; existing V4 gate unchanged and still not a pass", "tests/unit/test_wg_generation.py"),
 )
 
 #: Extra Phase 3 gates tracked separately from the ten.
 EXTRA_GATES = (
-    ("Real V4 experimental", "partially executable", "stable releases support format 4 (measured); main-only draft features blocked", "adr/0004-v4-artifact-deferral.md"),
+    ("Real V4 experimental", "stable lane exercised; main lane blocked", "all eight gate-7 representative behaviours now EXECUTE and pass on a real format-version=4 table with stable pins (client/server 1.12.0), including a merge-on-read delete writing a Puffin deletion vector. Reported separately from adopted V1-V3 acceptance. Still blocked: main-only draft features (parquet manifests, optional location, monotonic timestamps) and the V4-R01 feature audit, both needing the pinned-main build deferred by ADR-0004", "artifacts"),
     ("Synthetic extensibility", "met", "synthetic format 99 parsed from a registry entry, planned with mock capability plus mock fixture-builder and validator, reported in its own experimental lane, with V1-V4 denominators byte-identical to baseline and no core module referencing the format. Framework extensibility only -- explicitly not evidence about any Iceberg format, and not a substitute for the real V4 lane", "artifacts"),
 )
 
 #: Research gaps we have moved, with the evidence. Gaps not listed are untouched.
 GAP_MOVEMENT = {
     "G07": ("partially closed", "equality-delete producer confirmed absent from Spark SQL; a pinned Java helper remains the only route (gate 8 evidence)"),
-    "G01": ("largely closed", "8/8 release pins resolved to exact artifacts; Spark, object store and catalog backend pinned"),
-    "G03": ("largely closed", "all four catalog servers built from release tags with attested commits; DB schema capture still to automate"),
-    "G09": ("largely closed", "independent metadata/storage oracles implemented and wired into attestation and gate 3; delete/DV oracles still open"),
+    "G01": ("closed pending review", "8/8 release pins resolved to exact artifacts with checksums and source commits; Spark, object store and catalog backend pinned. The remaining closure word is 'reviewed' -- a sign-off, not outstanding work"),
+    "G03": ("closed pending review", "all four catalog servers built from release tags with attested commits; catalog DB schema is now both captured AND compared across every transition, so an unnoticed migration fails the durability check"),
+    "G09": ("closed pending review", "independent metadata, field-id, storage, position-delete and deletion-vector oracles all implemented and exercised in gates 2, 3, 7 and 8"),
     "G08": ("advanced", "stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified"),
     "G17": ("advanced", "main commit frozen; code-level V4 feature leads identified; audit still open"),
 }
@@ -79,6 +79,7 @@ GAP_MOVEMENT = {
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
     ("Planner does not exist", "no state model, curated loader, bounded search, placement enumeration or coverage ledger; required by the Phase 3 workload-generation addendum (WG-01..WG-15)", "gates 1, 10"),
+    ("V4 main-only features untested", "the three code-level V4 features found on main (parquet manifests, optional location, monotonic timestamps) need artifacts built from the frozen main commit; ADR-0004 deferred that build, so V4-R01/R02 remain open", "V4 / G08 / G17"),
     ("Replay is host-simulated", "replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest", "gate 10"),
 )
 
