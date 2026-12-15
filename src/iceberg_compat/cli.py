@@ -28,6 +28,7 @@ from .reports import status as status_report
 from .planner import plan as planner
 from .planner.workloads import Policy
 from .runner import execute as executor
+from .runner import extensibility
 from .runner import extensions
 from .runner import interactions
 from .runner import failures
@@ -787,6 +788,30 @@ def cmd_gate10(args: argparse.Namespace) -> int:
     return EXIT_OK if result.matched_original else EXIT_BLOCKED
 
 
+def cmd_extensibility(args: argparse.Namespace) -> int:
+    """Synthetic future-format extensibility test (no containers required)."""
+    evidence = extensibility.run(REPO)
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "extensibility-synthetic-format.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print(f"synthetic future-format extensibility (format {evidence['synthetic_format_id']})")
+    for name in ("registry_entry_parsed", "unknown_capability_stays_blocked",
+                 "planned_with_mock_capability", "fixture_builder_and_validator",
+                 "adopted_denominators_unchanged", "reported_in_experimental_lane",
+                 "core_unmodified"):
+        check = evidence[name]
+        print(f"  [{'PASS' if check['passed'] else 'FAIL'}] {name}")
+    print(f"  lanes: {evidence['reported_in_experimental_lane']['lanes']}")
+    print(f"  adopted denominators: {evidence['adopted_denominators_unchanged']['by_format']}")
+    print(f"  => extensibility: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  scope: {evidence['scope_limit']}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -884,6 +909,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    ext = sub.add_parser("extensibility", help="synthetic future-format extensibility test")
+    ext.add_argument("--run-id", default=None)
+    ext.set_defaults(func=cmd_extensibility)
 
     gate10 = sub.add_parser("gate10", help="run Phase 3 acceptance gate 10 (replay)")
     gate10.add_argument("--client", default="1.12.0")

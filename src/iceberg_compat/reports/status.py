@@ -63,7 +63,7 @@ WG_TESTS = (
 #: Extra Phase 3 gates tracked separately from the ten.
 EXTRA_GATES = (
     ("Real V4 experimental", "partially executable", "stable releases support format 4 (measured); main-only draft features blocked", "adr/0004-v4-artifact-deferral.md"),
-    ("Synthetic extensibility", "not started", "register a synthetic format and plan it with no core change", None),
+    ("Synthetic extensibility", "met", "synthetic format 99 parsed from a registry entry, planned with mock capability plus mock fixture-builder and validator, reported in its own experimental lane, with V1-V4 denominators byte-identical to baseline and no core module referencing the format. Framework extensibility only -- explicitly not evidence about any Iceberg format, and not a substitute for the real V4 lane", "artifacts"),
 )
 
 #: Research gaps we have moved, with the evidence. Gaps not listed are untouched.

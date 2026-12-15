@@ -480,3 +480,40 @@ executable; main-only features blocked) and the synthetic extensibility test.
 
 **Next:** the synthetic future-format extensibility test, which is the last separately
 mandatory Phase 3 item.
+
+---
+
+## 2026-12-15 — Slice 11: synthetic future-format extensibility MET
+
+`runner/extensibility.py` + `iceberg-compat extensibility`. Pure planner test, no
+containers. All seven checks pass.
+
+| Check | Result |
+|---|---|
+| registry entry parsed | PASS |
+| unknown capability stays blocked | PASS |
+| planned with mock capability | PASS |
+| fixture builder + validator seams | PASS |
+| adopted denominators unchanged | PASS (1/2/3/4 all 224 -> 224) |
+| reported in its own experimental lane | PASS (adopted 672, v4 224, synthetic 224) |
+| core unmodified | PASS (no core module mentions format 99) |
+
+The structural claim is narrow and that is deliberate: **adding a format is data plus
+adapters, never a core edit.** It is explicitly not evidence that Iceberg supports any
+future format, and it does not substitute for the real V4 lane.
+
+**Two real design gaps this test exposed and fixed:**
+
+1. **`CapabilityEvidence` was keyed only by `operation_id`.** The handover specifies
+   `CapabilityKey = {operation_id, actor_pin, server_pin, format, ...}`. It is now a
+   proper key with "any" wildcards and most-specific-wins, which is what lets a new
+   format supply mock capability without touching the planner -- and also lets a real
+   finding be scoped to one client x server cell, which Q2 will need.
+2. **Adapters were claiming `SUPPORTED` unconditionally.** `InsertValues` said "append
+   is supported on all in-scope formats" and therefore vouched for format 99, which
+   nobody has ever tested. Adapters now declare `evidenced_formats`; outside that range
+   the claim does not apply and the decision falls back to the ledger, i.e. UNKNOWN.
+   An adapter can no longer vouch for a format it has never seen.
+
+Gap 2 is the more serious one: without it, every future format would have been born
+"supported" by default. The synthetic test existing is what caught it.

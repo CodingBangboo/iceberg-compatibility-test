@@ -166,6 +166,14 @@ class BaseAdapter:
     operation_id = "BASE"
     #: Minimum table format this operation needs, from the inventory where known.
     minimum_format: int | None = None
+    #: Formats this adapter actually has evidence for. Outside this set its
+    #: `declare_capability` claim does NOT apply and the decision falls back to the
+    #: evidence ledger, which defaults to UNKNOWN.
+    #:
+    #: This exists because the synthetic-format test caught adapters claiming
+    #: "supported on all in-scope formats" for a format nobody had ever tested. An
+    #: adapter must not be able to vouch for a format it has never seen.
+    evidenced_formats: tuple[int, ...] | None = (1, 2, 3, 4)
     #: Pattern tags this operation contributes to (addendum section 5.1).
     tags: tuple[str, ...] = ()
 
@@ -192,6 +200,14 @@ class BaseAdapter:
                     f"requires table format >= {self.minimum_format}, table is V{current}",
                     evidence="spec/phase1/operations.json format_constraint",
                 )
+        if (
+            self.evidenced_formats is not None
+            and current is not None
+            and current not in self.evidenced_formats
+        ):
+            # Outside the evidenced range the adapter has no standing to claim
+            # anything; defer to the ledger, which is UNKNOWN unless told otherwise.
+            return evidence.lookup(self.operation_id, state)
         return self.declare_capability(state, args, evidence)
 
     def declare_capability(
@@ -828,23 +844,74 @@ PHASE3_ADAPTERS: tuple[BaseAdapter, ...] = (
 )
 
 
+@dataclass(frozen=True)
+class CapabilityKey:
+    """Evidence is keyed by more than the operation.
+
+    handover section 3 specifies
+    ``CapabilityKey = {operation_id, actor_pin, server_pin, format, feature_mode,
+    backend}``. ``None`` means "any", so a single entry can cover a whole release or
+    a whole format while a more specific entry still wins.
+    """
+
+    operation_id: str
+    client: str | None = None
+    server: str | None = None
+    table_format: int | None = None
+
+    def specificity(self) -> int:
+        return sum(
+            1 for value in (self.client, self.server, self.table_format)
+            if value is not None
+        )
+
+    def matches(self, operation_id: str, state: PlanningState) -> bool:
+        if self.operation_id != operation_id:
+            return False
+        if self.client is not None and self.client != state.client_pin:
+            return False
+        if self.server is not None and self.server != state.server_pin:
+            return False
+        if self.table_format is not None and self.table_format != state.table.format_version:
+            return False
+        return True
+
+
 class CapabilityEvidence:
     """Capability lookup with an explicit default of UNKNOWN.
 
     The default matters: "we have no evidence" must never read as "supported", and
     must never be converted into "expected rejection"
     (`correctness_verdicts.json#/support_rule`).
+
+    Entries may be keyed by a bare operation id (meaning "any binding") or by a
+    `CapabilityKey` that pins client, server and/or table format. The most specific
+    matching entry wins, which is what lets a new table format supply mock capability
+    without touching the planner.
     """
 
-    def __init__(self, overrides: dict[str, CapabilityDecision] | None = None) -> None:
-        self._overrides = dict(overrides or {})
+    def __init__(
+        self, overrides: dict[str | CapabilityKey, CapabilityDecision] | None = None
+    ) -> None:
+        self._overrides: dict[CapabilityKey, CapabilityDecision] = {}
+        for key, decision in (overrides or {}).items():
+            self.set(key, decision)
 
-    def set(self, operation_id: str, decision: CapabilityDecision) -> None:
-        self._overrides[operation_id] = decision
+    def set(
+        self, key: str | CapabilityKey, decision: CapabilityDecision
+    ) -> None:
+        if isinstance(key, str):
+            key = CapabilityKey(key)
+        self._overrides[key] = decision
 
     def lookup(self, operation_id: str, state: PlanningState) -> CapabilityDecision:
-        if operation_id in self._overrides:
-            return self._overrides[operation_id]
+        matches = [
+            (key, decision) for key, decision in self._overrides.items()
+            if key.matches(operation_id, state)
+        ]
+        if matches:
+            key, decision = max(matches, key=lambda pair: pair[0].specificity())
+            return decision
         return CapabilityDecision(
             Capability.UNKNOWN,
             f"no capability evidence recorded for {operation_id} "
