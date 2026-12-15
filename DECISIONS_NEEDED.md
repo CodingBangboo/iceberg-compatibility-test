@@ -17,10 +17,25 @@ built on (`correctness_verdicts.json#/support_rule`).
 
 ## Open questions
 
-_(none yet)_
+### Q1 — `fixtures.json` "namespace" recipe is not executable through Spark
+
+The recipe reads *"Create namespace n with owner=test"*, but Spark rejects it:
+
+```
+[UNSUPPORTED_FEATURE.SET_NAMESPACE_PROPERTY] owner is a reserved namespace property,
+it will be set to the current user
+```
+
+MEASURED on client 1.10.1. `owner` is reserved by Spark and cannot be set by a user.
+Any operation record or fixture depending on setting `owner` is unexecutable as written.
+
+**Needs deciding:** correct the fixture recipe in the research package (it is an input
+to 29 operation records that use the `namespace` fixture), or scope it to a non-Spark
+producer. Proceeding meanwhile under assumption A2.
 
 ## Assumptions in force
 
 | # | Assumption | Why | Affects | Reversible? |
 |---|---|---|---|---|
+| A2 | Gate 3 uses non-reserved namespace properties (`purpose`, `retention-note`) instead of `owner=test` | `owner` is reserved by Spark and cannot be set; the durability property under test is identical either way | gate 3 fixture; see Q1 | yes — swap keys if the recipe is corrected |
 | A1 | Gate 2 counts as "largely met" although `doctor` inspects rows but not metadata | The metadata oracle is proven to work, just not wired in | status page gate 2 | yes — flagged to user, stricter reading is "partial" |

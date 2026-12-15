@@ -20,6 +20,9 @@ from pathlib import Path
 from ..adapters import spark
 from ..model.pins import Status
 from . import jars as jars_service
+from . import redact
+from ..oracles import catalog as catalog_oracle
+from ..oracles import storage as storage_oracle
 
 #: The `base` fixture recipe from spec/phase1/fixtures.json, whose oracle rows are
 #: fixed by SCENARIO_SPECIFICATION.md section 3:
@@ -144,7 +147,9 @@ def server_request_log(container: str, since: str | None = None) -> list[str]:
     if since:
         command += ["--since", since]
     completed = subprocess.run(command, capture_output=True, text=True)
-    return (completed.stdout + completed.stderr).splitlines()[-200:]
+    # Redact before the lines go anywhere: the catalog server logs its full property
+    # map at startup, including jdbc.password. Gate 10 requires no credentials in logs.
+    return redact.redact_lines((completed.stdout + completed.stderr).splitlines()[-200:])
 
 
 def attest_combination(
@@ -195,6 +200,12 @@ def attest_combination(
         "comparison": comparison,
         "stderr_tail": result.stderr.splitlines()[-15:] if not result.ok else [],
     }
+    # Independent metadata oracle: read the catalog pointer over REST and parse the
+    # metadata JSON straight from object storage, so neither Spark nor the Iceberg
+    # client interprets it for us. handover gate 2 asks for rows AND metadata.
+    checks["metadata_oracle"] = _metadata_check(
+        rest_url, rest_container.rsplit("-rest", 1)[0], namespace, table, table_format
+    )
     checks["request_evidence"] = {
         "server_log_tail": server_request_log(rest_container)[-25:],
         "kind": "log-derived correlation (supporting evidence only)",
@@ -205,6 +216,7 @@ def attest_combination(
         and checks["catalog_config"].get("status") == 200
         and result.ok
         and comparison["match"]
+        and bool(checks["metadata_oracle"].get("passed"))
     )
     record["status"] = Status.RESOLVED.value if passed else Status.BLOCKED_CAPABILITY_UNKNOWN.value
     record["attested"] = passed
@@ -219,3 +231,44 @@ def attest_combination(
             "finding: no verdict in the correctness taxonomy is implied."
         )
     return record
+
+
+def _metadata_check(
+    rest_url: str, project: str, namespace: str, table: str, table_format: int
+) -> dict[str, object]:
+    """Verify table identity and format from sources independent of the engine.
+
+    The format version is the point: RESEARCH.md requires that a format be explicitly
+    chosen and that no implicit upgrade or downgrade be accepted, so the value written
+    in the metadata file itself is what we check -- not what Spark reports.
+    """
+    try:
+        loaded = catalog_oracle.load_table(rest_url, namespace, table)
+    except catalog_oracle.CatalogError as exc:
+        return {"passed": False, "error": f"catalog load failed: {exc}"}
+
+    location = loaded.get("metadata_location")
+    if not isinstance(location, str):
+        return {"passed": False, "error": "catalog returned no metadata-location"}
+
+    try:
+        raw = storage_oracle.read_table_metadata(
+            f"{project}-object-store", location, access_key="admin", secret_key="password"
+        )
+    except storage_oracle.StorageError as exc:
+        return {"passed": False, "error": f"metadata read failed: {exc}", "metadata_location": location}
+
+    summary = storage_oracle.summarise_metadata(raw)
+    checks = {
+        "format_version_as_requested": summary.get("format_version") == table_format,
+        "uuid_agrees_with_catalog": summary.get("table_uuid") == loaded.get("table_uuid"),
+        "has_snapshots": bool(summary.get("snapshot_ids")),
+    }
+    return {
+        "passed": all(checks.values()),
+        "checks": checks,
+        "metadata_location": location,
+        "from_storage": summary,
+        "catalog_uuid": loaded.get("table_uuid"),
+        "note": "catalog pointer over REST; metadata JSON parsed from object storage",
+    }

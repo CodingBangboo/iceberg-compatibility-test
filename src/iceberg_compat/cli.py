@@ -25,9 +25,11 @@ from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
 from .reports import status as status_report
+from .runner import persistence
 from .services import attest, maven
 from .services import jars as jars_service
 from .services import resolve as resolve_service
+from .services.state import StackContext
 
 REPO = Path(__file__).resolve().parent.parent.parent
 EXIT_OK, EXIT_VALIDATION, EXIT_USAGE, EXIT_BLOCKED = 0, 1, 2, 3
@@ -267,6 +269,42 @@ def cmd_status(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_gate3(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 3: persistence across a same-pin server replacement."""
+    ctx = StackContext(
+        project=args.project,
+        rest_url=args.rest_url,
+        client_release=args.client,
+        server_release=args.server,
+    )
+    evidence = persistence.run(
+        ctx,
+        jars_dir=args.jars_dir,
+        table_format=args.format,
+        run_negative_control=not args.skip_negative_control,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"gate3-persistence_client-{args.client}_server-{args.server}.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print(f"gate 3 (persistence) -- client {args.client} / server {args.server} / V{args.format}")
+    for gate in evidence.get("gates", []):
+        mark = "PASS" if gate["passed"] else "FAIL"
+        print(f"  [{mark}] {gate['name']}")
+    negative = evidence.get("negative_control") or {}
+    if negative.get("skipped"):
+        print("  [SKIP] negative_control (gate cannot pass without it)")
+    else:
+        mark = "PASS" if negative.get("correctly_detected") else "FAIL"
+        print(f"  [{mark}] negative_control_empty_db: {negative.get('explanation')}")
+    print(f"  => gate 3: {'PASSED' if evidence.get('passed') else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence.get("passed") else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -320,6 +358,21 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--format", type=int, default=2, help="initial table format version")
     doctor.add_argument("--run-id", default=None)
     doctor.set_defaults(func=cmd_doctor)
+
+    gate3 = sub.add_parser("gate3", help="run Phase 3 acceptance gate 3 (persistence)")
+    gate3.add_argument("--client", required=True)
+    gate3.add_argument("--server", required=True)
+    gate3.add_argument("--project", default="icebergcompat")
+    gate3.add_argument("--rest-url", default="http://localhost:8181")
+    gate3.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate3.add_argument("--format", type=int, default=2)
+    gate3.add_argument("--run-id", default=None)
+    gate3.add_argument(
+        "--skip-negative-control",
+        action="store_true",
+        help="skip the empty-volume control; the gate then cannot pass",
+    )
+    gate3.set_defaults(func=cmd_gate3)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

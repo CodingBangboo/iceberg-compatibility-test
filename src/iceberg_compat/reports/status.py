@@ -29,15 +29,15 @@ PHASES = (
 #: `evidence` is checked for existence so a claim cannot outlive its proof.
 GATES = (
     ("1", "Spec validation", "partial", "needs a planner for 'every operation visible in coverage ledger'", "spec/PROVENANCE.json"),
-    ("2", "Version independence", "largely met", "2x2 pins, both diagonals, effective runtime attested; metadata oracle not yet wired into doctor", "artifacts"),
-    ("3", "Persistence", "partial", "spot-check only; no UUID/namespace-property/snapshot-history assertions, no empty-volume negative control", "artifacts"),
+    ("2", "Version independence", "met", "4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags", "artifacts"),
+    ("3", "Persistence", "met", "16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s)", "artifacts"),
     ("4", "Server-only upgrade", "not started", "needs the transition executor", None),
     ("5", "Upgrade extensions", "not started", "client up/down, mixed orders, guarded server rollback", None),
     ("6", "Spark cross-version interactions", "not started", "two live Spark actors on one table", None),
     ("7", "Operation granularity", "not started", "eight representative behaviours (append, conditional overwrite, MERGE duplicate-match rejection, nested schema rename, partition evolution, branch/tag time travel, delete semantics, maintenance) + a mutation test; NOT the 342 inventory, which is Phase 4", None),
     ("8", "Physical state coverage", "not started", "prove actual position/equality delete or DV representation where admitted; unresolved fixtures block individually, not the prototype", None),
     ("9", "Failure semantics", "not started", "conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry", None),
-    ("10", "Reproducibility", "partial", "pin lock and deterministic plans done; replay-on-clean-machine and credential redaction missing", "resolved-lock.json"),
+    ("10", "Reproducibility", "partial", "pin lock, deterministic lockfile and credential redaction done; clean-machine replay and deterministic PLAN generation still missing (needs the planner)", "resolved-lock.json"),
 )
 
 #: Extra Phase 3 gates tracked separately from the ten.
@@ -50,16 +50,15 @@ EXTRA_GATES = (
 GAP_MOVEMENT = {
     "G01": ("largely closed", "8/8 release pins resolved to exact artifacts; Spark, object store and catalog backend pinned"),
     "G03": ("largely closed", "all four catalog servers built from release tags with attested commits; DB schema capture still to automate"),
-    "G09": ("feasibility proven", "table metadata JSON parsed directly from object storage, independently of Spark"),
+    "G09": ("largely closed", "independent metadata/storage oracles implemented and wired into attestation and gate 3; delete/DV oracles still open"),
     "G08": ("advanced", "stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified"),
     "G17": ("advanced", "main commit frozen; code-level V4 feature leads identified; audit still open"),
 }
 
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
-    ("Credential redaction", "specified but not implemented; the catalog server logs jdbc.password at startup", "gate 10"),
-    ("Metadata oracle in doctor", "proven feasible but not applied as a standard attestation check", "gate 2"),
-    ("Catalog DB schema capture", "not recorded before/after a server change", "G03"),
+    ("Planner does not exist", "no state model, curated loader, bounded search, placement enumeration or coverage ledger; required by the Phase 3 workload-generation addendum (WG-01..WG-15)", "gates 1, 10"),
+    ("Clean-machine replay", "replay of one case on a fresh machine not yet demonstrated", "gate 10"),
 )
 
 

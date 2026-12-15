@@ -38,3 +38,39 @@ behaviours, not the 342-operation inventory (that expansion is Phase 4). An earl
 claim of mine said otherwise and was wrong.
 
 **Next:** gate 3 (persistence, in full).
+
+---
+
+## 2026-12-15 — Slice 1: gate 3 (persistence) + independent oracles
+
+**Done.** Gates 2 and 3 now met.
+
+- `oracles/catalog.py` — catalog read over REST (namespace properties, table pointer,
+  snapshot ids and parent chain), independent of Spark.
+- `oracles/storage.py` — warehouse listing with pagination, and table metadata JSON
+  parsed straight from object storage. Independent of both Spark and Iceberg.
+- `services/state.py` — `capture` reads three independent sources (catalog DB, catalog
+  REST, object storage); `compare` runs 16 identity / history / reachability checks.
+- `services/redact.py` — credential redaction, applied at capture time.
+- `services/compose.py` — project-scoped lifecycle; `remove_volume` refuses any volume
+  not prefixed with the project name.
+- `runner/persistence.py` + `iceberg-compat gate3`.
+- `runner/transitions.py` + `infra/compose/spark/retained_session.py` — transition
+  machinery and the retained-session driver (written, NOT yet exercised).
+
+**MEASURED:**
+- Gate 3 passes on client/server 1.10.1 and 1.12.0: 16 checks before mutation, rows
+  intact, post-restart write appends exactly one snapshot, history preserved.
+- Negative control works for the right reason: Postgres `system_identifier` changes
+  (7719398317517500452 -> 7719399907474595877) and the catalog 404s. 13 checks fail.
+  Warehouse objects survive, so the failure mode is precisely orphaning.
+- Gate 2 re-run on all 4 combinations WITH the metadata oracle; `format-version` and
+  table UUID agree between catalog REST and the storage-parsed metadata file.
+- Spark reserves `owner` as a namespace property and refuses to set it, so
+  `fixtures.json`'s "namespace" recipe is not executable as written (Q1 / A2).
+- A redaction ordering bug was caught by its own test: with the generic `key: value`
+  pattern first, "Authorization: Bearer <token>" masked only the word "Bearer" and left
+  the token in plain text. Specific patterns must precede generic ones.
+
+**Next:** the Phase 3 workload-generation addendum (`docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md`).
+Gap analysis: the planner it specifies does not exist at all.
