@@ -614,7 +614,10 @@ class ReadTaggedSnapshot(BaseAdapter):
 
         fq = _fq(state)
         names = state.table.schema.names()
-        return [f"SELECT {json_row(*names)} FROM {fq}.`{args['ref']}`"]
+        # VERSION AS OF, not the table.tag_<name> suffix form. MEASURED: the suffix
+        # form is rejected by the Apache REST fixture's Jetty layer with
+        # "Suspicious Path Character" before Iceberg ever sees the request.
+        return [f"SELECT {json_row(*names)} FROM {fq} VERSION AS OF '{args['ref']}'"]
 
 
 class DeleteRowsCow(BaseAdapter):

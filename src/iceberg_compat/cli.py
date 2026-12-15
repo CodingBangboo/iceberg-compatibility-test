@@ -30,6 +30,7 @@ from .planner.workloads import Policy
 from .runner import execute as executor
 from .runner import extensions
 from .runner import interactions
+from .runner import server_upgrade
 from .runner import persistence
 from .services import attest, compose, maven
 from .services import jars as jars_service
@@ -540,6 +541,68 @@ def cmd_gate6(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_gate4(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 4: server-only upgrade, both session lanes."""
+    def bring_up(client: str, server: str) -> bool:
+        rendered = cmd_render_env(
+            argparse.Namespace(
+                lock=REPO / "resolved-lock.json", client=client, server=server,
+                project=args.project, rest_port="8181",
+                output=REPO / "infra" / "compose" / ".env",
+            )
+        )
+        if rendered != EXIT_OK:
+            return False
+        compose.down(args.project, volumes=True)
+        try:
+            compose.up(args.project)
+        except compose.ComposeError:
+            return False
+        return compose.wait_healthy(f"{args.project}-rest")
+
+    evidence = server_upgrade.run(
+        repo=REPO, jars_dir=args.jars_dir, client=args.client,
+        server_from=args.server_from, server_to=args.server_to,
+        project=args.project, rest_url=args.rest_url, table_format=args.format,
+        bring_up=bring_up,
+        lanes=tuple(args.lanes.split(",")),
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "gate4-server-only-upgrade.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print(f"gate 4 (server-only upgrade) -- client {args.client} pinned throughout")
+    for lane in evidence["lanes"]:
+        mark = "PASS" if str(lane.get("verdict", "")).startswith("PASS") else "FAIL"
+        print(f"  [{mark}] {lane['lane']:22} {lane.get('verdict')}")
+        if lane.get("same_session_spanned_upgrade") is not None:
+            print(f"         same session spanned upgrade: {lane['same_session_spanned_upgrade']}"
+                  f"  (app {str(lane.get('application_id_before'))[-12:]})")
+            print(f"         session alive at barrier/after: "
+                  f"{lane.get('session_alive_at_barrier')}/{lane.get('session_alive_after_upgrade')}")
+        durability = lane.get("durability_before_mutation") or {}
+        if durability:
+            print(f"         durability before mutation: "
+                  f"{durability.get('total', 0) - durability.get('failures', 0)}/{durability.get('total')} checks")
+        for key in ("preserved_state_before_mutation", "historical_snapshot_read",
+                    "after_marked_append", "historical_unchanged_by_append"):
+            comparison = lane.get(key)
+            if comparison:
+                print(f"         {key:34} rows {comparison['actual_count']}/{comparison['expected_count']} match={comparison['match']}")
+        if lane.get("reason"):
+            print(f"         reason: {lane['reason']}")
+        if lane.get("step_errors"):
+            print(f"         step errors: {lane['step_errors']}")
+    print(f"  retained lane executed: {evidence['retained_lane_executed']}")
+    print(f"  fresh lane executed:    {evidence['fresh_lane_executed']}")
+    print(f"  => gate 4: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -637,6 +700,18 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    gate4 = sub.add_parser("gate4", help="run Phase 3 acceptance gate 4 (server-only upgrade)")
+    gate4.add_argument("--client", default="1.10.1")
+    gate4.add_argument("--server-from", default="1.10.1")
+    gate4.add_argument("--server-to", default="1.12.0")
+    gate4.add_argument("--project", default="icebergcompat")
+    gate4.add_argument("--rest-url", default="http://localhost:8181")
+    gate4.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate4.add_argument("--format", type=int, default=2)
+    gate4.add_argument("--lanes", default="retained,fresh")
+    gate4.add_argument("--run-id", default=None)
+    gate4.set_defaults(func=cmd_gate4)
 
     gate5 = sub.add_parser("gate5", help="run Phase 3 acceptance gate 5 (upgrade extensions)")
     gate5.add_argument("--client-old", default="1.10.1")

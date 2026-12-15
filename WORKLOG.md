@@ -231,3 +231,46 @@ have broken on the next run. They now locate the newest matching artifact and sk
 no run exists, and assert that no comparison is a vacuous 0/0.
 
 **Next:** gates 7-9.
+
+---
+
+## 2026-12-15 — Slice 6: gate 4 (server-only upgrade) MET
+
+`runner/server_upgrade.py` + `iceberg-compat gate4`. Both session lanes pass with the
+client pin held constant throughout.
+
+**Retained lane — this is the one that answers mission 2:**
+- `same_session_spanned_upgrade: True`. The same Spark application (id ...364366188)
+  was alive before the server was replaced and continued afterwards; the Spark
+  container was never touched.
+- 16/16 durability checks passed BEFORE the session mutated anything.
+- Historical snapshot read through a tag created pre-upgrade: 2/2 rows, i.e. the
+  tagged state still shows what it showed when tagged.
+- Uniquely marked append after the upgrade: 4/4 rows.
+- The tag still shows 2 rows after that append, so the new write did not disturb
+  history.
+
+**Fresh lane** passes separately as the linked control, as the gate requires.
+
+**MEASURED finding, recorded as Q2 — the REST fixture rejects metadata-table and
+ref-suffix identifiers.** My first attempt read the tag as `table.tag_<name>` and got
+0 rows. Investigating:
+
+```
+SELECT ... FROM gate4.t VERSION AS OF 'pre_upgrade'   -> 2 rows (works)
+SELECT ... FROM gate4.t.tag_pre_upgrade               -> BadRequestException
+SELECT ... FROM gate4.t.refs                          -> BadRequestException
+     Malformed request: {"message":"Suspicious Path Character"}
+```
+
+Jetty inside the Apache REST fixture rejects the identifier at the HTTP layer before
+Iceberg parses it, and the client then cannot parse the error body either ("Cannot
+parse missing field: error"). This plausibly blocks the whole `META.*` family (16
+inventory operations) and all `tag_`/`branch_` suffix addressing against this catalog.
+
+Not worked around: gate 4 and the planner's `READ.snapshot_id_sql` adapter now use
+`VERSION AS OF`, which is the documented form. Whether this is a fixture limitation or
+a broader one is exactly what Q2 asks to decide -- the handover already warns the
+Apache fixture "is a test implementation, not a proxy for all commercial catalogs".
+
+**Next:** gate 7 (eight representative behaviours + mutation test).

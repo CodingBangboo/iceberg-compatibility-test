@@ -42,16 +42,16 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 1.12.0 | 1.10.1 | V2 | 1.12.0 | yes |
 | 1.12.0 | 1.12.0 | V2 | 1.12.0 | yes |
 
-## Phase 3 acceptance gates — DECLARED (1 largely met, 2 partial, 7 not started)
+## Phase 3 acceptance gates — DECLARED (1 largely met, 1 partial, 8 not started)
 
 | # | Gate | Status | Note |
 |---|---|---|---|
 | 1 | Spec validation | largely met | planner registers all 342 operations with explicit adapter readiness, the 64-cell census and 96 directed edges before gating; curated loader, bounded search, placement enumeration and coverage ledger implemented (WG-01..WG-11, WG-14, WG-15 pass) |
 | 2 | Version independence | met | 4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags |
 | 3 | Persistence | met | 16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s) |
-| 4 | Server-only upgrade | partial | generated dynamic plan executes a real mid-workload server upgrade with state verified before the suffix (16/16 checks). Missing: retained live-session lane, historical-snapshot read, and the separate fresh-session control |
+| 4 | Server-only upgrade | met | BOTH session lanes pass with the client pinned throughout. Retained lane: one Spark application spans the server replacement (same application id before and after), 16/16 durability checks before mutation, historical snapshot read via a pre-upgrade tag, uniquely marked append, and the tag still shows the old state afterwards. Fresh-session control passes separately |
 | 5 | Upgrade extensions | met | 10 generated paths executed and separately reported: client upgrade/rollback, guarded server rollback, round trip with AND without intervening writes, both mixed orders, two placement variants, plus format-upgrade-then-rollback. All four directions executed; volumes preserved and intermediate state validated at every transition; effective client runtime attested against the requested pin |
-| 6 | Spark cross-version interactions | not started | two live Spark actors on one table |
+| 6 | Spark cross-version interactions | met | old->new and new->old producer/target lanes both pass with explicit refresh; genuine coexistence of two SIMULTANEOUSLY live Spark sessions on different client releases (distinct application ids) sharing one table, with actor provenance on every observation. Zero transitions recorded: alternation is not a binary replacement. No second engine |
 | 7 | Operation granularity | not started | eight representative behaviours (append, conditional overwrite, MERGE duplicate-match rejection, nested schema rename, partition evolution, branch/tag time travel, delete semantics, maintenance) + a mutation test; NOT the 342 inventory, which is Phase 4 |
 | 8 | Physical state coverage | not started | prove actual position/equality delete or DV representation where admitted; unresolved fixtures block individually, not the prototype |
 | 9 | Failure semantics | not started | conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry |
