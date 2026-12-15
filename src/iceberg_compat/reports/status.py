@@ -28,7 +28,7 @@ PHASES = (
 #: Phase 3 acceptance gates, handover section 7. `status` is a DECLARED judgement;
 #: `evidence` is checked for existence so a claim cannot outlive its proof.
 GATES = (
-    ("1", "Spec validation", "partial", "needs a planner for 'every operation visible in coverage ledger'", "spec/PROVENANCE.json"),
+    ("1", "Spec validation", "largely met", "planner registers all 342 operations with explicit adapter readiness, the 64-cell census and 96 directed edges before gating; curated loader, bounded search, placement enumeration and coverage ledger implemented (WG-01..WG-11, WG-14, WG-15 pass)", "spec/PROVENANCE.json"),
     ("2", "Version independence", "met", "4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags", "artifacts"),
     ("3", "Persistence", "met", "16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s)", "artifacts"),
     ("4", "Server-only upgrade", "not started", "needs the transition executor", None),
@@ -112,10 +112,15 @@ def collect(repo: Path) -> dict[str, object]:
             }
         )
 
-    # Executed obligations. Hard zero until a run ledger exists; this is the number
-    # that must never be inflated.
-    run_ledger = repo / "artifacts" / "coverage-ledger.json"
-    executed = _count_json_array(run_ledger) if run_ledger.exists() else 0
+    # Executed obligations. A coverage ledger records PLANNED obligations; executed
+    # stays zero until a runtime result ledger exists. Planning is not execution, and
+    # this is the one number that must never be inflated.
+    executed = 0
+    planned = 0
+    for ledger_path in sorted((repo / "artifacts").glob("*/coverage-ledger.json")):
+        summary = json.loads(ledger_path.read_text()).get("summary") or {}
+        planned = max(planned, int(summary.get("raw_obligations") or 0))
+        executed = max(executed, int(summary.get("executed") or 0))
 
     gates_verified = []
     for number, name, state, note, evidence in GATES:
@@ -134,6 +139,7 @@ def collect(repo: Path) -> dict[str, object]:
         "inventory": inventory,
         "obligations": obligations,
         "executed_obligations": executed or 0,
+        "planned_obligations": planned,
         "pins": {
             "client_resolved": counts.get("client_resolved"),
             "client_candidates": n_c,
@@ -186,6 +192,9 @@ def render_markdown(repo: Path) -> str:
         f"| Curated interactions | {inv['interactions']} | **{data['executed_obligations']}** |",
         f"| Configuration cells (C x S x format) | {obl['configuration_cells']} | **{data['executed_obligations']}** |",
         f"| Directed edge cells | {obl['edge_format_cells']} | **{data['executed_obligations']}** |",
+        "",
+        f"Planned obligations (latest plan run): **{data['planned_obligations']}** "
+        f"— planned, not executed.",
         "",
         f"Directed binary edges: **{obl['directed_edges']}** "
         f"({obl['edges_per_direction']} per direction x 4 directions).",

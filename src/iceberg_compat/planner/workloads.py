@@ -1,0 +1,410 @@
+"""Workload generation: curated seeds plus a bounded deterministic search.
+
+Two lanes feed one pool (addendum section 5):
+
+* **curated** -- declared high-value interactions, loaded into the same
+  representation the search produces, and validated by the same state model;
+* **search** -- a bounded depth-first unfolding of action histories.
+
+A node is an abstract state *and its path history*. Histories are never collapsed
+because they reach the same rows: identical endpoints reached by different routes are
+different test obligations (WG-06). Read-only operations create loops in the state
+graph, so depth is bounded rather than deduplicated by state.
+
+Search is semantic construction, not a support claim. A nominal success edge is a
+hypothesis for later release-specific gating; everything is revalidated after binding.
+"""
+
+from __future__ import annotations
+
+import hashlib
+from dataclasses import dataclass, field, replace
+from typing import Callable, Iterable
+
+from ..model.pins import canonical_json
+from .operations import (
+    Applicability,
+    BoundAction,
+    CapabilityEvidence,
+    Registry,
+    bind,
+)
+from .state import PlanningState, TableState
+
+
+@dataclass(frozen=True)
+class Policy:
+    """Finite generation domain. Configurable, and reviewed before a full run.
+
+    Defaults follow `workload_transition_contract.json#/bounds`: six semantic
+    operations and four binary transitions. Unit tests use smaller explicit limits.
+    """
+
+    max_semantic_operations: int = 6
+    max_binary_transitions: int = 4
+    minimum_dynamic_operations: int = 2
+    #: Initial table formats a workload family binds to. All four register before
+    #: capability gating.
+    initial_formats: tuple[int, ...] = (1, 2, 3, 4)
+    registered_formats: tuple[int, ...] = (1, 2, 3, 4)
+    #: Same-boundary placements are only for explicitly modelled no-write controls.
+    allow_same_boundary: bool = False
+    #: Emit a candidate at every prefix at or beyond this depth, since a prefix is
+    #: itself a complete workload -- a test need not reach a terminal leaf.
+    min_emit_depth: int = 2
+    #: Bound repeated read-only operations rather than declaring them equivalent:
+    #: cache and session effects can matter.
+    max_consecutive_reads: int = 1
+    policy_version: str = "phase3-default-1"
+
+
+@dataclass(frozen=True)
+class Workload:
+    """An ordered sequence of semantic operations with its provenance."""
+
+    actions: tuple[BoundAction, ...]
+    initial_format: int
+    #: Which root this sequence was generated from. A workload generated from a
+    #: seeded fixture is only valid when replayed from that same fixture, so the
+    #: root is part of the workload, not an incidental detail of generation.
+    root_fixture: str = "empty"
+    provenance: tuple[str, ...] = ("search",)
+    origin_ids: tuple[str, ...] = ()
+    tags: tuple[str, ...] = ()
+    #: Predicted state after each action, for stepwise checks and oracles.
+    predicted_rows: tuple[int, ...] = ()
+
+    @property
+    def semantic_identity(self) -> str:
+        """Canonical identity of the SEQUENCE only.
+
+        Deliberately excludes release pins, session mode and transition placement:
+        binding the same workload to different releases or placements must yield
+        distinct obligations, not a deduplicated one (addendum section 5.3).
+        """
+        payload = {
+            "initial_format": self.initial_format,
+            "root_fixture": self.root_fixture,
+            "actions": [
+                {"operation_id": a.operation_id, "args": list(a.args), "actor": a.actor}
+                for a in self.actions
+            ],
+        }
+        digest = hashlib.sha256(canonical_json(payload).encode()).hexdigest()[:16]
+        return f"WL.{digest}"
+
+    def describe(self) -> str:
+        return " -> ".join(a.describe() for a in self.actions)
+
+    def __len__(self) -> int:
+        return len(self.actions)
+
+
+@dataclass
+class GenerationLedger:
+    """Every evaluated expansion, including the rejected ones.
+
+    The addendum requires that invalid and unresolved expansions be recorded with a
+    reason rather than silently skipped, so the denominators stay honest.
+    """
+
+    expansions: list[dict] = field(default_factory=list)
+    unresolved: list[dict] = field(default_factory=list)
+    frontier: list[dict] = field(default_factory=list)
+    rejected: list[dict] = field(default_factory=list)
+
+    def record_expansion(self, history, action, decision) -> None:
+        self.expansions.append(
+            {
+                "history": [a.describe() for a in history],
+                "action": action.describe(),
+                "applicability": decision.applicability.value,
+                "reason": decision.reason,
+            }
+        )
+        if decision.applicability is Applicability.NOT_APPLICABLE:
+            self.rejected.append(
+                {"action": action.describe(), "reason": decision.reason,
+                 "depth": len(history)}
+            )
+
+    def record_unresolved(self, history, action, reason: str) -> None:
+        self.unresolved.append(
+            {
+                "history": [a.describe() for a in history],
+                "action": action.describe(),
+                "reason": reason,
+            }
+        )
+
+    def record_frontier(self, history, reason: str) -> None:
+        self.frontier.append(
+            {"history": [a.describe() for a in history], "reason": reason,
+             "depth": len(history)}
+        )
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "expansions_evaluated": len(self.expansions),
+            "structurally_rejected": len(self.rejected),
+            "unresolved": len(self.unresolved),
+            "frontier_nodes": len(self.frontier),
+        }
+
+
+def initial_state(
+    table_format: int, *, seeded: bool = False, namespace: str = "wg", table: str = "t"
+) -> PlanningState:
+    """Root of the search.
+
+    Two roots are supported, as the addendum requires: a genuinely empty catalog, and
+    an explicitly seeded fixture. Starting only from one root would hide whichever
+    class of bug lives in the other.
+    """
+    state = PlanningState(
+        table=TableState(),
+        initial_format=None,
+        namespace=namespace,
+        table_name=table,
+    )
+    if not seeded:
+        return state
+    from .operations import CreateNamespace, CreateTable, InsertValues
+
+    for adapter, args in (
+        (CreateNamespace(), {}),
+        (CreateTable(), {"format_version": table_format}),
+        (InsertValues(), {"batch": 1, "start_id": 1}),
+    ):
+        effect = adapter.expected_effect(state, args, "success")
+        assert effect.state is not None, "seeding must be fully modelled"
+        state = effect.state
+    return state
+
+
+def _coverage_tags(registry: Registry, history: tuple[BoundAction, ...]) -> tuple[str, ...]:
+    """Pattern tags are many-to-many: one sequence can satisfy several goals."""
+    tags: set[str] = set()
+    for action in history:
+        adapter = registry.get(action.operation_id)
+        if adapter:
+            tags.update(adapter.tags)
+    return tuple(sorted(tags))
+
+
+def explore(
+    root: PlanningState,
+    registry: Registry,
+    policy: Policy,
+    evidence: CapabilityEvidence,
+    *,
+    emit: Callable[[Workload], None] | None = None,
+    ledger: GenerationLedger | None = None,
+    table_format: int = 2,
+    root_fixture: str = "empty",
+) -> tuple[list[Workload], GenerationLedger]:
+    """Deterministic bounded DFS over bound operations."""
+    ledger = ledger or GenerationLedger()
+    emitted: list[Workload] = []
+    seen_identities: set[str] = set()
+
+    def record(history: tuple[BoundAction, ...], state: PlanningState) -> None:
+        workload = Workload(
+            actions=history,
+            initial_format=state.initial_format or table_format,
+            root_fixture=root_fixture,
+            provenance=("search",),
+            tags=_coverage_tags(registry, history),
+            predicted_rows=tuple(),
+        )
+        if workload.semantic_identity in seen_identities:
+            return
+        seen_identities.add(workload.semantic_identity)
+        emitted.append(workload)
+        if emit:
+            emit(workload)
+
+    def consecutive_reads(history: tuple[BoundAction, ...]) -> int:
+        count = 0
+        for action in reversed(history):
+            adapter = registry.get(action.operation_id)
+            effect_free = adapter is not None and action.operation_id.startswith("READ.")
+            if effect_free:
+                count += 1
+            else:
+                break
+        return count
+
+    def visit(state: PlanningState, history: tuple[BoundAction, ...], depth: int) -> None:
+        if depth >= policy.max_semantic_operations:
+            ledger.record_frontier(history, reason="depth_bound")
+            return
+
+        for adapter in registry.ready_adapters():
+            for args in adapter.parameter_domain(state, policy):
+                action = bind(adapter.operation_id, args)
+                decision = adapter.structural_precondition(state, args)
+                # Recorded even when invalid: the ledger must show what was considered.
+                ledger.record_expansion(history, action, decision)
+
+                if decision.is_unknown:
+                    ledger.record_unresolved(history, action, decision.reason)
+                    continue
+
+                if decision.is_expected_negative:
+                    # A safe-negative edge terminates its branch: the state is
+                    # unchanged, so continuing would just re-explore the parent.
+                    negative_history = history + (action,)
+                    if len(negative_history) >= policy.min_emit_depth:
+                        record(negative_history, state)
+                    ledger.record_frontier(negative_history, reason="expected_negative_leaf")
+                    continue
+
+                if not decision.is_applicable:
+                    continue
+
+                predicted = adapter.expected_effect(state, args, "success")
+                if predicted.is_unknown:
+                    # Never invent a successor state.
+                    ledger.record_unresolved(
+                        history, action, predicted.reason or "effect model unknown"
+                    )
+                    continue
+
+                child_history = history + (action,)
+                child_state = predicted.state
+                assert child_state is not None
+
+                if len(child_history) >= policy.min_emit_depth:
+                    record(child_history, child_state)
+
+                if consecutive_reads(child_history) > policy.max_consecutive_reads:
+                    ledger.record_frontier(child_history, reason="consecutive_read_bound")
+                    continue
+
+                visit(child_state, child_history, depth + 1)
+
+    visit(root, (), 0)
+    return emitted, ledger
+
+
+# ---------------------------------------------------------------------------
+# Curated lane
+# ---------------------------------------------------------------------------
+
+def load_curated(
+    interactions: list[dict],
+    registry: Registry,
+    policy: Policy,
+    *,
+    table_format: int = 2,
+    limit: int | None = None,
+) -> tuple[list[Workload], list[dict]]:
+    """Convert declared interaction records into the same Workload representation.
+
+    Every step is validated against the same state model. An interaction that cannot
+    be expressed as a sequential same-table workload is retained with an explicit
+    reason -- never silently dropped. The addendum warns specifically not to assume
+    each of the 44 records is a valid sequential workload: several declare two actors
+    or concurrency requirements.
+    """
+    workloads: list[Workload] = []
+    rejections: list[dict] = []
+
+    for record in interactions[: limit or len(interactions)]:
+        interaction_id = record.get("interaction_id", "<unknown>")
+        declared = list(record.get("history") or [])
+        target = record.get("target_operation_id")
+        if target:
+            declared = declared + [target]
+
+        if not declared:
+            rejections.append(
+                {"interaction_id": interaction_id, "reason": "no declared operation sequence"}
+            )
+            continue
+
+        missing = [op for op in declared if registry.get(op) is None]
+        if missing:
+            rejections.append(
+                {
+                    "interaction_id": interaction_id,
+                    "reason": "adapter not implemented in Phase 3",
+                    "fixture_id": fixture_id if (fixture_id := record.get("fixture_id")) else "empty",
+                    "operations": missing,
+                    "classification": "NO_ADAPTER (Phase 4 gap, not unsupported)",
+                }
+            )
+            continue
+
+        # The interaction declares a fixture; its history assumes that state exists.
+        # ASSUMED (A3): Phase 3 models two roots -- an empty catalog and a base-seeded
+        # table. Richer fixture recipes are Phase 4; see DECISIONS_NEEDED.md.
+        fixture_id = record.get("fixture_id") or "empty"
+        seeded = fixture_id != "empty"
+        state = initial_state(table_format, seeded=seeded)
+        actions: list[BoundAction] = []
+        failure: dict | None = None
+        for operation_id in declared:
+            adapter = registry.get(operation_id)
+            assert adapter is not None
+            domain = list(adapter.parameter_domain(state, policy)) or [{}]
+            args = domain[0]
+            decision = adapter.structural_precondition(state, args)
+            if not decision.is_applicable and not decision.is_expected_negative:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id} not applicable: {decision.reason}",
+                    "validated_prefix": [a.describe() for a in actions],
+                }
+                break
+            actions.append(bind(operation_id, args))
+            if decision.is_expected_negative:
+                break
+            effect = adapter.expected_effect(state, args, "success")
+            if effect.is_unknown or effect.state is None:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id} effect unknown: {effect.reason}",
+                }
+                break
+            state = effect.state
+
+        if failure:
+            rejections.append(failure)
+            continue
+
+        workloads.append(
+            Workload(
+                actions=tuple(actions),
+                initial_format=state.initial_format or table_format,
+                root_fixture="base" if seeded else "empty",
+                provenance=("curated",),
+                origin_ids=(interaction_id,),
+                tags=_coverage_tags(registry, tuple(actions)),
+            )
+        )
+    return workloads, rejections
+
+
+def union(*pools: Iterable[Workload]) -> list[Workload]:
+    """Merge lanes on exact canonical semantic identity, retaining all provenance.
+
+    When a curated sequence and a generated one coincide exactly, the result keeps
+    both origins rather than discarding either. Nothing is merged on endpoint state.
+    """
+    merged: dict[str, Workload] = {}
+    for pool in pools:
+        for workload in pool:
+            key = workload.semantic_identity
+            if key not in merged:
+                merged[key] = workload
+                continue
+            existing = merged[key]
+            merged[key] = replace(
+                existing,
+                provenance=tuple(sorted(set(existing.provenance) | set(workload.provenance))),
+                origin_ids=tuple(sorted(set(existing.origin_ids) | set(workload.origin_ids))),
+                tags=tuple(sorted(set(existing.tags) | set(workload.tags))),
+            )
+    return [merged[k] for k in sorted(merged)]

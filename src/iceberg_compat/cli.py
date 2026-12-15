@@ -25,6 +25,8 @@ from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
 from .reports import status as status_report
+from .planner import plan as planner
+from .planner.workloads import Policy
 from .runner import persistence
 from .services import attest, maven
 from .services import jars as jars_service
@@ -305,6 +307,51 @@ def cmd_gate3(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence.get("passed") else EXIT_BLOCKED
 
 
+def cmd_plan(args: argparse.Namespace) -> int:
+    """Generate obligations and plans. Planning is not execution."""
+    inputs = planner.load_inputs(REPO, execution_subset=args.execution_subset)
+    policy = Policy(
+        max_semantic_operations=args.max_operations,
+        max_binary_transitions=args.max_transitions,
+    )
+    ledger, obligations = planner.generate(
+        inputs,
+        policy=policy,
+        max_workloads=args.max_workloads,
+        max_transitions_for_paths=args.max_transitions,
+        full_atomic=args.full_atomic,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ledger_path = out_dir / "coverage-ledger.json"
+    ledger_path.write_text(json.dumps(ledger.as_dict(), indent=2, sort_keys=True) + "\n")
+    if args.output:
+        args.output.write_text(
+            "\n".join(canonical_json(o.as_dict()) for o in obligations) + "\n"
+        )
+
+    summary = ledger.summary()
+    print("coverage ledger")
+    for key in (
+        "inventory_operations", "operation_readiness",
+        "configuration_cells", "directed_edges", "raw_obligations",
+    ):
+        print(f"  {key:38} {summary[key]}")
+    print(f"  {'by_status':38} {summary['by_status']}")
+    print(f"  {'by_mode':38} {summary['by_mode']}")
+    print(f"  {'by_initial_format':38} {summary['by_initial_format']}")
+    print(f"  {'by_direction':38} {summary['by_direction']}")
+    print(f"  {'by_provenance':38} {summary['by_provenance']}")
+    print(f"  {'admitted / with_case_id':38} {summary['admitted']} / {summary['with_case_id']}")
+    print(f"  {'executed':38} {summary['executed']}   <- planning is not execution")
+    print(f"  wrote {ledger_path}")
+    if args.output:
+        print(f"  wrote {args.output}")
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -373,6 +420,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="skip the empty-volume control; the gate then cannot pass",
     )
     gate3.set_defaults(func=cmd_gate3)
+
+    plan_cmd = sub.add_parser("plan", help="generate obligations and plans")
+    plan_cmd.add_argument("--run-id", default=None)
+    plan_cmd.add_argument("--output", type=Path, default=None, help="plan JSONL")
+    plan_cmd.add_argument("--max-operations", type=int, default=4)
+    plan_cmd.add_argument("--max-transitions", type=int, default=2)
+    plan_cmd.add_argument("--max-workloads", type=int, default=4)
+    plan_cmd.add_argument("--execution-subset", type=int, default=2)
+    plan_cmd.add_argument(
+        "--full-atomic", action="store_true",
+        help="materialise atomic obligations for the entire inventory (Phase 4 scale)",
+    )
+    plan_cmd.set_defaults(func=cmd_plan)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

@@ -74,3 +74,49 @@ claim of mine said otherwise and was wrong.
 
 **Next:** the Phase 3 workload-generation addendum (`docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md`).
 Gap analysis: the planner it specifies does not exist at all.
+
+---
+
+## 2026-12-15 — Slice 2: the planner (workload-generation addendum)
+
+**Done.** `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` required a planner that
+did not exist. Built it; WG-01..WG-11, WG-14, WG-15 pass (64 tests). WG-12/WG-13 need
+the executor wiring and are NOT yet claimed.
+
+New `planner/` package:
+- `state.py` — frozen copy-on-write abstract state. Symbolic snapshot tokens and a
+  logical table id; runtime UUIDs/ids are never guessed.
+- `operations.py` — adapter protocol with the three concepts kept separate
+  (structural applicability / version capability / expected effect). 14 adapters
+  covering all eight Gate 7 behaviours, mapped to REAL inventory IDs.
+- `workloads.py` — policy, bounded DFS from both empty and seeded roots, curated
+  loader, union on exact semantic identity.
+- `releases.py` — configuration grid, four-direction edge graph, bounded walks with
+  NO visited set, placement vectors, schedule compilation.
+- `admission.py` — stepwise revalidation after binding; blocked prefix propagates.
+- `ledger.py` — candidate vs case identity, coverage counters.
+- `plan.py` + `iceberg-compat plan`.
+
+**MEASURED (plan run, 2x2 execution subset, 3 ops / 1 transition):**
+- 342 inventory operations visible: 14 READY, 328 NO_ADAPTER.
+- Census registered before gating: 64 configuration cells, 96 directed edges.
+- 1,104 obligations: 256 atomic, 80 stateful, 768 dynamic.
+- All four formats bound evenly (276 each); all four directions present (192 each).
+- Provenance: 224 atomic, 256 curated, 848 search.
+- 604 admitted with case IDs, 16 admitted-with-expected-negative, 260 blocked.
+- Blocked reasons are honest: unknown capability for `WRITE.conditional_overwrite`
+  and `MAINT.rewrite_binpack` (gap G02), and V4 draft feature support unaudited.
+- Curated lane: 5 of 44 declared interactions compile; 39 retained with explicit
+  NO_ADAPTER reasons.
+- executed = 0.
+
+**Bugs caught by the WG tests themselves:**
+- Workloads lost which root they were generated from, so seeded-root sequences were
+  replayed from an empty catalog ("table does not exist" x364). Root is now part of
+  the workload identity.
+- `DeleteRowsCow` overrode `capability()` wholesale, so `DeleteRowsMor` inherited an
+  unconditional SUPPORTED and bypassed the V2 format floor. `capability()` is now a
+  template method enforcing the floor; subclasses override `declare_capability`.
+- `union()` sorted by hash and truncation dropped every curated workload.
+
+**Next:** WG-12 / WG-13 — execute generated plans through the Compose executor.
