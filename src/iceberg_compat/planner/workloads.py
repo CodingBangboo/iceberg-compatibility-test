@@ -152,6 +152,20 @@ class GenerationLedger:
         }
 
 
+#: The `base` fixture from spec/phase1/fixtures.json, whose oracle rows are fixed by
+#: SCENARIO_SPECIFICATION.md section 3. Written as two commits, and deliberately
+#: spanning two partition values so that deleting one leaves rows behind -- a fixture
+#: that a single delete empties makes every downstream row assertion vacuous.
+BASE_COMMIT_BATCHES: tuple[tuple[dict, ...], ...] = (
+    ({"id": 1, "p": "a", "v": 10, "note": "x"}, {"id": 2, "p": "a", "v": 20, "note": None}),
+    ({"id": 3, "p": "b", "v": 30, "note": "z"}, {"id": 4, "p": "b", "v": 40, "note": "w"}),
+)
+
+
+def base_fixture_rows() -> list[dict]:
+    return [dict(row) for batch in BASE_COMMIT_BATCHES for row in batch]
+
+
 def initial_state(
     table_format: int, *, seeded: bool = False, namespace: str = "wg", table: str = "t"
 ) -> PlanningState:
@@ -169,17 +183,24 @@ def initial_state(
     )
     if not seeded:
         return state
-    from .operations import CreateNamespace, CreateTable, InsertValues
+    from dataclasses import replace as _replace
+
+    from .operations import CreateNamespace, CreateTable
 
     for adapter, args in (
         (CreateNamespace(), {}),
         (CreateTable(), {"format_version": table_format}),
-        (InsertValues(), {"batch": 1, "start_id": 1}),
     ):
         effect = adapter.expected_effect(state, args, "success")
         assert effect.state is not None, "seeding must be fully modelled"
         state = effect.state
-    return state
+
+    # Two separate commits, as the fixture recipe requires.
+    table = state.table
+    for index, batch in enumerate(BASE_COMMIT_BATCHES, start=1):
+        table = _replace(table, rows=table.rows.append([dict(r) for r in batch]))
+        table = table.with_snapshot("append", index)
+    return state.with_table(table)
 
 
 def _coverage_tags(registry: Registry, history: tuple[BoundAction, ...]) -> tuple[str, ...]:

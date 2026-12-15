@@ -34,6 +34,7 @@ from .releases import (
     compile_schedule,
     configuration_grid,
     directed_edges,
+    placement_vectors,
 )
 from .state import PlanningState
 from .workloads import (
@@ -381,3 +382,109 @@ def _obligation(
         step_decisions=tuple(s.as_dict() for s in admission.steps),
         verification_points=tuple(admission.verification_points),
     )
+
+
+def representative_plans(
+    inputs: PlanInputs,
+    *,
+    client: str,
+    server: str,
+    upgrade_to_server: str | None = None,
+    table_format: int = 2,
+    policy: Policy | None = None,
+    evidence: CapabilityEvidence | None = None,
+) -> list[dict]:
+    """A small, deterministic set of executable plans covering every mode.
+
+    Returns atomic, curated-stateful, search-stateful and dynamic plans so WG-12 can
+    exercise one of each through the real executor rather than only the planner.
+    Each entry carries the compiled schedule and the root it must be replayed from.
+    """
+    policy = policy or Policy(max_semantic_operations=3, max_binary_transitions=1)
+    evidence = evidence or CapabilityEvidence()
+    registry = Registry(inputs.inventory_ids)
+    pool, _, _ = build_workload_pool(
+        registry, policy, evidence, inputs, table_format=table_format
+    )
+
+    def admitted(workload: Workload, path, placements):
+        root = initial_state(table_format, seeded=workload.root_fixture != "empty")
+        schedule = compile_schedule(workload.actions, path, placements)
+        decision = validate_stepwise(
+            schedule, root, registry, evidence, client=client, server=server
+        )
+        return root, schedule, decision
+
+    selected: list[dict] = []
+
+    def add(kind: str, mode: str, workload: Workload, path=(), placements=()):
+        root, schedule, decision = admitted(workload, path, placements)
+        if not decision.admitted:
+            return False
+        path_labels = tuple(t.describe() for t in path)
+        candidate = candidate_identity(
+            mode=mode, client=client, server=server, initial_format=table_format,
+            workload_identity=workload.semantic_identity, path=path_labels,
+            placements=placements, session_mode="fresh",
+            policy_version=policy.policy_version,
+        )
+        obligation = _obligation(
+            candidate, mode, client, server, table_format, workload,
+            path_labels, placements, decision, inputs,
+        )
+        selected.append(
+            {
+                "kind": kind,
+                "obligation": obligation,
+                "schedule": schedule,
+                "root": root,
+                "workload": workload,
+                "registry": registry,
+                "evidence": evidence,
+            }
+        )
+        return True
+
+    # Atomic: one target operation from a seeded fixture.
+    for workload in pool:
+        if len(workload) == 1 and workload.root_fixture != "empty":
+            if add("atomic", ATOMIC, workload):
+                break
+
+    # Stateful, curated provenance.
+    for workload in pool:
+        if "curated" in workload.provenance and len(workload) >= 2:
+            if add("stateful_curated", STATEFUL, workload):
+                break
+
+    # Stateful, search provenance.
+    for workload in pool:
+        if "curated" not in workload.provenance and len(workload) >= 2:
+            if add("stateful_search", STATEFUL, workload):
+                break
+
+    # Dynamic: a real server upgrade placed mid-workload.
+    if upgrade_to_server and upgrade_to_server != server:
+        edges = directed_edges(inputs.clients, inputs.servers)
+        upgrade = next(
+            (
+                e for e in edges
+                if e.direction == "server_upgrade"
+                and e.source == Node(client, server)
+                and e.target == Node(client, upgrade_to_server)
+            ),
+            None,
+        )
+        if upgrade is not None:
+            for workload in pool:
+                if len(workload) < 2:
+                    continue
+                placements = placement_vectors(len(workload), 1)
+                placed = False
+                for placement in placements:
+                    if add("dynamic_server_upgrade", DYNAMIC, workload, (upgrade,), placement):
+                        placed = True
+                        break
+                if placed:
+                    break
+    return selected

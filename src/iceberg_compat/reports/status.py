@@ -31,13 +31,32 @@ GATES = (
     ("1", "Spec validation", "largely met", "planner registers all 342 operations with explicit adapter readiness, the 64-cell census and 96 directed edges before gating; curated loader, bounded search, placement enumeration and coverage ledger implemented (WG-01..WG-11, WG-14, WG-15 pass)", "spec/PROVENANCE.json"),
     ("2", "Version independence", "met", "4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags", "artifacts"),
     ("3", "Persistence", "met", "16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s)", "artifacts"),
-    ("4", "Server-only upgrade", "not started", "needs the transition executor", None),
-    ("5", "Upgrade extensions", "not started", "client up/down, mixed orders, guarded server rollback", None),
+    ("4", "Server-only upgrade", "partial", "generated dynamic plan executes a real mid-workload server upgrade with state verified before the suffix (16/16 checks). Missing: retained live-session lane, historical-snapshot read, and the separate fresh-session control", "artifacts"),
+    ("5", "Upgrade extensions", "planned, not executed", "planner enumerates client upgrade/rollback, server rollback, both mixed orders and round trips; executor supports client and server replacement. No extension path executed yet", None),
     ("6", "Spark cross-version interactions", "not started", "two live Spark actors on one table", None),
     ("7", "Operation granularity", "not started", "eight representative behaviours (append, conditional overwrite, MERGE duplicate-match rejection, nested schema rename, partition evolution, branch/tag time travel, delete semantics, maintenance) + a mutation test; NOT the 342 inventory, which is Phase 4", None),
     ("8", "Physical state coverage", "not started", "prove actual position/equality delete or DV representation where admitted; unresolved fixtures block individually, not the prototype", None),
     ("9", "Failure semantics", "not started", "conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry", None),
     ("10", "Reproducibility", "partial", "pin lock, deterministic lockfile and credential redaction done; clean-machine replay and deterministic PLAN generation still missing (needs the planner)", "resolved-lock.json"),
+)
+
+#: WG-01..WG-15 from docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md section 9.
+WG_TESTS = (
+    ("WG-01", "Inventory load + adapter readiness", "PASS", "342 operations visible; 14 READY, 328 NO_ADAPTER; no fake runtime pass", "tests/unit/test_wg_generation.py"),
+    ("WG-02", "2x2x4 grid and directed edges", "PASS", "16 configuration-format and 32 edge-format obligations; diagonals and all four directions; full census cross-checked at 64/96/384", "tests/unit/test_wg_generation.py"),
+    ("WG-03", "Bounded branching search", "PASS", "histories from both empty and seeded roots; initial INSERT rejected; prefixes emitted; rejections recorded", "tests/unit/test_wg_generation.py"),
+    ("WG-04", "Sibling isolation", "PASS", "frozen copy-on-write state; branches cannot alter each other; field id survives rename", "tests/unit/test_wg_generation.py"),
+    ("WG-05", "Curated loading and union", "PASS", "5 of 44 interactions compile, 39 retained with reasons; duplicates keep both origins", "tests/unit/test_wg_generation.py"),
+    ("WG-06", "History distinction", "PASS", "order and placement change identity; same rows via different routes stay distinct", "tests/unit/test_wg_generation.py"),
+    ("WG-07", "Constraint decisions", "PASS", "supported / known-unsupported / unknown / no-adapter separately observable; UNKNOWN never becomes expected rejection", "tests/unit/test_wg_generation.py"),
+    ("WG-08", "Boundary interleaving", "PASS", "4 operations -> 3 one-edge placements; 3 distinct-boundary two-edge placements; same-boundary control opt-in", "tests/unit/test_wg_generation.py"),
+    ("WG-09", "Direction/order/loop enumeration", "PASS", "all four directions, both mixed orders, direct reverse and round trips; no visited set; restart control is not a transition", "tests/unit/test_wg_generation.py"),
+    ("WG-10", "Stepwise revalidation", "PASS", "withdrawing capability evidence blocks the step and marks the suffix NOT_RUN; initial and current format stay distinct", "tests/unit/test_wg_generation.py"),
+    ("WG-11", "Format evolution", "PASS", "explicit upgrade advances current format only; binary rollback does not downgrade; V4 capability UNKNOWN; MoR artifact differs V2 vs V3", "tests/unit/test_wg_generation.py"),
+    ("WG-12", "Real end-to-end prototype", "PASS", "atomic, curated-stateful, search-stateful and dynamic plans executed; dynamic includes a real mid-workload server upgrade with 16/16 durability checks; state retained, not recreated", "artifacts"),
+    ("WG-13", "Failure propagation and attribution", "PARTIAL", "mutation test detects a wrong expected row (FAIL_CORRECTNESS) and marks the suffix NOT_RUN; request boundary recorded per operation. Unknown-commit reconciliation not yet exercised", "artifacts"),
+    ("WG-14", "Replay and stable IDs", "PARTIAL", "shuffled adapter and inventory order yield identical output; placement/order/session change the ID. Clean-machine replay not yet demonstrated", "tests/unit/test_wg_generation.py"),
+    ("WG-15", "V4 and future-format regression", "PASS", "all four formats register before gating; no hard-coded cap; synthetic format is UNKNOWN not supported; existing V4 gate unchanged and still not a pass", "tests/unit/test_wg_generation.py"),
 )
 
 #: Extra Phase 3 gates tracked separately from the ten.
@@ -233,6 +252,20 @@ def render_markdown(repo: Path) -> str:
         lines.append(
             f"| {gate['gate']} | {gate['name']} | {gate['status']}{flag} | {gate['note']} |"
         )
+
+    passes = sum(1 for w in WG_TESTS if w[2] == "PASS")
+    lines += [
+        "",
+        f"## Workload-generation acceptance tests — DECLARED ({passes}/{len(WG_TESTS)} pass)",
+        "",
+        "From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.",
+        "",
+        "| ID | Test | Status | Evidence |",
+        "|---|---|---|---|",
+    ]
+    for wg_id, name, state, note, evidence in WG_TESTS:
+        flag = "" if (evidence and (repo / evidence).exists()) else " **(evidence missing)**"
+        lines.append(f"| {wg_id} | {name} | {state}{flag} | {note} |")
 
     lines += ["", "### Additional Phase 3 gates — DECLARED", "", "| Gate | Status | Note |", "|---|---|---|"]
     for name, state, note, _ in EXTRA_GATES:

@@ -27,6 +27,7 @@ from .reports import manifest as run_manifest
 from .reports import status as status_report
 from .planner import plan as planner
 from .planner.workloads import Policy
+from .runner import execute as executor
 from .runner import persistence
 from .services import attest, maven
 from .services import jars as jars_service
@@ -352,6 +353,83 @@ def cmd_plan(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_execute(args: argparse.Namespace) -> int:
+    """Execute representative generated plans against the running stack (WG-12/13)."""
+    inputs = planner.load_inputs(REPO)
+    selected = planner.representative_plans(
+        inputs,
+        client=args.client,
+        server=args.server,
+        upgrade_to_server=args.upgrade_to_server,
+        table_format=args.format,
+    )
+    if args.kind:
+        selected = [e for e in selected if e["kind"] == args.kind]
+    if not selected:
+        print("no admitted representative plans for that selection", file=sys.stderr)
+        return EXIT_BLOCKED
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    results = []
+    for entry in selected:
+        obligation = entry["obligation"]
+        ctx = StackContext(
+            project=args.project, rest_url=args.rest_url,
+            client_release=args.client, server_release=args.server,
+        )
+        prepared = executor.prepare_root(
+            ctx, entry["root"], args.jars_dir, table_format=args.format
+        )
+        result = executor.execute_plan(
+            ctx,
+            candidate_id=obligation.candidate_id,
+            case_id=obligation.case_id,
+            mode=obligation.mode,
+            schedule=entry["schedule"],
+            root=entry["root"],
+            registry=entry["registry"],
+            evidence=entry["evidence"],
+            jars_dir=args.jars_dir,
+            repo=REPO,
+            initial_format=args.format,
+            inject_wrong_expectation=args.mutate,
+        )
+        payload = result.as_dict()
+        payload["kind"] = entry["kind"]
+        payload["root_preparation"] = prepared
+        payload["workload"] = entry["workload"].describe()
+        payload["provenance"] = list(entry["workload"].provenance)
+        (out_dir / f"{entry['kind']}_{obligation.candidate_id}.json").write_text(
+            json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n"
+        )
+        results.append((entry["kind"], result))
+
+        print(f"{entry['kind']}  ({obligation.mode}, provenance={entry['workload'].provenance})")
+        print(f"  workload: {entry['workload'].describe()}")
+        for step in result.steps:
+            print(f"    [{step.verdict:24}] {step.kind:10} {step.label}")
+        print(f"  => {result.verdict}")
+
+        # Each case is disposable: reset the stack's server pin for the next one.
+        if args.upgrade_to_server and obligation.mode == "dynamic":
+            transitions_mod = __import__(
+                "iceberg_compat.runner.transitions", fromlist=["replace_server"]
+            )
+            transitions_mod.replace_server(ctx, args.server, REPO)
+
+    print(f"\nevidence: {out_dir}")
+    failed = [k for k, r in results if r.verdict.startswith("FAIL")]
+    if args.mutate:
+        # The mutation test INVERTS the expectation: a failure is the pass condition.
+        detected = [k for k, r in results if r.verdict == "FAIL_CORRECTNESS"]
+        print(f"mutation test: {len(detected)}/{len(results)} plans detected the wrong expectation")
+        return EXIT_OK if detected else EXIT_VALIDATION
+    return EXIT_BLOCKED if failed else EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -433,6 +511,22 @@ def build_parser() -> argparse.ArgumentParser:
         help="materialise atomic obligations for the entire inventory (Phase 4 scale)",
     )
     plan_cmd.set_defaults(func=cmd_plan)
+
+    execute_cmd = sub.add_parser("execute", help="execute representative generated plans")
+    execute_cmd.add_argument("--client", required=True)
+    execute_cmd.add_argument("--server", required=True)
+    execute_cmd.add_argument("--upgrade-to-server", default=None)
+    execute_cmd.add_argument("--project", default="icebergcompat")
+    execute_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    execute_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    execute_cmd.add_argument("--format", type=int, default=2)
+    execute_cmd.add_argument("--kind", default=None)
+    execute_cmd.add_argument("--run-id", default=None)
+    execute_cmd.add_argument(
+        "--mutate", action="store_true",
+        help="inject a deliberately wrong expected row; the oracle must detect it",
+    )
+    execute_cmd.set_defaults(func=cmd_execute)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

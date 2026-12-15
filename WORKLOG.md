@@ -120,3 +120,38 @@ New `planner/` package:
 - `union()` sorted by hash and truncation dropped every curated workload.
 
 **Next:** WG-12 / WG-13 — execute generated plans through the Compose executor.
+
+---
+
+## 2026-12-15 — Slice 3: WG-12 / WG-13, generated plans executed for real
+
+**Done.** `runner/execute.py` runs generated plans against the live stack using the
+same adapters that generated them, so there is no second hand-written path.
+
+**MEASURED — all four modes executed (client 1.10.1 / server 1.10.1, V2):**
+
+| Plan | Provenance | Result |
+|---|---|---|
+| atomic `WRITE.insert_values` | curated | PASS_SUPPORTED, rows 5/5 |
+| stateful `SCHEMA.rename_top -> READ.scan` | curated | PASS_SUPPORTED, rows 4/4 |
+| stateful `DELETE.row_mor -> FORMAT.upgrade_2_3 -> READ.scan` | search | PASS_SUPPORTED, rows 2/2 |
+| dynamic, same workload + server upgrade at boundary 1 | search | PASS_SUPPORTED |
+
+The dynamic plan performed a real `server_upgrade[1.10.1^1.12.0]` mid-workload:
+container replaced, both named volumes preserved, client process unchanged, **16/16
+durability checks passed before the suffix ran**, and the subsequent format upgrade
+and read both succeeded on the retained table. State was retained, not recreated.
+
+**WG-13 mutation test:** injecting `v=11` where the table holds `v=10` produced
+`FAIL_CORRECTNESS` and the two following steps were correctly marked `NOT_RUN` — the
+blocked-prefix rule working on a real run, not just in a unit test.
+
+**Bug caught while verifying, worth recording:** the first WG-12 run reported
+`rows 0/0 match=True` for every post-delete step. The seeded fixture inserted a single
+`p='b'` row, which `DELETE.row_mor` removed, so the whole suffix asserted an empty
+table against an empty table — green and meaningless. The seeded root now uses the
+real `base` fixture (four rows, two commits, two partition values, one NULL), so a
+delete leaves rows behind. Three guard tests added so this cannot regress.
+
+**Next:** gate 5 (execute the extension lanes), gate 6 (two live Spark actors),
+gates 7-9, clean-machine replay for WG-14.

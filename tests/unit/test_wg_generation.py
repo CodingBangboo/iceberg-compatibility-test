@@ -261,9 +261,11 @@ class TestWG04SiblingIsolation:
         from iceberg_compat.planner.operations import InsertValues, RenameColumn
 
         state = initial_state(2, seeded=True)
-        assert len(state.table.rows) == 1
-        state = InsertValues().expected_effect(state, {"start_id": 2}, "success").state
-        assert len(state.table.rows) == 2
+        # The base fixture: four rows across two commits, spanning two partition values.
+        assert len(state.table.rows) == 4
+        assert len(state.table.snapshot_history) == 2
+        state = InsertValues().expected_effect(state, {"start_id": 5}, "success").state
+        assert len(state.table.rows) == 5
         before = state.table.schema.by_name("v")
         state = RenameColumn().expected_effect(state, {"from": "v", "to": "value"}, "success").state
         after = state.table.schema.by_name("value")
@@ -773,3 +775,31 @@ class TestWG15V4AndFutureFormats:
         v4 = lockfile["experimental_v4"]
         assert v4["is_pass"] is False
         assert "BLOCKED" in v4["gate"]
+
+
+class TestFixtureIsNotVacuous:
+    """A fixture a single delete empties makes every later row assertion vacuous.
+
+    Caught during WG-12: the suffix of a dynamic plan was asserting 0 rows against
+    0 rows and passing trivially.
+    """
+
+    def test_base_fixture_spans_two_partition_values(self):
+        rows = initial_state(2, seeded=True).table.rows.as_dicts()
+        assert len({r["p"] for r in rows}) >= 2
+
+    def test_deleting_one_partition_leaves_rows(self):
+        from iceberg_compat.planner.operations import DeleteRowsMor
+
+        state = initial_state(2, seeded=True)
+        after = DeleteRowsMor().expected_effect(
+            state, {"column": "p", "value": "b"}, "success"
+        ).state
+        assert after is not None
+        assert len(after.table.rows) > 0, "oracle would otherwise be vacuous"
+        assert len(after.table.rows) < len(state.table.rows)
+
+    def test_base_fixture_includes_a_null(self):
+        """NULL handling is the trap that bit the first attestation run."""
+        rows = initial_state(2, seeded=True).table.rows.as_dicts()
+        assert any(r["note"] is None for r in rows)
