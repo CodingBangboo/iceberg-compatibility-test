@@ -140,6 +140,12 @@ artifacts/<run-id>/ generated evidence; never edited back into spec/
 The registered obligation grid (64 configuration cells, 384 directed edge cells) is
 *registered*, which is deliberately not the same as executable, executed, or passed.
 
+## Picking this up cold
+
+Read [`HANDOVER.md`](HANDOVER.md) — the single entry point for a new session, a new
+contributor, or a resumed one. It names the four files to read, the working rules and the
+invariants that must not be weakened.
+
 ## Where the project stands
 
 [`STATUS.md`](STATUS.md) is the single orientation page: phase position, coverage
