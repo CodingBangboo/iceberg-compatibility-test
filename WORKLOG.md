@@ -427,3 +427,56 @@ a response is lost. No retry or cleanup is attempted before reconciling.
 Finding 2 is worth remembering: a stale Derby lock presents as unrelated catalog errors.
 
 **Next:** gate 10 -- clean-machine replay is the last outstanding item.
+
+---
+
+## 2026-12-15 — Slice 10: gate 10 (reproducibility) MET — all ten Phase 3 gates now pass
+
+`runner/replay.py` + `iceberg-compat gate10` / `iceberg-compat replay`.
+
+A reproduction manifest captures exact pins (client jars with sha512, server image and
+**source commit**, all supporting infrastructure), the deterministic fixture, the
+ordered plan, the oracle, and a case-level replay command. Replay rebuilds the case in
+an **isolated Compose project** -- its own containers, network and named volumes -- and
+must reach the same verdict.
+
+**A deliberately FAILING case was replayed**, not a passing one. Reproducing a pass is
+weak evidence; a case that passes for the wrong reason still passes. The manifest
+records `v=11` where the table holds `v=10`.
+
+```
+ok  lockfile_unchanged        ok  fixture_reproduced
+ok  client_jars_verified      ok  oracle_comparison
+ok  isolated_stack_healthy    ok  verdict_reproduced
+original verdict : FAIL_CORRECTNESS
+replayed verdict : FAIL_CORRECTNESS   => REPRODUCED
+```
+
+Replay refuses to run if the lockfile hash has drifted or a client jar fails its
+checksum -- replaying against different pins would not be a reproduction. The manifest
+contains no credentials (verified) and the isolated project is torn down afterwards.
+
+**Honest caveat, recorded in every manifest rather than glossed:** "clean machine" here
+means an isolated project with nothing inherited, not a different physical host. That
+part of the gate remains simulated.
+
+## Phase 3 acceptance gates: 10 / 10
+
+| Gate | Status |
+|---|---|
+| 1 Spec validation | met |
+| 2 Version independence | met |
+| 3 Persistence | met |
+| 4 Server-only upgrade | met |
+| 5 Upgrade extensions | met |
+| 6 Cross-version interactions | met |
+| 7 Operation granularity | met |
+| 8 Physical state coverage | met |
+| 9 Failure semantics | met |
+| 10 Reproducibility | met |
+
+Still open and NOT part of the ten: the real V4 experimental lane (partially
+executable; main-only features blocked) and the synthetic extensibility test.
+
+**Next:** the synthetic future-format extensibility test, which is the last separately
+mandatory Phase 3 item.

@@ -33,6 +33,7 @@ from .runner import interactions
 from .runner import failures
 from .runner import granularity
 from .runner import physical
+from .runner import replay as replay_runner
 from .runner import server_upgrade
 from .runner import persistence
 from .services import attest, compose, maven
@@ -725,6 +726,67 @@ def cmd_gate9(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_gate10(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 10: capture a FAILING case, then replay it clean."""
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "replay"
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    namespace, table = "gate10", "t"
+    fq = f"{namespace}.{table}"
+    setup_sql = [
+        f"CREATE NAMESPACE IF NOT EXISTS {namespace}",
+        f"DROP TABLE IF EXISTS {fq}",
+        f"CREATE TABLE {fq} (id INT NOT NULL, p STRING, v INT, note STRING) "
+        f"USING iceberg TBLPROPERTIES ('format-version'='{args.format}')",
+        f"INSERT INTO {fq} SELECT /*+ COALESCE(1) */ * FROM VALUES "
+        f"(1, 'a', 10, 'x'), (2, 'a', 20, NULL) AS v(id, p, v, note)",
+    ]
+    plan_sql = [f"INSERT INTO {fq} VALUES (3, 'b', 30, 'replayed')"]
+    # Deliberately WRONG by one value, so the case fails for a precise reason and a
+    # reproduction has something specific to reproduce.
+    expected_rows = [
+        {"id": 1, "note": "x", "p": "a", "v": 11},
+        {"id": 2, "note": None, "p": "a", "v": 20},
+        {"id": 3, "note": "replayed", "p": "b", "v": 30},
+    ]
+
+    manifest = replay_runner.build_manifest(
+        repo=REPO,
+        case_id=args.case_id,
+        candidate_id=f"GATE10.{args.case_id}",
+        client=args.client, server=args.server, table_format=args.format,
+        namespace=namespace, table=table,
+        setup_sql=setup_sql, plan_sql=plan_sql, expected_rows=expected_rows,
+        original_verdict="FAIL_CORRECTNESS",
+        failing_assertion="oracle_comparison (v=11 expected, v=10 actual)",
+        note="Deliberately failing case: reproducing a pass is weak evidence.",
+    )
+    manifest_path = out_dir / f"{args.case_id}.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    print(f"wrote reproduction manifest: {manifest_path}")
+
+    result = replay_runner.replay(
+        manifest_path, repo=REPO, project=args.project, jars_dir=args.jars_dir
+    )
+    (out_dir / f"{args.case_id}-replay-result.json").write_text(
+        json.dumps(result.as_dict(), indent=2, sort_keys=True, default=str) + "\n"
+    )
+
+    print(f"replay in isolated project '{args.project}'")
+    for name, check in result.checks.items():
+        flag = "ok  " if check.get("passed") else "FAIL"
+        print(f"  {flag} {name}")
+        if not check.get("passed"):
+            print(f"       expected={check.get('expected')}")
+            print(f"       actual  ={check.get('actual')}")
+    print(f"  original verdict : {manifest['original_verdict']}")
+    print(f"  replayed verdict : {result.verdict}")
+    print(f"  => gate 10 replay: {'REPRODUCED' if result.matched_original else 'NOT REPRODUCED'}")
+    print(f"  evidence: {out_dir}")
+    return EXIT_OK if result.matched_original else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -822,6 +884,29 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    gate10 = sub.add_parser("gate10", help="run Phase 3 acceptance gate 10 (replay)")
+    gate10.add_argument("--client", default="1.12.0")
+    gate10.add_argument("--server", default="1.12.0")
+    gate10.add_argument("--project", default="icebergreplay")
+    gate10.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate10.add_argument("--format", type=int, default=2)
+    gate10.add_argument("--case-id", default="CASE-REPLAY-001")
+    gate10.add_argument("--run-id", default=None)
+    gate10.set_defaults(func=cmd_gate10)
+
+    replay_cmd = sub.add_parser("replay", help="replay a case from its manifest")
+    replay_cmd.add_argument("--manifest", type=Path, required=True)
+    replay_cmd.add_argument("--project", default="icebergreplay")
+    replay_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    replay_cmd.add_argument("--keep-up", action="store_true")
+    replay_cmd.set_defaults(func=lambda a: (
+        print(json.dumps(
+            replay_runner.replay(a.manifest, repo=REPO, project=a.project,
+                                 jars_dir=a.jars_dir, keep_up=a.keep_up).as_dict(),
+            indent=2, default=str)
+        ) or EXIT_OK
+    ))
 
     gate9 = sub.add_parser("gate9", help="run Phase 3 acceptance gate 9 (failure semantics)")
     gate9.add_argument("--client", default="1.12.0")

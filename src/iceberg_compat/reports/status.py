@@ -37,7 +37,7 @@ GATES = (
     ("7", "Operation granularity", "met", "all eight representative behaviours pass with targeted (not generic) assertions, each mapped to a real inventory operation_id and its reserved test_id. Both required mutation tests detect their specific assertion: a wrong expected row fails exact_rows, a mutated field-ID expectation fails nested_field_id_preserved. NOT the 342 inventory, which is Phase 4", "artifacts"),
     ("8", "Physical state coverage", "met", "V2 position delete (-deletes.parquet) and V3 deletion vector (-deletes.puffin) both proven from OBJECT STORAGE, which no client can misreport; V3 writes no new position delete file, confirming CAP-V3-POSITION. Equality deletes are blocked individually with evidence that Spark writes position deletes instead -- an unresolved fixture capability blocks itself, not the gate", "artifacts"),
     ("9", "Failure semantics", "met", "six cases pass: non-conflicting concurrent appends both retained; conflicting concurrent deletes yield an allowed serial outcome; known pre-commit failure leaves state untouched and reconciles ABORTED; response loss AFTER a server-observed commit reconciles COMMITTED with no duplicate and no blind retry; a server outage classifies INCONCLUSIVE_INFRA (and reconciliation honestly says UNKNOWN while the catalog is down); and wrong-data classification self-tests all pass", "artifacts"),
-    ("10", "Reproducibility", "partial", "pin lock, deterministic lockfile and credential redaction done; clean-machine replay and deterministic PLAN generation still missing (needs the planner)", "resolved-lock.json"),
+    ("10", "Reproducibility", "met", "deterministic plan generation under reordered inputs, byte-identical lockfile, deterministic fixtures, credential redaction, and a FAILING case replayed from its reproduction manifest in an isolated Compose project reaching the same FAIL_CORRECTNESS verdict. Caveat recorded in the manifest: 'clean machine' is an isolated project, not a different physical host", "resolved-lock.json"),
 )
 
 #: WG-01..WG-15 from docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md section 9.
@@ -79,7 +79,7 @@ GAP_MOVEMENT = {
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
     ("Planner does not exist", "no state model, curated loader, bounded search, placement enumeration or coverage ledger; required by the Phase 3 workload-generation addendum (WG-01..WG-15)", "gates 1, 10"),
-    ("Clean-machine replay", "replay of one case on a fresh machine not yet demonstrated", "gate 10"),
+    ("Replay is host-simulated", "replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest", "gate 10"),
 )
 
 
