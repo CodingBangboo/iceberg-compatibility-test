@@ -21,7 +21,7 @@ PHASES = (
     ("01 Domain analysis", "Operation inventory", "baseline produced, audit open"),
     ("02 Scenario modeling", "Scenario / coverage spec", "baseline produced, audit open"),
     ("03 Framework", "Quickstart Compose + vertical slice", "IN PROGRESS"),
-    ("04 Test suite", "Full in-scope coverage", "not started"),
+    ("04 Test suite", "Full in-scope coverage (expands to the 342 candidates)", "not started"),
     ("05 Evaluation", "Reproducible findings", "not started"),
 )
 
@@ -34,9 +34,9 @@ GATES = (
     ("4", "Server-only upgrade", "not started", "needs the transition executor", None),
     ("5", "Upgrade extensions", "not started", "client up/down, mixed orders, guarded server rollback", None),
     ("6", "Spark cross-version interactions", "not started", "two live Spark actors on one table", None),
-    ("7", "Operation granularity", "not started", "0 of the operation inventory implemented", None),
-    ("8", "Physical state coverage", "not started", "position/equality deletes, deletion vectors", None),
-    ("9", "Failure semantics", "not started", "conflicting writes, response loss, unknown commit", None),
+    ("7", "Operation granularity", "not started", "eight representative behaviours (append, conditional overwrite, MERGE duplicate-match rejection, nested schema rename, partition evolution, branch/tag time travel, delete semantics, maintenance) + a mutation test; NOT the 342 inventory, which is Phase 4", None),
+    ("8", "Physical state coverage", "not started", "prove actual position/equality delete or DV representation where admitted; unresolved fixtures block individually, not the prototype", None),
+    ("9", "Failure semantics", "not started", "conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry", None),
     ("10", "Reproducibility", "partial", "pin lock and deterministic plans done; replay-on-clean-machine and credential redaction missing", "resolved-lock.json"),
 )
 
