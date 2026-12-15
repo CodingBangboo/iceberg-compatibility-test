@@ -262,23 +262,38 @@ def run(repo: Path, *, policy: Policy | None = None) -> dict:
     # Everything above went through the public planner API with the format supplied
     # as data and the adapters injected. No planner/executor/reporter module is
     # aware of format 99.
-    core_sources = [
-        (repo / "src" / "iceberg_compat" / "planner" / name).read_text()
-        for name in ("plan.py", "workloads.py", "releases.py", "admission.py",
-                     "ledger.py", "operations.py", "state.py")
-    ] + [
-        (repo / "src" / "iceberg_compat" / "reports" / "status.py").read_text(),
-        (repo / "src" / "iceberg_compat" / "runner" / "execute.py").read_text(),
+    # Scope deliberately: the claim is that planning and execution LOGIC is not
+    # format-aware. An earlier version of this check also scanned reports/status.py
+    # and failed on a prose status label that merely described this test -- a
+    # substring match on "99" is not evidence of format-awareness. Reporters describe
+    # tests in English; that is not the same as branching on a format id.
+    core_modules = [
+        ("planner/plan.py", repo / "src/iceberg_compat/planner/plan.py"),
+        ("planner/workloads.py", repo / "src/iceberg_compat/planner/workloads.py"),
+        ("planner/releases.py", repo / "src/iceberg_compat/planner/releases.py"),
+        ("planner/admission.py", repo / "src/iceberg_compat/planner/admission.py"),
+        ("planner/ledger.py", repo / "src/iceberg_compat/planner/ledger.py"),
+        ("planner/operations.py", repo / "src/iceberg_compat/planner/operations.py"),
+        ("planner/state.py", repo / "src/iceberg_compat/planner/state.py"),
+        ("runner/execute.py", repo / "src/iceberg_compat/runner/execute.py"),
     ]
-    mentions = [str(SYNTHETIC_FORMAT_ID) in source for source in core_sources]
+    offenders = [
+        name for name, path in core_modules
+        if str(SYNTHETIC_FORMAT_ID) in path.read_text()
+    ]
+    # And it must not have been smuggled into the shipped registry either: the whole
+    # point is that it arrives from outside.
+    registry_text = (repo / "spec/phase1/format_registry.json").read_text()
+    in_shipped_registry = str(SYNTHETIC_FORMAT_ID) in registry_text
     results["core_unmodified"] = {
-        "passed": not any(mentions),
-        "checked_modules": [
-            "planner/plan.py", "planner/workloads.py", "planner/releases.py",
-            "planner/admission.py", "planner/ledger.py", "planner/operations.py",
-            "planner/state.py", "reports/status.py", "runner/execute.py",
-        ],
-        "note": f"no core module references format {SYNTHETIC_FORMAT_ID}",
+        "passed": not offenders and not in_shipped_registry,
+        "checked_modules": [name for name, _ in core_modules],
+        "offending_modules": offenders,
+        "present_in_shipped_registry": in_shipped_registry,
+        "note": (
+            f"no planning or execution module references format {SYNTHETIC_FORMAT_ID}, "
+            "and it is absent from the shipped registry"
+        ),
     }
 
     checks = [

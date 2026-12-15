@@ -85,7 +85,7 @@ From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.
 | Gate | Status | Note |
 |---|---|---|
 | Real V4 experimental | partially executable | stable releases support format 4 (measured); main-only draft features blocked |
-| Synthetic extensibility | not started | register a synthetic format and plan it with no core change |
+| Synthetic extensibility | met | synthetic format 99 parsed from a registry entry, planned with mock capability plus mock fixture-builder and validator, reported in its own experimental lane, with V1-V4 denominators byte-identical to baseline and no core module referencing the format. Framework extensibility only -- explicitly not evidence about any Iceberg format, and not a substitute for the real V4 lane |
 
 ## V4 experimental lane
 

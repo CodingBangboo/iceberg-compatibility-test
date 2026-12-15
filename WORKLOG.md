@@ -517,3 +517,18 @@ future format, and it does not substitute for the real V4 lane.
 
 Gap 2 is the more serious one: without it, every future format would have been born
 "supported" by default. The synthetic test existing is what caught it.
+
+**Follow-up, same slice — two self-inflicted problems:**
+
+1. The `core_unmodified` check was a bare substring match for `"99"` across core
+   modules *including* `reports/status.py`. It failed on a prose status label that
+   merely described this test. A reporter describing a test in English is not
+   format-awareness. The check now scopes to planning and execution **logic**
+   (`planner/*`, `runner/execute.py`) and additionally asserts the synthetic id is
+   absent from the shipped registry, proving it arrived from outside.
+
+2. **I pushed a commit with two failing tests.** I piped `scripts/check.sh` into
+   `tail -3`, which discards the script's exit code -- the pipeline reports tail's
+   status -- and then ran `git commit` on the next line regardless. The gate was
+   decorative. Fixed forward rather than rewritten, and a note in `check.sh` records
+   that it must be invoked as `scripts/check.sh && git commit ...`.

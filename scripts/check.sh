@@ -26,3 +26,6 @@ fi
 echo "PASS: tracked evidence clean"
 echo
 echo "ALL CHECKS PASSED"
+# NOTE: always run this as `scripts/check.sh && git commit ...`. Piping it into
+# `tail` discards the exit code -- that is how a commit with two failing tests got
+# pushed once. The pipeline's status is tail's, not this script's.
