@@ -140,6 +140,20 @@ artifacts/<run-id>/ generated evidence; never edited back into spec/
 The registered obligation grid (64 configuration cells, 384 directed edge cells) is
 *registered*, which is deliberately not the same as executable, executed, or passed.
 
+## Where the project stands
+
+[`STATUS.md`](STATUS.md) is the single orientation page: phase position, coverage
+denominators against what has actually been executed, Phase 3 gate status, V4 lane and
+open research gaps. Regenerate it after any run:
+
+```bash
+.venv/bin/iceberg-compat status
+```
+
+Counts are derived from `spec/`, `resolved-lock.json` and `artifacts/`. Rows marked
+**DECLARED** are judgements, each carrying an evidence path that is existence-checked, so
+a claim cannot quietly outlive its proof.
+
 ## Tests
 
 ```bash

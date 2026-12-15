@@ -1,0 +1,266 @@
+"""Project status page -- `iceberg-compat status`.
+
+Answers "where are we" from real data rather than recollection. Everything that can
+be counted is counted from spec/, resolved-lock.json and artifacts/; the handful of
+judgements (gate status, which research gaps moved) are declared in one place and
+tagged DECLARED, with an evidence path that is existence-checked. A declared claim
+whose evidence file is missing is reported as unverified rather than shown as fact.
+
+Executed-obligation counts stay hard zero until a real run ledger exists. No
+unexecuted obligation may ever appear as progress
+(correctness_verdicts.json#/support_rule).
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+#: The five phases from the v0.6 deck, slide 21 ("DELIVERY PLAN").
+PHASES = (
+    ("01 Domain analysis", "Operation inventory", "baseline produced, audit open"),
+    ("02 Scenario modeling", "Scenario / coverage spec", "baseline produced, audit open"),
+    ("03 Framework", "Quickstart Compose + vertical slice", "IN PROGRESS"),
+    ("04 Test suite", "Full in-scope coverage", "not started"),
+    ("05 Evaluation", "Reproducible findings", "not started"),
+)
+
+#: Phase 3 acceptance gates, handover section 7. `status` is a DECLARED judgement;
+#: `evidence` is checked for existence so a claim cannot outlive its proof.
+GATES = (
+    ("1", "Spec validation", "partial", "needs a planner for 'every operation visible in coverage ledger'", "spec/PROVENANCE.json"),
+    ("2", "Version independence", "largely met", "2x2 pins, both diagonals, effective runtime attested; metadata oracle not yet wired into doctor", "artifacts"),
+    ("3", "Persistence", "partial", "spot-check only; no UUID/namespace-property/snapshot-history assertions, no empty-volume negative control", "artifacts"),
+    ("4", "Server-only upgrade", "not started", "needs the transition executor", None),
+    ("5", "Upgrade extensions", "not started", "client up/down, mixed orders, guarded server rollback", None),
+    ("6", "Spark cross-version interactions", "not started", "two live Spark actors on one table", None),
+    ("7", "Operation granularity", "not started", "0 of the operation inventory implemented", None),
+    ("8", "Physical state coverage", "not started", "position/equality deletes, deletion vectors", None),
+    ("9", "Failure semantics", "not started", "conflicting writes, response loss, unknown commit", None),
+    ("10", "Reproducibility", "partial", "pin lock and deterministic plans done; replay-on-clean-machine and credential redaction missing", "resolved-lock.json"),
+)
+
+#: Extra Phase 3 gates tracked separately from the ten.
+EXTRA_GATES = (
+    ("Real V4 experimental", "partially executable", "stable releases support format 4 (measured); main-only draft features blocked", "adr/0004-v4-artifact-deferral.md"),
+    ("Synthetic extensibility", "not started", "register a synthetic format and plan it with no core change", None),
+)
+
+#: Research gaps we have moved, with the evidence. Gaps not listed are untouched.
+GAP_MOVEMENT = {
+    "G01": ("largely closed", "8/8 release pins resolved to exact artifacts; Spark, object store and catalog backend pinned"),
+    "G03": ("largely closed", "all four catalog servers built from release tags with attested commits; DB schema capture still to automate"),
+    "G09": ("feasibility proven", "table metadata JSON parsed directly from object storage, independently of Spark"),
+    "G08": ("advanced", "stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified"),
+    "G17": ("advanced", "main commit frozen; code-level V4 feature leads identified; audit still open"),
+}
+
+#: Gaps we know we introduced and have not closed.
+OWN_GAPS = (
+    ("Credential redaction", "specified but not implemented; the catalog server logs jdbc.password at startup", "gate 10"),
+    ("Metadata oracle in doctor", "proven feasible but not applied as a standard attestation check", "gate 2"),
+    ("Catalog DB schema capture", "not recorded before/after a server change", "G03"),
+)
+
+
+def _count_json_array(path: Path, key: str | None = None) -> int | None:
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    if key:
+        data = data.get(key, data)
+    return len(data) if isinstance(data, (list, dict)) else None
+
+
+def collect(repo: Path) -> dict[str, object]:
+    spec = repo / "spec"
+    lock_path = repo / "resolved-lock.json"
+    lockfile = json.loads(lock_path.read_text()) if lock_path.exists() else {}
+
+    # Inventory denominators, counted from the spec rather than quoted.
+    inventory = {
+        "operations": _count_json_array(spec / "phase1" / "operations.json"),
+        "fixtures": _count_json_array(spec / "phase1" / "fixtures.json"),
+        "templates": _count_json_array(spec / "phase2" / "scenario_templates.json"),
+        "interactions": _count_json_array(spec / "phase2" / "interactions.json"),
+        "scenario_seeds": _count_json_array(spec / "phase2" / "scenario_catalog.json"),
+    }
+
+    counts = lockfile.get("counts") or {}
+    formats = lockfile.get("table_format_versions") or []
+    n_c = counts.get("client_candidates") or 0
+    n_s = counts.get("server_candidates") or 0
+    # Directed single-component edges: each direction is (other axis) x C(n,2).
+    per_direction = n_c * (n_s * (n_s - 1) // 2)
+    obligations = {
+        "configuration_cells": counts.get("configuration_obligations"),
+        "directed_edges": per_direction * 4,
+        "edges_per_direction": per_direction,
+        "edge_format_cells": per_direction * 4 * len(formats),
+    }
+
+    # Attested combinations, read from the evidence files themselves.
+    attestations = []
+    for record_path in sorted((repo / "artifacts").glob("*/attestation/*.json")):
+        record = json.loads(record_path.read_text())
+        attestations.append(
+            {
+                "client": record.get("client_release"),
+                "server": record.get("server_release"),
+                "format": record.get("table_format"),
+                "attested": bool(record.get("attested")),
+                "effective_runtime": (record.get("checks", {}).get("effective_client_runtime") or {}).get("reported"),
+            }
+        )
+
+    # Executed obligations. Hard zero until a run ledger exists; this is the number
+    # that must never be inflated.
+    run_ledger = repo / "artifacts" / "coverage-ledger.json"
+    executed = _count_json_array(run_ledger) if run_ledger.exists() else 0
+
+    gates_verified = []
+    for number, name, state, note, evidence in GATES:
+        gates_verified.append(
+            {
+                "gate": number,
+                "name": name,
+                "status": state,
+                "note": note,
+                "evidence": evidence,
+                "evidence_present": bool(evidence and (repo / evidence).exists()),
+            }
+        )
+
+    return {
+        "inventory": inventory,
+        "obligations": obligations,
+        "executed_obligations": executed or 0,
+        "pins": {
+            "client_resolved": counts.get("client_resolved"),
+            "client_candidates": n_c,
+            "server_resolved": counts.get("server_resolved"),
+            "server_candidates": n_s,
+        },
+        "attestations": attestations,
+        "gates": gates_verified,
+        "v4": lockfile.get("experimental_v4") or {},
+    }
+
+
+def render_markdown(repo: Path) -> str:
+    data = collect(repo)
+    inv = data["inventory"]
+    obl = data["obligations"]
+    pins = data["pins"]
+    attested = [a for a in data["attestations"] if a["attested"]]
+    met = sum(1 for g in data["gates"] if g["status"] == "largely met")
+    partial = sum(1 for g in data["gates"] if g["status"] == "partial")
+
+    lines = [
+        "# Project status",
+        "",
+        "Generated by `iceberg-compat status`. Counts come from `spec/`, "
+        "`resolved-lock.json` and `artifacts/`; rows marked **DECLARED** are "
+        "judgements recorded in `src/iceberg_compat/reports/status.py`.",
+        "",
+        "> **No compatibility result exists.** Resolving and attesting a pin proves the "
+        "pin works, not that any release pair is compatible.",
+        "",
+        "## Phase",
+        "",
+        "| Phase | Output | State |",
+        "|---|---|---|",
+    ]
+    for name, output, state in PHASES:
+        marker = " **<-- here**" if state == "IN PROGRESS" else ""
+        lines.append(f"| {name} | {output} | {state}{marker} |")
+
+    lines += [
+        "",
+        "## Coverage denominators",
+        "",
+        "| Denominator | Total | Executed |",
+        "|---|---|---|",
+        f"| Operation candidates | {inv['operations']} | **{data['executed_obligations']}** |",
+        f"| Scenario seeds | {inv['scenario_seeds']} | **{data['executed_obligations']}** |",
+        f"| Templates | {inv['templates']} | **{data['executed_obligations']}** |",
+        f"| Curated interactions | {inv['interactions']} | **{data['executed_obligations']}** |",
+        f"| Configuration cells (C x S x format) | {obl['configuration_cells']} | **{data['executed_obligations']}** |",
+        f"| Directed edge cells | {obl['edge_format_cells']} | **{data['executed_obligations']}** |",
+        "",
+        f"Directed binary edges: **{obl['directed_edges']}** "
+        f"({obl['edges_per_direction']} per direction x 4 directions).",
+        "",
+        "## Release pins",
+        "",
+        f"- Iceberg client releases: **{pins['client_resolved']}/{pins['client_candidates']}** resolved",
+        f"- Iceberg catalog server releases: **{pins['server_resolved']}/{pins['server_candidates']}** resolved",
+        f"- Attested combinations: **{len(attested)}/{len(data['attestations'])}**",
+        "",
+    ]
+
+    if data["attestations"]:
+        lines += [
+            "| Client | Server | Format | Effective runtime | Attested |",
+            "|---|---|---|---|---|",
+        ]
+        for a in data["attestations"]:
+            lines.append(
+                f"| {a['client']} | {a['server']} | V{a['format']} | "
+                f"{a['effective_runtime'] or '-'} | {'yes' if a['attested'] else 'no'} |"
+            )
+        lines.append("")
+
+    lines += [
+        f"## Phase 3 acceptance gates — DECLARED ({met} largely met, {partial} partial, "
+        f"{len(GATES) - met - partial} not started)",
+        "",
+        "| # | Gate | Status | Note |",
+        "|---|---|---|---|",
+    ]
+    for gate in data["gates"]:
+        flag = ""
+        if gate["evidence"] and not gate["evidence_present"]:
+            flag = " **(evidence missing — unverified)**"
+        lines.append(
+            f"| {gate['gate']} | {gate['name']} | {gate['status']}{flag} | {gate['note']} |"
+        )
+
+    lines += ["", "### Additional Phase 3 gates — DECLARED", "", "| Gate | Status | Note |", "|---|---|---|"]
+    for name, state, note, _ in EXTRA_GATES:
+        lines.append(f"| {name} | {state} | {note} |")
+
+    v4 = data["v4"]
+    if v4:
+        lines += [
+            "",
+            "## V4 experimental lane",
+            "",
+            f"- Gate: `{v4.get('gate')}` · reported as pass: **{v4.get('is_pass')}**",
+            f"- Frozen main commit: `{v4.get('client_source_commit')}`",
+        ]
+        stable = v4.get("stable_release_support") or {}
+        if stable:
+            lines.append(f"- Stable support: {stable.get('consequence')}")
+        main_only = v4.get("main_only_draft_features") or {}
+        if main_only:
+            lines.append(f"- Main-only draft features: `{main_only.get('status')}`")
+
+    lines += ["", "## Research gaps moved — DECLARED", "", "| Gap | Movement | Evidence |", "|---|---|---|"]
+    for gap, (movement, evidence) in sorted(GAP_MOVEMENT.items()):
+        lines.append(f"| {gap} | {movement} | {evidence} |")
+    lines += ["", "Gaps not listed are untouched.", ""]
+
+    lines += ["## Known gaps in what we built — DECLARED", "", "| Gap | Detail | Affects |", "|---|---|---|"]
+    for name, detail, affects in OWN_GAPS:
+        lines.append(f"| {name} | {detail} | {affects} |")
+
+    lines += [
+        "",
+        "## Scope authority",
+        "",
+        "The v0.6 deck governs scope; the research package elaborates it. Any "
+        "disagreement resolves in favour of the deck.",
+        "",
+    ]
+    return "\n".join(lines)

@@ -24,6 +24,7 @@ from pathlib import Path
 from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
+from .reports import status as status_report
 from .services import attest, maven
 from .services import jars as jars_service
 from .services import resolve as resolve_service
@@ -245,6 +246,27 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     return EXIT_OK if record["attested"] else EXIT_BLOCKED
 
 
+def cmd_status(args: argparse.Namespace) -> int:
+    """Regenerate STATUS.md from spec/, the lockfile and run artifacts."""
+    content = status_report.render_markdown(REPO)
+    args.output.write_text(content + "\n")
+    data = status_report.collect(REPO)
+    print(f"wrote {args.output}")
+    print(
+        f"  pins: client {data['pins']['client_resolved']}/{data['pins']['client_candidates']}"
+        f"  server {data['pins']['server_resolved']}/{data['pins']['server_candidates']}"
+    )
+    print(
+        f"  attested combinations: "
+        f"{sum(1 for a in data['attestations'] if a['attested'])}/{len(data['attestations'])}"
+    )
+    print(f"  executed obligations: {data['executed_obligations']}")
+    missing = [g['gate'] for g in data['gates'] if g['evidence'] and not g['evidence_present']]
+    if missing:
+        print(f"  WARNING gates with missing evidence: {missing}", file=sys.stderr)
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -298,6 +320,10 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("--format", type=int, default=2, help="initial table format version")
     doctor.add_argument("--run-id", default=None)
     doctor.set_defaults(func=cmd_doctor)
+
+    status = sub.add_parser("status", help="regenerate STATUS.md from real data")
+    status.add_argument("--output", type=Path, default=REPO / "STATUS.md")
+    status.set_defaults(func=cmd_status)
 
     return parser
 
