@@ -15,8 +15,12 @@ once the harness has replaced the server.
 Steps and results are exchanged as files so the harness never has to parse an
 interactive console. Every row is emitted with explicit nulls.
 
+Barriers are NAMED, so two sessions can interleave: the harness releases one actor's
+barrier at a time while both processes stay alive. That is what makes coexistence
+genuine rather than two sequential runs wearing different hats.
+
 Invoked as:
-    spark-submit retained_session.py <plan.json> <out.jsonl> <barrier-path>
+    spark-submit retained_session.py <plan.json> <out.jsonl> <barrier-dir>
 """
 
 from __future__ import annotations
@@ -47,8 +51,9 @@ def rows_as_dicts(data_frame) -> list[dict]:
 
 
 def main() -> int:
-    plan_path, out_path, barrier_path = sys.argv[1], sys.argv[2], sys.argv[3]
+    plan_path, out_path, barrier_dir = sys.argv[1], sys.argv[2], sys.argv[3]
     plan = json.load(open(plan_path))
+    os.makedirs(barrier_dir, exist_ok=True)
 
     from pyspark.sql import SparkSession
 
@@ -56,7 +61,12 @@ def main() -> int:
     spark.sparkContext.setLogLevel("WARN")
 
     with open(out_path, "w") as out:
-        emit(out, {"event": "session_started", "application_id": spark.sparkContext.applicationId})
+        emit(out, {
+            "event": "session_started",
+            "application_id": spark.sparkContext.applicationId,
+            "actor": plan.get("actor"),
+            "actor_release": plan.get("actor_release"),
+        })
 
         try:
             for phase in plan["phases"]:
@@ -64,20 +74,35 @@ def main() -> int:
 
                 if phase.get("barrier"):
                     # Signal readiness, then block in the SAME session while the
-                    # harness replaces the server.
-                    emit(out, {"event": "barrier_waiting", "phase": name})
+                    # harness advances the other actor or replaces a component.
+                    marker = os.path.join(barrier_dir, phase["barrier"])
+                    emit(out, {
+                        "event": "barrier_waiting",
+                        "phase": name,
+                        "barrier": phase["barrier"],
+                        "actor": plan.get("actor"),
+                    })
                     deadline = time.time() + BARRIER_TIMEOUT_SECONDS
-                    while not os.path.exists(barrier_path):
+                    while not os.path.exists(marker):
                         if time.time() > deadline:
-                            emit(out, {"event": "barrier_timeout", "phase": name})
+                            emit(out, {"event": "barrier_timeout", "phase": name,
+                                       "barrier": phase["barrier"]})
                             return 2
                         time.sleep(POLL_SECONDS)
-                    emit(out, {"event": "barrier_released", "phase": name})
+                    emit(out, {"event": "barrier_released", "phase": name,
+                               "barrier": phase["barrier"]})
                     continue
 
                 for step in phase["steps"]:
                     sql = step["sql"]
-                    record: dict = {"event": "step", "phase": name, "id": step.get("id"), "sql": sql}
+                    record: dict = {
+                        "event": "step", "phase": name, "id": step.get("id"),
+                        "sql": sql,
+                        # Actor provenance travels with every observation, so a row
+                        # can always be attributed to the release that wrote it.
+                        "actor": plan.get("actor"),
+                        "actor_release": plan.get("actor_release"),
+                    }
                     try:
                         frame = spark.sql(sql)
                         if step.get("collect"):

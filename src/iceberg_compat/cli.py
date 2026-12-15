@@ -29,6 +29,7 @@ from .planner import plan as planner
 from .planner.workloads import Policy
 from .runner import execute as executor
 from .runner import extensions
+from .runner import interactions
 from .runner import persistence
 from .services import attest, compose, maven
 from .services import jars as jars_service
@@ -492,6 +493,53 @@ def cmd_gate5(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_gate6(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 6: Spark cross-version interactions."""
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client_old, server_release=args.server,
+    )
+    evidence = interactions.run(
+        ctx,
+        c_old=args.client_old, c_new=args.client_new,
+        jars_dir=args.jars_dir, table_format=args.format,
+        skip_coexistence=args.skip_coexistence,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "gate6-cross-version-interactions.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print("gate 6 (Spark cross-version interactions) -- interaction lane")
+    for lane in evidence["lanes"]:
+        mark = "PASS" if str(lane.get("verdict", "")).startswith("PASS") else "FAIL"
+        if lane["lane"] == "coexistence":
+            print(f"  [{mark}] coexistence  {lane['actor_a_release']} <-> {lane['actor_b_release']}  {lane.get('verdict')}")
+            print(f"         both live: {lane.get('both_sessions_started')}"
+                  f"  A alive while B acts: {lane.get('a_alive_while_b_acts')}"
+                  f"  provenance: {lane.get('actor_provenance_recorded')}")
+            for key in ("b_sees_a_rows", "b_after_own_write", "a_sees_b_rows_after_refresh"):
+                comparison = lane.get(key) or {}
+                print(f"         {key:30} rows {comparison.get('actual_count')}/{comparison.get('expected_count')} match={comparison.get('match')}")
+        else:
+            print(f"  [{mark}] {lane['direction']:12} producer={lane['producer_release']} target={lane['target_release']}  {lane.get('verdict')}")
+            for key in ("target_read_comparison", "target_modify_comparison",
+                        "producer_refresh_comparison"):
+                comparison = lane.get(key) or {}
+                print(f"         {key:30} rows {comparison.get('actual_count')}/{comparison.get('expected_count')} match={comparison.get('match')}")
+        if lane.get("reason"):
+            print(f"         reason: {lane['reason']}")
+    print(f"  both directions executed: {evidence['both_directions_executed']}")
+    print(f"  coexistence executed:     {evidence['coexistence_executed']}")
+    print(f"  total transitions:        {evidence['total_transitions']}  <- alternation is not a replacement")
+    print(f"  second engine introduced: {evidence['second_engine_introduced']}")
+    print(f"  => gate 6: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -602,6 +650,18 @@ def build_parser() -> argparse.ArgumentParser:
     gate5.add_argument("--only", default=None, help="run a single path by key")
     gate5.add_argument("--run-id", default=None)
     gate5.set_defaults(func=cmd_gate5)
+
+    gate6 = sub.add_parser("gate6", help="run Phase 3 acceptance gate 6 (interactions)")
+    gate6.add_argument("--client-old", default="1.10.1")
+    gate6.add_argument("--client-new", default="1.12.0")
+    gate6.add_argument("--server", default="1.10.1")
+    gate6.add_argument("--project", default="icebergcompat")
+    gate6.add_argument("--rest-url", default="http://localhost:8181")
+    gate6.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate6.add_argument("--format", type=int, default=2)
+    gate6.add_argument("--skip-coexistence", action="store_true")
+    gate6.add_argument("--run-id", default=None)
+    gate6.set_defaults(func=cmd_gate6)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

@@ -196,3 +196,38 @@ database restore.
 and newest pins at V2/V3, not the full matrix.
 
 **Next:** gate 6 (two live Spark actors on one table), then gates 7-9.
+
+---
+
+## 2026-12-15 — Slice 5: gate 6 (Spark cross-version interactions) MET
+
+`runner/interactions.py` + `iceberg-compat gate6`. Three lanes, all passing.
+
+| Lane | Detail | Result |
+|---|---|---|
+| static_history old->new | producer 1.10.1, target 1.12.0 | PASS, rows 2/2, 3/3, 3/3 |
+| static_history new->old | producer 1.12.0, target 1.10.1 | PASS, rows 2/2, 3/3, 3/3 |
+| coexistence | two SIMULTANEOUSLY live sessions, 1.10.1 and 1.12.0 | PASS |
+
+**MEASURED coexistence — this is the part that needed the retained-session driver:**
+- Two distinct Spark applications: `local-1797318848553` (1.10.1) and
+  `local-1797318848841` (1.12.0), started ~288ms apart and both alive together.
+- Actor A parked at a named barrier while actor B read A's rows and appended its own;
+  A's process stayed alive throughout (`a_alive_while_b_acts`,
+  `a_still_alive_after_b_finished` both true).
+- A then refreshed and saw B's row: 3/3 match. That could only happen with B's write
+  landing while A was live.
+- Actor provenance (`actor`, `actor_release`) recorded on every observation.
+- **0 transitions recorded.** Alternation is not a binary replacement: the server pin
+  and all stored state were untouched, and `server_container_unchanged` is true in the
+  sequential lanes.
+- No second engine: both actors are Spark.
+
+`retained_session.py` is now exercised for the first time, with named barriers added so
+two sessions can interleave. A single shared barrier could not have sequenced them.
+
+**Test hygiene fix:** my first interaction tests hard-coded a run-id path, which would
+have broken on the next run. They now locate the newest matching artifact and skip when
+no run exists, and assert that no comparison is a vacuous 0/0.
+
+**Next:** gates 7-9.
