@@ -155,3 +155,44 @@ delete leaves rows behind. Three guard tests added so this cannot regress.
 
 **Next:** gate 5 (execute the extension lanes), gate 6 (two live Spark actors),
 gates 7-9, clean-machine replay for WG-14.
+
+---
+
+## 2026-12-15 — Slice 4: gate 5 (upgrade extensions) MET
+
+`runner/extensions.py` + `iceberg-compat gate5`. Ten generated paths executed on the
+real stack, reported as a separate lane that does not feed core acceptance.
+
+| Path | Directions | Placement | Result |
+|---|---|---|---|
+| client_upgrade_b1 | client_upgrade | (1,) | PASS |
+| client_upgrade_b2 | client_upgrade | (2,) | PASS |
+| client_rollback_b1 | client_rollback | (1,) | PASS |
+| server_rollback_b1 | server_rollback | (1,) | PASS |
+| server_roundtrip_write | SU then SR | (1,2) | PASS |
+| server_roundtrip_nowrite | SU then SR | (1,1) same-boundary control | PASS |
+| mixed_server_first | SU then CU | (1,2) | PASS |
+| mixed_client_first | CU then SU | (1,2) | PASS |
+| format_upgrade_then_server_rollback | server_rollback | (2,) | PASS |
+| format_upgrade_then_client_rollback | client_rollback | (2,) | PASS |
+
+**MEASURED:** all four directions executed; volumes preserved and intermediate state
+validated (durability compare) at every one of the 14 transitions; no rollback used a
+database restore.
+
+**Two weaknesses found while verifying the first run, both fixed:**
+1. Client transitions recorded the pin change but never attested the *effective*
+   runtime, so a client "upgrade" that silently reused the old jars would have passed.
+   Now the reported runtime is checked against the requested pin and a mismatch is
+   FAIL_CORRECTNESS. Observed: 1.10.1->1.12.0 reports 1.12.0, 1.12.0->1.10.1 reports
+   1.10.1, in all six client transitions.
+2. The original workload never changed format, so "a rollback must preserve the current
+   format" was only unit-tested. Added two format-evolving paths with the transition
+   placed AFTER the explicit V2->V3 upgrade. Observed: metadata still reports
+   `format-version: 3` after rolling the server back to 1.10.1 and after rolling the
+   client back to 1.10.1, and the older binary read all 5 rows.
+
+**Not a general compatibility claim.** These are single executed cases on the oldest
+and newest pins at V2/V3, not the full matrix.
+
+**Next:** gate 6 (two live Spark actors on one table), then gates 7-9.

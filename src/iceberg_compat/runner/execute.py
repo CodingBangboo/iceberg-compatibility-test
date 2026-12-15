@@ -152,20 +152,34 @@ def execute_plan(
                 # runtime; nothing about the server or the state changes.
                 current_client = transition.to_pin
                 ctx = replace(ctx, client_release=transition.to_pin)
+                # Attest that the pin change actually took effect. Without this a
+                # client "upgrade" that silently reused the old jars would still pass.
+                reported = spark.effective_iceberg_version(
+                    ctx.spark_container, jars_service.classpath(jars_dir, current_client)
+                )
                 transition_evidence = {
                     "component": "iceberg_client_release",
                     "from_pin": transition.from_pin,
                     "to_pin": transition.to_pin,
                     "mechanism": "new client process with a different pinned runtime jar",
                     "server_untouched": True,
+                    "effective_runtime_reported": reported,
+                    "effective_runtime_matches_pin": reported == transition.to_pin,
+                    "attestation_note": (
+                        "jar checksum is the authority; the version string corroborates "
+                        "it (CAP-VERSION-REPORT: 1.9.0 could report 'unknown')"
+                    ),
                 }
 
             after = state_service.capture(ctx, state.namespace, state.table_name)
             durability = state_service.compare(
                 captured_before, after, expect_new_snapshots=False
             )
-            verdict = PASS_SUPPORTED if durability["passed"] else FAIL_CORRECTNESS
-            if not durability["passed"]:
+            runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True)
+            verdict = (
+                PASS_SUPPORTED if (durability["passed"] and runtime_ok) else FAIL_CORRECTNESS
+            )
+            if verdict != PASS_SUPPORTED:
                 suffix_blocked = True
             result.steps.append(
                 StepResult(

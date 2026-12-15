@@ -28,8 +28,9 @@ from .reports import status as status_report
 from .planner import plan as planner
 from .planner.workloads import Policy
 from .runner import execute as executor
+from .runner import extensions
 from .runner import persistence
-from .services import attest, maven
+from .services import attest, compose, maven
 from .services import jars as jars_service
 from .services import resolve as resolve_service
 from .services.state import StackContext
@@ -430,6 +431,67 @@ def cmd_execute(args: argparse.Namespace) -> int:
     return EXIT_BLOCKED if failed else EXIT_OK
 
 
+def cmd_gate5(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 5: upgrade extensions, reported separately."""
+    inputs = planner.load_inputs(REPO)
+
+    def bring_up(client: str, server: str) -> bool:
+        """Render the env for the starting pins and bring the stack up clean."""
+        rendered = cmd_render_env(
+            argparse.Namespace(
+                lock=REPO / "resolved-lock.json", client=client, server=server,
+                project=args.project, rest_port="8181",
+                output=REPO / "infra" / "compose" / ".env",
+            )
+        )
+        if rendered != EXIT_OK:
+            return False
+        compose.down(args.project, volumes=True)
+        try:
+            compose.up(args.project)
+        except compose.ComposeError:
+            return False
+        return compose.wait_healthy(f"{args.project}-rest")
+
+    evidence = extensions.run(
+        repo=REPO,
+        jars_dir=args.jars_dir,
+        clients=inputs.clients,
+        servers=inputs.servers,
+        c_old=args.client_old, c_new=args.client_new,
+        s_old=args.server_old, s_new=args.server_new,
+        project=args.project, rest_url=args.rest_url,
+        table_format=args.format, only=args.only,
+        bring_up=bring_up,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "gate5-upgrade-extensions.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print("gate 5 (upgrade extensions) -- separately reported lane")
+    for record in evidence["paths"]:
+        mark = "PASS" if str(record.get("verdict", "")).startswith("PASS") else "FAIL"
+        print(f"  [{mark}] {record['key']:26} {record.get('verdict','?'):24} {record['description']}")
+        if record.get("transitions_executed"):
+            print(
+                f"         transitions={record['transitions_executed']}"
+                f" volumes_preserved={record.get('volumes_preserved')}"
+                f" intermediate_validated={record.get('intermediate_state_validated')}"
+            )
+        if record.get("reason"):
+            print(f"         reason: {record['reason']}")
+    print(f"  lanes: {evidence['lanes']}")
+    print(f"  all four directions executed: {evidence['all_four_directions_executed']}")
+    print(f"  placement variants: {evidence['placement_variants']}")
+    print(f"  no-write control present: {evidence['no_write_control_present']}")
+    print(f"  => gate 5: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -527,6 +589,19 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    gate5 = sub.add_parser("gate5", help="run Phase 3 acceptance gate 5 (upgrade extensions)")
+    gate5.add_argument("--client-old", default="1.10.1")
+    gate5.add_argument("--client-new", default="1.12.0")
+    gate5.add_argument("--server-old", default="1.10.1")
+    gate5.add_argument("--server-new", default="1.12.0")
+    gate5.add_argument("--project", default="icebergcompat")
+    gate5.add_argument("--rest-url", default="http://localhost:8181")
+    gate5.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate5.add_argument("--format", type=int, default=2)
+    gate5.add_argument("--only", default=None, help="run a single path by key")
+    gate5.add_argument("--run-id", default=None)
+    gate5.set_defaults(func=cmd_gate5)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

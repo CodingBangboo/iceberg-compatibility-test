@@ -50,14 +50,14 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 2 | Version independence | met | 4 combinations (both diagonals + both mismatch directions) attested with rows AND independent metadata oracle; no floating tags |
 | 3 | Persistence | met | 16 durability checks pass on 1.10.1 and 1.12.0 across a same-pin server recreate, verified before mutation; empty-volume negative control correctly fails (Postgres system_identifier changes, catalog 404s) |
 | 4 | Server-only upgrade | partial | generated dynamic plan executes a real mid-workload server upgrade with state verified before the suffix (16/16 checks). Missing: retained live-session lane, historical-snapshot read, and the separate fresh-session control |
-| 5 | Upgrade extensions | planned, not executed | planner enumerates client upgrade/rollback, server rollback, both mixed orders and round trips; executor supports client and server replacement. No extension path executed yet |
+| 5 | Upgrade extensions | met | 10 generated paths executed and separately reported: client upgrade/rollback, guarded server rollback, round trip with AND without intervening writes, both mixed orders, two placement variants, plus format-upgrade-then-rollback. All four directions executed; volumes preserved and intermediate state validated at every transition; effective client runtime attested against the requested pin |
 | 6 | Spark cross-version interactions | not started | two live Spark actors on one table |
 | 7 | Operation granularity | not started | eight representative behaviours (append, conditional overwrite, MERGE duplicate-match rejection, nested schema rename, partition evolution, branch/tag time travel, delete semantics, maintenance) + a mutation test; NOT the 342 inventory, which is Phase 4 |
 | 8 | Physical state coverage | not started | prove actual position/equality delete or DV representation where admitted; unresolved fixtures block individually, not the prototype |
 | 9 | Failure semantics | not started | conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry |
 | 10 | Reproducibility | partial | pin lock, deterministic lockfile and credential redaction done; clean-machine replay and deterministic PLAN generation still missing (needs the planner) |
 
-## Workload-generation acceptance tests — DECLARED (13/15 pass)
+## Workload-generation acceptance tests — DECLARED (14/16 pass)
 
 From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.
 
@@ -75,6 +75,7 @@ From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.
 | WG-10 | Stepwise revalidation | PASS | withdrawing capability evidence blocks the step and marks the suffix NOT_RUN; initial and current format stay distinct |
 | WG-11 | Format evolution | PASS | explicit upgrade advances current format only; binary rollback does not downgrade; V4 capability UNKNOWN; MoR artifact differs V2 vs V3 |
 | WG-12 | Real end-to-end prototype | PASS | atomic, curated-stateful, search-stateful and dynamic plans executed; dynamic includes a real mid-workload server upgrade with 16/16 durability checks; state retained, not recreated |
+| WG-09 | Direction/order/loop enumeration (executed) | PASS | gate 5 executed all four directions, both mixed orders, direct reverse edges and a round trip on the real stack |
 | WG-13 | Failure propagation and attribution | PARTIAL | mutation test detects a wrong expected row (FAIL_CORRECTNESS) and marks the suffix NOT_RUN; request boundary recorded per operation. Unknown-commit reconciliation not yet exercised |
 | WG-14 | Replay and stable IDs | PARTIAL | shuffled adapter and inventory order yield identical output; placement/order/session change the ID. Clean-machine replay not yet demonstrated |
 | WG-15 | V4 and future-format regression | PASS | all four formats register before gating; no hard-coded cap; synthetic format is UNKNOWN not supported; existing V4 gate unchanged and still not a pass |
