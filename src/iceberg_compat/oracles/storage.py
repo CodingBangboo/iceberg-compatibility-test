@@ -176,8 +176,24 @@ def read_table_metadata(
 
 
 def summarise_metadata(metadata: dict) -> dict:
-    """Project the identity and history fields the durability oracle compares."""
+    """Project the identity and history fields the durability oracle compares.
+
+    MEASURED on a format-4 table written by pinned main: a v4 snapshot has **no**
+    ``manifest-list`` field at all. It carries ``root-manifest`` instead, pointing at
+    the Parquet root manifest of the adaptive metadata tree, plus ``added-rows`` and
+    ``first-row-id``.
+
+    That mattered more than it looks. The reachability oracle walks the per-snapshot
+    file pointers to prove no referenced object vanished across a transition, and it
+    only knew about ``manifest-list``. On a v4 table the list came back empty, so the
+    check passed by having nothing to check -- a vacuous assertion of exactly the kind
+    this suite keeps catching. ``snapshot_files`` is therefore the union of both
+    pointer shapes, and callers walk that; ``manifest_lists`` is kept so the v1-v3
+    comparisons and their tests keep their existing meaning.
+    """
     snapshots = metadata.get("snapshots") or []
+    manifest_lists = [s.get("manifest-list") for s in snapshots]
+    root_manifests = [s.get("root-manifest") for s in snapshots]
     return {
         "format_version": metadata.get("format-version"),
         "table_uuid": metadata.get("table-uuid"),
@@ -189,7 +205,22 @@ def summarise_metadata(metadata: dict) -> dict:
         "next_row_id": metadata.get("next-row-id"),
         "schema_ids": [s.get("schema-id") for s in metadata.get("schemas") or []],
         "refs": sorted((metadata.get("refs") or {}).keys()),
-        "manifest_lists": [s.get("manifest-list") for s in snapshots],
+        "manifest_lists": manifest_lists,
+        "root_manifests": root_manifests,
+        # What reachability must actually walk, whatever the format version.
+        "snapshot_files": [
+            pointer
+            for pointer in (*manifest_lists, *root_manifests)
+            if isinstance(pointer, str)
+        ],
+        # A snapshot with neither pointer would make reachability vacuous, so the
+        # condition is recorded rather than left to be inferred from an empty list.
+        "snapshots_without_a_file_pointer": [
+            s.get("snapshot-id")
+            for s in snapshots
+            if not isinstance(s.get("manifest-list"), str)
+            and not isinstance(s.get("root-manifest"), str)
+        ],
     }
 
 

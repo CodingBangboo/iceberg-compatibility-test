@@ -29,7 +29,7 @@ TABLE = "t"
 #: that outright -- UNSUPPORTED_FEATURE.SET_NAMESPACE_PROPERTY, "owner is a reserved
 #: namespace property, it will be set to the current user". The recipe is not
 #: executable as written through Spark SQL. We therefore use non-reserved keys, which
-#: exercise exactly the same durability property. Recorded in DECISIONS_NEEDED.md; the
+#: exercise exactly the same durability property. Recorded in DECISIONS.md D1/D4; the
 #: fixture recipe itself needs a correction in the research package.
 NAMESPACE_PROPERTIES = {"purpose": "gate3-persistence", "retention-note": "do-not-expire"}
 #: fixtures.json "base", written as two separate commits so there are two snapshots.

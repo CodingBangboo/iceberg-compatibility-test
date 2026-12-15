@@ -23,7 +23,7 @@ It is addressed as ``VERSION AS OF '<tag>'`` rather than the ``table.tag_<name>`
 suffix form. MEASURED: the suffix form fails against the Apache REST fixture with
 ``BadRequestException: Malformed request: {"message":"Suspicious Path Character"}``
 -- Jetty rejects the identifier at the HTTP layer before Iceberg sees it. See
-DECISIONS_NEEDED.md Q2.
+DECISIONS.md D2.
 """
 
 from __future__ import annotations

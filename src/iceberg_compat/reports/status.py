@@ -64,7 +64,7 @@ WG_TESTS = (
 EXTRA_GATES = (
     ("Required restart controls", "met", "TPL.CLIENT-RESTART implemented as an explicit linked control: a long-lived session is observed running, terminated, and replaced at the SAME pin; the two are proven distinct by application id, the effective runtime is re-attested, and state plus rows are verified before any new mutation. Contributes zero transitions. TPL.SERVER-RESTART is covered by gate 3 with its empty-volume negative control", "artifacts"),
     ("Aggregated report", "met", "`iceberg-compat report` builds coverage and compatibility matrices from machine-readable results, projecting canonical verdicts onto the requested display buckets without introducing a competing enum, and keeps planned / executable / executed / empirical strictly separate", "reports"),
-    ("Real V4 experimental", "stable lane exercised; main lane blocked", "all eight gate-7 representative behaviours now EXECUTE and pass on a real format-version=4 table with stable pins (client/server 1.12.0), including a merge-on-read delete writing a Puffin deletion vector. Reported separately from adopted V1-V3 acceptance. Still blocked: main-only draft features (parquet manifests, optional location, monotonic timestamps) and the V4-R01 feature audit, both needing the pinned-main build deferred by ADR-0004", "artifacts"),
+    ("Real V4 experimental", "stable AND pinned-main lanes exercised", "all eight gate-7 representative behaviours EXECUTE and pass on a real format-version=4 table with stable pins (client/server 1.12.0), including a merge-on-read delete writing a Puffin deletion vector. V4-R01 feature audit DONE at frozen commit 3c9c63e64aea (14 features classified; static source audit, explicitly not execution evidence). V4-R02 DONE: client jars and server image built from that commit and sha256-attested. Main-only draft features V4-F05 (RootManifestProducer) and V4-F14 (Parquet manifests) are now executed, not blocked. Reported in a separate experimental ledger, never averaged into adopted V1-V3. Still BLOCKED_CAPABILITY_UNKNOWN: features needing a Java fixture helper (V4-F02 rejection path, F03, F07, F09). V4-F13 deliberately unresolved. ADR-0005 supersedes ADR-0004", "artifacts"),
     ("Synthetic extensibility", "met", "synthetic format 99 parsed from a registry entry, planned with mock capability plus mock fixture-builder and validator, reported in its own experimental lane, with V1-V4 denominators byte-identical to baseline and no core module referencing the format. Framework extensibility only -- explicitly not evidence about any Iceberg format, and not a substitute for the real V4 lane", "artifacts"),
 )
 
@@ -74,14 +74,14 @@ GAP_MOVEMENT = {
     "G01": ("closed pending review", "8/8 release pins resolved to exact artifacts with checksums and source commits; Spark, object store and catalog backend pinned. The remaining closure word is 'reviewed' -- a sign-off, not outstanding work"),
     "G03": ("closed pending review", "all four catalog servers built from release tags with attested commits; catalog DB schema is now both captured AND compared across every transition, so an unnoticed migration fails the durability check"),
     "G09": ("closed pending review", "independent metadata, field-id, storage, position-delete and deletion-vector oracles all implemented and exercised in gates 2, 3, 7 and 8"),
-    "G08": ("advanced", "stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified"),
-    "G17": ("advanced", "main commit frozen; code-level V4 feature leads identified; audit still open"),
+    "G08": ("largely closed", "stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified on stable AND on pinned-main artifacts; V4-F05 and V4-F14 observed from object storage. Residual: features needing a Java fixture helper"),
+    "G17": ("closed pending review", "main commit frozen as a SHA (never floating), both artifact builds succeeded, and the V4-R01 per-feature audit is complete with its static-audit caveat recorded"),
 }
 
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
     ("Planner does not exist", "no state model, curated loader, bounded search, placement enumeration or coverage ledger; required by the Phase 3 workload-generation addendum (WG-01..WG-15)", "gates 1, 10"),
-    ("V4 main-only features untested", "the three code-level V4 features found on main (parquet manifests, optional location, monotonic timestamps) need artifacts built from the frozen main commit; ADR-0004 deferred that build, so V4-R01/R02 remain open", "V4 / G08 / G17"),
+    ("V4 features needing a Java fixture helper", "V4-F02 (rejection path), F03, F07 and F09 are not reachable through Spark SQL, which is this harness's only client surface. A genuine harness limitation, recorded as BLOCKED_CAPABILITY_UNKNOWN rather than proxied with a weak test. Distinct from V4-F10/F11, which are unimplemented upstream and therefore NOT a gap in our coverage", "V4 / G08"),
     ("Replay is host-simulated", "replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest", "gate 10"),
 )
 

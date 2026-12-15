@@ -80,7 +80,20 @@ def _observation(**overrides) -> StateObservation:
             "snapshot_parents": {1: None, 2: 1},
             "snapshot_count": 2,
         },
-        metadata_file={"table_uuid": "uuid-1", "format_version": 2, "missing_manifest_lists": []},
+        metadata_file={
+            "table_uuid": "uuid-1",
+            "format_version": 2,
+            "missing_manifest_lists": [],
+            # A real 2-snapshot table exposes one top-level file pointer per snapshot.
+            # The fixture used to omit these, which meant it could not have detected
+            # the vacuous-reachability bug the v4 root-manifest rename exposed.
+            "snapshot_count": 2,
+            "snapshot_files": [
+                "s3://warehouse/n/t/metadata/snap-1.avro",
+                "s3://warehouse/n/t/metadata/snap-2.avro",
+            ],
+            "snapshots_without_a_file_pointer": [],
+        },
     )
     for key, value in overrides.items():
         merged = dict(getattr(base, key))
@@ -129,6 +142,51 @@ class TestDurabilityComparison:
     def test_unreachable_manifest_list_fails(self):
         after = _observation(metadata_file={"missing_manifest_lists": ["s3://warehouse/x.avro"]})
         assert "metadata_file.manifest_lists_reachable" in compare(_observation(), after)["failed_checks"]
+
+    def test_reachability_with_nothing_to_check_is_not_a_pass(self):
+        """A reachability check that walked zero pointers must not read as preserved.
+
+        This is the bug the V4 slice exposed. A v4 snapshot has no ``manifest-list``
+        field -- it carries ``root-manifest`` instead -- so the oracle walked an empty
+        list and the check passed by having nothing to check. On every v4 table.
+        """
+        after = _observation()
+        after.metadata_file = dict(
+            after.metadata_file,
+            snapshot_files=[],
+            snapshots_without_a_file_pointer=[1, 2],
+        )
+        result = compare(_observation(), after)
+        assert result["passed"] is False
+        assert "metadata_file.reachability_was_not_vacuous" in result["failed_checks"]
+        # And the old check still "passes", which is exactly why the guard is needed.
+        assert "metadata_file.manifest_lists_reachable" not in result["failed_checks"]
+
+    def test_v4_root_manifest_pointers_are_walked(self):
+        """A v4 table's root-manifest pointers satisfy reachability on their own."""
+        from iceberg_compat.oracles.storage import summarise_metadata
+
+        summary = summarise_metadata(
+            {
+                "format-version": 4,
+                "snapshots": [
+                    {"snapshot-id": 1, "root-manifest": "s3://w/n/t/metadata/root-1.parquet"},
+                    {"snapshot-id": 2, "root-manifest": "s3://w/n/t/metadata/root-2.parquet"},
+                ],
+            }
+        )
+        assert summary["manifest_lists"] == [None, None]
+        assert len(summary["snapshot_files"]) == 2
+        assert summary["snapshots_without_a_file_pointer"] == []
+
+        after = _observation()
+        after.metadata_file = dict(
+            after.metadata_file,
+            snapshot_files=summary["snapshot_files"],
+            snapshots_without_a_file_pointer=[],
+        )
+        result = compare(_observation(), after)
+        assert "metadata_file.reachability_was_not_vacuous" not in result["failed_checks"]
 
     def test_capture_errors_are_not_a_pass(self):
         """A state we could not read is never reported as preserved."""

@@ -36,6 +36,7 @@ from .runner import interactions
 from .runner import failures
 from .runner import granularity
 from .runner import physical
+from .runner import v4_slice
 from .runner import replay as replay_runner
 from .runner import server_upgrade
 from .runner import persistence
@@ -659,6 +660,55 @@ def cmd_gate7(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_v4_slice(args: argparse.Namespace) -> int:
+    """V4-R03/R04/R05: the experimental vertical slice and its separate ledger."""
+    ctx = StackContext(project=args.project, rest_url=args.rest_url)
+    ledger = v4_slice.run(
+        ctx, jars_dir=args.jars_dir, repo=REPO,
+        oldest=args.oldest, newest=args.newest,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "v4-experimental-ledger.json").write_text(
+        json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
+    )
+    # The durable copy, kept beside the feature audit rather than inside a run dir.
+    (REPO / "v4" / "V4-R05-experimental-ledger.json").write_text(
+        json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
+    )
+
+    print("V4 experimental ledger (format 4, UNADOPTED draft format)")
+    print(f"  pinned main: {ledger['pinned_main_release'] or 'NOT AVAILABLE'}")
+    print(f"  cases: {ledger['total_cases']}  modes: {','.join(ledger['modes_covered'])}")
+    print(f"  directions: {ledger['transition_directions_covered']}")
+    for case in ledger["cases"]:
+        mark = "PASS" if str(case["verdict"]).startswith("PASS") else (
+            "BLKD" if str(case["verdict"]).startswith("BLOCKED") else (
+                "INCO" if str(case["verdict"]).startswith("INCONCLUSIVE") else "FAIL"))
+        print(f"  [{mark}] {case['case_id']}")
+        print(f"         {case['verdict']}  ({case['cell']})")
+        for name, assertion in (case["assertions"] or {}).items():
+            if not assertion["passed"]:
+                print(f"         FAIL {name}")
+                print(f"              expected={assertion['expected']}")
+                print(f"              actual  ={assertion['actual']}")
+        for note in case.get("notes") or []:
+            print(f"         note: {note}")
+    print("\n  manifest encoding observations:")
+    for obs in ledger["manifest_encoding_observations"]:
+        print(f"    {obs['case_id']}: {obs.get('classification')} "
+              f"predicted={obs.get('predicted')} observed={obs.get('observed')}")
+    if ledger["observations_requiring_investigation"]:
+        print(f"\n  {len(ledger['observations_requiring_investigation'])} observation(s) "
+              "need investigation; none classified as a compatibility finding")
+    print(f"\n  wrote v4/V4-R05-experimental-ledger.json and {out_dir}/")
+    print("  This ledger is NOT a pass and is kept separate from adopted V1-V3 results.")
+    failures = [c for c in ledger["cases"] if str(c["verdict"]).startswith("FAIL")]
+    return EXIT_VALIDATION if failures else EXIT_OK
+
+
 def cmd_gate8(args: argparse.Namespace) -> int:
     """Phase 3 acceptance gate 8: physical state coverage."""
     ctx = StackContext(
@@ -1031,6 +1081,15 @@ def build_parser() -> argparse.ArgumentParser:
     gate9.add_argument("--only", default=None)
     gate9.add_argument("--run-id", default=None)
     gate9.set_defaults(func=cmd_gate9)
+
+    v4s = sub.add_parser("v4-slice", help="run the V4 experimental vertical slice")
+    v4s.add_argument("--oldest", default="1.10.1")
+    v4s.add_argument("--newest", default="1.12.0")
+    v4s.add_argument("--project", default="icebergcompat")
+    v4s.add_argument("--rest-url", default="http://localhost:8181")
+    v4s.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    v4s.add_argument("--run-id", default=None)
+    v4s.set_defaults(func=cmd_v4_slice)
 
     gate8 = sub.add_parser("gate8", help="run Phase 3 acceptance gate 8 (physical state)")
     gate8.add_argument("--client", default="1.12.0")

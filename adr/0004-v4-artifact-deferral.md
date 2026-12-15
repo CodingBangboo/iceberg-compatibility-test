@@ -1,7 +1,13 @@
 # ADR-0004 — V4 experimental lane: freeze now, build later
 
-- **Status:** accepted
+- **Status:** SUPERSEDED by [ADR-0005](0005-pinned-main-build.md), 2026-12-15
 - **Date:** 2026-12-15
+
+> **Superseded.** The user required the pinned-main build (`DECISIONS.md` D3);
+> it was attempted and succeeded, so this ADR's premise -- that attempting it
+> was not yet warranted -- no longer holds. The reasoning below is preserved
+> unedited as the record of why deferral was defensible at the time. For what
+> replaced it, and what the build measured, see ADR-0005.
 - Governed by `phase2/v4_experimental_requirements.json` (P0, `required: true`).
 
 ## Context

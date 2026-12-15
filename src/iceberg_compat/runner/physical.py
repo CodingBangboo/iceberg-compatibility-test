@@ -20,7 +20,7 @@ primary evidence is read from **object storage**, which no client can misreport:
   unresolved fixture capability blocks itself, not the prototype.
 
 Storage-level evidence is deliberately primary rather than metadata tables, because
-metadata-table access is itself version-dependent (DECISIONS_NEEDED.md Q2: client
+metadata-table access is itself version-dependent (DECISIONS.md D2: client
 1.10.1 against server 1.12.0 has metadata-table reads rejected by the server).
 """
 

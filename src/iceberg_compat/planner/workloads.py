@@ -360,7 +360,7 @@ def load_curated(
 
         # The interaction declares a fixture; its history assumes that state exists.
         # ASSUMED (A3): Phase 3 models two roots -- an empty catalog and a base-seeded
-        # table. Richer fixture recipes are Phase 4; see DECISIONS_NEEDED.md.
+        # table. Richer fixture recipes are Phase 4; see DECISIONS.md D7.
         fixture_id = record.get("fixture_id") or "empty"
         seeded = fixture_id != "empty"
         state = initial_state(table_format, seeded=seeded)

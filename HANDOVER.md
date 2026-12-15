@@ -11,7 +11,9 @@ continuation, or a different person. Read this file, then the four below, and co
    `.venv/bin/iceberg-compat status`.
 2. **`WORKLOG.md`** — what happened per slice, and critically what was **MEASURED**.
    Trust these over any recollection; several were discovered the hard way.
-3. **`DECISIONS_NEEDED.md`** — open questions and assumptions currently in force.
+3. **`DECISIONS.md`** — the durable decision register: approved user decisions with
+   their rationale, superseded decisions, and unresolved technical evidence kept
+   separate from unresolved user decisions.
 4. **`resolved-lock.json`** — the exact pins everything runs on.
 
 Then `adr/` for *why* a design choice was made. Do not re-derive a decision an ADR
@@ -39,7 +41,7 @@ matrix axis.
   only what is needed.
 - **Background long builds**, read only the log tail. Catalog server builds take ~3 min each.
 - **Ambiguity policy (user instruction):** make the most defensible assumption, label it
-  **ASSUMED**, log it in `DECISIONS_NEEDED.md`, and proceed. Do not stop.
+  **ASSUMED**, log it in `DECISIONS.md`, and proceed. Do not stop.
   **The boundary:** an assumption may decide what gets built and run, but never produces
   a `PASS_SUPPORTED` verdict for Iceberg behaviour lacking version-specific evidence —
   those stay `BLOCKED_CAPABILITY_UNKNOWN`.
@@ -55,7 +57,7 @@ matrix axis.
   null value**. Always pass `map('ignoreNullFields','false')` to `to_json`.
 
 If a change requires weakening one of these, that is a signal the change is wrong, or a
-question for `DECISIONS_NEEDED.md` — not a test to relax.
+question for `DECISIONS.md` — not a test to relax.
 
 ## Environment
 

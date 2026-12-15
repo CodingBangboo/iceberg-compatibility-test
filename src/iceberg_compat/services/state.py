@@ -188,9 +188,12 @@ def capture(ctx: StackContext, namespace: str, table: str) -> StateObservation:
                 secret_key=ctx.secret_key,
             )
             summary = storage_oracle.summarise_metadata(raw)
-            # Reachability: every snapshot's manifest list must still exist.
+            # Reachability: every snapshot's top-level file must still exist. For
+            # v1-v3 that is the manifest list; for v4 it is the root manifest, which
+            # is a different field name. `snapshot_files` is the union -- reading only
+            # `manifest_lists` made this check vacuous on every v4 table.
             missing = []
-            for manifest_list in summary.get("manifest_lists") or []:
+            for manifest_list in summary.get("snapshot_files") or []:
                 if not isinstance(manifest_list, str):
                     continue
                 bucket, key = storage_oracle.parse_s3_uri(manifest_list)
@@ -326,11 +329,36 @@ def compare(
         {
             "check": "metadata_file.manifest_lists_reachable",
             "kind": "reachability",
-            "expected": "all referenced manifest lists exist",
+            "expected": "all referenced snapshot files exist",
             "actual": missing_lists,
             "passed": missing_lists == [],
         }
     )
+
+    # Guard against the check above passing because there was nothing to check. Every
+    # snapshot must expose a top-level file pointer under SOME field name; a snapshot
+    # exposing neither would make reachability silently vacuous, which is how the v4
+    # root-manifest rename slipped past this oracle in the first place.
+    if after.metadata_file:
+        orphans = after.metadata_file.get("snapshots_without_a_file_pointer")
+        walked = after.metadata_file.get("snapshot_files") or []
+        snapshot_count = after.metadata_file.get("snapshot_count") or 0
+        checks.append(
+            {
+                "check": "metadata_file.reachability_was_not_vacuous",
+                "kind": "evidence",
+                "expected": (
+                    f"a file pointer walked for each of {snapshot_count} snapshots, "
+                    "none missing a pointer entirely"
+                ),
+                "actual": {
+                    "pointers_walked": len(walked),
+                    "snapshots_without_a_pointer": orphans,
+                },
+                "passed": bool(snapshot_count) and not orphans
+                and len(walked) >= snapshot_count,
+            }
+        )
 
     # An observation that failed to read is not a pass.
     checks.append(
