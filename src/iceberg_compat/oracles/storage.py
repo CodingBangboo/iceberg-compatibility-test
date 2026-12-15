@@ -191,3 +191,46 @@ def summarise_metadata(metadata: dict) -> dict:
         "refs": sorted((metadata.get("refs") or {}).keys()),
         "manifest_lists": [s.get("manifest-list") for s in snapshots],
     }
+
+
+def flatten_field_ids(metadata: dict, schema_id: int | None = None) -> dict[str, int]:
+    """Map dotted field paths to their Iceberg field ids, from the metadata JSON.
+
+    Field id, not name or ordinal, is what governs historical projection
+    (RESEARCH.md section 4). A rename must preserve the id; a drop-and-re-add must
+    not reuse it. Reading the ids straight from storage means the assertion does not
+    depend on the client reporting its own schema correctly.
+    """
+    schemas = metadata.get("schemas") or []
+    if not schemas:
+        return {}
+    if schema_id is None:
+        schema_id = metadata.get("current-schema-id")
+    schema = next(
+        (s for s in schemas if s.get("schema-id") == schema_id), schemas[-1]
+    )
+
+    mapping: dict[str, int] = {}
+
+    def walk(fields: list, prefix: str) -> None:
+        for field in fields or []:
+            name = field.get("name")
+            path = f"{prefix}{name}" if prefix else str(name)
+            if "id" in field:
+                mapping[path] = int(field["id"])
+            field_type = field.get("type")
+            if isinstance(field_type, dict):
+                kind = field_type.get("type")
+                if kind == "struct":
+                    walk(field_type.get("fields") or [], f"{path}.")
+                elif kind == "list":
+                    element = field_type.get("element")
+                    if isinstance(element, dict) and element.get("type") == "struct":
+                        walk(element.get("fields") or [], f"{path}.element.")
+                elif kind == "map":
+                    value = field_type.get("value")
+                    if isinstance(value, dict) and value.get("type") == "struct":
+                        walk(value.get("fields") or [], f"{path}.value.")
+
+    walk(schema.get("fields") or [], "")
+    return mapping

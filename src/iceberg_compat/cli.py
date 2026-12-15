@@ -30,6 +30,7 @@ from .planner.workloads import Policy
 from .runner import execute as executor
 from .runner import extensions
 from .runner import interactions
+from .runner import granularity
 from .runner import server_upgrade
 from .runner import persistence
 from .services import attest, compose, maven
@@ -603,6 +604,48 @@ def cmd_gate4(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_gate7(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 7: operation granularity."""
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client, server_release=args.server,
+    )
+    evidence = granularity.run(
+        ctx, jars_dir=args.jars_dir, repo=REPO, table_format=args.format, only=args.only
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "gate7-operation-granularity.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print(f"gate 7 (operation granularity) -- V{args.format}, "
+          f"client {args.client} / server {args.server}")
+    for behaviour in evidence["behaviours"]:
+        mark = "PASS" if str(behaviour["verdict"]).startswith("PASS") else "FAIL"
+        print(f"  [{mark}] {behaviour['key']:26} {behaviour['verdict']:26} "
+              f"{behaviour['operation_id']}")
+        for name, assertion in behaviour["assertions"].items():
+            flag = "ok  " if assertion["passed"] else "FAIL"
+            print(f"         {flag} {name}")
+            if not assertion["passed"]:
+                print(f"              expected={assertion['expected']}")
+                print(f"              actual  ={assertion['actual']}")
+        if behaviour.get("reason"):
+            print(f"         reason: {behaviour['reason']}")
+    print("  mutation tests (a PASS means the harness correctly FAILED):")
+    for mutation in evidence["mutation_tests"]:
+        mark = "PASS" if mutation["detected"] else "FAIL"
+        print(f"    [{mark}] {mutation['mutation']:32} -> {mutation['verdict_observed']}"
+              f"  via {mutation['failing_assertions']}")
+    print(f"  reserved IDs all in inventory: {evidence['all_ids_in_inventory']}")
+    print(f"  reserved test IDs all match:   {evidence['all_test_ids_match']}")
+    print(f"  => gate 7: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -700,6 +743,17 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    gate7 = sub.add_parser("gate7", help="run Phase 3 acceptance gate 7 (operation granularity)")
+    gate7.add_argument("--client", default="1.10.1")
+    gate7.add_argument("--server", default="1.10.1")
+    gate7.add_argument("--project", default="icebergcompat")
+    gate7.add_argument("--rest-url", default="http://localhost:8181")
+    gate7.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate7.add_argument("--format", type=int, default=2)
+    gate7.add_argument("--only", default=None)
+    gate7.add_argument("--run-id", default=None)
+    gate7.set_defaults(func=cmd_gate7)
 
     gate4 = sub.add_parser("gate4", help="run Phase 3 acceptance gate 4 (server-only upgrade)")
     gate4.add_argument("--client", default="1.10.1")

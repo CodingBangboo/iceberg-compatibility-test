@@ -274,3 +274,54 @@ a broader one is exactly what Q2 asks to decide -- the handover already warns th
 Apache fixture "is a test implementation, not a proxy for all commercial catalogs".
 
 **Next:** gate 7 (eight representative behaviours + mutation test).
+
+---
+
+## 2026-12-15 — Slice 7: gate 7 (operation granularity) MET
+
+`runner/granularity.py` + `iceberg-compat gate7`. All eight representative behaviours
+pass with assertions targeted at what is specific to each, not a generic row count.
+
+| Behaviour | Operation ID | Targeted assertion |
+|---|---|---|
+| append | WRITE.insert_values | exactly one new snapshot, operation=append, parent = previous current |
+| conditional overwrite | WRITE.conditional_overwrite | only predicate-matching rows replaced |
+| MERGE duplicate rejection | MERGE.duplicate_source | rejected, NO new snapshot, metadata pointer unchanged |
+| nested schema rename | SCHEMA.rename_nested | nested field **id** preserved, read from storage |
+| partition evolution | PART.add_identity | new spec id, old spec retained, transform not a column |
+| branch/tag time travel | REF.tag_create | tagged state unchanged by a later write |
+| delete semantics | DELETE.row_mor | rows gone AND a real position delete written |
+| maintenance | MAINT.rewrite_binpack | exact row multiset preserved, UUID preserved |
+
+All eight map to real inventory `operation_id`s and their reserved `test_id`s, verified
+against `spec/phase1/operations.json`.
+
+**Mutation tests both detect their specific assertion:**
+- wrong expected row -> FAIL_CORRECTNESS via `exact_rows`
+- mutated field-ID expectation -> FAIL_CORRECTNESS via `nested_field_id_preserved`
+
+**Three bugs of mine, found by running it:**
+
+1. **Nested rename syntax.** `RENAME COLUMN s.b TO s.label` is a PARSE_SYNTAX_ERROR;
+   the target must be the bare new name, `TO label`.
+2. **A false positive in my own mutation test.** It counted *any* failure as detection,
+   so the field-ID mutation "passed" purely because the rename statement was broken by
+   bug 1. A mutation now counts as detected only when exactly the targeted assertion
+   fails and the others still pass.
+3. **A wrong assertion about deletes, not an Iceberg defect.** MEASURED: a plain
+   `INSERT ... VALUES` with four rows writes **four data files**, one per row. So
+   `DELETE WHERE id = 1` matched a whole file and Iceberg satisfied it by dropping the
+   file -- `deleted-data-files=1`, `total-position-deletes=0` -- regardless of
+   `write.delete.mode=merge-on-read`. That is correct and more efficient behaviour, and
+   it is a different operation (`DELETE.metadata_partition`). Forcing one data file
+   with a `COALESCE(1)` hint makes the same delete produce a genuine merge-on-read
+   delete: `added-position-deletes=1`, no data files removed.
+
+Finding 3 generalises: **whether a DELETE becomes a metadata delete or a merge-on-read
+delete depends on data-file layout, not only on the write mode property.** Gate 8 will
+need the same control.
+
+Gate 8 moved to partial: V2 position deletes are now proven. Equality deletes and V3
+deletion vectors remain unproven.
+
+**Next:** gate 8 (equality deletes, V3 deletion vectors), then gate 9.
