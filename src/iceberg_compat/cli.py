@@ -30,6 +30,7 @@ from .planner.workloads import Policy
 from .runner import execute as executor
 from .runner import extensions
 from .runner import interactions
+from .runner import failures
 from .runner import granularity
 from .runner import physical
 from .runner import server_upgrade
@@ -687,6 +688,43 @@ def cmd_gate8(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_gate9(args: argparse.Namespace) -> int:
+    """Phase 3 acceptance gate 9: failure semantics."""
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client, server_release=args.server,
+    )
+    evidence = failures.run(ctx, jars_dir=args.jars_dir, only=args.only)
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "gate9-failure-semantics.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print(f"gate 9 (failure semantics) -- client {args.client} / server {args.server}")
+    for case in evidence["cases"]:
+        ok = bool(case["assertions"]) and all(
+            a["passed"] for a in case["assertions"].values()
+        )
+        print(f"  [{'PASS' if ok else 'FAIL'}] {case['key']:38} {case['verdict']}")
+        for name, assertion in case["assertions"].items():
+            flag = "ok  " if assertion["passed"] else "FAIL"
+            print(f"         {flag} {name}")
+            if not assertion["passed"]:
+                print(f"              expected={assertion['expected']}")
+                print(f"              actual  ={assertion['actual']}")
+        detail = case.get("detail") or {}
+        if detail.get("reconciliation"):
+            r = detail["reconciliation"]
+            print(f"         reconciled: {r['outcome']} -- {r['reason']}")
+        if case.get("reason"):
+            print(f"         reason: {case['reason']}")
+    print(f"  => gate 9: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -784,6 +822,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    gate9 = sub.add_parser("gate9", help="run Phase 3 acceptance gate 9 (failure semantics)")
+    gate9.add_argument("--client", default="1.12.0")
+    gate9.add_argument("--server", default="1.12.0")
+    gate9.add_argument("--project", default="icebergcompat")
+    gate9.add_argument("--rest-url", default="http://localhost:8181")
+    gate9.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    gate9.add_argument("--only", default=None)
+    gate9.add_argument("--run-id", default=None)
+    gate9.set_defaults(func=cmd_gate9)
 
     gate8 = sub.add_parser("gate8", help="run Phase 3 acceptance gate 8 (physical state)")
     gate8.add_argument("--client", default="1.12.0")

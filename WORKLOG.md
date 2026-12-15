@@ -382,3 +382,48 @@ Process note: I nearly shipped the wrong finding. It only surfaced because gate 
 metadata tables and I re-tested on a different client.
 
 **Next:** gate 9 (failure semantics), then gate 10 / clean-machine replay.
+
+---
+
+## 2026-12-15 — Slice 9: gate 9 (failure semantics) MET
+
+`runner/failures.py` + `iceberg-compat gate9`. Six cases, every write carrying a
+deterministic unique marker.
+
+| Case | Result | Key evidence |
+|---|---|---|
+| non-conflicting concurrent appends | PASS | both markers retained, exact final rows |
+| conflicting concurrent writes | PASS | allowed serial outcome, no lost update, no snapshot cascade |
+| known pre-commit failure | PASS_EXPECTED_REJECTION | no new snapshot, pointer unchanged, reconciled **ABORTED** |
+| response loss after commit | PASS | reconciled **COMMITTED**, no duplicate marker |
+| infrastructure failure | INCONCLUSIVE_INFRA | classified as infra, NOT as FAIL_COMPATIBILITY |
+| intentionally wrong data | PASS | wrong value, null-vs-string, missing and duplicate rows all detected |
+
+`reconcile_commit` decides COMMITTED / ABORTED / UNKNOWN from the catalog and committed
+state, never from the client's report -- that report is precisely what is missing when
+a response is lost. No retry or cleanup is attempted before reconciling.
+
+**Three bugs of mine, each instructive:**
+
+1. **`Popen.wait()` deadlock.** With `stdout=PIPE, stderr=PIPE`, Spark fills the 64 KiB
+   pipe buffer, the child blocks writing, and `wait()` never returns. Two runs sat at
+   600s and 900s before I diagnosed it. The manual probe used a shell redirect, which is
+   why it finished in 30s and misled me. Output now goes to a file.
+2. **Concurrent spark-sql corrupts a shared Derby metastore.** `spark-sql` enables Hive
+   support by default and creates `metastore_db` in the container working directory. Two
+   CONCURRENT sessions collided and left a stale lock that broke *every* subsequent
+   session in the container, with Derby stack traces that point nowhere near the cause.
+   Fixed globally by adding `spark.sql.catalogImplementation=in-memory` to
+   `catalog_conf()` -- nothing here needs a Hive metastore, the REST catalog is the
+   catalog. This affects every runner, not just gate 9.
+3. **A timer was the wrong mechanism for "response loss".** With Derby gone the insert
+   finished before the 15s sleep, so the client *did* observe its outcome and the
+   scenario silently never happened. My own assertion caught it. The kill is now
+   event-driven: poll the catalog until the commit is observed **server-side**, then kill
+   the client -- and also `pkill` inside the container, because killing the local
+   `docker exec` leaves the in-container JVM running and the response would not be lost
+   at all.
+
+Finding 2 is worth remembering: a stale Derby lock presents as unrelated catalog errors.
+
+**Next:** gate 10 -- clean-machine replay is the last outstanding item.

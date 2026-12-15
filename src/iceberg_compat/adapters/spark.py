@@ -72,6 +72,14 @@ def catalog_conf(
         "spark.ui.showConsoleProgress=false",
         "--conf",
         "spark.ui.enabled=false",
+        # spark-sql enables Hive support by default, which spins up a Derby
+        # metastore_db in the working directory. MEASURED: two CONCURRENT spark-sql
+        # sessions collide on it and leave a stale lock that breaks every subsequent
+        # session in the container, with errors that look nothing like the real cause.
+        # Nothing here needs a Hive metastore -- the Iceberg REST catalog is the
+        # catalog -- so Derby is disabled outright.
+        "--conf",
+        "spark.sql.catalogImplementation=in-memory",
     ]
 
 
