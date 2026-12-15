@@ -69,7 +69,21 @@ class TestBlockedGateCannotBeAPass:
             "experimental_v4": {"status": "BLOCKED_ARTIFACT", "is_pass": True},
             "axes": {},
         }
-        with pytest.raises(AssertionError, match="blocked V4 gate reported as pass"):
+        with pytest.raises(AssertionError, match="can never be a pass"):
+            blockers.assert_no_blocked_pass(lockfile)
+
+    def test_resolved_v4_marked_as_pass_is_also_rejected(self):
+        """The guard must not depend on the lane being blocked.
+
+        Its earlier form only fired when the status was BLOCKED_*, so building the
+        pinned-main artifacts would have quietly disabled it -- the protection would
+        have disappeared at exactly the moment V4 work became executable.
+        """
+        lockfile = {
+            "experimental_v4": {"status": "RESOLVED", "is_pass": True},
+            "axes": {},
+        }
+        with pytest.raises(AssertionError, match="can never be a pass"):
             blockers.assert_no_blocked_pass(lockfile)
 
     def test_blocked_pin_marked_executable_is_rejected(self):
@@ -92,19 +106,32 @@ class TestBlockedGateCannotBeAPass:
         blockers.assert_no_blocked_pass(lockfile)
         v4 = lockfile["experimental_v4"]
         assert v4["is_pass"] is False
-        # The gate wording changed once measurement showed stable releases support
-        # format 4 (ADR-0004 addendum). Whatever the wording, it must never read as a
-        # pass and the main-only features must still be blocked.
-        assert "BLOCKED" in v4["gate"]
-        assert v4["main_only_draft_features"]["status"] == "BLOCKED_ARTIFACT"
+        # The gate wording has now changed twice -- first when measurement showed
+        # stable releases support format 4, then when the pinned-main artifacts were
+        # built. Asserting on its text just tracked the wording, so the invariant is
+        # asserted directly instead: the lane is experimental and never a pass.
+        assert v4["lane"] == "experimental"
 
     def test_blockers_are_reported_not_dropped(self, repo_root):
         lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
         found = list(blockers.iter_blockers(lockfile))
         subjects = {b["subject"] for b in found}
-        assert "experimental_v4 (format 4)" in subjects
+        # Resolving the pinned-main artifacts cleared the lane-level blocker. The
+        # per-feature ones it did not clear must still be reported, or artifact
+        # resolution would read as feature coverage.
+        assert any(s.startswith("experimental_v4 (format 4)") for s in subjects), subjects
         for blocker in found:
             assert blocker["reason"], f"{blocker['subject']} has no reason recorded"
+
+    def test_unimplemented_upstream_is_not_counted_as_a_harness_blocker(self, repo_root):
+        """A feature Iceberg has not built is not a gap in our coverage."""
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        found = list(blockers.iter_blockers(lockfile))
+        upstream = [b for b in found if b.get("not_a_harness_blocker")]
+        assert upstream, "unimplemented-upstream obligations must still be retained"
+        for blocker in upstream:
+            assert blocker["status"] == "NOT_A_HARNESS_BLOCKER"
+            assert not blocker["status"].startswith("BLOCKED")
 
 
 class TestOracleRejectsWrongData:

@@ -82,15 +82,45 @@ def test_v4_is_required_experimental_not_optional(scope):
     assert policy["required_adopted_formats"] == [1, 2, 3]
 
 
-def test_v4_lane_is_blocked_and_frozen(repo_root):
+def test_v4_lane_is_never_a_pass_and_stays_frozen(repo_root):
+    """The durable V4 invariants, independent of whether artifacts resolve.
+
+    This test used to additionally assert ``status == "BLOCKED_ARTIFACT"``. That was
+    a fact about one day, not an invariant: the pinned-main artifacts were later
+    built (V4-R02), so the lane status legitimately became RESOLVED. Keeping the
+    assertion would have forced a choice between a red suite and un-building a
+    genuine artifact. What must never change is narrower and is asserted here: V4 is
+    never a pass, and it is always pinned to an exact commit.
+    """
     lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
     v4 = lockfile["experimental_v4"]
-    assert v4["status"] == "BLOCKED_ARTIFACT"
     assert v4["is_pass"] is False
     # Frozen to an exact commit: "never execute floating main or latest artifacts".
     assert v4["client_source_commit"] and len(v4["client_source_commit"]) == 40
     assert v4["specification_commit"] and len(v4["specification_commit"]) == 40
+    assert v4.get("is_floating_ref") is not True
     assert set(v4["gap_ids"]) >= {"G17"}
+
+
+def test_resolving_v4_artifacts_did_not_erase_the_remaining_blockers(repo_root):
+    """Artifact resolution must not be mistaken for feature coverage.
+
+    Building the pinned-main artifacts cleared the lane-level BLOCKED_ARTIFACT. The
+    per-feature blockers it does NOT clear -- features needing a Java fixture helper,
+    and the one deliberately unresolved finding -- must still be reported.
+    """
+    lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+    v4 = lockfile["experimental_v4"]
+    remaining = v4["remaining_blockers"]
+    assert remaining["needs_a_java_fixture_helper"]["features"]
+    assert remaining["unresolved_pending_evidence"]["features"] == [
+        "V4-F13 equality-delete prohibition"
+    ]
+    # Unimplemented upstream is a fact about Iceberg, not a harness blocker, and must
+    # not be laundered into BLOCKED_CAPABILITY_UNKNOWN.
+    upstream = remaining["unimplemented_upstream"]
+    assert upstream["status"] == "NOT_A_HARNESS_BLOCKER"
+    assert upstream["features"]
 
 
 def test_only_two_independent_version_axes(scope, repo_root):

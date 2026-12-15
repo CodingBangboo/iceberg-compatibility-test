@@ -247,7 +247,93 @@ def resolve_infrastructure(pins_config: dict, platform: str) -> dict[str, object
     return {"images": images, "jars": jars, "platform": platform}
 
 
-def resolve_v4(manifest: dict, commit: str | None, spec_commit: str | None) -> dict[str, object]:
+def _main_artifact_pins(
+    commit: str | None, built_images: Path | None, repo_root: Path | None
+) -> dict[str, object]:
+    """Register the pinned-main client and server artifacts, if they were built.
+
+    These are deliberately registered OUTSIDE ``axes``. Adding a fifth release to
+    either axis would silently inflate the 64-cell configuration census and the
+    96-edge transition census that ``scope.json`` fixes, and would mix an
+    unadopted draft-format lane into the adopted denominators. The pinned-main
+    artifacts are therefore a named, attested addition to the experimental lane and
+    nothing else.
+    """
+    if not commit:
+        return {"status": Status.NOT_RUN.value, "reason": "no commit pinned"}
+
+    release = f"main-{commit[:12]}"
+    record: dict[str, object] = {"release_id": release, "source_commit": commit}
+
+    images = load_built_images(built_images)
+    local = images.get(release)
+    if local and local.get("status") == Status.RESOLVED.value:
+        record["server"] = {
+            "status": Status.RESOLVED.value,
+            "image_ref": local.get("image"),
+            "image_id": local.get("image_id"),
+            "image_id_is_registry_digest": False,
+            "source_commit": local.get("source_commit"),
+            "built_by": "infra/mainbuild/Dockerfile",
+            "java_runtime": "21",
+            "packaging": (
+                "directory of jars on the classpath as libs/*, following main's own "
+                "Dockerfile; the release tags ship a single shaded jar instead"
+            ),
+            "port_variable": "CATALOG_REST_PORT",
+        }
+    else:
+        record["server"] = {
+            "status": Status.BLOCKED_ARTIFACT.value,
+            "blocker_reason": "no locally built pinned-main server image found",
+        }
+
+    manifest_path = (
+        (repo_root / "infra" / "jars" / release / "MANIFEST.json") if repo_root else None
+    )
+    if manifest_path is not None and manifest_path.exists():
+        jars_manifest = json.loads(manifest_path.read_text())
+        record["client"] = {
+            "status": Status.RESOLVED.value,
+            "jars": jars_manifest.get("jars"),
+            "jars_dir": f"infra/jars/{release}",
+            "source_commit": jars_manifest.get("source_commit"),
+            "checksums": (
+                "computed locally; these artifacts are published nowhere, so there is "
+                "no upstream checksum to verify against"
+            ),
+        }
+    else:
+        record["client"] = {
+            "status": Status.BLOCKED_ARTIFACT.value,
+            "blocker_reason": "no locally built pinned-main client jars found",
+        }
+
+    record["version_string_caveat"] = (
+        "Jar filenames carry a `.dirty` suffix (iceberg-spark-runtime-3.5_2.12-"
+        f"{commit[:7]}.dirty.jar). This is NOT an uncommitted-change marker: the build "
+        "checks out the exact commit and asserts `git rev-parse HEAD` equals the "
+        "requested ref before compiling. Iceberg derives its version from `git "
+        "describe`, and the single-commit shallow fetch carries no tags, so the plugin "
+        "cannot describe the commit and marks the tree dirty. The short SHA is embedded "
+        "in every filename and the full SHA in /usr/lib/iceberg-rest/BUILD_COMMIT and in "
+        "the jar MANIFEST, so provenance is exact despite the misleading suffix."
+    )
+    record["is_floating_ref"] = False
+    record["floating_ref_policy"] = (
+        "V4-R02 forbids executing floating `main`. The ref is a commit SHA and the "
+        "build fails closed if the resolved HEAD does not match it."
+    )
+    return record
+
+
+def resolve_v4(
+    manifest: dict,
+    commit: str | None,
+    spec_commit: str | None,
+    built_images: Path | None = None,
+    repo_root: Path | None = None,
+) -> dict[str, object]:
     """Record the V4 experimental lane.
 
     MEASURED 2026-12-15, correcting an earlier assumption: every in-scope stable
@@ -257,19 +343,51 @@ def resolve_v4(manifest: dict, commit: str | None, spec_commit: str | None) -> d
     reading it back. The metadata JSON was parsed directly from object storage,
     independently of Spark, and showed ``"format-version": 4``.
 
-    So V4 is NOT blocked for want of artifacts. What remains blocked is narrower: the
-    draft features that only exist on ``main``, and the feature-by-feature audit
-    (V4-R01) plus pinned-main build (V4-R02) those require. The distinction matters --
-    reporting the whole lane as BLOCKED would understate what is already executable,
-    and under-claiming is as inaccurate as over-claiming.
+    CORRECTED 2026-12-15 by the V4-R01 audit (``v4/V4-R01-feature-audit.json``). An
+    earlier revision of this function named three constants as "main-only leads".
+    Two of those three were wrong: ``MIN_FORMAT_VERSION_PARQUET_MANIFESTS`` and
+    ``MIN_FORMAT_VERSION_OPTIONAL_LOCATION`` are both present at 1.12.0. Only
+    ``MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS`` is genuinely main-only. What is
+    main-only is the *writers* -- ``RootManifestProducer`` and ``RootManifestFile``
+    are absent from all four stable tags -- not the constants. The constants at
+    1.12.0 are forward declarations read by reader-side adapters with nothing that
+    writes them.
+
+    The lane status is no longer a blanket BLOCKED_ARTIFACT. V4-R01 is done and
+    V4-R02 built, so the honest statement is narrower: specific draft features are
+    unimplemented upstream (a fact about Iceberg), one is unresolved, and several
+    need a Java fixture helper this Spark-SQL harness does not have (a fact about
+    the harness). Those are different things and are recorded separately.
     """
     v4 = manifest.get("v4_development_artifacts") or {}
+    audit = {}
+    if repo_root is not None:
+        audit_path = repo_root / "v4" / "V4-R01-feature-audit.json"
+        if audit_path.exists():
+            audit = json.loads(audit_path.read_text())
+
+    artifacts = _main_artifact_pins(commit, built_images, repo_root)
+    artifacts_resolved = (
+        isinstance(artifacts.get("server"), dict)
+        and artifacts["server"].get("status") == Status.RESOLVED.value  # type: ignore[index]
+        and isinstance(artifacts.get("client"), dict)
+        and artifacts["client"].get("status") == Status.RESOLVED.value  # type: ignore[index]
+    )
+
     return {
         "format_id": 4,
         "lane": "experimental",
-        "status": Status.BLOCKED_ARTIFACT.value,
-        "gate": "PARTIALLY_EXECUTABLE_ON_STABLE_MAIN_FEATURES_BLOCKED",
+        "status": (
+            Status.RESOLVED.value if artifacts_resolved else Status.BLOCKED_ARTIFACT.value
+        ),
+        "gate": "EXECUTABLE_ON_STABLE_AND_PINNED_MAIN",
+        # Artifacts being resolved is framework readiness. It is NOT a V4 compatibility
+        # result, and no reporter may read it as one.
         "is_pass": False,
+        "is_pass_note": (
+            "Artifact resolution is framework readiness, never a compatibility verdict. "
+            "V4 verdicts live only in the separate experimental ledger."
+        ),
         "stable_release_support": {
             "supported_table_format_version": 4,
             "evidence": (
@@ -283,52 +401,115 @@ def resolve_v4(manifest: dict, commit: str | None, spec_commit: str | None) -> d
             ),
             "consequence": (
                 "the 16 stable pair x V4 configuration obligations are executable now, "
-                "not blocked; they remain unexecuted until the planner binds them"
+                "not blocked"
             ),
+            "caveat": (
+                "V4-F01: this flips the version number only. No stable release has a "
+                "v4-aware manifest writer, so a 'v4' table written by a stable release "
+                "still carries v1-v3-shaped manifests."
+            ),
+        },
+        "pinned_main_artifacts": artifacts,
+        "feature_audit": {
+            "requirement": "V4-R01",
+            "status": "DONE" if audit else "NOT_DONE",
+            "record": "v4/V4-R01-feature-audit.json",
+            "method": audit.get("method_class"),
+            "is_execution_evidence": False,
+            "frozen_commit": audit.get("frozen_commit"),
+            "summary_counts": audit.get("summary_counts"),
+            "executable_targets": audit.get("executable_targets_for_this_harness"),
         },
         "main_only_draft_features": {
-            "status": Status.BLOCKED_ARTIFACT.value,
-            "leads_from_code": [
-                "MIN_FORMAT_VERSION_PARQUET_MANIFESTS = 4",
-                "MIN_FORMAT_VERSION_OPTIONAL_LOCATION = 4",
-                "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS = 4",
-            ],
-            "note": (
-                "Code-level leads found on main; these are more specific than the "
-                "generic candidate areas in phase1/format_registry.json. Whether each "
-                "is implemented, partial or absent in a given stable release is exactly "
-                "the V4-R01 audit and is UNKNOWN here."
+            "corrected": (
+                "the main-only property belongs to the WRITERS, not to the format "
+                "constants; see the audit record"
             ),
+            "genuinely_absent_from_all_stable_tags": [
+                "RootManifestProducer / RootManifestFile (V4-F05)",
+                "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS (V4-F02)",
+                "ColumnFile / ColumnFileStruct (V4-F07)",
+                "GeoBoundStruct (V4-F09)",
+                "ContentStatsAggregator (V4-F08 write side)",
+            ],
+            "present_in_stable_contrary_to_the_earlier_note": [
+                "MIN_FORMAT_VERSION_PARQUET_MANIFESTS (1.12.0; V4-F14)",
+                "MIN_FORMAT_VERSION_OPTIONAL_LOCATION (1.12.0; V4-F03)",
+            ],
         },
-        "blocker_reason": (
-            "Pinned-main artifacts are not built in this slice, so main-only V4 draft "
-            "features are untested and the V4-R01 feature audit is not done. No V4 "
-            "obligation has been executed or verified against an independent oracle; "
-            "the two observations above are feasibility probes, not results."
-        ),
+        "remaining_blockers": {
+            "unimplemented_upstream": {
+                "status": "NOT_A_HARNESS_BLOCKER",
+                "features": ["V4-F10 vector type", "V4-F11 constraints"],
+                "note": (
+                    "specified in format/spec.md with no implementing code at any "
+                    "audited ref. A fact about Iceberg's development state, not a "
+                    "harness limitation, and not BLOCKED_CAPABILITY_UNKNOWN."
+                ),
+            },
+            "unresolved_pending_evidence": {
+                "status": Status.BLOCKED_CAPABILITY_UNKNOWN.value,
+                "features": ["V4-F13 equality-delete prohibition"],
+                "note": (
+                    "deliberately unclassified: no stable tag enforces the rule and the "
+                    "v4 writer on main does not mention equality deletes, but a "
+                    "precondition class outside the audit scope could. Not guessed."
+                ),
+            },
+            "needs_a_java_fixture_helper": {
+                "status": Status.BLOCKED_CAPABILITY_UNKNOWN.value,
+                "features": [
+                    "V4-F02 rejection case", "V4-F03", "V4-F07", "V4-F09",
+                ],
+                "note": (
+                    "not reachable through Spark SQL. A genuine harness limitation, "
+                    "recorded rather than papered over with a weak proxy test."
+                ),
+            },
+        },
         "client_source_commit": commit,
         "server_source_commit": commit,
         "specification_commit": spec_commit,
+        "specification_status": (
+            "format/spec.md line 29: 'Version 4 is under active development and has "
+            "not been formally adopted.'"
+        ),
         "requirements": v4.get("requirements", "phase2/v4_experimental_requirements.json"),
         "pin_policy": v4.get("pin_policy"),
         "build_recipe": {
             "repository": "https://github.com/apache/iceberg",
             "checkout": commit,
-            "server": (
-                "./gradlew :iceberg-open-api:shadowJar  ->  "
-                "open-api/build/libs/iceberg-open-api-test-fixtures-runtime-*.jar, then "
-                "docker build -f docker/iceberg-rest-fixture/Dockerfile ."
+            "dockerfile": "infra/mainbuild/Dockerfile",
+            "driver": "scripts/build_main_artifacts.sh",
+            "gradle": (
+                ":iceberg-open-api:stageRESTFixtureRuntime "
+                ":iceberg-spark:iceberg-spark-runtime-3.5_2.12:shadowJar "
+                ":iceberg-aws-bundle:shadowJar "
+                "-DsparkVersions=3.5 -DscalaVersion=2.12 -DflinkVersions= "
+                "-DkafkaVersions= -x test -x javadoc"
             ),
-            "client": "./gradlew :iceberg-spark:iceberg-spark-runtime-3.5_2.12:shadowJar",
+            "measured": (
+                "main does NOT package the REST fixture the way the release tags do. "
+                "`:iceberg-open-api:shadowJar` does not exist on main -- the shadow "
+                "plugin was dropped from open-api and a `stageRESTFixtureRuntime` Sync "
+                "task stages a directory of jars instead. The first build attempt "
+                "failed on exactly this. The runtime base also moved to Java 21 and "
+                "REST_PORT was renamed CATALOG_REST_PORT."
+            ),
             "constraint": (
                 "never execute floating main or latest artifacts "
                 "(v4_experimental_requirements.json V4-R02)"
             ),
         },
         "gap_ids": ["G08", "G17"],
+        "census_note": (
+            "Pinned-main artifacts are registered here and NOT added to `axes`. They "
+            "must not inflate the 64-cell configuration census or the 96-edge "
+            "transition census, and must not enter the adopted denominators."
+        ),
         "note": (
-            "Registered for every stable release pair so the obligation is retained even "
-            "while blocked (mandatory_matrix_and_workloads.all_release_pairs_initial_format_4)."
+            "Registered for every stable release pair so the obligation is retained "
+            "(mandatory_matrix_and_workloads.all_release_pairs_initial_format_4)."
         ),
     }
 
@@ -340,6 +521,7 @@ def build_lockfile(
     v4_commit: str | None = None,
     v4_spec_commit: str | None = None,
     built_images: Path | None = None,
+    repo_root: Path | None = None,
 ) -> dict[str, object]:
     manifest = _load(spec_dir / "phase1" / "version_manifest.json")
     pins_config = _load(infra_pins)
@@ -361,7 +543,9 @@ def build_lockfile(
             ],
         },
         "supporting_infrastructure": resolve_infrastructure(pins_config, platform),
-        "experimental_v4": resolve_v4(manifest, v4_commit, v4_spec_commit),
+        "experimental_v4": resolve_v4(
+            manifest, v4_commit, v4_spec_commit, built_images, repo_root
+        ),
         "table_format_versions": manifest.get("table_format_versions"),
         "counts": {
             "client_candidates": len(clients),

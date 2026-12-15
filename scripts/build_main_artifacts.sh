@@ -61,11 +61,13 @@ if ! docker buildx build --platform "$PLATFORM" --target artifacts \
   record_blocked "pinned-main client artifact extraction failed; see log"
   exit 1
 fi
-find "${JARS_DIR}.raw" -name '*.jar' -exec mv {} "$JARS_DIR/" \;
+# Take ONLY the client jars. An earlier version globbed the whole artifacts tree and
+# swept all ~48 server-libs jars into the client classpath, which would have put the
+# REST fixture's own server dependencies on the Spark client.
+find "${JARS_DIR}.raw/artifacts/client" -name '*.jar' -exec mv {} "$JARS_DIR/" \;
 cp "${JARS_DIR}.raw/artifacts/BUILD_COMMIT" "$JARS_DIR/" 2>/dev/null || true
+cp "${JARS_DIR}.raw/artifacts/SHA256SUMS" "$JARS_DIR/" 2>/dev/null || true
 rm -rf "${JARS_DIR}.raw"
-# The adapter jar belongs to the server, not the client classpath.
-rm -f "$JARS_DIR/iceberg-rest-adapter.jar"
 
 python3 - "$REPO" "$RELEASE" "$COMMIT" "$IMAGE" "$JARS_DIR" "$(( $(date +%s) - START ))" <<'PY'
 import hashlib, json, pathlib, subprocess, sys

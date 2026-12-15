@@ -249,44 +249,162 @@
     "server_resolved": 4
   },
   "experimental_v4": {
-    "blocker_reason": "Pinned-main artifacts are not built in this slice, so main-only V4 draft features are untested and the V4-R01 feature audit is not done. No V4 obligation has been executed or verified against an independent oracle; the two observations above are feasibility probes, not results.",
     "build_recipe": {
-      "checkout": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
-      "client": "./gradlew :iceberg-spark:iceberg-spark-runtime-3.5_2.12:shadowJar",
+      "checkout": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
       "constraint": "never execute floating main or latest artifacts (v4_experimental_requirements.json V4-R02)",
-      "repository": "https://github.com/apache/iceberg",
-      "server": "./gradlew :iceberg-open-api:shadowJar  ->  open-api/build/libs/iceberg-open-api-test-fixtures-runtime-*.jar, then docker build -f docker/iceberg-rest-fixture/Dockerfile ."
+      "dockerfile": "infra/mainbuild/Dockerfile",
+      "driver": "scripts/build_main_artifacts.sh",
+      "gradle": ":iceberg-open-api:stageRESTFixtureRuntime :iceberg-spark:iceberg-spark-runtime-3.5_2.12:shadowJar :iceberg-aws-bundle:shadowJar -DsparkVersions=3.5 -DscalaVersion=2.12 -DflinkVersions= -DkafkaVersions= -x test -x javadoc",
+      "measured": "main does NOT package the REST fixture the way the release tags do. `:iceberg-open-api:shadowJar` does not exist on main -- the shadow plugin was dropped from open-api and a `stageRESTFixtureRuntime` Sync task stages a directory of jars instead. The first build attempt failed on exactly this. The runtime base also moved to Java 21 and REST_PORT was renamed CATALOG_REST_PORT.",
+      "repository": "https://github.com/apache/iceberg"
     },
-    "client_source_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+    "census_note": "Pinned-main artifacts are registered here and NOT added to `axes`. They must not inflate the 64-cell configuration census or the 96-edge transition census, and must not enter the adopted denominators.",
+    "client_source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+    "feature_audit": {
+      "executable_targets": {
+        "no_implementation_to_reach": [
+          "V4-F10",
+          "V4-F11"
+        ],
+        "not_reachable_without_a_java_fixture_helper": [
+          "V4-F02 (rejection case)",
+          "V4-F03",
+          "V4-F07",
+          "V4-F09"
+        ],
+        "reachable_only_via_main_writes_stable_reads": [
+          "V4-F04",
+          "V4-F06",
+          "V4-F08"
+        ],
+        "spark_sql_reachable_as_expected_rejection": [
+          "V4-F12"
+        ],
+        "spark_sql_reachable_on_pinned_main_without_a_java_helper": [
+          "V4-F05",
+          "V4-F14",
+          "V4-F02 (happy path only)"
+        ],
+        "withheld_pending_more_evidence": [
+          "V4-F13"
+        ]
+      },
+      "frozen_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+      "is_execution_evidence": false,
+      "method": "static_source_audit",
+      "record": "v4/V4-R01-feature-audit.json",
+      "requirement": "V4-R01",
+      "status": "DONE",
+      "summary_counts": {
+        "implemented_in_stable": 5,
+        "implemented_on_main_only": 6,
+        "specified_not_implemented": 3,
+        "total": 14,
+        "unresolved": 1
+      }
+    },
     "format_id": 4,
     "gap_ids": [
       "G08",
       "G17"
     ],
-    "gate": "PARTIALLY_EXECUTABLE_ON_STABLE_MAIN_FEATURES_BLOCKED",
+    "gate": "EXECUTABLE_ON_STABLE_AND_PINNED_MAIN",
     "is_pass": false,
+    "is_pass_note": "Artifact resolution is framework readiness, never a compatibility verdict. V4 verdicts live only in the separate experimental ledger.",
     "lane": "experimental",
     "main_only_draft_features": {
-      "leads_from_code": [
-        "MIN_FORMAT_VERSION_PARQUET_MANIFESTS = 4",
-        "MIN_FORMAT_VERSION_OPTIONAL_LOCATION = 4",
-        "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS = 4"
+      "corrected": "the main-only property belongs to the WRITERS, not to the format constants; see the audit record",
+      "genuinely_absent_from_all_stable_tags": [
+        "RootManifestProducer / RootManifestFile (V4-F05)",
+        "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS (V4-F02)",
+        "ColumnFile / ColumnFileStruct (V4-F07)",
+        "GeoBoundStruct (V4-F09)",
+        "ContentStatsAggregator (V4-F08 write side)"
       ],
-      "note": "Code-level leads found on main; these are more specific than the generic candidate areas in phase1/format_registry.json. Whether each is implemented, partial or absent in a given stable release is exactly the V4-R01 audit and is UNKNOWN here.",
-      "status": "BLOCKED_ARTIFACT"
+      "present_in_stable_contrary_to_the_earlier_note": [
+        "MIN_FORMAT_VERSION_PARQUET_MANIFESTS (1.12.0; V4-F14)",
+        "MIN_FORMAT_VERSION_OPTIONAL_LOCATION (1.12.0; V4-F03)"
+      ]
     },
-    "note": "Registered for every stable release pair so the obligation is retained even while blocked (mandatory_matrix_and_workloads.all_release_pairs_initial_format_4).",
+    "note": "Registered for every stable release pair so the obligation is retained (mandatory_matrix_and_workloads.all_release_pairs_initial_format_4).",
     "pin_policy": "Resolve exact main commits independently; attest built artifacts and dependencies before runtime.",
+    "pinned_main_artifacts": {
+      "client": {
+        "checksums": "computed locally; these artifacts are published nowhere, so there is no upstream checksum to verify against",
+        "jars": [
+          {
+            "bytes": 72312876,
+            "checksum": "f3012562ce82c89f81d1fe843b0f808c84c22dd2fb6989079a41cbe8d575b97a",
+            "file": "iceberg-aws-bundle-3c9c63e.dirty.jar",
+            "verified_with": "sha256"
+          },
+          {
+            "bytes": 36536262,
+            "checksum": "419c10c483a6f88695899d486b89fcf9e2014af31357783496d5b4ebdcdf4ccd",
+            "file": "iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar",
+            "verified_with": "sha256"
+          }
+        ],
+        "jars_dir": "infra/jars/main-3c9c63e64aea",
+        "source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "status": "RESOLVED"
+      },
+      "floating_ref_policy": "V4-R02 forbids executing floating `main`. The ref is a commit SHA and the build fails closed if the resolved HEAD does not match it.",
+      "is_floating_ref": false,
+      "release_id": "main-3c9c63e64aea",
+      "server": {
+        "built_by": "infra/mainbuild/Dockerfile",
+        "image_id": "sha256:60f544c21e8eb029a826be9f8656ef05c1b53abec95a1fc62b3e6c066cff75a3",
+        "image_id_is_registry_digest": false,
+        "image_ref": "iceberg-compat/iceberg-rest-fixture:main-3c9c63e64aea",
+        "java_runtime": "21",
+        "packaging": "directory of jars on the classpath as libs/*, following main's own Dockerfile; the release tags ship a single shaded jar instead",
+        "port_variable": "CATALOG_REST_PORT",
+        "source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "status": "RESOLVED"
+      },
+      "source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+      "version_string_caveat": "Jar filenames carry a `.dirty` suffix (iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar). This is NOT an uncommitted-change marker: the build checks out the exact commit and asserts `git rev-parse HEAD` equals the requested ref before compiling. Iceberg derives its version from `git describe`, and the single-commit shallow fetch carries no tags, so the plugin cannot describe the commit and marks the tree dirty. The short SHA is embedded in every filename and the full SHA in /usr/lib/iceberg-rest/BUILD_COMMIT and in the jar MANIFEST, so provenance is exact despite the misleading suffix."
+    },
+    "remaining_blockers": {
+      "needs_a_java_fixture_helper": {
+        "features": [
+          "V4-F02 rejection case",
+          "V4-F03",
+          "V4-F07",
+          "V4-F09"
+        ],
+        "note": "not reachable through Spark SQL. A genuine harness limitation, recorded rather than papered over with a weak proxy test.",
+        "status": "BLOCKED_CAPABILITY_UNKNOWN"
+      },
+      "unimplemented_upstream": {
+        "features": [
+          "V4-F10 vector type",
+          "V4-F11 constraints"
+        ],
+        "note": "specified in format/spec.md with no implementing code at any audited ref. A fact about Iceberg's development state, not a harness limitation, and not BLOCKED_CAPABILITY_UNKNOWN.",
+        "status": "NOT_A_HARNESS_BLOCKER"
+      },
+      "unresolved_pending_evidence": {
+        "features": [
+          "V4-F13 equality-delete prohibition"
+        ],
+        "note": "deliberately unclassified: no stable tag enforces the rule and the v4 writer on main does not mention equality deletes, but a precondition class outside the audit scope could. Not guessed.",
+        "status": "BLOCKED_CAPABILITY_UNKNOWN"
+      }
+    },
     "requirements": "phase2/v4_experimental_requirements.json",
-    "server_source_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
-    "specification_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+    "server_source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+    "specification_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+    "specification_status": "format/spec.md line 29: 'Version 4 is under active development and has not been formally adopted.'",
     "stable_release_support": {
-      "consequence": "the 16 stable pair x V4 configuration obligations are executable now, not blocked; they remain unexecuted until the planner binds them",
+      "caveat": "V4-F01: this flips the version number only. No stable release has a v4-aware manifest writer, so a 'v4' table written by a stable release still carries v1-v3-shaped manifests.",
+      "consequence": "the 16 stable pair x V4 configuration obligations are executable now, not blocked",
       "evidence": "core/src/main/java/org/apache/iceberg/TableMetadata.java at tags apache-iceberg-1.10.1/1.10.2/1.11.0/1.12.0",
       "observed": "clients 1.10.1 and 1.12.0 both created and read a format-version=4 table; metadata JSON parsed from object storage confirmed format-version 4 and active row lineage (next-row-id present)",
       "supported_table_format_version": 4
     },
-    "status": "BLOCKED_ARTIFACT"
+    "status": "RESOLVED"
   },
   "notes": [
     "Counts are registered obligations, not executable cases and not results.",

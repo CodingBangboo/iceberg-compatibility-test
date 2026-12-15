@@ -774,7 +774,14 @@ class TestWG15V4AndFutureFormats:
         lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
         v4 = lockfile["experimental_v4"]
         assert v4["is_pass"] is False
-        assert "BLOCKED" in v4["gate"]
+        assert v4["lane"] == "experimental"
+        # And the guard must hold against a mutated lockfile, not just this one.
+        from iceberg_compat.reports import blockers
+
+        mutated = json.loads(json.dumps(lockfile))
+        mutated["experimental_v4"]["is_pass"] = True
+        with pytest.raises(AssertionError, match="can never be a pass"):
+            blockers.assert_no_blocked_pass(mutated)
 
 
 class TestFixtureIsNotVacuous:

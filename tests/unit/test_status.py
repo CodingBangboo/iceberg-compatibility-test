@@ -57,6 +57,8 @@ def test_page_states_that_no_compatibility_result_exists(repo_root):
 
 
 def test_v4_is_never_rendered_as_a_pass(repo_root):
+    # `"BLOCKED" in v4["gate"]` used to stand in for this. It was a stringly proxy
+    # that broke the moment the artifacts resolved; the invariant is the flag.
     v4 = status.collect(repo_root)["v4"]
     assert v4["is_pass"] is False
-    assert "BLOCKED" in v4["gate"]
+    assert v4["lane"] == "experimental"

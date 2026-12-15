@@ -103,6 +103,7 @@ def cmd_resolve(args: argparse.Namespace) -> int:
         v4_commit=args.v4_commit,
         v4_spec_commit=args.v4_spec_commit,
         built_images=args.built_images,
+        repo_root=Path.cwd(),
     )
 
     # Invariant guard before anything is written.
@@ -134,7 +135,11 @@ def cmd_resolve(args: argparse.Namespace) -> int:
     )
 
     counts = lockfile["counts"]
-    blocked = list(blockers_report.iter_blockers(lockfile))
+    entries = list(blockers_report.iter_blockers(lockfile))
+    # An obligation that upstream simply has not implemented is retained in the ledger
+    # but is NOT a harness blocker, and printing it as BLOCKED overstates our gaps.
+    blocked = [b for b in entries if not b.get("not_a_harness_blocker")]
+    upstream = [b for b in entries if b.get("not_a_harness_blocker")]
     print(f"wrote {args.output}")
     print(f"wrote {run_dir}/resolved-lock.json, blockers.json, BLOCKERS.md, run-manifest.json")
     print(
@@ -144,6 +149,8 @@ def cmd_resolve(args: argparse.Namespace) -> int:
     )
     for blocker in blocked:
         print(f"  BLOCKED  {blocker['subject']}: {blocker['status']}")
+    for blocker in upstream:
+        print(f"  UPSTREAM {blocker['subject']}: {blocker['status']}")
     return EXIT_BLOCKED if blocked else EXIT_OK
 
 

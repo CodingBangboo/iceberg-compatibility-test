@@ -1,0 +1,305 @@
+{
+  "requirement": "V4-R01",
+  "title": "Per-feature audit of the V4 draft format at a frozen apache/iceberg commit",
+  "frozen_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+  "frozen_commit_date": "2026-12-15T22:24:27Z",
+  "audited_refs": [
+    "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+    "apache-iceberg-1.10.1",
+    "apache-iceberg-1.10.2",
+    "apache-iceberg-1.11.0",
+    "apache-iceberg-1.12.0"
+  ],
+  "spec_source": "format/spec.md at the frozen commit. spec.md line 29 states verbatim: 'Version 4 is under active development and has not been formally adopted.'",
+  "method": "Static source audit at exact refs. For each candidate feature: locate the implementing class at the frozen commit, then fetch the same path at each of the four stable tags, treating HTTP 404 as positive evidence of absence. Repository-wide symbol search used to find call sites. No build, no execution.",
+  "method_class": "static_source_audit",
+  "is_execution_evidence": false,
+  "classification_vocabulary": {
+    "implemented_in_stable": "the implementing code is present at one or more in-scope stable tags",
+    "implemented_on_main_only": "present at the frozen main commit, absent at all four stable tags",
+    "specified_not_implemented": "described in format/spec.md with no implementing code found at any audited ref",
+    "unresolved": "evidence insufficient to classify; deliberately not guessed"
+  },
+  "features": [
+    {
+      "feature_id": "V4-F01",
+      "name": "Format version 4 table creation/upgrade (base support)",
+      "spec_reference": "format/spec.md line 60 '### Version 4: Metadata Structure and Representation'",
+      "classification": "implemented_in_stable",
+      "stable_tags_present": ["apache-iceberg-1.10.1", "apache-iceberg-1.10.2", "apache-iceberg-1.11.0", "apache-iceberg-1.12.0"],
+      "spark_sql_reachable": "yes",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": false,
+      "evidence": [
+        {
+          "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+          "ref": "apache-iceberg-1.10.1",
+          "symbol_or_line": "line 57: static final int SUPPORTED_TABLE_FORMAT_VERSION = 4;",
+          "note": "identical constant confirmed verbatim at 1.10.2, 1.11.0, 1.12.0 and at the frozen main commit (line 58)"
+        }
+      ],
+      "caveat": "This flips the version number only. Per V4-F05, no stable release has a v4-aware manifest write path: 1.10.1/1.10.2/1.11.0 have none at all, and 1.12.0 still routes v4 writes through the legacy v1-v3 manifest-list producer. No stable release produces spec-compliant v4 metadata on write.",
+      "harness_relevance": "This is what our 16 stable-pair x V4 configuration obligations actually exercise, and it is why they are executable rather than blocked."
+    },
+    {
+      "feature_id": "V4-F02",
+      "name": "Monotonic snapshot timestamp requirement",
+      "spec_reference": "format/spec.md lines 1346, 2436-2437",
+      "classification": "implemented_on_main_only",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "yes",
+      "changes_physical_artifacts": "no",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {
+          "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+          "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+          "symbol_or_line": "line 61 MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS = 4; enforced at line 1265 in addSnapshot(): ValidationException.check(snapshot.timestampMillis() > parent.timestampMillis())",
+          "note": "concrete enforcement, not merely a declared constant"
+        },
+        {
+          "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+          "ref": "apache-iceberg-1.12.0",
+          "symbol_or_line": "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS",
+          "note": "no match anywhere in the file at the newest stable tag"
+        }
+      ],
+      "caveat": "The happy path is satisfied by any ordinary commit, so it needs no special setup and proves little. Testing the REJECTION of a non-monotonic timestamp needs a Java or REST fixture that crafts such a snapshot; Spark SQL cannot naturally produce one.",
+      "harness_relevance": "Happy path is reachable from our existing stateful workloads on pinned main. The rejection case is out of reach for a Spark-SQL-only harness and is recorded as BLOCKED_CAPABILITY_UNKNOWN rather than tested weakly."
+    },
+    {
+      "feature_id": "V4-F03",
+      "name": "Optional/relative table location and path resolution",
+      "spec_reference": "format/spec.md lines 146, 207-227, 240",
+      "classification": "implemented_in_stable",
+      "stable_tags_present": ["apache-iceberg-1.12.0"],
+      "spark_sql_reachable": "no",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {
+          "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+          "ref": "apache-iceberg-1.12.0",
+          "symbol_or_line": "line 61 MIN_FORMAT_VERSION_OPTIONAL_LOCATION = 4; line 316 boolean locationOptional = formatVersion >= MIN_FORMAT_VERSION_OPTIONAL_LOCATION",
+          "note": "constant absent at 1.10.1/1.10.2/1.11.0"
+        },
+        {
+          "path": "core/src/main/java/org/apache/iceberg/util/LocationUtil.java",
+          "ref": "apache-iceberg-1.12.0",
+          "symbol_or_line": "resolveLocation(), relativizeLocation()",
+          "note": "file 404 at 1.10.1/1.10.2/1.11.0; present at 1.12.0 and main"
+        }
+      ],
+      "caveat": "resolveLocation() is called only from v4-only reader classes (RootManifestFile, V4ManifestReader); relativizeLocation() is called only from its own unit test. No production writer was found that emits a relative path, so what is confirmed implemented in 1.12.0 is relative-path RESOLUTION, not relative-path WRITING.",
+      "harness_relevance": "Not observable through Spark SQL. Our storage oracle could detect a relative path in metadata JSON if one were ever written, which gives passive coverage only."
+    },
+    {
+      "feature_id": "V4-F04",
+      "name": "Adaptive metadata tree / root manifest -- read side (TrackedFile model, V4ManifestReader)",
+      "spec_reference": "format/spec.md lines 94, 155-159, 862-876",
+      "classification": "implemented_in_stable",
+      "stable_tags_present": ["apache-iceberg-1.12.0"],
+      "spark_sql_reachable": "unknown",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/V4ManifestReader.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "class exists; calls LocationUtil.resolveLocation", "note": "present at 1.12.0"},
+        {"path": "core/src/main/java/org/apache/iceberg/TrackedFile.java, TrackedFileStruct.java, TrackedFileAdapters.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "class listing", "note": "all three present at 1.12.0"},
+        {"path": "core/src/main/java/org/apache/iceberg/RootManifestFile.java, RootManifestProducer.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "n/a", "note": "both 404 at 1.12.0 -- the read model exists but the write path does not"}
+      ],
+      "caveat": "Since no stable release can WRITE a v4 root manifest, this read path can only be exercised in 1.12.0 against a manifest produced by pinned main or by a Java helper. Not independently SQL-observable without inspecting raw manifest bytes.",
+      "harness_relevance": "Directly motivates the main-writes/stable-reads cross-version cell: a table written by pinned main and read by client 1.12.0 is the only Spark-reachable way to exercise this reader."
+    },
+    {
+      "feature_id": "V4-F05",
+      "name": "Adaptive metadata tree / root manifest -- write side (RootManifestProducer, commit routing)",
+      "spec_reference": "format/spec.md lines 94, 862-876, 1049-1067",
+      "classification": "implemented_on_main_only",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "yes",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": false,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/RootManifestFile.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "class RootManifestFile -- 'A ManifestFile for the root manifest of an adaptive metadata tree.'", "note": "404 at all four stable tags"},
+        {"path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "'Responsible for producing v4 root manifest files for a commit.'", "note": "404 at all four stable tags"},
+        {"path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "lines 66-74: if (ops.current().formatVersion() < 4) { manifestListProducer } else { rootManifestProducer = new RootManifestProducer... }", "note": "producer selection wired in on main"},
+        {"path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "RootManifest", "note": "no match -- 1.12.0 has no such routing at all"},
+        {"path": "core/src/main/java/org/apache/iceberg/ManifestListProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "validateDeleteFileForVersion switch handles cases 1/2/3; default throws 'Unsupported format version: ' + formatVersion", "note": "on main the legacy path explicitly refuses v4"}
+      ],
+      "caveat": "RootManifestFile.from() throws UnsupportedOperationException for 'Encrypted v4 root manifests' -- encryption plus v4 is explicitly unimplemented even on main.",
+      "harness_relevance": "HIGHEST VALUE V4 TARGET. On pinned main, any Spark write to a format-version=4 table transparently routes through RootManifestProducer with no fixture helper needed. This is what makes a genuine main-only V4 draft-feature test possible through plain SQL."
+    },
+    {
+      "feature_id": "V4-F06",
+      "name": "Combined data-file / deletion-vector manifest entry",
+      "spec_reference": "format/spec.md lines 906, 1768, 1785",
+      "classification": "implemented_in_stable",
+      "stable_tags_present": ["apache-iceberg-1.12.0"],
+      "spark_sql_reachable": "unknown",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/DeletionVectorStruct.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "class DeletionVectorStruct implements DeletionVector", "note": "present at 1.12.0"},
+        {"path": "core/src/main/java/org/apache/iceberg/TrackedFile.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "n/a", "note": "the unified struct that can hold a DeletionVector colocated with a data file"}
+      ],
+      "caveat": "Read-side data model only; no stable tag can write a v4 root manifest, so exercising this needs a main-produced or hand-built fixture.",
+      "harness_relevance": "Our existing V3 deletion-vector evidence (.puffin vs .parquet) is the nearest executable analogue; the v4 colocated form requires a main writer."
+    },
+    {
+      "feature_id": "V4-F07",
+      "name": "Column files (columns stored separately from the base row file)",
+      "spec_reference": "format/spec.md lines 1905, 2455 ('Column files are added in v4')",
+      "classification": "implemented_on_main_only",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "unknown",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/ColumnFile.java, ColumnFileStruct.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "interface ColumnFile { LOCATION, FIELD_IDS, FILE_FORMAT }", "note": "404 at all four stable tags"}
+      ],
+      "caveat": "Only the struct and schema definitions were found. No writer that actually produces column files was located even on main; an end-to-end write path could not be confirmed within the audit budget.",
+      "harness_relevance": "Not currently targetable. Recorded as a registered obligation with capability UNKNOWN."
+    },
+    {
+      "feature_id": "V4-F08",
+      "name": "Typed per-column content statistics (content_stats struct replacing map-based stats)",
+      "spec_reference": "format/spec.md lines 1085, 1103, 1125",
+      "classification": "implemented_in_stable",
+      "stable_tags_present": ["apache-iceberg-1.12.0"],
+      "spark_sql_reachable": "unknown",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/ContentStats.java, ContentStatsStruct.java, ContentStatsBackedMap.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "n/a", "note": "all present at 1.12.0"},
+        {"path": "core/src/main/java/org/apache/iceberg/ContentStatsAggregator.java, MapBackedContentStats.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "n/a", "note": "both 404 at 1.12.0 -- the write-side aggregation helpers are main-only"}
+      ],
+      "caveat": "Read-side typed stats are stable since 1.12.0; the aggregation logic needed to compute and write them is main-only, consistent with V4-F05.",
+      "harness_relevance": "Indirectly observable: our storage oracle parses metadata JSON, so a change in stats representation on a main-written v4 table is detectable as a structural difference."
+    },
+    {
+      "feature_id": "V4-F09",
+      "name": "Typed geo bounds (geo_lower/geo_upper via GeoBoundStruct)",
+      "spec_reference": "format/spec.md line 1103",
+      "classification": "implemented_on_main_only",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "no",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/GeoBoundStruct.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "class GeoBoundStruct extends SupportsIndexProjection implements GeoBound", "note": "this file is what the frozen commit's own subject line added ('Read projected v4 geo bounds with GeoBoundStruct #19079'); 404 at all four stable tags"}
+      ],
+      "caveat": "DO NOT CONFLATE with the geometry/geography primitive types, which are a V3 feature present at every audited ref (Types.java GeometryType/GeographyType, with Spark mappings). This feature is only the v4-specific typed bound struct, brand new at the frozen commit, with no SQL surface.",
+      "harness_relevance": "Not targetable through SQL. Notable mainly because it dates the frozen commit: V4 work is landing on main daily, which is exactly why a floating main ref would be unreproducible."
+    },
+    {
+      "feature_id": "V4-F10",
+      "name": "vector(E, D) data type",
+      "spec_reference": "format/spec.md line 301 and the 'Vector' subsection",
+      "classification": "specified_not_implemented",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "no",
+      "changes_physical_artifacts": "unknown",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "api/src/main/java/org/apache/iceberg/types/Types.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "case-insensitive search for 'vector'", "note": "zero matches: no VectorType class, no 'vector' branch in fromPrimitiveString()/fromTypeName()"},
+        {"path": "repository-wide symbol search", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "VectorType", "note": "only unrelated hits in arrow/src/test (Arrow's own vectorized-reader helper)"}
+      ],
+      "caveat": "Negative finding from search. See the index-staleness caveat in gaps_and_caveats.",
+      "harness_relevance": "Registered obligation, capability absent at every audited ref. NOT_APPLICABLE is wrong; BLOCKED_CAPABILITY_UNKNOWN is wrong too. Recorded as specified-not-implemented, which is a fact about Iceberg, not a harness limitation."
+    },
+    {
+      "feature_id": "V4-F11",
+      "name": "Constraints (check / unique / primary key) replacing identifier-field-ids",
+      "spec_reference": "format/spec.md lines 768, 516, 808, 2170, 2449-2453",
+      "classification": "specified_not_implemented",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "no",
+      "changes_physical_artifacts": "unknown",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "repository-wide symbol search", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "'class Constraint', 'class PrimaryKey', 'ConstraintParser', 'class Constraints'", "note": "zero results for all four queries"},
+        {"path": "repository-wide symbol search", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "'ADD CONSTRAINT', 'AddConstraint'", "note": "only unrelated Hive-metastore DDL fixtures; no Iceberg Spark-extensions DDL for constraints"}
+      ],
+      "caveat": "The spec's identifier-field-ids-to-primary-key upgrade migration (spec.md line 808) also has no implementing code, since there is no Constraint/PrimaryKey type to migrate into.",
+      "harness_relevance": "Same handling as V4-F10."
+    },
+    {
+      "feature_id": "V4-F12",
+      "name": "write-default as a value expression (e.g. current_timestamp())",
+      "spec_reference": "format/spec.md lines 403, 2204, 2406-2408",
+      "classification": "specified_not_implemented",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "no",
+      "changes_physical_artifacts": "no",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/SchemaParser.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "WRITE_DEFAULT = \"write-default\"; defaultFromJson() returns Literal<?>, not a general Expression", "note": "JSON (de)serialization only ever produces or consumes Literal values"},
+        {"path": "spark/v4.2/spark/src/main/java/org/apache/iceberg/spark/SparkTypeToType.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "lines 251-254: if (columnDefaultValue.getExpression() != null && !SparkV2Filters.isLiteral(...)) throw new UnsupportedOperationException(\"Default value expressions are not supported in Iceberg\")", "note": "explicit rejection in the Spark DDL path"}
+      ],
+      "caveat": "Strongest negative evidence in this audit: positive code that actively rejects the feature, rather than mere absence.",
+      "harness_relevance": "EXECUTABLE AS AN EXPECTED REJECTION. Unlike V4-F10 and V4-F11, this one has a Spark SQL surface that throws a specific, documented exception, so it can be tested as PASS_EXPECTED_REJECTION rather than left unexercised."
+    },
+    {
+      "feature_id": "V4-F13",
+      "name": "Prohibition of new equality deletes / delete manifests in v4",
+      "spec_reference": "format/spec.md lines 1768, 1774, 1848, 2443-2446",
+      "classification": "unresolved",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "unknown",
+      "changes_physical_artifacts": "no",
+      "needs_java_fixture_helper": true,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/ManifestListProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "validateDeleteFileForVersion handles cases 1,2,3; default (including 4) throws 'Unsupported format version'", "note": "the legacy write path refuses v4 outright rather than enforcing the equality-delete rule"},
+        {"path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "case-insensitive search for 'equality'", "note": "zero matches in the class that actually handles v4 commits"},
+        {"path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "validateDeleteFileForVersion: 'case 3: case 4:' share identical logic (DVs required for position deletes, equality deletes permitted)", "note": "the newest stable tag explicitly does NOT reject equality deletes under v4; it treats v4 as v3"}
+      ],
+      "caveat": "DELIBERATELY LEFT UNRESOLVED. Established: (a) no stable tag enforces the prohibition -- 1.12.0 explicitly permits equality deletes under v4; (b) on main the class that would enforce it contains no mention of equality deletes. Not established: whether the check lives in a precondition class not inspected (TrackedFile validation, or a catalog-server-side check). Classifying this either way would be a guess.",
+      "harness_relevance": "A candidate genuine finding, but it must not be reported as one until the unresolved half is settled. Same discipline as the Q2 metadata-table finding."
+    },
+    {
+      "feature_id": "V4-F14",
+      "name": "Manifests encoded as Parquet instead of Avro",
+      "spec_reference": "format/spec.md lines 872-876, 1020",
+      "classification": "implemented_on_main_only",
+      "stable_tags_present": [],
+      "spark_sql_reachable": "yes",
+      "changes_physical_artifacts": "yes",
+      "needs_java_fixture_helper": false,
+      "evidence": [
+        {"path": "core/src/main/java/org/apache/iceberg/TableMetadata.java", "ref": "apache-iceberg-1.12.0", "symbol_or_line": "line 60: MIN_FORMAT_VERSION_PARQUET_MANIFESTS = 4", "note": "constant exists at 1.12.0 and is read by TrackedFileAdapters.java, but the writer that would emit Parquet manifests (RootManifestProducer) is 404 at 1.12.0"},
+        {"path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java", "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6", "symbol_or_line": "present only on main", "note": "the only class found that actually produces a v4 manifest"}
+      ],
+      "caveat": "At 1.12.0 this is a forward-declared constant: defined, read by a reader-side adapter, but nothing in 1.12.0 ever writes a Parquet-encoded manifest. This corrects the earlier lockfile note that cited MIN_FORMAT_VERSION_PARQUET_MANIFESTS as a main-only lead -- the constant is in stable; the writer is not.",
+      "harness_relevance": "SECOND HIGHEST VALUE V4 TARGET, and directly observable by our existing storage oracle: on pinned main, manifest files for a v4 table should be .parquet where every stable release writes .avro. That is a physical-artifact assertion we can already make, in the same shape as the V2 .parquet vs V3 .puffin delete-representation finding."
+    }
+  ],
+  "summary_counts": {
+    "implemented_in_stable": 5,
+    "implemented_on_main_only": 6,
+    "specified_not_implemented": 3,
+    "unresolved": 1,
+    "total": 14
+  },
+  "executable_targets_for_this_harness": {
+    "spark_sql_reachable_on_pinned_main_without_a_java_helper": ["V4-F05", "V4-F14", "V4-F02 (happy path only)"],
+    "spark_sql_reachable_as_expected_rejection": ["V4-F12"],
+    "reachable_only_via_main_writes_stable_reads": ["V4-F04", "V4-F06", "V4-F08"],
+    "not_reachable_without_a_java_fixture_helper": ["V4-F02 (rejection case)", "V4-F03", "V4-F07", "V4-F09"],
+    "no_implementation_to_reach": ["V4-F10", "V4-F11"],
+    "withheld_pending_more_evidence": ["V4-F13"]
+  },
+  "gaps_and_caveats": [
+    "Static source audit only. Nothing here was compiled or executed, so no classification in this file is execution evidence and none of it may be reported as a compatibility result.",
+    "No repository clone was performed. Evidence comes from targeted content fetches at exact refs plus repository symbol search. The search index tracks the default branch HEAD, which was confirmed byte-identical to the frozen commit sha. If that index were stale, the zero-result findings (V4-F10 vector type, V4-F11 constraints, the absent expression parser) could be false negatives. No independent evidence of staleness was found.",
+    "A feature classified 'specified_not_implemented' or 'implemented_on_main_only' could still be reachable through a code path not inspected. V4-F13 is the explicit instance and is left unresolved for exactly this reason.",
+    "Nearly every v4-only class found (RootManifestFile, RootManifestProducer, ColumnFile, ColumnFileStruct, GeoBoundStruct, DeletionVectorStruct, TrackedFile*) is package-private with no public API, which is consistent with these not yet being intended for external or Spark use. This was inferred from reading each class declaration, not from a systematic access-modifier scan.",
+    "Scope was Java core/api/Spark, matching this harness's Spark-SQL client axis. The catalog-server implementation, Iceberg-Python, Iceberg-Go and Iceberg-Rust were not audited. A catalog-server-side v4 check would not have been seen.",
+    "Spec line numbers are from the frozen commit's format/spec.md and were not cross-checked against the rendered specification page.",
+    "'Spark SQL reachable' for the main-only write-path features assumes the Spark module at the frozen commit routes writes through core's MergingSnapshotProducer with no Spark-side format-version gate of its own. The core-side routing was verified directly; not every Spark write path (INSERT/MERGE/DELETE/COPY) was separately audited for an independent v4 guard."
+  ],
+  "consequences_for_the_lockfile": [
+    "The earlier lockfile blocker text named MIN_FORMAT_VERSION_PARQUET_MANIFESTS, MIN_FORMAT_VERSION_OPTIONAL_LOCATION and MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS as main-only leads. Two of those three are wrong: the parquet-manifests and optional-location constants are present at 1.12.0. Only the monotonic-timestamps constant is genuinely main-only. The main-only property belongs to the WRITERS, not the constants.",
+    "V4-R01 moves from NOT_DONE to DONE, with the standing caveat that it is a static audit.",
+    "Three features (V4-F10, V4-F11, V4-F12) are specified but unimplemented at every audited ref. These are facts about Iceberg's development state, not harness blockers, and must not be reported as BLOCKED_CAPABILITY_UNKNOWN."
+  ]
+}

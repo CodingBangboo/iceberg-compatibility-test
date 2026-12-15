@@ -91,10 +91,10 @@ From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.
 
 ## V4 experimental lane
 
-- Gate: `PARTIALLY_EXECUTABLE_ON_STABLE_MAIN_FEATURES_BLOCKED` · reported as pass: **False**
-- Frozen main commit: `61fbae0881737526519cfd5e2cc2dd5aa2b59b28`
-- Stable support: the 16 stable pair x V4 configuration obligations are executable now, not blocked; they remain unexecuted until the planner binds them
-- Main-only draft features: `BLOCKED_ARTIFACT`
+- Gate: `EXECUTABLE_ON_STABLE_AND_PINNED_MAIN` · reported as pass: **False**
+- Frozen main commit: `3c9c63e64aea7c51fc8d824cf27e14a312fccba6`
+- Stable support: the 16 stable pair x V4 configuration obligations are executable now, not blocked
+- Main-only draft features: `None`
 
 ## Research gaps moved — DECLARED
 

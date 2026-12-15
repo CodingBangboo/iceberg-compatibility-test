@@ -51,6 +51,53 @@ def iter_blockers(lockfile: dict) -> Iterator[dict[str, object]]:
             "gap_ids": v4.get("gap_ids") or [],
         }
 
+    # Resolving the pinned-main artifacts cleared the lane-level blocker but NOT the
+    # per-feature ones. Reading only the lane status would silently drop them -- the
+    # exact "do not prune blocked obligations" failure this ledger exists to prevent.
+    # So each remaining category is emitted on its own.
+    for category, detail in (v4.get("remaining_blockers") or {}).items():
+        if not isinstance(detail, dict):
+            continue
+        features = detail.get("features") or []
+        if detail.get("status") in _BLOCKED_NAMES:
+            yield {
+                "subject": f"experimental_v4 (format 4) / {category}",
+                "status": detail.get("status"),
+                "reason": detail.get("note"),
+                "evidence": {
+                    "features": features,
+                    "feature_audit": v4.get("feature_audit", {}).get("record"),
+                },
+                "gap_ids": v4.get("gap_ids") or [],
+            }
+        elif features:
+            # Not blocked and not a pass: upstream simply has not implemented it.
+            # Recorded so the obligation is retained without miscounting it as a
+            # harness limitation.
+            yield {
+                "subject": f"experimental_v4 (format 4) / {category}",
+                "status": detail.get("status") or "UNIMPLEMENTED_UPSTREAM",
+                "reason": detail.get("note"),
+                "evidence": {
+                    "features": features,
+                    "feature_audit": v4.get("feature_audit", {}).get("record"),
+                },
+                "gap_ids": v4.get("gap_ids") or [],
+                "not_a_harness_blocker": True,
+            }
+
+    artifacts = v4.get("pinned_main_artifacts") or {}
+    for role in ("client", "server"):
+        detail = artifacts.get(role)
+        if isinstance(detail, dict) and detail.get("status") in _BLOCKED_NAMES:
+            yield {
+                "subject": f"experimental_v4 pinned-main {role}",
+                "status": detail.get("status"),
+                "reason": detail.get("blocker_reason"),
+                "evidence": {"build_recipe": v4.get("build_recipe")},
+                "gap_ids": v4.get("gap_ids") or [],
+            }
+
 
 def assert_no_blocked_pass(lockfile: dict) -> None:
     """Guard: nothing blocked may ever be marked as passing.
@@ -60,8 +107,20 @@ def assert_no_blocked_pass(lockfile: dict) -> None:
     enforced in code rather than left to reviewer discipline.
     """
     v4 = lockfile.get("experimental_v4") or {}
-    if v4.get("status") in _BLOCKED_NAMES and v4.get("is_pass"):
-        raise AssertionError("blocked V4 gate reported as pass")
+    # V4 is an unadopted draft format: `format/spec.md` line 29 says so in terms. No
+    # lane status may make it a pass -- not even RESOLVED. The earlier form of this
+    # check only fired when the status was blocked, which meant resolving the
+    # artifacts would have quietly removed the protection.
+    if v4.get("is_pass"):
+        raise AssertionError(
+            f"V4 lane reported as pass (status={v4.get('status')!r}); the V4 lane is "
+            "experimental and can never be a pass, however its artifacts resolve"
+        )
+    for role in ("client", "server"):
+        detail = (v4.get("pinned_main_artifacts") or {}).get(role)
+        if isinstance(detail, dict) and detail.get("status") in _BLOCKED_NAMES:
+            if detail.get("is_executable"):
+                raise AssertionError(f"blocked pinned-main {role} reported as executable")
     for pins in (lockfile.get("axes") or {}).values():
         for pin in pins:
             if pin.get("status") in _BLOCKED_NAMES and pin.get("is_executable"):
