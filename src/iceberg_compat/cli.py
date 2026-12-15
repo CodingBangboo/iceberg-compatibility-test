@@ -24,9 +24,11 @@ from pathlib import Path
 from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
+from .reports import matrix as matrix_report
 from .reports import status as status_report
 from .planner import plan as planner
 from .planner.workloads import Policy
+from .runner import controls
 from .runner import execute as executor
 from .runner import extensibility
 from .runner import extensions
@@ -812,6 +814,68 @@ def cmd_extensibility(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    """Aggregated coverage and compatibility report (handover section 5)."""
+    report = matrix_report.build(REPO)
+    out_dir = args.output or (REPO / "reports")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "report.json").write_text(
+        json.dumps(report, indent=2, sort_keys=True, default=str) + "\n")
+    (out_dir / "report.md").write_text(matrix_report.render_markdown(report))
+    (out_dir / "results.csv").write_text(matrix_report.render_csv(report))
+
+    populations = report["populations"]
+    print("coverage and compatibility report")
+    print(f"  planned obligations : {populations['planned_obligations']}")
+    print(f"  executable cases    : {populations['executable_cases']}")
+    print(f"  executed cases      : {populations['executed_cases']}")
+    print("  buckets:")
+    for bucket in matrix_report.BUCKET_ORDER:
+        count = report["buckets_overall"][bucket]
+        if count:
+            print(f"    {bucket:24} {count}")
+    print("  lanes:")
+    for lane, counts in report["by_lane"].items():
+        total = sum(counts.values())
+        good = counts[matrix_report.PASS] + counts[matrix_report.EXPECTED_REJECTION]
+        print(f"    {lane:26} {good}/{total} pass-or-expected-rejection")
+    print(f"  wrote {out_dir}/report.md, report.json, results.csv")
+    return EXIT_OK
+
+
+def cmd_controls(args: argparse.Namespace) -> int:
+    """Required same-version restart controls (TPL.CLIENT-RESTART / TPL.SERVER-RESTART)."""
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client, server_release=args.server,
+    )
+    evidence = controls.run(ctx, jars_dir=args.jars_dir, table_format=args.format)
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "controls-restart.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+
+    print("required restart controls")
+    for control in evidence["controls"]:
+        ok = all(a["passed"] for a in control["assertions"].values()) if control.get("assertions") else False
+        print(f"  [{'PASS' if ok else 'FAIL'}] {control['control']}  {control.get('verdict')}")
+        for name, assertion in (control.get("assertions") or {}).items():
+            flag = "ok  " if assertion["passed"] else "FAIL"
+            print(f"         {flag} {name}")
+            if not assertion["passed"]:
+                print(f"              expected={assertion['expected']}")
+                print(f"              actual  ={assertion['actual']}")
+        print(f"         application ids: {control.get('first_application_id')} -> {control.get('second_application_id')}")
+        if control.get("reason"):
+            print(f"         reason: {control['reason']}")
+    linked = evidence["linked_server_restart_control"]
+    print(f"  linked {linked['template']}: {linked['where']}")
+    print(f"  => controls: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
+    print(f"  evidence: {out_path}")
+    return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -909,6 +973,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    controls_cmd = sub.add_parser("controls", help="required same-version restart controls")
+    controls_cmd.add_argument("--client", default="1.12.0")
+    controls_cmd.add_argument("--server", default="1.12.0")
+    controls_cmd.add_argument("--project", default="icebergcompat")
+    controls_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    controls_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    controls_cmd.add_argument("--format", type=int, default=2)
+    controls_cmd.add_argument("--run-id", default=None)
+    controls_cmd.set_defaults(func=cmd_controls)
+
+    report_cmd = sub.add_parser("report", help="aggregated coverage and compatibility report")
+    report_cmd.add_argument("--output", type=Path, default=None)
+    report_cmd.set_defaults(func=cmd_report)
 
     ext = sub.add_parser("extensibility", help="synthetic future-format extensibility test")
     ext.add_argument("--run-id", default=None)
