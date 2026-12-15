@@ -1,0 +1,300 @@
+{
+  "trace_id": "TRACE.EX.002",
+  "example_id": "EX.002",
+  "scenario_id": "SCN.SERVER.WRITE.insert_values",
+  "template_id": "TPL.SERVER",
+  "operation_id": "WRITE.insert_values",
+  "test_id": "test::WRITE.insert_values",
+  "source_urls": [
+    "https://iceberg.apache.org/docs/latest/spark-writes/",
+    "https://iceberg.apache.org/docs/latest/configuration/",
+    "https://iceberg.apache.org/spec/"
+  ],
+  "source_evidence": {
+    "status": "historical_family_evidence_exact_variant_unverified",
+    "first_supported_release": null,
+    "documented_at": [
+      "1.4.0",
+      "1.12.0"
+    ],
+    "evidence": [
+      "https://iceberg.apache.org/docs/1.4.0/spark-writes/",
+      "https://iceberg.apache.org/docs/latest/spark-writes/"
+    ],
+    "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+  },
+  "format_id": 2,
+  "lane": "adopted",
+  "classification": "core",
+  "scenario_type": "server_only_upgrade",
+  "fixture_id": "base",
+  "fixture_recipe": "Create n.t with id INT NOT NULL, p STRING, v INT, note STRING; format explicitly selected; append (1,a,10,x),(2,a,20,NULL),(3,b,30,z),(4,b,40,w). Write at least two separate commits; retain IDs.",
+  "illustrative_pool": {
+    "client_candidates": [
+      "1.10.1",
+      "1.12.0"
+    ],
+    "server_candidates": [
+      "1.10.1",
+      "1.12.0"
+    ],
+    "status": "illustrative subset only; neither artifact nor capability resolution is confirmed",
+    "static_pairs": [
+      [
+        "1.10.1",
+        "1.10.1"
+      ],
+      [
+        "1.10.1",
+        "1.12.0"
+      ],
+      [
+        "1.12.0",
+        "1.10.1"
+      ],
+      [
+        "1.12.0",
+        "1.12.0"
+      ]
+    ],
+    "fixed_client_forward_edges": [
+      [
+        "1.10.1",
+        "1.10.1",
+        "1.12.0"
+      ],
+      [
+        "1.12.0",
+        "1.10.1",
+        "1.12.0"
+      ]
+    ]
+  },
+  "selected_binding": {
+    "client": "1.10.1",
+    "server_from": "1.10.1",
+    "server_to": "1.12.0",
+    "format": 2,
+    "fixture": "base",
+    "session_mode": "retained",
+    "args": {
+      "rows": [
+        [
+          5,
+          "b",
+          50,
+          "new"
+        ]
+      ]
+    },
+    "history": [],
+    "infrastructure_profile": null,
+    "client_digest": null,
+    "server_from_digest": null,
+    "server_to_digest": null
+  },
+  "candidate_status": "BLOCKED_CAPABILITY_UNKNOWN",
+  "artifact_gate": "unresolved; BLOCKED_ARTIFACT if resolution/build fails",
+  "execution_status": "not_run",
+  "bound_case_id": null,
+  "note": "Candidate trace, not an admitted or executed case. Only compute final case ID after resolving all exact pins, fixture, options, ordered steps and oracle. Session fresh variant and controls are separate plans. Release floor 1.10.1; example is one of four initial-format obligations, not exhaustive.",
+  "gate_decisions": [
+    {
+      "gate": "scope",
+      "outcome": "eligible_candidate",
+      "reason": "fixed client; catalog only; V2; Spark target"
+    },
+    {
+      "gate": "format",
+      "outcome": "candidate_only",
+      "reason": "minimum candidate is 1; V2 exact capability needs evidence"
+    },
+    {
+      "gate": "artifacts_and_backend",
+      "outcome": "unresolved",
+      "reason": "pin exact images/jars/commits and compatible persistent JDBC state; verify migration and controls"
+    },
+    {
+      "gate": "setup_and_target_capability",
+      "outcome": "unresolved",
+      "reason": "validate base preparation on C/S0 and append on C/S1; do not assume from documentation family evidence"
+    }
+  ],
+  "conditional_plan": [
+    {
+      "kind": "prepare",
+      "environment": {
+        "client": "1.10.1",
+        "server": "1.10.1"
+      },
+      "fixture": "base",
+      "table": "n.t",
+      "format": 2,
+      "schema": "id INT NOT NULL, p STRING, v INT, note STRING",
+      "commit_batches": [
+        [
+          [
+            1,
+            "a",
+            10,
+            "x"
+          ],
+          [
+            2,
+            "a",
+            20,
+            null
+          ]
+        ],
+        [
+          [
+            3,
+            "b",
+            30,
+            "z"
+          ],
+          [
+            4,
+            "b",
+            40,
+            "w"
+          ]
+        ]
+      ],
+      "expected_rows": [
+        [
+          1,
+          "a",
+          10,
+          "x"
+        ],
+        [
+          2,
+          "a",
+          20,
+          null
+        ],
+        [
+          3,
+          "b",
+          30,
+          "z"
+        ],
+        [
+          4,
+          "b",
+          40,
+          "w"
+        ]
+      ]
+    },
+    {
+      "kind": "capture",
+      "state": [
+        "catalog database and warehouse identity",
+        "table UUID",
+        "current metadata pointer",
+        "current snapshot and history",
+        "namespace properties",
+        "schema/spec/refs",
+        "all four rows"
+      ]
+    },
+    {
+      "kind": "replace",
+      "component": "server",
+      "from": "1.10.1",
+      "to": "1.12.0",
+      "preserve": [
+        "catalog_db",
+        "warehouse"
+      ],
+      "client_unchanged": true
+    },
+    {
+      "kind": "verify_before_mutation",
+      "assertions": [
+        "same table UUID and reachable catalog entry",
+        "all four original rows exactly, including null",
+        "historical snapshots and referenced files preserved",
+        "metadata pointer unchanged unless evidenced migration",
+        "catalog namespace properties retained",
+        "same client binary and persistent DB/warehouse identity"
+      ]
+    },
+    {
+      "kind": "operate",
+      "actor": "A",
+      "operation_id": "WRITE.insert_values",
+      "sql": "INSERT INTO n.t VALUES (5, 'b', 50, 'new')"
+    },
+    {
+      "kind": "verify",
+      "assertions": [
+        "exact full-row multiset equals expected_rows",
+        "one new append snapshot descended from captured current snapshot (absent documented behavior change)",
+        "same table UUID; prior snapshots reachable; referenced objects exist",
+        "no partial/duplicate commit; fresh verifier confirms"
+      ],
+      "expected_rows": [
+        [
+          1,
+          "a",
+          10,
+          "x"
+        ],
+        [
+          2,
+          "a",
+          20,
+          null
+        ],
+        [
+          3,
+          "b",
+          30,
+          "z"
+        ],
+        [
+          4,
+          "b",
+          40,
+          "w"
+        ],
+        [
+          5,
+          "b",
+          50,
+          "new"
+        ]
+      ]
+    }
+  ],
+  "related_plans": [
+    {
+      "kind": "retained_session",
+      "role": "selected candidate"
+    },
+    {
+      "kind": "fresh_session",
+      "role": "same binary, new session; distinct ordered plan"
+    },
+    {
+      "kind": "server_restart_control",
+      "template": "TPL.SERVER-RESTART",
+      "role": "S0 to same S0; identical fixture and append"
+    },
+    {
+      "kind": "same_version_baseline",
+      "template": "TPL.STATIC",
+      "role": "diagonal supported baseline for operation and endpoint controls where available"
+    }
+  ],
+  "expected_result_if_supported": "PASS_SUPPORTED only if all applicable assertions hold after actual execution",
+  "reference_ids": [
+    "REF.CASSANDRA.MANIFEST",
+    "REF.CASSANDRA.WORKLOAD",
+    "REF.COCKROACH",
+    "REF.DORIS"
+  ]
+}

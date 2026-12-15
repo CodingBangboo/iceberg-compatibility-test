@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "iceberg-compat"
+version = "0.1.0"
+description = "Operation-level Apache Iceberg cross-version and stateful-upgrade compatibility framework"
+requires-python = ">=3.11"
+# Intentionally dependency-free at runtime: the deliverable is a Docker Compose stack that
+# other people must be able to run. Every HTTP call uses urllib from the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+iceberg-compat = "iceberg_compat.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

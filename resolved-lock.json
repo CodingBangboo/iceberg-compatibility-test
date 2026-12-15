@@ -1,0 +1,350 @@
+{
+  "axes": {
+    "iceberg_catalog_server_release": [
+      {
+        "artifacts": [],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {
+          "image_source": "built from release tag by infra/server/Dockerfile",
+          "postgres_jdbc": "baked in; see infra/infrastructure-pins.json",
+          "published_upstream_image": "available"
+        },
+        "engine_version": null,
+        "gap_ids": [],
+        "iceberg_version": "1.10.1",
+        "image_digest": "sha256:bf4edfb9597cef0ae1702dde21fcbf3072a6470bcf36a3d73cc3b99cf569a6a7",
+        "image_ref": "iceberg-compat/iceberg-rest-fixture:1.10.1",
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_catalog_server_release",
+        "scala_abi": null,
+        "source_commit": "ccb8bc435062171e64bc8b7e5f56e6aed9c5b934",
+        "source_tag": "apache-iceberg-1.10.1",
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {
+          "image_source": "built from release tag by infra/server/Dockerfile",
+          "postgres_jdbc": "baked in; see infra/infrastructure-pins.json",
+          "published_upstream_image": "none"
+        },
+        "engine_version": null,
+        "gap_ids": [],
+        "iceberg_version": "1.10.2",
+        "image_digest": "sha256:420b8d94bd5a8356e1f10681b4ac36ca5435357bfc3930d027176680d1887ec8",
+        "image_ref": "iceberg-compat/iceberg-rest-fixture:1.10.2",
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_catalog_server_release",
+        "scala_abi": null,
+        "source_commit": "57396d628cb9f92e121f9c2919398475393f0a3a",
+        "source_tag": "apache-iceberg-1.10.2",
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {
+          "image_source": "built from release tag by infra/server/Dockerfile",
+          "postgres_jdbc": "baked in; see infra/infrastructure-pins.json",
+          "published_upstream_image": "none"
+        },
+        "engine_version": null,
+        "gap_ids": [],
+        "iceberg_version": "1.11.0",
+        "image_digest": "sha256:408b3c20daa78384290a5f9eb84cea567cf40067a171a8b7be833022dd256503",
+        "image_ref": "iceberg-compat/iceberg-rest-fixture:1.11.0",
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_catalog_server_release",
+        "scala_abi": null,
+        "source_commit": "6976e020b894f6a6777704df2b8c4458cb291ae9",
+        "source_tag": "apache-iceberg-1.11.0",
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {
+          "image_source": "built from release tag by infra/server/Dockerfile",
+          "postgres_jdbc": "baked in; see infra/infrastructure-pins.json",
+          "published_upstream_image": "none"
+        },
+        "engine_version": null,
+        "gap_ids": [],
+        "iceberg_version": "1.12.0",
+        "image_digest": "sha256:b437ba3abf7a100de0b931d9701cb70a8d88d817d147a137d6bac360469b0cb3",
+        "image_ref": "iceberg-compat/iceberg-rest-fixture:1.12.0",
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_catalog_server_release",
+        "scala_abi": null,
+        "source_commit": "212aa894e919ff9fdf89160da4aadcbe6858ac01",
+        "source_tag": "apache-iceberg-1.12.0",
+        "status": "RESOLVED"
+      }
+    ],
+    "iceberg_client_release": [
+      {
+        "artifacts": [
+          {
+            "bytes": 47140434,
+            "coordinate": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.1",
+            "sha1": "6e4f43ae82d2291fa38c7a8fc1a46fbf95e8190f",
+            "sha256": "39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940",
+            "sha512": "2ff0b9637b671a5a28224c57e8393a1e6a65796ca1fe859b32359f9fe766932534c69d35e4ebcc166b4498242402d9669cea0d6508593c992691c5598089f709",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.10.1/iceberg-spark-runtime-3.5_2.12-1.10.1.jar",
+            "verified_with": "sha512"
+          },
+          {
+            "bytes": 62673230,
+            "coordinate": "org.apache.iceberg:iceberg-aws-bundle:1.10.1",
+            "sha1": "9c02c851a2356f287f040ed784170c758369d134",
+            "sha256": "86bf20892ea5b4c17688f19b075399885f6aa5303f6b2dc9f491e76ceef9633b",
+            "sha512": "a649f50fd8508b3e179002ecbc28b3ae3de374c6851ce2ed203fe29d3bbf7794780075bd8ad8f41655d4f8684ff064f58d32218d329b0937bce034199afb900a",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.10.1/iceberg-aws-bundle-1.10.1.jar",
+            "verified_with": "sha512"
+          }
+        ],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {},
+        "engine_version": "spark-3.5",
+        "gap_ids": [],
+        "iceberg_version": "1.10.1",
+        "image_digest": null,
+        "image_ref": null,
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_client_release",
+        "scala_abi": "2.12",
+        "source_commit": null,
+        "source_tag": null,
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [
+          {
+            "bytes": 47157008,
+            "coordinate": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.10.2",
+            "sha1": "65f3964fe59e1168efad89e39dc9f9be2ce581b7",
+            "sha256": "c562d482dcd16b666e808b755469fbc4b2604284b41622c9d87e2c02b7cc6c5f",
+            "sha512": "0153eadc5ee2e052064e272e453adeeccd9d2acbd6f0338e176f69e5f44886e559aff47145019324a4f34f488216861c71c4bfe8ae3e57f1bc7992ddc2b9c67d",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.10.2/iceberg-spark-runtime-3.5_2.12-1.10.2.jar",
+            "verified_with": "sha512"
+          },
+          {
+            "bytes": 62678988,
+            "coordinate": "org.apache.iceberg:iceberg-aws-bundle:1.10.2",
+            "sha1": "518b1eb366782d8b55eb7bac08d37e021e90d667",
+            "sha256": "a2395ab49bf87e971e5588db644194ac18e9c0e0b44a7ad5a422a97648a38415",
+            "sha512": "ee5942e089fdc685389d28724b455c5031e97a628ef332cbb1f43fe226d0225d7c29f6c7669db0a5fa741fe6e693f1f36f94ec69a745baf8062275bbff47b9d6",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.10.2/iceberg-aws-bundle-1.10.2.jar",
+            "verified_with": "sha512"
+          }
+        ],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {},
+        "engine_version": "spark-3.5",
+        "gap_ids": [],
+        "iceberg_version": "1.10.2",
+        "image_digest": null,
+        "image_ref": null,
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_client_release",
+        "scala_abi": "2.12",
+        "source_commit": null,
+        "source_tag": null,
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [
+          {
+            "bytes": 47964645,
+            "coordinate": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.11.0",
+            "sha1": "86eb12917658be2c8dd8982ee0c57cfece862591",
+            "sha256": "94b8e36fc329f0293d44ba9e01b784a56e9501affec1842d898144c51f6e486a",
+            "sha512": "dc3b678071ac489480ba6f4347eee295c80d195dbe6cf27d1f7c172531915504afbba8c6f9253d704f2ad743e2e56be2b4ceb4c6f883bcf07e2a5f66ffb1ce7b",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.11.0/iceberg-spark-runtime-3.5_2.12-1.11.0.jar",
+            "verified_with": "sha512"
+          },
+          {
+            "bytes": 63613165,
+            "coordinate": "org.apache.iceberg:iceberg-aws-bundle:1.11.0",
+            "sha1": "afe5b22dd5bc2d2c0639049b06a92dae2545cac7",
+            "sha256": "38f01da7e96850cdd05e6616d758b77b43314b712a8808e3f9a824d56976162f",
+            "sha512": "bb50f7dc5f36a001efecf15e4d03eff955466f06557261fbacdd7fe0d88113c82e0b9b2af96cd554cef4a1d4c2348fc950270bc3f51cf6bf1e4526f46ce336a0",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.11.0/iceberg-aws-bundle-1.11.0.jar",
+            "verified_with": "sha512"
+          }
+        ],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {},
+        "engine_version": "spark-3.5",
+        "gap_ids": [],
+        "iceberg_version": "1.11.0",
+        "image_digest": null,
+        "image_ref": null,
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_client_release",
+        "scala_abi": "2.12",
+        "source_commit": null,
+        "source_tag": null,
+        "status": "RESOLVED"
+      },
+      {
+        "artifacts": [
+          {
+            "bytes": 48252525,
+            "coordinate": "org.apache.iceberg:iceberg-spark-runtime-3.5_2.12:1.12.0",
+            "sha1": "9320e156d8ea8460e26e0604c0fed204c2579aa0",
+            "sha256": "8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc",
+            "sha512": "dcf9e77768d6d635725f76c314d94eb561c2068ecd0dad6318688ee0893435a26d6705bdb5bc2fedbcaa61909eff4e8beed35eb5f743b0292125c8341c44672e",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-spark-runtime-3.5_2.12/1.12.0/iceberg-spark-runtime-3.5_2.12-1.12.0.jar",
+            "verified_with": "sha512"
+          },
+          {
+            "bytes": 69034612,
+            "coordinate": "org.apache.iceberg:iceberg-aws-bundle:1.12.0",
+            "sha1": "64d5012217035a60924feb633636b744d318eb0a",
+            "sha256": "dd7e49ffa4ac9b215bed846581991259e3aec9bb2fa08d6cec029c46cd66d957",
+            "sha512": "b01456f80142c8837004e31329a0f40db8a9d44917a4a694cb7d8d6d3a68cb20c61e6f7788fa1bdcb95c0edf724322b49667d6f9ef60fc9cc46da5c24ce5c7de",
+            "url": "https://repo1.maven.org/maven2/org/apache/iceberg/iceberg-aws-bundle/1.12.0/iceberg-aws-bundle-1.12.0.jar",
+            "verified_with": "sha512"
+          }
+        ],
+        "blocker_evidence": {},
+        "blocker_reason": null,
+        "dependency_lock": {},
+        "engine_version": "spark-3.5",
+        "gap_ids": [],
+        "iceberg_version": "1.12.0",
+        "image_digest": null,
+        "image_ref": null,
+        "java_version": "17",
+        "platform": "linux/amd64",
+        "role": "iceberg_client_release",
+        "scala_abi": "2.12",
+        "source_commit": null,
+        "source_tag": null,
+        "status": "RESOLVED"
+      }
+    ]
+  },
+  "counts": {
+    "client_candidates": 4,
+    "client_resolved": 4,
+    "configuration_obligations": 64,
+    "server_candidates": 4,
+    "server_resolved": 4
+  },
+  "experimental_v4": {
+    "blocker_reason": "Pinned-main artifacts are not built in this slice, so main-only V4 draft features are untested and the V4-R01 feature audit is not done. No V4 obligation has been executed or verified against an independent oracle; the two observations above are feasibility probes, not results.",
+    "build_recipe": {
+      "checkout": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+      "client": "./gradlew :iceberg-spark:iceberg-spark-runtime-3.5_2.12:shadowJar",
+      "constraint": "never execute floating main or latest artifacts (v4_experimental_requirements.json V4-R02)",
+      "repository": "https://github.com/apache/iceberg",
+      "server": "./gradlew :iceberg-open-api:shadowJar  ->  open-api/build/libs/iceberg-open-api-test-fixtures-runtime-*.jar, then docker build -f docker/iceberg-rest-fixture/Dockerfile ."
+    },
+    "client_source_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+    "format_id": 4,
+    "gap_ids": [
+      "G08",
+      "G17"
+    ],
+    "gate": "PARTIALLY_EXECUTABLE_ON_STABLE_MAIN_FEATURES_BLOCKED",
+    "is_pass": false,
+    "lane": "experimental",
+    "main_only_draft_features": {
+      "leads_from_code": [
+        "MIN_FORMAT_VERSION_PARQUET_MANIFESTS = 4",
+        "MIN_FORMAT_VERSION_OPTIONAL_LOCATION = 4",
+        "MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS = 4"
+      ],
+      "note": "Code-level leads found on main; these are more specific than the generic candidate areas in phase1/format_registry.json. Whether each is implemented, partial or absent in a given stable release is exactly the V4-R01 audit and is UNKNOWN here.",
+      "status": "BLOCKED_ARTIFACT"
+    },
+    "note": "Registered for every stable release pair so the obligation is retained even while blocked (mandatory_matrix_and_workloads.all_release_pairs_initial_format_4).",
+    "pin_policy": "Resolve exact main commits independently; attest built artifacts and dependencies before runtime.",
+    "requirements": "phase2/v4_experimental_requirements.json",
+    "server_source_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+    "specification_commit": "61fbae0881737526519cfd5e2cc2dd5aa2b59b28",
+    "stable_release_support": {
+      "consequence": "the 16 stable pair x V4 configuration obligations are executable now, not blocked; they remain unexecuted until the planner binds them",
+      "evidence": "core/src/main/java/org/apache/iceberg/TableMetadata.java at tags apache-iceberg-1.10.1/1.10.2/1.11.0/1.12.0",
+      "observed": "clients 1.10.1 and 1.12.0 both created and read a format-version=4 table; metadata JSON parsed from object storage confirmed format-version 4 and active row lineage (next-row-id present)",
+      "supported_table_format_version": 4
+    },
+    "status": "BLOCKED_ARTIFACT"
+  },
+  "notes": [
+    "Counts are registered obligations, not executable cases and not results.",
+    "A blocked pin is retained, never pruned from the census."
+  ],
+  "platform": "linux/amd64",
+  "release_floor": "1.10.1",
+  "schema_version": 1,
+  "spec_revision": "approved_floor_all_pairs_all_formats_dynamic_workloads_artifacts_unverified",
+  "supporting_infrastructure": {
+    "images": {
+      "catalog_db": {
+        "digest": "sha256:a47ffc115cc828d446c940effea9911ff81d845434449b821e260fbeab6bbf11",
+        "image_ref": "postgres@sha256:a47ffc115cc828d446c940effea9911ff81d845434449b821e260fbeab6bbf11",
+        "platform": "linux/amd64",
+        "repository": "postgres",
+        "role": "Durable catalog backend",
+        "status": "RESOLVED",
+        "tag": "17.12-alpine"
+      },
+      "object_store": {
+        "digest": "sha256:ba0a1b53e36f321c0d46f3867104abef169f7bc59c467c664ddac87e7ddc9a8b",
+        "image_ref": "rustfs/rustfs@sha256:ba0a1b53e36f321c0d46f3867104abef169f7bc59c467c664ddac87e7ddc9a8b",
+        "platform": "linux/amd64",
+        "repository": "rustfs/rustfs",
+        "role": "S3-compatible warehouse",
+        "status": "RESOLVED",
+        "tag": "1.0.0"
+      },
+      "spark": {
+        "digest": "sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba",
+        "image_ref": "apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba",
+        "platform": "linux/amd64",
+        "repository": "apache/spark",
+        "role": "Spark runtime for the client actor",
+        "status": "RESOLVED",
+        "tag": "3.5.10-scala2.12-java17-python3-ubuntu"
+      }
+    },
+    "jars": {
+      "postgres_jdbc": {
+        "bytes": 1098916,
+        "coordinate": "org.postgresql:postgresql:42.7.7",
+        "role": "JDBC driver baked into our catalog server images",
+        "sha1": "67f8093e8d8104c74bbf588392ac3229803f5d17",
+        "sha256": null,
+        "sha512": null,
+        "status": "RESOLVED",
+        "url": "https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.7/postgresql-42.7.7.jar",
+        "verified_with": "sha1"
+      }
+    },
+    "platform": "linux/amd64"
+  },
+  "table_format_versions": [
+    1,
+    2,
+    3,
+    4
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "templates": [
+    {
+      "template_id": "TPL.INTEROP",
+      "family": "interoperability",
+      "bindings": "Ordered producer P and consumer Q with independent versions, same persistent catalog",
+      "ordered_steps": "P creates/writes; Q reads/modifies; P or third actor verifies; repeat reverse",
+      "required_observations": "engine direction, feature-specific semantics and physical artifacts",
+      "enumeration": "all admitted producer/consumer engine-release pairs for applicable shared operations"
+    }
+  ],
+  "examples": [
+    {
+      "id": "EX.005",
+      "template": "TPL.INTEROP",
+      "versions": {
+        "producer_engine": "flink",
+        "producer_release": "resolve",
+        "consumer_engine": "spark",
+        "consumer_release": "1.12.0",
+        "server": "1.12.0"
+      },
+      "format": 2,
+      "fixture": "identifier",
+      "steps": [
+        {
+          "kind": "prepare",
+          "actor": "spark"
+        },
+        {
+          "kind": "operate",
+          "actor": "flink",
+          "operation_id": "FLINK.upsert",
+          "args": {
+            "rows": [
+              [
+                2,
+                "a",
+                200,
+                "updated"
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "verify",
+          "actor": "spark",
+          "assertions": [
+            "exactly one id=2, v=200",
+            "ids 1,3,4 unaffected",
+            "actual equality delete representation if expected"
+          ]
+        }
+      ],
+      "status": "proposed_not_run",
+      "eligibility": "artifact resolution and capability evidence required; unknown is not pass",
+      "test_ids": [
+        "test::FLINK.upsert"
+      ]
+    }
+  ]
+}

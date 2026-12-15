@@ -1,0 +1,77 @@
+{
+  "status": "public_source_design_review_not_dependency_or_execution",
+  "references": [
+    {
+      "reference_id": "REF.DORIS",
+      "project": "Apache Doris",
+      "idea": "Fine-grained operation/interaction coverage and expected rejection",
+      "url": "https://apache.googlesource.com/doris/+/8e10b235cf030d486b6840cfd64b6218ab515e6d/regression-test/suites/external_table_p0/iceberg/write/ICEBERG_WRITE_P0_COVERAGE.md",
+      "source_locator": "Iceberg Write P0 Coverage Matrix",
+      "applies_to": "phase1/operations.json; phase2/interactions.json; operation-specific oracles",
+      "adaptation_boundary": "Adopt scenario granularity and atomicity checks, not a Doris engine target."
+    },
+    {
+      "reference_id": "REF.MATRIX",
+      "project": "Iceberg Matrix",
+      "idea": "Feature-to-test traceability and reporting",
+      "url": "https://github.com/moomindani/iceberg-matrix/blob/main/tests/iceberg_feature_tests.py",
+      "source_locator": "iceberg_feature_tests.py",
+      "applies_to": "phase2/traceability.csv; coverage ledger",
+      "adaptation_boundary": "Map operation IDs to tests and surface missing implementation; do not import cross-engine scope."
+    },
+    {
+      "reference_id": "REF.CASSANDRA.MANIFEST",
+      "project": "Cassandra DTest",
+      "idea": "Manifest-driven constrained path enumeration",
+      "url": "https://github.com/apache/cassandra-dtest/blob/trunk/upgrade_tests/upgrade_manifest.py",
+      "source_locator": "VersionMeta, MANIFEST, build_upgrade_pairs()",
+      "applies_to": "phase1/version_manifest.json; phase2/GENERATION_ALGORITHM.md; phase2/scenario_templates.json",
+      "adaptation_boundary": "Independent client/server axes, format capabilities and explicit unknown/blocked ledger are our adaptation; Cassandra path/protocol restrictions are not Iceberg rules."
+    },
+    {
+      "reference_id": "REF.CASSANDRA.WORKLOAD",
+      "project": "Cassandra DTest",
+      "idea": "Reuse workload across generated upgrade paths",
+      "url": "https://github.com/apache/cassandra-dtest/blob/trunk/upgrade_tests/cql_tests.py",
+      "source_locator": "TestCQL, build_upgrade_pairs, do_upgrade",
+      "applies_to": "phase2/GENERATION_ALGORITHM.md; operation adapter contract",
+      "adaptation_boundary": "Use one Iceberg operation implementation per behavioral variant across bindings; do not copy CQL or cluster assumptions."
+    },
+    {
+      "reference_id": "REF.COCKROACH",
+      "project": "CockroachDB MixedVersion",
+      "idea": "Stateful lifecycle hooks and replayable plans",
+      "url": "https://github.com/cockroachdb/cockroach/blob/master/pkg/cmd/roachtest/roachtestutil/mixedversion/README.md",
+      "source_locator": "MixedVersion README: hooks and upgrade plans",
+      "applies_to": "phase2/scenario_templates.json; stateful executor",
+      "adaptation_boundary": "Adapt setup/transition/verify hooks to catalog replacement with persistent state; no required rolling replica upgrades."
+    },
+    {
+      "reference_id": "REF.KAFKA",
+      "project": "Kafka system tests",
+      "idea": "Version-parameterized distributed system runs",
+      "url": "https://github.com/apache/kafka/blob/trunk/tests/README.md",
+      "source_locator": "System tests README; Docker runs and parameter overrides",
+      "applies_to": "handover/IMPLEMENTATION_HANDOVER.md; service orchestration and targeted replay",
+      "adaptation_boundary": "Use independently pinned services and reproducible local runs; no Kafka dependency."
+    },
+    {
+      "reference_id": "REF.DUCKTAPE",
+      "project": "Ducktape",
+      "idea": "Service lifecycle and distributed test harness",
+      "url": "https://github.com/confluentinc/ducktape",
+      "source_locator": "Repository README",
+      "applies_to": "handover/IMPLEMENTATION_HANDOVER.md; service adapters, logs and teardown",
+      "adaptation_boundary": "Borrow abstraction, not an obligation to install Ducktape."
+    },
+    {
+      "reference_id": "REF.LAKEKEEPER",
+      "project": "Lakekeeper",
+      "idea": "Containerized real catalog integration",
+      "url": "https://github.com/lakekeeper/lakekeeper/blob/main/docs/docs/developer-guide.md",
+      "source_locator": "Developer guide; integration tests",
+      "applies_to": "handover/IMPLEMENTATION_HANDOVER.md; controlled infrastructure provisioning",
+      "adaptation_boundary": "Borrow integration environment patterns; do not equate Rust server release with Java Iceberg release or add engines."
+    }
+  ]
+}

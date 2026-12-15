@@ -1,0 +1,207 @@
+[
+  {
+    "type": "old_client_new_server",
+    "templates": [
+      "TPL.STATIC"
+    ],
+    "sequence": [
+      "C_old/S_new"
+    ],
+    "classification": "cross_version",
+    "note": "Fixed release pair throughout. Dynamic continuation with binary replacement belongs to the corresponding transition classification.",
+    "delivery_required": true,
+    "workload_modes": [
+      "atomic",
+      "stateful"
+    ],
+    "display_name": "Old client + new server",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "new_client_old_server",
+    "templates": [
+      "TPL.STATIC"
+    ],
+    "sequence": [
+      "C_new/S_old"
+    ],
+    "classification": "cross_version",
+    "note": "Fixed release pair throughout. Dynamic continuation with binary replacement belongs to the corresponding transition classification.",
+    "delivery_required": true,
+    "workload_modes": [
+      "atomic",
+      "stateful"
+    ],
+    "display_name": "New client + old server",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "server_only_upgrade",
+    "templates": [
+      "TPL.SERVER"
+    ],
+    "sequence": [
+      "C_old/S_old",
+      "C_old/S_new"
+    ],
+    "classification": "server_upgrade",
+    "note": "Preserve persistent state through transitions; verify at each relevant stage. Rollback requires evidence and guard.",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "display_name": "Server-only upgrade",
+    "comparison_controls": "Before/after fixed-release workloads are separately linked atomic/stateful controls, not dynamic cases themselves.",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "client_only_upgrade",
+    "templates": [
+      "TPL.CLIENT",
+      "TPL.CLIENT-ROLLBACK"
+    ],
+    "sequence": [
+      [
+        "C_old/S_fixed",
+        "C_new/S_fixed"
+      ],
+      [
+        "C_new/S_fixed",
+        "C_old/S_fixed"
+      ],
+      [
+        "C_old/S_fixed",
+        "C_new/S_fixed",
+        "C_old/S_fixed"
+      ]
+    ],
+    "classification": "upgrade_extension",
+    "note": "Preserve persistent state through transitions; verify at each relevant stage. Rollback requires evidence and guard.",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "display_name": "Client-only upgrade / rollback",
+    "comparison_controls": "Before/after fixed-release workloads are separately linked atomic/stateful controls, not dynamic cases themselves.",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "server_first_vs_client_first",
+    "templates": [
+      "TPL.BOTH-CLIENT-FIRST",
+      "TPL.BOTH-SERVER-FIRST",
+      "TPL.MIXED-TRANSITIONS"
+    ],
+    "sequence": [
+      [
+        "C_old/S_old",
+        "C_new/S_old",
+        "C_new/S_new"
+      ],
+      [
+        "C_old/S_old",
+        "C_old/S_new",
+        "C_new/S_new"
+      ],
+      [
+        "C_old/S_old",
+        "C_old/S_new",
+        "C_new/S_new",
+        "C_new/S_old",
+        "C_old/S_old"
+      ]
+    ],
+    "classification": "upgrade_extension",
+    "note": "Preserve persistent state through transitions; verify at each relevant stage. Rollback requires evidence and guard. Both orders, repeated transitions and mixed directions are required within reviewed bounds.",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "display_name": "Mixed client/server transitions",
+    "legacy_alias": "client_first_vs_server_first",
+    "comparison_controls": "Before/after fixed-release workloads are separately linked atomic/stateful controls, not dynamic cases themselves.",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "multiple_spark_versions_same_table",
+    "templates": [
+      "TPL.STATIC-HISTORY",
+      "TPL.COEXIST"
+    ],
+    "sequence": [
+      "C_old/S_fixed writes",
+      "C_new/S_fixed operates",
+      "C_old/S_fixed verifies"
+    ],
+    "classification": "cross_version_interaction",
+    "note": "Fixed server with distinct producer/target actors or concurrent live Spark actors. Alternating actors is not binary replacement; a mixed binary-transition path is classified separately.",
+    "delivery_required": true,
+    "workload_modes": [
+      "stateful"
+    ],
+    "display_name": "Multiple Spark client versions operating on the same table",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  {
+    "type": "server_rollback",
+    "templates": [
+      "TPL.ROLLBACK-NOWRITE",
+      "TPL.ROLLBACK-WRITE"
+    ],
+    "sequence": [
+      [
+        "C_fixed/S_new",
+        "C_fixed/S_old"
+      ],
+      [
+        "C_fixed/S_old",
+        "C_fixed/S_new",
+        "C_fixed/S_old"
+      ]
+    ],
+    "classification": "upgrade_extension",
+    "note": "Preserve persistent state through transitions; verify at each relevant stage. Rollback requires evidence and guard.",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "display_name": "Server rollback",
+    "comparison_controls": "Before/after fixed-release workloads are separately linked atomic/stateful controls, not dynamic cases themselves.",
+    "required_initial_table_formats": [
+      1,
+      2,
+      3,
+      4
+    ]
+  }
+]

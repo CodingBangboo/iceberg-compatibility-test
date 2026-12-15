@@ -1,0 +1,311 @@
+"""Command-line entry point.
+
+Implements the subset of the handover section 5 command contract that this slice
+delivers: ``validate-spec``, ``resolve``, ``fetch-jars``, ``render-env`` and
+``doctor``. ``plan``, ``run``, ``replay`` and ``report`` are deliberately absent
+rather than stubbed, so no command can imply coverage that does not exist.
+
+Exit codes (handover section 5 requires distinct, machine-readable codes):
+  0  success
+  1  validation failure / drift
+  2  usage or missing input
+  3  blocked obligations present (resolution succeeded, execution cannot proceed)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .model.pins import canonical_json
+from .reports import blockers as blockers_report
+from .reports import manifest as run_manifest
+from .services import attest, maven
+from .services import jars as jars_service
+from .services import resolve as resolve_service
+
+REPO = Path(__file__).resolve().parent.parent.parent
+EXIT_OK, EXIT_VALIDATION, EXIT_USAGE, EXIT_BLOCKED = 0, 1, 2, 3
+
+
+def _run_id() -> str:
+    return "run-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def cmd_validate_spec(args: argparse.Namespace) -> int:
+    """Run the research package's own validator, then check spec/ for drift.
+
+    The 14 structural checks are NOT reimplemented here. The package owns the
+    inventory; duplicating its assertions would fork it.
+    """
+    package = REPO / "docs" / "iceberg_compatibility_research_v0.6"
+    validator = package / "validate_package.py"
+    if not validator.exists():
+        print(f"FAIL: validator not found at {validator}", file=sys.stderr)
+        return EXIT_USAGE
+
+    print("== research package structural validation ==")
+    completed = subprocess.run(
+        [sys.executable, "validate_package.py"], cwd=package, capture_output=True, text=True
+    )
+    sys.stdout.write(completed.stdout)
+    if completed.returncode != 0:
+        sys.stderr.write(completed.stderr)
+        print("FAIL: research package validation failed", file=sys.stderr)
+        return EXIT_VALIDATION
+
+    print("\n== imported spec provenance ==")
+    importer = subprocess.run(
+        [sys.executable, str(REPO / "scripts" / "import_spec.py"), "--check",
+         "--spec", str(args.spec)],
+        capture_output=True,
+        text=True,
+    )
+    sys.stdout.write(importer.stdout)
+    sys.stderr.write(importer.stderr)
+    return EXIT_OK if importer.returncode == 0 else EXIT_VALIDATION
+
+
+def cmd_resolve(args: argparse.Namespace) -> int:
+    spec_dir = args.spec
+    if not (spec_dir / "phase1" / "version_manifest.json").exists():
+        print(
+            f"FAIL: {spec_dir}/phase1/version_manifest.json not found; "
+            "run scripts/import_spec.py first",
+            file=sys.stderr,
+        )
+        return EXIT_USAGE
+
+    lockfile = resolve_service.build_lockfile(
+        spec_dir=spec_dir,
+        infra_pins=args.infra_pins,
+        platform=args.platform,
+        v4_commit=args.v4_commit,
+        v4_spec_commit=args.v4_spec_commit,
+        built_images=args.built_images,
+    )
+
+    # Invariant guard before anything is written.
+    blockers_report.assert_no_blocked_pass(lockfile)
+
+    body = canonical_json(lockfile)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(json.loads(body), indent=2, sort_keys=True) + "\n")
+
+    run_id = args.run_id or _run_id()
+    run_dir = REPO / "artifacts" / run_id
+    run_dir.mkdir(parents=True, exist_ok=True)
+    (run_dir / "resolved-lock.json").write_text(
+        json.dumps(json.loads(body), indent=2, sort_keys=True) + "\n"
+    )
+    (run_dir / "blockers.json").write_text(
+        json.dumps(list(blockers_report.iter_blockers(lockfile)), indent=2, sort_keys=True) + "\n"
+    )
+    (run_dir / "BLOCKERS.md").write_text(
+        blockers_report.render_markdown(lockfile, run_id) + "\n"
+    )
+    (run_dir / "run-manifest.json").write_text(
+        json.dumps(
+            run_manifest.build(run_id, lockfile, "iceberg-compat resolve"),
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n"
+    )
+
+    counts = lockfile["counts"]
+    blocked = list(blockers_report.iter_blockers(lockfile))
+    print(f"wrote {args.output}")
+    print(f"wrote {run_dir}/resolved-lock.json, blockers.json, BLOCKERS.md, run-manifest.json")
+    print(
+        f"clients resolved {counts['client_resolved']}/{counts['client_candidates']}  "
+        f"servers resolved {counts['server_resolved']}/{counts['server_candidates']}  "
+        f"blockers {len(blocked)}"
+    )
+    for blocker in blocked:
+        print(f"  BLOCKED  {blocker['subject']}: {blocker['status']}")
+    return EXIT_BLOCKED if blocked else EXIT_OK
+
+
+def cmd_fetch_jars(args: argparse.Namespace) -> int:
+    lockfile = json.loads(args.lock.read_text())
+    releases = args.releases or [
+        pin["iceberg_version"]
+        for pin in lockfile["axes"]["iceberg_client_release"]
+        if pin["status"] == "RESOLVED"
+    ]
+    failed = False
+    for release in releases:
+        try:
+            manifest = jars_service.fetch(lockfile, release, args.jars_dir)
+        except maven.ArtifactUnavailable as exc:
+            print(f"BLOCKED_ARTIFACT  {release}: {exc.detail}", file=sys.stderr)
+            failed = True
+            continue
+        total = sum(int(j["bytes"]) for j in manifest["jars"])
+        print(
+            f"ok  {release}: {len(manifest['jars'])} jars, {total / 1e6:.1f} MB, "
+            f"verified via {manifest['jars'][0]['verified_with']}"
+        )
+    return EXIT_BLOCKED if failed else EXIT_OK
+
+
+def cmd_render_env(args: argparse.Namespace) -> int:
+    """Generate infra/compose/.env from the lockfile. Digests are never hand-typed."""
+    lockfile = json.loads(args.lock.read_text())
+    images = lockfile["supporting_infrastructure"]["images"]
+    servers = {
+        pin["iceberg_version"]: pin
+        for pin in lockfile["axes"]["iceberg_catalog_server_release"]
+    }
+
+    server_pin = servers.get(args.server)
+    if server_pin is None:
+        print(f"FAIL: server release {args.server} not in lockfile", file=sys.stderr)
+        return EXIT_USAGE
+    if server_pin["status"] == "RESOLVED":
+        server_image = server_pin["image_ref"]
+    else:
+        built = _built_images().get(args.server) or {}
+        if built.get("status") != "RESOLVED":
+            print(
+                f"FAIL: server {args.server} is {server_pin['status']} and no local build "
+                f"exists. Run scripts/build_server_images.sh {args.server}",
+                file=sys.stderr,
+            )
+            return EXIT_BLOCKED
+        server_image = built["image"]
+
+    def ref(name: str) -> str:
+        entry = images[name]
+        if entry["status"] != "RESOLVED":
+            raise SystemExit(f"supporting image {name} is {entry['status']}")
+        return str(entry["image_ref"])
+
+    content = f"""# GENERATED by `iceberg-compat render-env` -- do not hand-edit.
+# Digests come from resolved-lock.json; a hand-typed digest is an unverified pin.
+ICEBERG_CLIENT_VERSION={args.client}
+ICEBERG_SERVER_IMAGE={server_image}
+SPARK_IMAGE={ref('spark')}
+OBJECT_STORE_IMAGE={ref('object_store')}
+CATALOG_DB_IMAGE={ref('catalog_db')}
+PLATFORM={lockfile['platform']}
+AWS_ACCESS_KEY_ID=admin
+AWS_SECRET_ACCESS_KEY=password
+AWS_REGION=us-east-1
+REST_PORT={args.rest_port}
+COMPOSE_PROJECT_NAME={args.project}
+"""
+    args.output.write_text(content)
+    print(f"wrote {args.output}  (client={args.client} server={args.server})")
+    return EXIT_OK
+
+
+def _built_images() -> dict:
+    path = REPO / "infra" / "server" / "built-images.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text()).get("images") or {}
+
+
+def cmd_doctor(args: argparse.Namespace) -> int:
+    project = args.project
+    record = attest.attest_combination(
+        client_release=args.client,
+        server_release=args.server,
+        server_image=args.server_image or "(from .env)",
+        spark_container=f"{project}-spark",
+        rest_container=f"{project}-rest",
+        rest_url=args.rest_url,
+        jars_dir=args.jars_dir,
+        table_format=args.format,
+    )
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "attestation"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    name = f"client-{args.client}_server-{args.server}_v{args.format}.json"
+    (out_dir / name).write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+
+    checks = record["checks"]
+    comparison = checks["base_fixture_smoke"]["comparison"]
+    print(f"client {args.client} x server {args.server} (format V{args.format})")
+    print(f"  jar checksums     : {'ok' if not checks['client_jar_checksums']['failures'] else checks['client_jar_checksums']['failures']}")
+    print(f"  /v1/config        : {checks['catalog_config'].get('status')}")
+    print(f"  effective runtime : {checks['effective_client_runtime']['reported']}")
+    print(f"  base smoke        : exit={checks['base_fixture_smoke']['sql_exit']} rows={comparison['actual_count']}/{comparison['expected_count']} match={comparison['match']}")
+    print(f"  => attested       : {record['attested']}  ({record['status']})")
+    print(f"  evidence          : {out_dir / name}")
+    if not record["attested"]:
+        for line in checks["base_fixture_smoke"]["stderr_tail"]:
+            print(f"    {line}", file=sys.stderr)
+    return EXIT_OK if record["attested"] else EXIT_BLOCKED
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    validate = sub.add_parser("validate-spec", help="validate the research package and spec/ copies")
+    validate.add_argument("--spec", type=Path, default=REPO / "spec")
+    validate.set_defaults(func=cmd_validate_spec)
+
+    resolve = sub.add_parser("resolve", help="resolve release pins to exact artifacts")
+    resolve.add_argument("--spec", type=Path, default=REPO / "spec")
+    resolve.add_argument(
+        "--infra-pins", type=Path, default=REPO / "infra" / "infrastructure-pins.json"
+    )
+    resolve.add_argument("--platform", default="linux/amd64")
+    resolve.add_argument(
+        "--built-images",
+        type=Path,
+        default=REPO / "infra" / "server" / "built-images.json",
+        help="locally built server images; these take precedence over published ones",
+    )
+    resolve.add_argument("--output", type=Path, default=REPO / "resolved-lock.json")
+    resolve.add_argument("--run-id", default=None)
+    resolve.add_argument("--v4-commit", default=None, help="frozen apache/iceberg main commit")
+    resolve.add_argument("--v4-spec-commit", default=None, help="frozen draft spec revision")
+    resolve.set_defaults(func=cmd_resolve)
+
+    fetch = sub.add_parser("fetch-jars", help="download and verify Iceberg client jars")
+    fetch.add_argument("--lock", type=Path, default=REPO / "resolved-lock.json")
+    fetch.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    fetch.add_argument("releases", nargs="*", help="default: every RESOLVED client release")
+    fetch.set_defaults(func=cmd_fetch_jars)
+
+    render = sub.add_parser("render-env", help="generate infra/compose/.env from the lockfile")
+    render.add_argument("--lock", type=Path, default=REPO / "resolved-lock.json")
+    render.add_argument("--client", required=True)
+    render.add_argument("--server", required=True)
+    render.add_argument("--project", default="icebergcompat")
+    render.add_argument("--rest-port", default="8181")
+    render.add_argument(
+        "--output", type=Path, default=REPO / "infra" / "compose" / ".env"
+    )
+    render.set_defaults(func=cmd_render_env)
+
+    doctor = sub.add_parser("doctor", help="attest a running client x server combination")
+    doctor.add_argument("--client", required=True)
+    doctor.add_argument("--server", required=True)
+    doctor.add_argument("--server-image", default=None)
+    doctor.add_argument("--project", default="icebergcompat")
+    doctor.add_argument("--rest-url", default="http://localhost:8181")
+    doctor.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    doctor.add_argument("--format", type=int, default=2, help="initial table format version")
+    doctor.add_argument("--run-id", default=None)
+    doctor.set_defaults(func=cmd_doctor)
+
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    return int(args.func(args))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

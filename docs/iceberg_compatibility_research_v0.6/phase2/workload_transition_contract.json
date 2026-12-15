@@ -1,0 +1,102 @@
+{
+  "revision": "0.6",
+  "release_floor": "1.10.1",
+  "release_index": "https://iceberg.apache.org/releases/",
+  "as_of": "2026-12-14",
+  "stable_release_candidates": [
+    "1.10.1",
+    "1.10.2",
+    "1.11.0",
+    "1.12.0"
+  ],
+  "release_policy": "All official stable releases at or above floor on both axes; future releases added; pinned development builds for mandatory V4, with source ancestry at or above floor. No below-floor runtime actor, producer, verifier or rollback endpoint. Historical sources may predate floor. Missing artifacts remain blocked.",
+  "axes": {
+    "client": "software release or pinned development build",
+    "server": "software release or pinned development build",
+    "initial_table_format": [
+      1,
+      2,
+      3,
+      4
+    ]
+  },
+  "coverage": "Register full C×S×F grid before capability gating, including diagonals; every transition path and workload family also binds all four initial formats. N/A only for genuinely non-table operations; never count N/A as format coverage.",
+  "modes": {
+    "atomic": "isolated single target operation, disposable state",
+    "stateful": "ordered operations with evolving same-table state, fixed releases",
+    "dynamic": "ordered operations with one or more client/server binary transitions at meaningful boundaries; preserve logical table state"
+  },
+  "transition_types": [
+    "server_upgrade",
+    "server_rollback",
+    "client_upgrade",
+    "client_rollback"
+  ],
+  "transition_policy": "All ordered distinct release pairs per changed component, fixed other component for single edges; forward/reverse distinguished by reviewed release order. Enumerate adjacent and skipped edges; reverse edges include direct downgrade challenges and upgrade-then-rollback histories. Mixed paths include both orders, repeated changes and all four directions. Never restore earlier database/warehouse or implicitly downgrade table format. Guard unsafe rollback in isolated environment; blocked or documented safe rejection retained.",
+  "bounds": {
+    "status": "proposed_initial_finite_contract_review_before_full_enumeration",
+    "generated_workload_max_operations": 6,
+    "max_binary_transitions": 4,
+    "minimum_dynamic_operations": 2,
+    "placement": "between completed operations, including before/after format evolution where meaningful; ordered transitions may share boundary only for explicitly modeled mixed-order/no-write controls",
+    "coverage_rule": "Every one-edge path at every meaningful boundary of each admitted workload, all ordered two-edge mixed directions and upgrade/rollback loops within bound; enumerate longer paths through 4 transitions under reviewed state/prerequisite domains, not endpoint dedup. Curated longer workloads retained separately. No sampling of primary grids."
+  },
+  "state_model": [
+    "client_pin",
+    "server_pin",
+    "table_uuid",
+    "format",
+    "schema_and_spec",
+    "refs_and_snapshots",
+    "logical_rows",
+    "physical_artifacts",
+    "catalog_db_identity",
+    "warehouse_identity",
+    "session_state",
+    "ordered_event_history"
+  ],
+  "operation_contract": [
+    "preconditions",
+    "parameters",
+    "expected_outcome",
+    "expected_state_effects",
+    "format_capability",
+    "client_capability",
+    "server_capability",
+    "request_observation",
+    "independent_oracle"
+  ],
+  "request_evidence": {
+    "stages": [
+      "client_attempt",
+      "client_local_rejection",
+      "request_observed_at_server",
+      "server_response",
+      "commit_and_independent_oracle"
+    ],
+    "rule": "Correlate actual REST requests and responses to operation and trace; a client-local rejection or no REST request never establishes server support. Direct pinned helper/REST probe can isolate server behavior but is supplemental, never substitutes for end-to-end Spark success. Distinguish data-plane operations requiring no catalog request; mark server-request observation not applicable with evidence."
+  },
+  "format_evolution": "Generate explicit V1→V2→V3→V4 draft edges and applicable documented skips, and attempts to invoke newer-format features without explicit upgrade. Automatic upgrade only if version-specific contract supports it; otherwise safe rejection or unresolved. Track actual format after each action, preserve UUID and committed state. Binary rollback does not roll back format.",
+  "persistence": "Disposable per-case Compose project; persistent catalog DB and warehouse volumes for stateful and dynamic tests, preserved across client/server replacements; teardown only after evidence. Client replacement uses new pinned process/session and resumes logical workload; retained client process for server-only transitions, with fresh-session control.",
+  "acceptance": "Both core missions and mandatory extension/interaction lanes must be delivered. Report separately; no blanket compatibility if unsupported/blocked. Real V4 execution required wherever available; all stable pairs still receive V4 obligations even if blocked.",
+  "development": "Start Phase 3 by running and inspecting official Spark quickstart Docker Compose (https://iceberg.apache.org/spark-quickstart/); final runnable framework deliverable is Docker Compose, simple reproducible lifecycle, pins, replay and reports. This package is specification, not implemented framework.",
+  "raw_matrix_files": [
+    "phase2/release_format_matrix.csv",
+    "phase2/transition_format_matrix.csv"
+  ],
+  "raw_stable_counts": {
+    "configuration_format": 64,
+    "directed_binary_edges": 96,
+    "binary_edge_format": 384,
+    "edges_per_direction": 24,
+    "edge_format_per_direction": 96,
+    "stable_pairs": 16
+  },
+  "authority": {
+    "source": "deck/iceberg_compatibility_framework_plan_v0.6.pptx",
+    "pdf": "deck/iceberg_compatibility_framework_plan_v0.6.pdf",
+    "deck_sha256": "34148516ade173f0d27f552596a5f4f1e47ca90eac0867803ad630264ca0b7fa",
+    "rule": "Deck governs approved project scope. This package elaborates implementation and research; any discrepancy must be resolved in favor of the deck and reported, not silently interpreted as scope change. Machine-readable specifications must be synchronized to the deck."
+  },
+  "generation_rule": "Every required table-format obligation registered before gating. Build raw candidate histories from reviewed finite domains, preserving impossible/unknown reasons; gate execution only after registration. Do not prune raw grid or four-direction edge obligations."
+}

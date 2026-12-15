@@ -1,0 +1,213 @@
+{
+  "trace_id": "TRACE.EX.012",
+  "example_id": "EX.012",
+  "template_id": "TPL.MIXED-TRANSITIONS",
+  "initial_client": "1.10.1",
+  "initial_server": "1.10.1",
+  "initial_format": 2,
+  "initial_format_obligations": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "status": "BLOCKED_CAPABILITY_UNKNOWN",
+  "bound_case_id": null,
+  "execution_status": "not_run",
+  "source_urls": [
+    "https://iceberg.apache.org/docs/latest/spark-writes/",
+    "https://iceberg.apache.org/spec/",
+    "https://iceberg.apache.org/docs/latest/spark-ddl/"
+  ],
+  "operation_ids": [
+    "WRITE.insert_values",
+    "SCHEMA.rename_top",
+    "FORMAT.upgrade_2_3",
+    "FORMAT.v3_row_lineage",
+    "READ.metadata_projection",
+    "READ.metadata_projection"
+  ],
+  "steps": [
+    {
+      "kind": "prepare",
+      "format": 2,
+      "fixture": "base",
+      "expected_rows": [
+        [
+          1,
+          "a",
+          10,
+          "x"
+        ],
+        [
+          2,
+          "a",
+          20,
+          null
+        ],
+        [
+          3,
+          "b",
+          30,
+          "z"
+        ],
+        [
+          4,
+          "b",
+          40,
+          "w"
+        ]
+      ]
+    },
+    {
+      "kind": "operate",
+      "operation_id": "WRITE.insert_values",
+      "args": {
+        "rows": [
+          [
+            5,
+            "b",
+            50,
+            "new"
+          ]
+        ]
+      },
+      "expected_format": 2
+    },
+    {
+      "kind": "replace",
+      "component": "server",
+      "direction": "upgrade",
+      "from": "1.10.1",
+      "to": "1.11.0",
+      "preserve": [
+        "catalog_db",
+        "warehouse"
+      ],
+      "verify_before_next_operation": true
+    },
+    {
+      "kind": "operate",
+      "operation_id": "SCHEMA.rename_top",
+      "args": {
+        "column": "v",
+        "new_name": "value"
+      },
+      "expected_format": 2
+    },
+    {
+      "kind": "replace",
+      "component": "client",
+      "direction": "upgrade",
+      "from": "1.10.1",
+      "to": "1.11.0",
+      "preserve": [
+        "catalog_db",
+        "warehouse"
+      ],
+      "new_process": true,
+      "verify_before_next_operation": true
+    },
+    {
+      "kind": "operate",
+      "operation_id": "FORMAT.upgrade_2_3",
+      "expected_format": 3,
+      "expected_effect": "same UUID, existing five rows and field IDs preserved"
+    },
+    {
+      "kind": "operate",
+      "operation_id": "FORMAT.v3_row_lineage",
+      "expected_format": 3,
+      "expected_effect": "verify version-specific row lineage contract; exact parameters and oracle unresolved"
+    },
+    {
+      "kind": "replace",
+      "component": "server",
+      "direction": "rollback",
+      "from": "1.11.0",
+      "to": "1.10.1",
+      "preserve": [
+        "catalog_db",
+        "warehouse"
+      ],
+      "verify_before_next_operation": true
+    },
+    {
+      "kind": "operate",
+      "operation_id": "READ.metadata_projection",
+      "args": {
+        "columns": [
+          "id",
+          "value"
+        ]
+      },
+      "expected_format": 3
+    },
+    {
+      "kind": "replace",
+      "component": "client",
+      "direction": "rollback",
+      "from": "1.11.0",
+      "to": "1.10.1",
+      "preserve": [
+        "catalog_db",
+        "warehouse"
+      ],
+      "new_process": true,
+      "verify_before_next_operation": true
+    },
+    {
+      "kind": "operate",
+      "operation_id": "READ.metadata_projection",
+      "args": {
+        "columns": [
+          "id",
+          "value"
+        ]
+      },
+      "expected_format": 3,
+      "conditional_expected_pairs": [
+        [
+          1,
+          10
+        ],
+        [
+          2,
+          20
+        ],
+        [
+          3,
+          30
+        ],
+        [
+          4,
+          40
+        ],
+        [
+          5,
+          50
+        ]
+      ],
+      "note": "Conditional on lineage operation being non-mutating or oracle confirming unchanged values; resolve before admission."
+    }
+  ],
+  "placement": "illustrative mixed path; generate all eligible placements and orders, not only this sequence",
+  "state_oracle": "After every operation and transition compare independent row model, table UUID, schema field IDs, current format, snapshot ancestry, referenced artifacts and same DB/warehouse. No restore. On unsupported rollback verify safe refusal/preservation where feasible, stop dependent suffix explicitly and record remaining obligations blocked; do not claim continued compatibility.",
+  "request_oracle": {
+    "stages": [
+      "client_attempt",
+      "client_local_rejection",
+      "request_observed_at_server",
+      "server_response",
+      "commit_and_independent_oracle"
+    ],
+    "rule": "Correlate actual REST requests and responses to operation and trace; a client-local rejection or no REST request never establishes server support. Direct pinned helper/REST probe can isolate server behavior but is supplemental, never substitutes for end-to-end Spark success. Distinguish data-plane operations requiring no catalog request; mark server-request observation not applicable with evidence."
+  },
+  "controls": [
+    "same workload without binary changes where supported",
+    "same-pin client and server restarts",
+    "fresh client session with unchanged pin",
+    "explicit format upgrade and no-upgrade newer-feature attempt paired variants"
+  ],
+  "note": "One illustrative V2→V3 candidate, not executed; other start formats get separate applicable workloads, not a forced V2→V3 action."
+}

@@ -1,0 +1,21 @@
+{
+  "description": "Unmodified copy of the official Spark + Iceberg Quickstart Docker Compose, as published in the Apache Iceberg site docs. Retained verbatim as the Phase 3 starting-point gate required by the v0.6 deck (slides 17, 18, 21) and the handover 'Delivery' sections. Do not edit; our own stack lives in infra/compose/.",
+  "documented_at": "https://iceberg.apache.org/spark-quickstart/",
+  "source_of_truth": "apache/iceberg @ site/docs/spark-quickstart.md",
+  "upstream_commit": "8b08b9ea73fe92c3863863ecf5d4502a54323ec3",
+  "upstream_commit_date": "2026-10-13T22:01:22Z",
+  "fetched_at": "2026-12-15",
+  "object_store": "rustfs/rustfs:1.0.0",
+  "superseded_source": {
+    "url": "https://raw.githubusercontent.com/databricks/docker-spark-iceberg/main/docker-compose.yml",
+    "commit": "4f10427e0f4ee467564fcc9de4c2d94c03fc7427",
+    "commit_date": "2025-06-22T20:03:05Z",
+    "sha256": "3bf6b746b26361731b0848e1950a717ce2a1ab7dab7a33bcb999f6893b9dd965",
+    "why_rejected": "Stale. Still references minio/minio and minio/mc, which are no longer pullable from Docker Hub (verified 2026-12-15: 'object not found'; quay.io/minio/* requires authentication). The Apache site docs have since replaced the object store with RustFS. The databricks/tabular-io mirror is NOT the authority; site/docs/spark-quickstart.md is."
+  },
+  "notes": [
+    "apache/iceberg-rest-fixture and tabulario/spark-iceberg still use floating tags upstream; only the object store is version-pinned (rustfs/rustfs:1.0.0). No image is digest-pinned.",
+    "The object-store service carries network aliases 'minio' and 'warehouse.minio' because tabulario/spark-iceberg has the S3 endpoint baked into its configuration. Upstream documents this in an inline comment.",
+    "The quickstart doc documents client selection as: spark-sql --packages org.apache.iceberg:iceberg-spark-runtime-<sparkMajor>:<icebergVersion>. That is the mechanism we use to make the client release a parameter."
+  ]
+}

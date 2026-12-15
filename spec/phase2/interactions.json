@@ -1,0 +1,898 @@
+[
+  {
+    "interaction_id": "INT.schema_rename_read",
+    "fixture_id": "base",
+    "history": [
+      "SCHEMA.rename_top"
+    ],
+    "target_operation_id": "READ.metadata_projection",
+    "transition_family": "server_forward",
+    "rationale": "Field ID mapping across old files and new names",
+    "additional_assertion": "Original v values accessible under renamed field",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.rename_top",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target",
+        "parameters": {
+          "column": "v",
+          "new_name": "value"
+        }
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.schema_drop_readd",
+    "fixture_id": "base",
+    "history": [
+      "SCHEMA.drop_readd"
+    ],
+    "target_operation_id": "READ.scan",
+    "transition_family": "server_forward",
+    "rationale": "Old data must not be resurrected",
+    "additional_assertion": "New ID differs; old files yield null for new column",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.drop_readd",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.nested_rename",
+    "fixture_id": "nested",
+    "history": [
+      "SCHEMA.rename_nested"
+    ],
+    "target_operation_id": "READ.nested_projection",
+    "transition_family": "server_forward",
+    "rationale": "Nested identity survives engine and version change",
+    "additional_assertion": "Nested values match model",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.rename_nested",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.int_promotion",
+    "fixture_id": "base",
+    "history": [
+      "SCHEMA.promote_int"
+    ],
+    "target_operation_id": "WRITE.insert_values",
+    "transition_family": "client_forward",
+    "rationale": "Type evolution while preserving file identity",
+    "additional_assertion": "Read values beyond int range and all old values",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.promote_int",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "upgrade_extension",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.partition_merge",
+    "fixture_id": "partitioned",
+    "history": [
+      "PART.replace",
+      "WRITE.insert_values"
+    ],
+    "target_operation_id": "MERGE.partition_evolved",
+    "transition_family": "server_forward",
+    "rationale": "Old and new partition specs coexist",
+    "additional_assertion": "Both spec generations remain readable",
+    "history_steps": [
+      {
+        "operation_id": "PART.replace",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      },
+      {
+        "operation_id": "WRITE.insert_values",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.partition_overwrite",
+    "fixture_id": "partitioned",
+    "history": [
+      "PART.add_bucket",
+      "WRITE.insert_values"
+    ],
+    "target_operation_id": "WRITE.multi_spec_overwrite",
+    "transition_family": "server_forward",
+    "rationale": "Dynamic overwrite semantics depend on partition evolution",
+    "additional_assertion": "Assert documented partition replacement precisely",
+    "history_steps": [
+      {
+        "operation_id": "PART.add_bucket",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      },
+      {
+        "operation_id": "WRITE.insert_values",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.partition_rename",
+    "fixture_id": "partitioned",
+    "history": [
+      "SCHEMA.rename_top"
+    ],
+    "target_operation_id": "READ.partition_filter",
+    "transition_family": "server_forward",
+    "rationale": "Partition source IDs survive rename",
+    "additional_assertion": "Same predicate results after mapping renamed source",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.rename_top",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target",
+        "parameters": {
+          "column": "p",
+          "new_name": "p_new"
+        }
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.delete_append",
+    "fixture_id": "position_deleted",
+    "history": [],
+    "target_operation_id": "WRITE.insert_values",
+    "transition_family": "server_forward",
+    "rationale": "New data must not be accidentally masked by prior deletes",
+    "additional_assertion": "Deleted positions remain absent; new rows visible",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.equality_newer",
+    "fixture_id": "equality_deleted",
+    "history": [],
+    "target_operation_id": "DELETE.equality_sequence",
+    "transition_family": "mixed_clients",
+    "rationale": "Equality deletes apply by sequence semantics",
+    "additional_assertion": "New same-key row remains visible",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "cross_version_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.mixed_merge",
+    "fixture_id": "mixed_deleted",
+    "history": [],
+    "target_operation_id": "MERGE.existing_deletes",
+    "transition_family": "mixed_clients",
+    "rationale": "Mixed delete representations plus update",
+    "additional_assertion": "No resurrection or double deletion",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "cross_version_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.compact_delete",
+    "fixture_id": "mixed_deleted",
+    "history": [],
+    "target_operation_id": "MAINT.rewrite_mor",
+    "transition_family": "server_forward",
+    "rationale": "Maintenance may drop delete application",
+    "additional_assertion": "Logical multiset invariant",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.manifest_delete",
+    "fixture_id": "mixed_deleted",
+    "history": [],
+    "target_operation_id": "MAINT.rewrite_delete_manifests",
+    "transition_family": "server_forward",
+    "rationale": "Manifest evolution can drop delete refs",
+    "additional_assertion": "Delete effects unchanged",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.format_upgrade",
+    "fixture_id": "base",
+    "history": [
+      "FORMAT.upgrade_1_2"
+    ],
+    "target_operation_id": "FORMAT.v2_delete_after_upgrade",
+    "transition_family": "table_format_forward",
+    "rationale": "Version upgrade independent of format transition",
+    "additional_assertion": "Pre-upgrade files survive and new deletes apply",
+    "history_steps": [
+      {
+        "operation_id": "FORMAT.upgrade_1_2",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.format_v3",
+    "fixture_id": "position_deleted",
+    "history": [
+      "FORMAT.upgrade_2_3"
+    ],
+    "target_operation_id": "FORMAT.v3_dv",
+    "transition_family": "table_format_forward",
+    "rationale": "V2 delete files and V3 DVs may coexist",
+    "additional_assertion": "Read all remaining rows correctly",
+    "history_steps": [
+      {
+        "operation_id": "FORMAT.upgrade_2_3",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.old_reader_new_format",
+    "fixture_id": "v3",
+    "history": [],
+    "target_operation_id": "FORMAT.older_reader",
+    "transition_family": "mixed_clients",
+    "rationale": "Old reader must not silently misread newer metadata",
+    "additional_assertion": "Verified success or documented safe rejection",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "cross_version_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.tag_expiration",
+    "fixture_id": "tagged",
+    "history": [],
+    "target_operation_id": "MAINT.expire_protected",
+    "transition_family": "server_forward",
+    "rationale": "Snapshot reachability across server upgrade",
+    "additional_assertion": "Tagged snapshot readable after cleanup",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.branch_expiration",
+    "fixture_id": "branched",
+    "history": [],
+    "target_operation_id": "MAINT.expire_branch",
+    "transition_family": "server_forward",
+    "rationale": "Branch retention protects history",
+    "additional_assertion": "Branch current and retained ancestors valid",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.branch_merge",
+    "fixture_id": "branched",
+    "history": [],
+    "target_operation_id": "MERGE.branch",
+    "transition_family": "client_forward",
+    "rationale": "Branch-specific writes",
+    "additional_assertion": "Main remains unchanged",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "upgrade_extension",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.branch_fast_forward",
+    "fixture_id": "branched",
+    "history": [],
+    "target_operation_id": "SNAP.fast_forward",
+    "transition_family": "server_forward",
+    "rationale": "Ref semantics across releases",
+    "additional_assertion": "Main equals branch when ancestry valid",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.branch_schema",
+    "fixture_id": "branched",
+    "history": [
+      "SCHEMA.add_optional"
+    ],
+    "target_operation_id": "READ.branch_sql",
+    "transition_family": "server_forward",
+    "rationale": "Branch/current schema semantics differ from snapshot schema",
+    "additional_assertion": "Expected schema and nulls for historical rows",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.add_optional",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.tag_schema",
+    "fixture_id": "tagged",
+    "history": [
+      "SCHEMA.rename_top"
+    ],
+    "target_operation_id": "READ.tag_sql",
+    "transition_family": "server_forward",
+    "rationale": "Tag uses historical schema where documented",
+    "additional_assertion": "Historical field names/IDs and rows correct",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.rename_top",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.rollback_snapshot",
+    "fixture_id": "history",
+    "history": [],
+    "target_operation_id": "SNAP.rollback_id",
+    "transition_family": "server_forward",
+    "rationale": "History must survive server replacement",
+    "additional_assertion": "Current ref points to recorded ancestor",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.view_source",
+    "fixture_id": "view",
+    "history": [
+      "WRITE.insert_values"
+    ],
+    "target_operation_id": "VIEW.query",
+    "transition_family": "server_forward",
+    "rationale": "View metadata and source table survive",
+    "additional_assertion": "Query sees expected source data",
+    "history_steps": [
+      {
+        "operation_id": "WRITE.insert_values",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.import_rename",
+    "fixture_id": "imported",
+    "history": [
+      "SCHEMA.rename_top"
+    ],
+    "target_operation_id": "READ.scan",
+    "transition_family": "server_forward",
+    "rationale": "Name mapping on imported files",
+    "additional_assertion": "Imported historical values resolve correctly",
+    "history_steps": [
+      {
+        "operation_id": "SCHEMA.rename_top",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.registered",
+    "fixture_id": "unregistered",
+    "history": [
+      "TABLE.register"
+    ],
+    "target_operation_id": "TABLE.load",
+    "transition_family": "server_forward",
+    "rationale": "Catalog pointer and persisted metadata survive",
+    "additional_assertion": "Same UUID and metadata location",
+    "history_steps": [
+      {
+        "operation_id": "TABLE.register",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.orphan_after_failure",
+    "fixture_id": "orphan",
+    "history": [],
+    "target_operation_id": "MAINT.orphan_delete",
+    "transition_family": "server_forward",
+    "rationale": "Cleanup must not destroy live data",
+    "additional_assertion": "Only known eligible orphan removed",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.cdc_after_upgrade",
+    "fixture_id": "overwrite_history",
+    "history": [],
+    "target_operation_id": "CDC.changelog",
+    "transition_family": "server_forward",
+    "rationale": "Change history across versions",
+    "additional_assertion": "All expected changes in correct bounds",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.checkpoint_server",
+    "fixture_id": "stream_checkpoint",
+    "history": [],
+    "target_operation_id": "STREAM.restart_checkpoint",
+    "transition_family": "server_forward",
+    "rationale": "Checkpoint persists independently of server",
+    "additional_assertion": "No missing or duplicate committed epochs",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.checkpoint_client",
+    "fixture_id": "stream_checkpoint",
+    "history": [],
+    "target_operation_id": "STREAM.upgrade_checkpoint",
+    "transition_family": "client_forward",
+    "rationale": "Client binary and checkpoint compatibility",
+    "additional_assertion": "No missing or duplicate committed epochs or verified rejection",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "upgrade_extension",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.purge_new_server",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "TABLE.purge",
+    "transition_family": "server_forward",
+    "rationale": "Purge owner and server negotiation change",
+    "additional_assertion": "Only isolated target files deleted",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.stale_commit",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "CAT.commit_conflict",
+    "transition_family": "concurrent",
+    "rationale": "Optimistic commit across stale clients",
+    "additional_assertion": "No lost committed update",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.unknown_commit",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "CAT.commit_unknown",
+    "transition_family": "fault",
+    "rationale": "Response loss does not imply failed commit",
+    "additional_assertion": "Reconcile before retry, no double write",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.failed_merge",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "MERGE.duplicate_source",
+    "transition_family": "client_forward",
+    "rationale": "Semantic failure must preserve old state",
+    "additional_assertion": "No published partial changes",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "upgrade_extension",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.rollback_after_new_write",
+    "fixture_id": "base",
+    "history": [
+      "WRITE.insert_values"
+    ],
+    "target_operation_id": "READ.scan",
+    "transition_family": "rollback_guarded",
+    "rationale": "New writer metadata read by downgraded server",
+    "additional_assertion": "New committed rows retained or safe unsupported startup",
+    "history_steps": [
+      {
+        "operation_id": "WRITE.insert_values",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "upgrade_extension",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.replace_atomic",
+    "fixture_id": "history",
+    "history": [],
+    "target_operation_id": "TABLE.rtas_failure",
+    "transition_family": "server_forward",
+    "rationale": "Replace failure preserves prior table",
+    "additional_assertion": "Original UUID/pointer and data intact",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.namespace_properties",
+    "fixture_id": "namespace",
+    "history": [
+      "NS.set"
+    ],
+    "target_operation_id": "NS.load",
+    "transition_family": "server_forward",
+    "rationale": "Catalog database persistence not just object store",
+    "additional_assertion": "Expected properties survive server replace",
+    "history_steps": [
+      {
+        "operation_id": "NS.set",
+        "actor": "producer",
+        "parameters_status": "resolve_from_fixture_and_target"
+      }
+    ],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.view_replace",
+    "fixture_id": "view",
+    "history": [],
+    "target_operation_id": "VIEW.replace",
+    "transition_family": "server_forward",
+    "rationale": "REST view capability introduced separately",
+    "additional_assertion": "New SQL representation and result preserved",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.delete_manifest_filter",
+    "fixture_id": "position_deleted",
+    "history": [],
+    "target_operation_id": "MAINT.rewrite_position_filter",
+    "transition_family": "server_forward",
+    "rationale": "Position deletes survive targeted rewrite",
+    "additional_assertion": "Unaffected deletes still applied",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.append_nonconflicting",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "WRITE.insert_values",
+    "transition_family": "concurrent",
+    "rationale": "Two independent append commits",
+    "additional_assertion": "Both row sets visible once",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.merge_conflict",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "MERGE.cow",
+    "transition_family": "concurrent",
+    "rationale": "Concurrent overlapping merge",
+    "additional_assertion": "Conflict or valid serial history, no lost committed updates",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.merge_append",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "MERGE.mor",
+    "transition_family": "concurrent",
+    "rationale": "Concurrent disjoint append and row modification",
+    "additional_assertion": "Valid serial outcome according to isolation",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.drop_rename_conflict",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "TABLE.rename",
+    "transition_family": "concurrent",
+    "rationale": "Concurrent catalog identity changes",
+    "additional_assertion": "No duplicate live registration or wrong UUID",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.server_live_session",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "READ.metadata_cache",
+    "transition_family": "server_forward_live",
+    "rationale": "Old client stays alive during server replacement",
+    "additional_assertion": "Refreshed old session and fresh verifier see same committed state",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "server_upgrade",
+    "classification": "core_history",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  },
+  {
+    "interaction_id": "INT.credential_refresh",
+    "fixture_id": "base",
+    "history": [],
+    "target_operation_id": "CAT.credential_expiry",
+    "transition_family": "fault",
+    "rationale": "Server credential refresh semantics",
+    "additional_assertion": "No unauthorized access or partial data commit",
+    "history_steps": [],
+    "target_actor": "active_client",
+    "status": "candidate_requires_concrete_parameters",
+    "mission": "cross_version",
+    "classification": "supporting_interaction",
+    "scope_status": "candidate_not_bound",
+    "generation_contract": "phase2/workload_transition_contract.json",
+    "transition_family_policy": "Existing curated seed family, not an exclusion of other four-direction or mixed transition placements. Generate additional applicable obligations under bounded planner."
+  }
+]
