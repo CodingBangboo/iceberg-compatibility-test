@@ -33,32 +33,43 @@ Any operation record or fixture depending on setting `owner` is unexecutable as 
 to 29 operation records that use the `namespace` fixture), or scope it to a non-Spark
 producer. Proceeding meanwhile under assumption A2.
 
-### Q2 — the REST fixture rejects metadata-table and ref-suffix identifiers
+### Q2 — old client + new server: metadata tables rejected (CORRECTED, and a real finding)
 
-MEASURED on server 1.12.0 (our build from the release tag), client 1.10.1:
+**My first framing of this was too broad and is withdrawn.** I originally recorded it as
+"the REST fixture rejects metadata-table identifiers". Re-testing across the matrix shows
+it is a **client x server interaction**, not a property of the fixture.
 
-```
-SELECT ... FROM gate4.t VERSION AS OF 'pre_upgrade'   -> works, 2 rows
-SELECT ... FROM gate4.t.tag_pre_upgrade               -> BadRequestException
-SELECT ... FROM gate4.t.refs                          -> BadRequestException
-     Malformed request: {"message":"Suspicious Path Character"}
-```
+MEASURED, same table, metadata-table read (`t.snapshots`):
 
-Jetty, inside the Apache REST test fixture, rejects the identifier at the HTTP layer
-before Iceberg parses it. The client then cannot parse the reply either, because the
-body is not a valid Iceberg `ErrorResponse` ("Cannot parse missing field: error").
+| server | client 1.10.1 | client 1.12.0 |
+|---|---|---|
+| 1.10.1 | OK | OK |
+| 1.12.0 | **REJECTED** | OK |
 
-**Why it matters:** this plausibly blocks the whole `META.*` family (16 operations in the
-inventory) and any `tag_`/`branch_` suffix addressing, against this catalog. The
-handover already warns that the "Apache fixture is a test implementation, not a proxy
-for all commercial catalogs", so this may be a fixture limitation rather than an Iceberg
-one -- that distinction is exactly what needs deciding.
+Rejection is `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}`.
+Verified on the failing cell that **ordinary operations are unaffected**: client 1.10.1
+against server 1.12.0 created a namespace and table, inserted two rows and read back
+`count(*) = 2`. Only metadata-table access fails.
 
-**Needs deciding:** (a) confirm whether this reproduces on the *published* fixture image
-and on another catalog implementation, (b) decide whether `META.*` obligations are
-BLOCKED_FIXTURE against this server or genuinely NOT_APPLICABLE, and (c) whether a
-Jetty configuration flag makes it addressable. Not worked around in code: gate 4 and the
-planner now use `VERSION AS OF`, which is the documented form and works.
+This is an **old client + new server** incompatibility -- deck scenario 1, mission 1 --
+scoped to metadata-table addressing. The rejection is returned *by the server*, so it is
+server-observed evidence, not a client-local rejection.
+
+**Likely mechanism, NOT yet confirmed:** the 1.10.1 client encodes the metadata-table
+identifier into the REST path in a form that the newer Jetty bundled in the 1.12.0
+open-api fixture rejects as an ambiguous path. Both servers here are our own builds from
+release tags, so the Jetty version travels with the tag.
+
+**Needs deciding:** (a) confirm the mechanism by capturing the actual request path from
+each client, (b) establish whether this reproduces against a non-fixture catalog -- the
+handover warns the Apache fixture "is a test implementation, not a proxy for all
+commercial catalogs", so this may be a fixture-dependency issue rather than an Iceberg
+protocol one, and (c) decide the verdict class: on current evidence it is
+FAIL_COMPATIBILITY for the `META.*` family (16 inventory operations) on that cell, but
+calling it that requires (b).
+
+**Impact on the harness:** gate 8 therefore proves physical representation from
+**object storage**, which is client-independent, rather than relying on metadata tables.
 
 ## Assumptions in force
 

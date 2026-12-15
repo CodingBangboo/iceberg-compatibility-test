@@ -325,3 +325,60 @@ Gate 8 moved to partial: V2 position deletes are now proven. Equality deletes an
 deletion vectors remain unproven.
 
 **Next:** gate 8 (equality deletes, V3 deletion vectors), then gate 9.
+
+---
+
+## 2026-12-15 — Slice 8: gate 8 (physical state coverage) MET
+
+`runner/physical.py` + `iceberg-compat gate8`. Representation is proven from **object
+storage**, which is client-independent, rather than from metadata tables -- see the Q2
+correction below for why that choice matters.
+
+| Case | Representation | Evidence | Result |
+|---|---|---|---|
+| position_delete_v2 | position delete | `...-deletes.parquet`, data file not rewritten, summary counts > 0 | PASS |
+| deletion_vector_v3 | deletion vector | `...-deletes.puffin`, NO new position delete parquet | PASS |
+| equality_delete | equality delete | Spark produced position deletes instead | BLOCKED_FIXTURE |
+
+**MEASURED, the clean V2-vs-V3 contrast:**
+```
+V2 merge-on-read delete -> 00000-2-...-00001-deletes.parquet
+V3 merge-on-read delete -> 00000-5-...-00001-deletes.puffin
+```
+That is CAP-V3-POSITION observed directly: V3 prohibits new position delete files and
+uses Puffin deletion vectors instead. The file extension is the proof, and no client
+sits between us and it.
+
+Equality deletes are blocked individually with evidence, which the gate explicitly
+permits ("Block unresolved fixture capabilities, not the entire core prototype").
+Gap G07 moves to partially closed: the absence of a Spark equality-delete producer is
+now confirmed rather than assumed.
+
+## CORRECTION — Q2 was too broad, and the real finding is bigger
+
+Yesterday I recorded Q2 as "the REST fixture rejects metadata-table identifiers". That
+framing is **withdrawn**. Re-testing across the matrix shows it is a client x server
+interaction, not a fixture property:
+
+| server | client 1.10.1 | client 1.12.0 |
+|---|---|---|
+| 1.10.1 | OK | OK |
+| 1.12.0 | **REJECTED** | OK |
+
+Rejection is `Malformed request: {"message":"Suspicious Path Character"}`, returned **by
+the server**, so it is server-observed evidence rather than a client-local rejection.
+Verified on the failing cell that ordinary operations are unaffected: client 1.10.1
+against server 1.12.0 created a table, inserted two rows and read back `count(*) = 2`.
+Only metadata-table access fails.
+
+This is an **old client + new server** incompatibility -- deck scenario 1, mission 1 --
+scoped to metadata-table addressing, and it is the first genuine compatibility finding
+of the project. It is NOT yet classified as FAIL_COMPATIBILITY: the mechanism is
+unconfirmed (likely path encoding meeting a newer bundled Jetty) and it has not been
+reproduced against a non-fixture catalog. Both are recorded in Q2 as what must be
+decided.
+
+Process note: I nearly shipped the wrong finding. It only surfaced because gate 8 needed
+metadata tables and I re-tested on a different client.
+
+**Next:** gate 9 (failure semantics), then gate 10 / clean-machine replay.

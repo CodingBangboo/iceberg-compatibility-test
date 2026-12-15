@@ -42,7 +42,7 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 1.12.0 | 1.10.1 | V2 | 1.12.0 | yes |
 | 1.12.0 | 1.12.0 | V2 | 1.12.0 | yes |
 
-## Phase 3 acceptance gates — DECLARED (1 largely met, 2 partial, 7 not started)
+## Phase 3 acceptance gates — DECLARED (1 largely met, 1 partial, 8 not started)
 
 | # | Gate | Status | Note |
 |---|---|---|---|
@@ -53,7 +53,7 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 5 | Upgrade extensions | met | 10 generated paths executed and separately reported: client upgrade/rollback, guarded server rollback, round trip with AND without intervening writes, both mixed orders, two placement variants, plus format-upgrade-then-rollback. All four directions executed; volumes preserved and intermediate state validated at every transition; effective client runtime attested against the requested pin |
 | 6 | Spark cross-version interactions | met | old->new and new->old producer/target lanes both pass with explicit refresh; genuine coexistence of two SIMULTANEOUSLY live Spark sessions on different client releases (distinct application ids) sharing one table, with actor provenance on every observation. Zero transitions recorded: alternation is not a binary replacement. No second engine |
 | 7 | Operation granularity | met | all eight representative behaviours pass with targeted (not generic) assertions, each mapped to a real inventory operation_id and its reserved test_id. Both required mutation tests detect their specific assertion: a wrong expected row fails exact_rows, a mutated field-ID expectation fails nested_field_id_preserved. NOT the 342 inventory, which is Phase 4 |
-| 8 | Physical state coverage | partial | position deletes proven for merge-on-read on V2 via gate 7 (added-position-deletes=1, no data files removed). Equality deletes and V3 deletion vectors still unproven; a pinned Java fixture helper may be needed |
+| 8 | Physical state coverage | met | V2 position delete (-deletes.parquet) and V3 deletion vector (-deletes.puffin) both proven from OBJECT STORAGE, which no client can misreport; V3 writes no new position delete file, confirming CAP-V3-POSITION. Equality deletes are blocked individually with evidence that Spark writes position deletes instead -- an unresolved fixture capability blocks itself, not the gate |
 | 9 | Failure semantics | not started | conflicting and non-conflicting writes, response loss after commit, known precommit failure; unknown commit must not blindly retry |
 | 10 | Reproducibility | partial | pin lock, deterministic lockfile and credential redaction done; clean-machine replay and deterministic PLAN generation still missing (needs the planner) |
 
@@ -100,6 +100,7 @@ From `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` section 9.
 |---|---|---|
 | G01 | largely closed | 8/8 release pins resolved to exact artifacts; Spark, object store and catalog backend pinned |
 | G03 | largely closed | all four catalog servers built from release tags with attested commits; DB schema capture still to automate |
+| G07 | partially closed | equality-delete producer confirmed absent from Spark SQL; a pinned Java helper remains the only route (gate 8 evidence) |
 | G08 | advanced | stable SUPPORTED_TABLE_FORMAT_VERSION=4 measured; real V4 tables created and verified |
 | G09 | largely closed | independent metadata/storage oracles implemented and wired into attestation and gate 3; delete/DV oracles still open |
 | G17 | advanced | main commit frozen; code-level V4 feature leads identified; audit still open |
