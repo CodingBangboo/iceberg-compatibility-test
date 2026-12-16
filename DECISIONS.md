@@ -144,8 +144,10 @@ breached the standing constraint on distinguishing genuine failures from fixture
 limitations.
 
 **RESOLVED 2026-12-15**, attribution resolved **2026-12-16**. Verdict
-`FAIL_COMPATIBILITY`, scoped to the `META.*` family on old-client/new-server cells.
-Attributed to the Apache REST fixture's embedded HTTP layer, **not** to the Iceberg
+`FAIL_COMPATIBILITY`, scoped to the **16 `META.*` operations of the phase-1
+inventory, each executed**, on the client 1.10.1 × server 1.12.0 cell (Spark client,
+format 2; format 1 for `META.files_v1`). Scope corrected 2026-12-16 after review — see
+"Scope correction" below. Attributed to the Apache REST fixture's embedded HTTP layer, **not** to the Iceberg
 REST protocol. Full write-up in `findings/README.md` F-01; evidence in
 `findings/Q2-metadata-table-rejection.json`; architecture decision in ADR-0006.
 
@@ -155,13 +157,13 @@ Every required element was produced:
 |---|---|
 | request-path capture | taken from the captured `RESTSessionCatalog.loadTable` trace, not guessed |
 | mechanism confirmation | proven — see below |
-| same-version baseline controls | both clean, all six metadata tables OK |
+| same-version baseline controls | both clean, all 16 `META.*` operations OK (six in the first run) |
 | both cross-version directions | only old-client/new-server fails |
-| exception traces | captured per metadata table |
+| exception traces | captured per operation and access form |
 | runtime attestation | effective client runtime checked against the requested pin on every cell |
 | independent metadata verification | object storage confirms 2 snapshots, so it is a read failure not an empty table |
-| non-fixture catalog reproduction | JDBC catalog, no REST: client 1.10.1 reads all six metadata tables fine |
-| second REST *implementation* | added 2026-12-16: Lakekeeper 0.9.3 (Rust/axum) serves client 1.10.1 all six metadata tables over the identical `%1F` request. This is what resolved the attribution — see below |
+| non-fixture catalog reproduction | JDBC catalog, no REST: client 1.10.1 executes all 16 `META.*` operations fine |
+| second REST *implementation* | added 2026-12-16: Lakekeeper 0.9.3 (Rust/axum) serves client 1.10.1 all 16 `META.*` operations over the identical `%1F` request. This is what resolved the attribution — see below |
 | two server releases, no replacement between reads | added 2026-12-16: `rest` (1.12.0) and `rest-b` (1.10.1) run simultaneously on one Postgres and one warehouse; they disagree about the same table at the same instant while ordinary reads agree |
 
 **Mechanism.** A metadata table travels as a multi-level namespace, and the separator
@@ -177,12 +179,25 @@ through a non-REST catalog.
 **The finding was also broader than first recorded**: all six metadata tables fail, not
 just `snapshots`.
 
+**Scope correction (review, 2026-12-16).** The verdict above was first scoped to "the
+`META.*` family" and the finding titled "every metadata table is rejected", on evidence
+from six of the sixteen `META.*` inventory operations. A reviewer required the verdict
+to be restricted to the six verified tables unless the others were tested or shown
+equivalent. They were tested: all sixteen were executed on the same four cells with the
+same controls (JDBC, two concurrent fixture releases, Lakekeeper), with fixture state
+where needed (merge-on-read delete for `position_deletes`/`all_delete_files`, a tag and
+branch for `refs`, a format-1 table for `files_v1`). All sixteen fail only on client
+1.10.1 × server 1.12.0, each with `Suspicious Path Character`, and pass on every other
+cell and control. The scope is now computed from per-operation evidence
+(`metadata_tables.operation_scope`), so an operation not executed, or not cleared by
+its controls, cannot enter it.
+
 **Attribution resolved (T1a, was open).** The concern recorded here was that the
 rejection originates in Jetty and might be specific to the Apache test fixture's HTTP
 stack, which the JDBC control could not settle because it removes REST entirely. A
 second, independent REST implementation (Lakekeeper: Rust/axum) now runs on the same
 Postgres under the `control` Compose profile and **serves the same old client the same
-six metadata tables over the same `%1F` request**. The failure is therefore a property
+sixteen `META.*` operations over the same `%1F` request** (six when first run). The failure is therefore a property
 of the fixture's embedded HTTP layer, not of the Iceberg REST protocol.
 
 **The verdict did not change.** `FAIL_COMPATIBILITY` still stands for the cell: the
@@ -340,8 +355,8 @@ need measurement.
 
 | # | Subject | State | What would settle it |
 |---|---|---|---|
-| T1 | Q2 metadata-table rejection mechanism and scope | `RESOLVED` | Mechanism proven (Jetty 12.1.13 rejects the `%1F` namespace separator); `FAIL_COMPATIBILITY` scoped to `META.*` on old-client/new-server. See findings F-01 |
-| T1a | Whether F-01 reproduces against a REST catalog other than the Apache fixture | `RESOLVED` | It does **not**. Lakekeeper 0.9.3 (Rust/axum), digest-pinned under the `control` Compose profile on the same Postgres, serves client 1.10.1 all six metadata tables over the identical `%1F` path. Attribution: the Apache fixture's embedded Jetty, not the Iceberg REST protocol. See findings F-01 |
+| T1 | Q2 metadata-table rejection mechanism and scope | `RESOLVED` | Mechanism proven (Jetty 12.1.13 rejects the `%1F` namespace separator); `FAIL_COMPATIBILITY` scoped to the 16 inventory `META.*` operations, each executed, on client 1.10.1 × server 1.12.0 (scope corrected 2026-12-16 from "the `META.*` family", which had been claimed on six). See findings F-01 |
+| T1a | Whether F-01 reproduces against a REST catalog other than the Apache fixture | `RESOLVED` | It does **not**. Lakekeeper 0.9.3 (Rust/axum), digest-pinned under the `control` Compose profile on the same Postgres, serves client 1.10.1 all 16 `META.*` operations over the identical `%1F` path. Attribution: the Apache fixture's embedded Jetty, not the Iceberg REST protocol. See findings F-01 |
 | T2 | V4-F13: whether v4 prohibits new equality deletes | `BLOCKED_TECHNICAL` | No stable tag enforces it and main's v4 writer never mentions equality deletes, but a precondition class outside the audit's scope could. Deliberately unclassified. |
 | T3 | V4-F03/F07/F09 and V4-F02's rejection path | `BLOCKED_TECHNICAL` | The pinned Java fixture helper now exists (`infra/fixture-helper/`) and did not close these. F02 needs `TableMetadata.addSnapshot`, which is not public API; F03/F07/F09 have no public writer at any audited ref. Recorded rather than proxied with a weak test. |
 | T4 | V4-F10 (vector type), V4-F11 (constraints) | `RESOLVED` — not a harness blocker | Specified in `format/spec.md` with no implementing code at any audited ref. A fact about Iceberg's development state, not a gap in our coverage, and explicitly **not** `BLOCKED_CAPABILITY_UNKNOWN`. |

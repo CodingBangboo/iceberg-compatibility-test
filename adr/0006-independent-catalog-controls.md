@@ -99,3 +99,15 @@ the finding concerns the HTTP layer, not storage.
 actively harmful to the census. Catalog-implementation diversity is a different research
 question from release-skew compatibility, and mixing them would make the 64-cell
 obligation grid meaningless.
+
+## Addendum — 2026-12-16: F-01's scope, corrected by review
+
+The Context and Consequences above say client 1.10.1 "cannot read any metadata table"
+and that Lakekeeper served "all six metadata tables". Six was what had been tested;
+"any" was an extrapolation from the mechanism to the inventory's sixteen `META.*`
+operations. After a review asked for the verdict to be restricted to the six, the other
+ten were executed on the same four cells with the same controls, this ADR's two
+included. All sixteen fail only on client 1.10.1 × server 1.12.0, and Lakekeeper serves
+all sixteen over the identical `%1F` request. The decision is unchanged. What changed
+is that the claim now rests on executing each operation, not on analogy. See
+`findings/README.md` F-01.

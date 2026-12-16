@@ -774,6 +774,7 @@ def cmd_q2(args: argparse.Namespace) -> int:
     evidence = metadata_tables.run(
         ctx, jars_dir=args.jars_dir, repo=REPO,
         oldest=args.oldest, newest=args.newest,
+        control_catalog_port=args.control_catalog_port,
     )
 
     run_id = args.run_id or _run_id()
@@ -796,6 +797,8 @@ def cmd_q2(args: argparse.Namespace) -> int:
         if cell.get("metadata_tables_failed") is not None:
             print(f"            ok={cell['metadata_tables_ok']}")
             print(f"            failed={cell['metadata_tables_failed']}")
+            if cell.get("metadata_tables_not_run"):
+                print(f"            not run={cell['metadata_tables_not_run']}")
             iv = cell.get("independent_verification") or {}
             if iv.get("ok"):
                 print(f"            storage shows {iv['snapshot_count']} snapshots "
@@ -1308,6 +1311,12 @@ def build_parser() -> argparse.ArgumentParser:
     q2.add_argument("--newest", default="1.12.0")
     q2.add_argument("--project", default="icebergcompat")
     q2.add_argument("--rest-url", default="http://localhost:8181")
+    q2.add_argument(
+        "--control-catalog-port", default="8183",
+        help="host port of this project's `control-catalog` (Lakekeeper); must match "
+             "the CONTROL_CATALOG_PORT rendered into .env, or the control is read "
+             "from another project's stack",
+    )
     q2.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     q2.add_argument("--run-id", default=None)
     q2.set_defaults(func=cmd_q2)

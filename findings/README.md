@@ -199,14 +199,17 @@ tailing bytes.
 
 # Earlier findings
 
-## F-01 — Old client + new server: every metadata table is rejected
+## F-01 — Old client + new server: all 16 inventory `META.*` operations are rejected
 
-**Verdict:** `FAIL_COMPATIBILITY`, scoped to the `META.*` family on old-client /
-new-server cells. **Mechanism proven.**
+**Verdict:** `FAIL_COMPATIBILITY`, scoped to the **16 `META.*` operations of the
+phase-1 inventory, each executed**, on the client 1.10.1 × server 1.12.0 cell, with
+Spark as the client and tables at format 2 (format 1 for `META.files_v1`).
+**Mechanism proven.**
 **Attribution:** the HTTP layer embedded in the Apache REST fixture build — **not** the
 Iceberg REST protocol. Settled by a second, independent REST implementation (see
 "Attribution" below). Investigation closed (`DECISIONS.md` D2, T1, T1a).
-Evidence: `findings/Q2-metadata-table-rejection.json`.
+Evidence: `findings/Q2-metadata-table-rejection.json`. The scope there is computed
+from the per-operation cells by `metadata_tables.operation_scope`, not written by hand.
 
 > **Verdict and attribution are separate.** The verdict is about the cell: this
 > client × server configuration genuinely fails, and learning what caused it does not
@@ -214,9 +217,21 @@ Evidence: `findings/Q2-metadata-table-rejection.json`.
 > the finding may be stated. An earlier revision of this entry left the attribution
 > open; it is now resolved, and the scope below is correspondingly narrower.
 
+> **Scope correction (review, 2026-12-16).** An earlier revision titled this entry
+> "every metadata table is rejected" and scoped the verdict to "the `META.*` family",
+> having tested only six of the inventory's sixteen `META.*` operations (`snapshots`,
+> `history`, `manifests`, `files`, `refs`, `partitions`). A reviewer asked for the
+> verdict to be restricted to the six unless the rest were tested. They were: the
+> other ten were executed on the same four cells with the same controls, with fixture
+> state where a table needs it. All sixteen fail only on the old-client/new-server
+> cell, and all sixteen fail with the same `Suspicious Path Character` 400. The
+> scope is now sixteen named operations, each with evidence, instead of a family
+> claimed by analogy with the mechanism.
+
 ### What happens
 
-Client 1.10.1 against server 1.12.0 cannot read **any** metadata table:
+Client 1.10.1 against server 1.12.0 cannot execute any of the sixteen inventory
+`META.*` operations:
 
 ```
 org.apache.iceberg.exceptions.BadRequestException:
@@ -224,23 +239,42 @@ org.apache.iceberg.exceptions.BadRequestException:
   at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(...)
 ```
 
-This is **broader than first recorded.** The original note described `t.snapshots`.
-All six tested fail: `snapshots`, `history`, `manifests`, `files`, `refs`, `partitions`.
+The original note described `t.snapshots`; the first Q2 run found six tables failing;
+this run executes every `META.*` operation the inventory lists:
+
+| inventory operation | how it is executed |
+|---|---|
+| `META.history`, `META.snapshots`, `META.entries`, `META.files`, `META.manifests`, `META.partitions`, `META.refs`, `META.all_data_files`, `META.all_entries`, `META.all_manifests` | `SELECT count(*) FROM q2.t.<table>` on the format-2 table |
+| `META.metadata_log` | the same, on `metadata_log_entries` (the Iceberg name for it) |
+| `META.position_deletes`, `META.all_delete_files` | the same, after a merge-on-read `DELETE` wrote a position-delete file (object storage confirms `total-position-deletes=1`) |
+| `META.files_v1` | `files` on a separate **format-1** table |
+| `META.metadata_time_travel` | `files` and `manifests` `VERSION AS OF <first snapshot id>`; the id is read from object storage, not from a metadata table |
+| `META.metadata_df` | DataFrame API, two forms: `spark.table('q2.t.snapshots')` and `spark.read.format('iceberg').load('q2.t.snapshots')`, via `spark-submit` |
+
+`refs` runs with a tag and a branch besides `main`, and the table is partitioned by
+`p`, so `partitions` reports two partitions rather than one unpartitioned row.
+
+**The time-travel and DataFrame forms take the same path.** It was plausible that
+they might not, so they were executed rather than assumed. Both resolve the
+identifier through `SparkCatalog.loadTable` → `RESTSessionCatalog.loadTable` exactly
+as the SQL form does, and the captured DataFrame failure names the request:
+`GET /v1/namespaces/q2%1Ft_1_10_1_1_12_0/tables/snapshots?snapshots=all` → 400.
 
 ### Controls
 
-| cell | metadata tables |
+| cell | `META.*` operations (16) |
 |---|---|
-| 1.10.1 → 1.10.1 (control) | all 6 OK |
-| 1.12.0 → 1.12.0 (control) | all 6 OK |
-| 1.12.0 client → 1.10.1 server | all 6 OK |
-| **1.10.1 client → 1.12.0 server** | **all 6 fail** |
+| 1.10.1 → 1.10.1 (control) | all 16 OK |
+| 1.12.0 → 1.12.0 (control) | all 16 OK |
+| 1.12.0 client → 1.10.1 server | all 16 OK |
+| **1.10.1 client → 1.12.0 server** | **all 16 fail, every one with `Suspicious Path Character`** |
 
 Both same-version baselines are clean, so this is version skew, not a broken release.
 Only the old-client/new-server direction fails. Ordinary operations on the failing cell
-are verified unaffected — namespace create, table create, two inserts, and a plain
-`count(*)` all succeed. Object storage independently confirms 2 snapshots exist, so
-this is a read failure, not an empty table.
+are verified unaffected — namespace create, table create, two inserts, the fixture's
+tag, branch and merge-on-read delete, and a plain `count(*)` all succeed. Object
+storage independently confirms 3 snapshots exist, so this is a read failure, not an
+empty table.
 
 ### Mechanism — proven, by two independent discriminators
 
@@ -263,8 +297,8 @@ Powered by Jetty:// 12.1.13
 
 So the request is rejected **in the HTTP server, before Iceberg handles it**.
 
-**2. The client is not at fault.** Reading the same six metadata tables through a JDBC
-catalog — no REST server in the path — succeeds on client 1.10.1. Its metadata-table
+**2. The client is not at fault.** Executing the same sixteen `META.*` operations
+through a JDBC catalog — no REST server in the path — succeeds on client 1.10.1. Its metadata-table
 support is sound; the failure is in the REST path layer.
 
 ### Why it happens
@@ -301,8 +335,11 @@ warehouse. One client reads one table through both, with *nothing changing in be
 
 | server, same table, same moment | `count(*)` | `t.snapshots` |
 |---|---|---|
-| `rest-b` → fixture 1.10.1 | 4 rows | **2 snapshots, OK** |
-| `rest` → fixture 1.12.0 | 4 rows | **rejected** |
+| `rest-b` → fixture 1.10.1 | 3 rows | **3 snapshots, OK** |
+| `rest` → fixture 1.12.0 | 3 rows | **rejected** |
+
+(Counts from the 2026-12-16 rerun, whose fixture adds a merge-on-read delete of one
+row; the first run read 4 rows and 2 snapshots, with the same disagreement.)
 
 Ordinary reads agree; only the metadata read disagrees. The difference can only be the
 server binary that served it.
@@ -314,8 +351,8 @@ fixture's Jetty) runs on the same Postgres server, on its own database, pinned b
 digest like any other dependency.
 
 It advertises **no** `namespace-separator` override, so client 1.10.1 sends it the
-spec-default `%1F` — the same request the fixture rejected. Result: **all six metadata
-tables read correctly.** The client-free `curl` probe agrees:
+spec-default `%1F` — the same request the fixture rejected. Result: **all sixteen
+`META.*` operations succeed.** The client-free `curl` probe agrees:
 
 | `…/namespaces/q2%1Ft/tables/snapshots` | response |
 |---|---|
@@ -345,7 +382,13 @@ demonstrated.
 
 ### Scope, and what is not claimed
 
-- Scoped to the `META.*` family. Ordinary operations are **verified** unaffected.
+- Scoped to the sixteen `META.*` operations of the phase-1 inventory, each executed
+  and named in the evidence's `scope`. Ordinary operations are **verified**
+  unaffected. Nothing outside those sixteen is claimed, including other ways of
+  addressing a table by suffix (`tag_`/`branch_` identifiers), which WORKLOG records
+  failing the same way in gate 4 but which are not `META.*` operations.
+- **Not** claimed for other engines (only Spark was the client) or other format
+  versions (format 2 was executed; format 1 only for `META.files_v1`).
 - **Not** claimed: that the Iceberg REST protocol is incompatible across these releases.
 - **Not** claimed: that REST catalogs in general reject this request — one demonstrably
   does not.
@@ -371,6 +414,15 @@ Fixed by reading `RESTSessionCatalog.loadTable` off the captured trace and probi
 multi-level-namespace forms the client actually uses. The JDBC control failed in the
 same run for a plainer reason — the Postgres driver is baked into the server image, not
 the Spark client — and now ships on the client classpath, checksum-pinned.
+
+The scope review exposed a second one of the same shape. On the first sixteen-operation
+run, `META.metadata_df` was classified "failed for another cause", which would have
+excluded it from the scope. The read had in fact been rejected with the same
+`Suspicious Path Character` 400: `spark-submit` prints the PySpark traceback, and with
+it the Java exception message, on **stdout**, while the classifier scanned only
+stderr, which held just the client's "Unable to parse error response" warning. Both
+streams are now scanned, a regression test pins it, and the evidence was regenerated
+by a full rerun rather than patched.
 
 ## F-02 — All three delete representations are physically distinguishable
 
