@@ -172,6 +172,38 @@
         "origin": "pre_observation",
         "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
       }
+    },
+    {
+      "id": "ER-SCHEMA-006",
+      "feature": "SCHEMA.schema_merge_disabled",
+      "description": "DataFrameWriterV2 append (PySpark, same pinned Spark runtime) of a DataFrame with one column more than the table (id, p, v, note, extra), on a table WITHOUT write.spark.accept-any-schema and with no mergeSchema option. The table does not skip schema resolution, so Spark's analyzer resolves the write's output columns and refuses a query with more columns than the table.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.schema_merge_disabled"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[INSERT_COLUMN_ARITY_MISMATCH.TOO_MANY_DATA_COLUMNS]",
+        "message": "the reason is too many data columns"
+      },
+      "request_boundary": "client-local (Spark analyzer, ResolveOutputRelation). The table LOAD that precedes analysis reaches the REST server, so a request may be observed; no catalog change is requested. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/Analyzer.scala; .../analysis/TableOutputResolver.scala; .../plans/logical/v2Commands.scala",
+        "line": "Analyzer.scala 3423-3430 ResolveOutputRelation calls TableOutputResolver.resolveOutputColumns for a V2WriteCommand whose output is not resolved; v2Commands.scala 58-62 outputResolved is table.skipSchemaResolution || sizes and names match (skipSchemaResolution needs ACCEPT_ANY_SCHEMA, which Iceberg reports only with write.spark.accept-any-schema=true); TableOutputResolver.scala 50-52 throws cannotWriteTooManyColumnsToTableError when the table has fewer columns than the query, BEFORE the by-name reordering",
+        "message_source": "sql/catalyst/.../errors/QueryCompilationErrors.scala 2105-2115 (v3.5.10), error class INSERT_COLUMN_ARITY_MISMATCH.TOO_MANY_DATA_COLUMNS; common/utils/src/main/resources/error/error-classes.json 1098-1116: 'Cannot write to <tableName>, the reason is' + 'too many data columns:'",
+        "printed_form": "PySpark re-raises the captured JVM AnalysisException as pyspark.errors.exceptions.captured.AnalysisException whose str() is '[<ERROR_CLASS>] <message>'; the error class token and the reason text are matched, never the table name (its catalog prefix is rendered by toSQLId)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the pinned Spark source before any schema_merge run (harness-gap work after Step 4)."
+      },
+      "exception_note": "TYPE TOKEN as ER-SCHEMA-001: the bracketed Spark error class is the observable type identity (D15)."
     }
   ]
 }

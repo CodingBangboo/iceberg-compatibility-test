@@ -1,11 +1,10 @@
 {
   "accounting": "Phase 4 Step 4: every inventory operation has an adapter or an evidence-backed disposition (gate P4-02)",
   "after": {
-    "ADAPTER": 315,
+    "ADAPTER": 318,
     "BLOCKED_FIXTURE": 12,
     "KNOWN_UNSUPPORTED": 3,
     "NOT_APPLICABLE": 5,
-    "NO_ADAPTER": 3,
     "UNKNOWN": 4
   },
   "before": {
@@ -19,10 +18,9 @@
       "NOT_APPLICABLE": 2
     },
     "B": {
-      "ADAPTER": 60,
+      "ADAPTER": 63,
       "BLOCKED_FIXTURE": 11,
       "KNOWN_UNSUPPORTED": 3,
-      "NO_ADAPTER": 3,
       "UNKNOWN": 4
     },
     "C": {
@@ -1578,26 +1576,21 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5).",
       "operation_id": "SCHEMA.schema_merge_add",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "NO_ADAPTER"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5). A Spark SQL INSERT with an extra column is refused by Spark's arity check (INSERT_COLUMN_ARITY_MISMATCH), a different guard from schema merge; using it would test the wrong thing.",
       "operation_id": "SCHEMA.schema_merge_disabled",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "NO_ADAPTER"
+      "registered_expected_rejections": 1,
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5).",
       "operation_id": "SCHEMA.schema_merge_missing",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "NO_ADAPTER"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -2324,7 +2317,7 @@
     }
   ],
   "operations_with_measured_evidence": 71,
-  "registered_expected_rejection_entries": 34,
+  "registered_expected_rejection_entries": 35,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",
     "NO_ADAPTER is unfinished work, never a blocker.",

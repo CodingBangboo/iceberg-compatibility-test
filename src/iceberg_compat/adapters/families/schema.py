@@ -38,6 +38,7 @@ from ._evolution import (
     negative_effect,
     needs_table,
     schema_with_fields,
+    set_property,
     spark_type,
     with_schema,
 )
@@ -815,6 +816,177 @@ class IdentifierOptional(EvolutionAdapter):
         return [f"ALTER TABLE {_fq(state)} SET IDENTIFIER FIELDS {args['column']}"]
 
 
+# ---------------------------------------------------------------------------
+# Schema merge on write (DataFrame API). Harness gap closed after Step 4: these were
+# NO_ADAPTER because the executor ran spark-sql only; the DataFrame route Batch A
+# added (`run_statements` -> `_dataplane.run_pyspark`, the same pinned Spark runtime
+# and jars) is what they use.
+# ---------------------------------------------------------------------------
+
+#: Iceberg docs, Spark writes, "Schema Merge", verbatim at tag apache-iceberg-1.10.1
+#: (docs/docs/spark-writes.md lines 355-379): a source column absent from the table is
+#: added and "Column values are set to NULL in all the rows already present"; a table
+#: column absent from the source "is set to NULL when inserting"; the table needs
+#: ``write.spark.accept-any-schema``=true and the writer the ``mergeSchema`` option.
+MERGE_DOC = ("https://iceberg.apache.org/docs/1.10.1/spark-writes/#schema-merge "
+             "(docs/docs/spark-writes.md 355-379 at apache-iceberg-1.10.1)")
+ACCEPT_ANY_SCHEMA = "write.spark.accept-any-schema"
+MERGE_ADD_ROW = {"id": 5, "p": "c", "v": 50, "note": "m5", "extra": "e5"}
+MERGE_MISSING_ROW = {"id": 6, "p": "c", "v": 60}
+
+
+def _py_schema(columns: list[tuple[str, str, bool]]) -> str:
+    """A PySpark StructType literal; (name, iceberg primitive, nullable)."""
+    py = {"int": "IntegerType()", "string": "StringType()", "long": "LongType()"}
+    return ("StructType([" + ", ".join(
+        f"StructField({name!r}, {py[type_]}, {nullable})" for name, type_, nullable in columns)
+        + "])")
+
+
+class SchemaMerge(EvolutionAdapter):
+    """``SCHEMA.schema_merge_add`` / ``schema_merge_missing`` / ``schema_merge_disabled``.
+
+    * **add**: a DataFrame with one extra column ``extra`` appended with
+      ``mergeSchema``; new field id = last-column-id + 1, old rows NULL, the new row
+      populated (inventory: "New field ID; old rows null; new rows populated").
+    * **missing**: a DataFrame without the optional column ``note``; the new row's
+      ``note`` is NULL, existing rows unchanged, no field added.
+    * **disabled**: the extra column WITHOUT schema merge (the base table does not
+      accept any schema, and no ``mergeSchema`` option). Structural EXPECTED_NEGATIVE:
+      "Reject without changing table". PASS_EXPECTED_REJECTION only through
+      ER-SCHEMA-006 (Spark's arity guard, registered from source before any run).
+
+    The table property is a FIXTURE, produced and validated before the commit-state
+    capture (`prepare_runtime`): setting it is not the operation under test, and a
+    property commit inside the program would make a failed write look like a partial
+    mutation. Its model (`set_property`) is applied idempotently in `expected_effect`,
+    so planning (pre-fixture state) and execution (prepared state) agree.
+    """
+
+    tags = ("schema_evolution",)
+    minimum_format = 1
+    claim_reason = "documented Spark DataFrame schema merge (write.spark.accept-any-schema + mergeSchema)"
+    claim_evidence = MERGE_DOC
+    #: New adapters stay out of the generated-history search (D17/D18: the search
+    #: budget is unchanged until Step 6); atomic and curated obligations are unaffected.
+    search_excluded = True
+
+    def __init__(self, operation_id: str, kind: str) -> None:
+        self.operation_id = operation_id
+        self.kind = kind
+
+    # -- planning -------------------------------------------------------------
+    def parameter_domain(self, state, policy) -> Iterable[dict]:
+        return [{}]
+
+    def structural_precondition(self, state, args) -> Decision:
+        missing = needs_table(state)
+        if missing:
+            return missing
+        schema = state.table.schema
+        if [f.name for f in schema.fields][:4] != ["id", "p", "v", "note"]:
+            return Decision(Applicability.NOT_APPLICABLE,
+                            "the DataFrame is built for the base columns id, p, v, note")
+        if self.kind in ("add", "disabled") and schema.by_name("extra"):
+            return Decision(Applicability.NOT_APPLICABLE, "column 'extra' already exists")
+        if self.kind == "missing" and schema.by_name("note").required:
+            return Decision(Applicability.NOT_APPLICABLE, "'note' is required: not a missing OPTIONAL column")
+        if self.kind == "disabled":
+            if dict(getattr(state.table, "properties", ()) or ()).get(ACCEPT_ANY_SCHEMA) == "true":
+                return Decision(Applicability.NOT_APPLICABLE,
+                                "the table accepts any schema: merge is not disabled")
+            return Decision(Applicability.EXPECTED_NEGATIVE,
+                            "an extra source column without schema merge: reject, table unchanged")
+        return Decision(Applicability.APPLICABLE)
+
+    def _with_fixture(self, state):
+        if self.kind == "disabled":
+            return state
+        table = state.table
+        from ._evolution import evo
+        if dict(evo(table).properties).get(ACCEPT_ANY_SCHEMA) == "true":
+            return state
+        return state.with_table(set_property(table, ACCEPT_ANY_SCHEMA, "true"))
+
+    def expected_effect(self, state, args, outcome: str) -> Effect:
+        state = self._with_fixture(state)
+        if self.kind == "disabled":
+            return negative_effect(state, outcome,
+                                   "writing an extra column without schema merge has no success model")
+        if outcome == "expected_rejection":
+            return Effect(state, outcome="expected_rejection")
+        if self.kind == "add":
+            schema = state.table.schema
+            new = SchemaField(schema.next_field_id, "extra", "string", False)
+            schema = schema_with_fields(schema, schema.fields + (new,),
+                                        next_id=schema.next_field_id + 1)
+            rows = add_column_to_rows(state.table.rows, "extra", None)
+            state = with_schema(state, schema, rows)
+            return Effect(append_rows(state, [dict(MERGE_ADD_ROW)]))
+        row = {name: MERGE_MISSING_ROW.get(name) for name in state.table.schema.names()}
+        return Effect(append_rows(state, [row]))
+
+    # -- execution ------------------------------------------------------------
+    def _columns(self) -> list[tuple[str, str, bool]]:
+        base = [("id", "int", False), ("p", "string", True), ("v", "int", True)]
+        if self.kind == "missing":
+            return base
+        return base + [("note", "string", True), ("extra", "string", True)]
+
+    def _row(self) -> tuple:
+        if self.kind == "missing":
+            return tuple(MERGE_MISSING_ROW[c] for c, _t, _n in self._columns())
+        return tuple(MERGE_ADD_ROW[c] for c, _t, _n in self._columns())
+
+    def compile(self, state, args, actor) -> list[str]:
+        writer = f"df.writeTo('{_fq(state)}')"
+        if self.kind != "disabled":
+            writer += ".option('mergeSchema', 'true')"
+        return [
+            "from pyspark.sql.types import LongType",
+            f"df = spark.createDataFrame([{self._row()!r}], {_py_schema(self._columns())})",
+            writer + ".append()",
+        ]
+
+    def run_statements(self, ctx, statements: list[str], jars):
+        from ._dataplane import run_pyspark
+
+        return run_pyspark(ctx, statements, jars)
+
+    def prepare_runtime(self, ctx, state, args, classpath) -> dict:
+        """Produce (add/missing) or confirm absent (disabled) the table property, and
+        validate it from metadata.json read through the catalog DB pointer."""
+        from ...oracles import metadata_facts
+        from .. import spark
+
+        evidence: dict = {"fixture": f"{ACCEPT_ANY_SCHEMA}="
+                          + ("absent" if self.kind == "disabled" else "true")}
+        if self.kind != "disabled":
+            sql = (f"ALTER TABLE {_fq(state)} SET TBLPROPERTIES "
+                   f"('{ACCEPT_ANY_SCHEMA}'='true')")
+            run = spark.run_sql(ctx.spark_container, sql + ";", classpath)
+            evidence["sql"] = [sql]
+            if not run.ok:
+                return {"ok": False, "evidence": evidence,
+                        "reason": "fixture SQL failed: setting the schema-merge property"}
+        captured = metadata_facts.capture(ctx, state.namespace, state.table_name)
+        props = ((captured or {}).get("observed") or {}).get("properties")
+        evidence["observed_property"] = None if props is None else props.get(ACCEPT_ANY_SCHEMA)
+        want = None if self.kind == "disabled" else "true"
+        if props is None or props.get(ACCEPT_ANY_SCHEMA) != want:
+            return {"ok": False, "evidence": evidence,
+                    "reason": f"fixture validation failed: {ACCEPT_ANY_SCHEMA} is "
+                              f"{evidence['observed_property']!r}, expected {want!r} "
+                              "(metadata.json)"}
+        return {"ok": True, "state": self._with_fixture(state), "runtime": {},
+                "evidence": evidence}
+
+    def extra_after_facts(self, before, after, args) -> dict:
+        if self.kind == "add":
+            return {"schemas_added": 1, "snapshot_count_delta": 1}
+        return {"snapshot_count_delta": 1}
+
+
 #: Every adapter this family provides. Discovered by `adapters/registry.py`.
 ADAPTERS = (
     RenameColumn(),
@@ -839,4 +1011,7 @@ ADAPTERS = (
     SetIdentifier(),
     DropIdentifier(),
     IdentifierOptional(),
+    SchemaMerge("SCHEMA.schema_merge_add", "add"),
+    SchemaMerge("SCHEMA.schema_merge_missing", "missing"),
+    SchemaMerge("SCHEMA.schema_merge_disabled", "disabled"),
 )
