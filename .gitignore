@@ -19,7 +19,10 @@ artifacts/**
 artifacts/build-logs/
 
 # Rendered from resolved-lock.json by `iceberg-compat render-env`; never hand-edited.
+# .env.* covers control lanes (e.g. .env.arm64 for the architecture control), which
+# are generated the same way and are equally not a source of truth.
 infra/compose/.env
+infra/compose/.env.*
 
 # Scratch state for the current session's run id.
 .current_run_id

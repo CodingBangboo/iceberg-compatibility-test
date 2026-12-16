@@ -76,6 +76,8 @@ question for `DECISIONS.md` — not a test to relax.
 - Catalog server images are local only; rebuild with `scripts/build_server_images.sh`.
   `iceberg-compat provenance` checks every dependency still has a pinned route back
   from committed state, and `scripts/verify_rebuild.sh <release>` proves one for real.
+- A native-arm64 CONTROL lane is possible on this host and has reproduced gate 8
+  assertion for assertion; see README. Control, not a third axis.
 - Two extra catalogs are available for controls, off by default:
   `cd infra/compose && COMPOSE_PROFILES=control docker compose up -d` adds a second
   Apache fixture release (`rest-b`, port 8182) and a second REST *implementation*

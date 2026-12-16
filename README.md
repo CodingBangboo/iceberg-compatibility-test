@@ -103,6 +103,26 @@ never touched.
 This answers "can the run be rebuilt from committed state?", **not** "does it behave the
 same on other hardware?". The second question needs a second machine and is still open.
 
+### Running the stack on a second CPU architecture
+
+The attested stack is pinned `linux/amd64`. On an arm64 host that runs emulated, so
+running it *natively* is a genuine second architecture and a useful reproducibility
+control — it is where reproducibility bugs actually live (Parquet, Avro, Puffin,
+compression):
+
+```bash
+docker buildx build --platform linux/arm64   --build-arg ICEBERG_TAG=apache-iceberg-1.12.0   -t iceberg-compat/iceberg-rest-fixture:1.12.0-arm64 --load infra/server
+
+.venv/bin/iceberg-compat render-env --client 1.12.0 --server 1.12.0   --platform linux/arm64   --server-image iceberg-compat/iceberg-rest-fixture:1.12.0-arm64   --project icebergarm64 --rest-port 8281 --output infra/compose/.env.arm64
+
+cd infra/compose && docker compose --env-file .env.arm64 -p icebergarm64 up -d
+```
+
+The generated file is stamped **CONTROL LANE — NOT the attested stack**, and supporting
+images switch to their multi-arch *index* digest (still immutable, still not a floating
+tag). This is a control, **not** a third version axis: the census stays at 64 cells and
+a test asserts it.
+
 ### The `control` profile — two extra catalogs, same Postgres
 
 Some questions cannot be answered by one catalog at a time. Two controls are available,

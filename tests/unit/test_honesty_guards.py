@@ -712,3 +712,68 @@ class TestRebuildVerificationActuallyRebuilds:
         source = self._script(repo_root)
         assert "never asserted equal" in source
         assert "not bit-reproducible" in source
+
+
+class TestArchitectureControlIsNotAnAxis:
+    """Running the stack on a second CPU architecture is a reproducibility CONTROL.
+    If it ever became a third version axis, the 64-cell census would silently inflate
+    and every coverage claim resting on it would be wrong -- the same trap the catalog
+    controls had to avoid."""
+
+    def test_census_is_unchanged_by_the_architecture_control(self, repo_root):
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        counts = lockfile["counts"]
+        assert counts["configuration_obligations"] == 64
+        assert counts["client_candidates"] == 4
+        assert counts["server_candidates"] == 4
+
+    def test_the_lockfile_platform_is_still_the_attested_one(self, repo_root):
+        """The control lane overrides the platform at render time; it must not change
+        what the lockfile attests."""
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        assert lockfile["platform"] == "linux/amd64"
+
+    def test_supporting_images_carry_an_index_digest_for_other_architectures(
+        self, repo_root
+    ):
+        """A control lane needs the multi-arch index digest. Using the platform digest
+        would hand Docker an amd64 manifest and ask it to run as arm64."""
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        for name, entry in lockfile["supporting_infrastructure"]["images"].items():
+            if entry["status"] != "RESOLVED":
+                continue
+            assert "@sha256:" in entry["index_ref"], f"{name} index_ref is not pinned"
+
+    def test_a_control_lane_env_announces_itself(self, tmp_path, repo_root):
+        """A control lane's .env must say so, or its results could later be mistaken
+        for the attested stack's."""
+        import argparse
+
+        from iceberg_compat import cli
+
+        out = tmp_path / ".env.control"
+        rc = cli.cmd_render_env(argparse.Namespace(
+            lock=repo_root / "resolved-lock.json",
+            client="1.12.0", server="1.12.0", project="p", rest_port="8281",
+            platform="linux/arm64",
+            server_image="iceberg-compat/iceberg-rest-fixture:1.12.0-arm64",
+            output=out,
+        ))
+        assert rc == 0
+        text = out.read_text()
+        assert "CONTROL LANE -- NOT the attested stack" in text
+        assert "PLATFORM=linux/arm64" in text
+
+    def test_the_default_render_is_not_marked_as_a_control(self, tmp_path, repo_root):
+        import argparse
+
+        from iceberg_compat import cli
+
+        out = tmp_path / ".env.normal"
+        rc = cli.cmd_render_env(argparse.Namespace(
+            lock=repo_root / "resolved-lock.json",
+            client="1.12.0", server="1.12.0", project="p", rest_port="8181",
+            output=out,
+        ))
+        assert rc == 0
+        assert "CONTROL LANE" not in out.read_text()

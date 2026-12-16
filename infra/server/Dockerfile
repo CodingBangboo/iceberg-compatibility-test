@@ -37,6 +37,7 @@ ARG PG_JDBC_SHA1=67f8093e8d8104c74bbf588392ac3229803f5d17
 
 FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS builder
 ARG ICEBERG_TAG
+ARG GRADLE_CACHE_ID=iceberg-compat-gradle
 RUN set -eu; \
     apt-get update; \
     apt-get install -y --no-install-recommends git ca-certificates; \
@@ -50,7 +51,11 @@ RUN set -eu; \
     git checkout -q FETCH_HEAD; \
     git rev-parse HEAD > /src/BUILD_COMMIT; \
     echo "built from tag ${ICEBERG_TAG} commit $(cat /src/BUILD_COMMIT)"
-RUN --mount=type=cache,target=/root/.gradle,sharing=locked \
+# GRADLE_CACHE_ID names the dependency cache mount. Passing a fresh value gives the
+# build an EMPTY Maven/Gradle cache, which is how a cold-start rebuild is tested
+# without destroying the shared one -- `docker buildx prune` and `docker system
+# prune` are forbidden here because they would wreck other projects' state.
+RUN --mount=type=cache,target=/root/.gradle,sharing=locked,id=${GRADLE_CACHE_ID} \
     set -eu; \
     ./gradlew --no-daemon --console=plain :iceberg-open-api:shadowJar
 RUN set -eu; \

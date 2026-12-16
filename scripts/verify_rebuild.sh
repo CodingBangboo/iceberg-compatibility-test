@@ -28,9 +28,12 @@
 #   * bit-identical images. Docker builds here are not bit-reproducible -- jar
 #     entries carry timestamps and the Gradle build is not hermetic. The jar digests
 #     are REPORTED for information, never asserted equal.
-#   * a cold DEPENDENCY cache. --no-cache clears Docker layers but not the
-#     --mount=type=cache Gradle directory, so Maven dependencies may be reused from
-#     this host. Disclosed rather than hidden; clearing it costs a full re-download.
+#   * a cold DEPENDENCY cache, unless COLD_DEPS=1. --no-cache clears Docker layers
+#     but not the --mount=type=cache Gradle directory, so by default Maven
+#     dependencies may be reused from this host. COLD_DEPS=1 gives the build a fresh,
+#     empty cache id instead of deleting the shared one: `docker buildx prune` and
+#     `docker system prune` are forbidden here because they destroy other projects'
+#     state. Costs a full dependency re-download, so it is opt-in.
 #   * host independence. Same machine, same Docker, same architecture.
 set -euo pipefail
 
@@ -65,10 +68,18 @@ fi
 original_commit="$(docker run --rm --platform "$PLATFORM" --entrypoint cat "$original" \
   /usr/lib/iceberg-rest/BUILD_COMMIT | tr -d '[:space:]')"
 
+cache_args=()
+if [ "${COLD_DEPS:-0}" = "1" ]; then
+  cold_id="cold-$(date +%s)-$$"
+  cache_args+=(--build-arg "GRADLE_CACHE_ID=${cold_id}")
+  echo "    COLD_DEPS=1: fresh dependency cache id ${cold_id} (nothing shared is deleted)"
+fi
+
 start=$(date +%s)
 if ! docker buildx build --no-cache \
       --platform "$PLATFORM" \
       --build-arg "ICEBERG_TAG=${tag}" \
+      "${cache_args[@]}" \
       --progress plain \
       -t "$verify" --load "$REPO/infra/server" > "$log" 2>&1; then
   echo "FAIL: rebuild from committed sources failed after $(( $(date +%s) - start ))s" >&2

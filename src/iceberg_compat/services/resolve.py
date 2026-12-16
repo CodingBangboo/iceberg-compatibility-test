@@ -210,6 +210,14 @@ def resolve_infrastructure(pins_config: dict, platform: str) -> dict[str, object
                 "image_ref": resolved["image_ref"],
                 "digest": resolved["digest"],
                 "platform": resolved["platform"],
+                # The multi-arch INDEX digest, when the tag has one. `image_ref` above
+                # is platform specific and is what the attested stack runs; this is
+                # what an architecture CONTROL lane needs, because it lets Docker
+                # select a different architecture while staying digest-pinned. Both
+                # are immutable; neither is a floating tag.
+                "index_digest": resolved.get("index_digest"),
+                "index_ref": resolved.get("index_ref") or resolved["image_ref"],
+                "available_platforms": resolved.get("available_platforms"),
                 "role": spec.get("role"),
                 "status": Status.RESOLVED.value,
             }
