@@ -90,6 +90,16 @@ images, and the client jars — into a pinned reconstruction route, and fails if
 none. The catalog server images are the interesting case: they are built here and
 published nowhere, so they are the ones a fresh machine would not have.
 
+To prove one of those routes for real rather than on paper:
+
+```bash
+scripts/verify_rebuild.sh 1.12.0
+```
+
+It rebuilds with `--no-cache` to a separate tag, checks the upstream commit matches and
+the image serves `/v1/config`, then removes the temporary tag. The working image is
+never touched.
+
 This answers "can the run be rebuilt from committed state?", **not** "does it behave the
 same on other hardware?". The second question needs a second machine and is still open.
 

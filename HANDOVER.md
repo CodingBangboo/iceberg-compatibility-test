@@ -51,7 +51,14 @@ matrix axis.
 ## Invariants the tests enforce — do not weaken them
 
 - A blocked pin can never be executable; a blocked V4 gate can never be a pass.
-- No floating image tags; every image digest-pinned, `platform: linux/amd64`.
+- No floating image tags; every image digest-pinned, `platform: linux/amd64`. This
+  covers **Dockerfile `FROM` lines too** — the rule was enforced only on the lockfile
+  until a reproducibility audit found our own base images floating.
+- Exactly **two** version axes: Iceberg client release and Iceberg catalog server
+  release. The `control` profile's extra catalogs are pinned infrastructure, never
+  axes; the census stays at 64 configuration cells.
+- A verdict and its attribution are separate. Learning that a failure is caused by the
+  test fixture explains it; it never turns the cell into a pass.
 - Executed-obligation counts stay zero until a real coverage ledger exists.
 - Row comparison is a typed multiset: duplicates count, and **a missing key is not a
   null value**. Always pass `map('ignoreNullFields','false')` to `to_json`.
@@ -67,6 +74,12 @@ question for `DECISIONS.md` — not a test to relax.
 - `gh` is authenticated. Network needed for Maven Central, Docker Hub, github.com.
 - Client jars (~430 MB) are gitignored; restore with `iceberg-compat fetch-jars`.
 - Catalog server images are local only; rebuild with `scripts/build_server_images.sh`.
+  `iceberg-compat provenance` checks every dependency still has a pinned route back
+  from committed state, and `scripts/verify_rebuild.sh <release>` proves one for real.
+- Two extra catalogs are available for controls, off by default:
+  `cd infra/compose && COMPOSE_PROFILES=control docker compose up -d` adds a second
+  Apache fixture release (`rest-b`, port 8182) and a second REST *implementation*
+  (`control-catalog`, port 8183), both on the same Postgres. See ADR-0006.
 
 ## Current position
 
