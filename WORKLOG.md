@@ -752,6 +752,13 @@ exist, or the step is FAIL_CORRECTNESS; (b) each no-mutation verdict lists its o
 with the clause permitting them; (c) the REST contract records why its verdict is
 FAIL_COMPATIBILITY and not FAIL_UNSAFE_REJECTION.
 
+**Provenance note.** The ledger's `expectation_registry.git_head_at_run_start` is
+`0583037`, the pre-rebase SHA of the commit now on `ai_main` as `3278f15` ("Verify a write
+by a client that cannot read back..."). The branch was rebased onto the F-01 merge before
+the fast-forward. The registry content is the binding: its sha256 `d641ef01…` is recorded
+in the ledger and matches `v4/V4-expected-rejections.json` as committed in `67212d1`,
+unchanged since.
+
 **Not done, stated as such:** the fixture's 500-for-bad-request is broader than V4, but
 no adopted-lane (V1-V3) case is graded on it here. The gate-level `execute.py` folds
 supported + expected-rejection steps into PASS_SUPPORTED. That is a different choice
