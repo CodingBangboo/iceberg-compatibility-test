@@ -579,6 +579,40 @@ The stopgap is a coverage bound and must be reported as one, never as full cover
 
 ---
 
+## D18 — Keep the search budget as it is for now
+
+| | |
+|---|---|
+| **State** | `APPROVED` |
+| **Decided by** | User, 2026-12-16 |
+| **Continues** | D17 (stopgap now; coverage-guided search in Step 6) |
+
+The generated-history search keeps its current bounds until Step 6:
+
+- **In the search (144 adapters):** schema, type, partition, sort and format evolution
+  (60), snapshots, refs and metadata tables (46), maintenance and CDC (30, capped at one
+  maintenance step per generated history), and the 8 Phase 3 data-plane operations. Their
+  effects are modelled in the abstract table state, and they are the building blocks of
+  the six required stateful patterns.
+- **Excluded (171 adapters), via `search_excluded`:**
+  - Batch E's VIEW/STREAM/MIG/CAT (41). The state model has no view, stream, import or
+    catalog-config state, so orderings of these steps give indistinguishable histories.
+  - Batch A's new data-plane variants (130). They multiply the search (measured: roughly
+    10^4 → 10^8 histories at depth 4), were written for atomic probes rather than
+    arbitrary search states (RL-0041), and are mostly variants of operations already in
+    the search.
+
+All excluded adapters keep their atomic and curated obligations. Every coverage ledger
+reports the exclusion as a declared bound, never as full stateful coverage.
+
+**Deferred, not decided:** how Step 5 obtains measured evidence for D11's measured-only
+admission. The options are few admitted plans, a full probe sweep at Phase 5 scale, or
+targeted probes of the operations the curated and pattern histories use on the cells
+chosen for Steps 6–7. Step 6 harness work: `schema_merge_*`, nested-value comparison in
+the row oracle, and fixture recipes (after the slow-tests branch merges).
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible
