@@ -13,7 +13,7 @@
     "FIXTURE_NOT_MODELLED": 29,
     "LANE_REQUIRED": 8,
     "NOT_APPLICABLE": 1,
-    "NO_ADAPTER": 26
+    "NO_ADAPTER": 19
   },
   "dispositions": {
     "COMPILED": 4,
@@ -332,13 +332,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.rewrite_mor"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'mixed_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "mixed_deleted"
@@ -355,7 +348,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.compact_delete",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -364,13 +356,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.rewrite_delete_manifests"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'mixed_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -388,7 +373,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.manifest_delete",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -476,13 +460,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.expire_protected"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'tagged' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "tagged"
@@ -499,7 +476,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.tag_expiration",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -508,13 +484,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.expire_branch"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'branched' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -532,7 +501,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.branch_expiration",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -785,13 +753,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.orphan_delete"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'orphan' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "orphan"
@@ -808,7 +769,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.orphan_after_failure",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -817,13 +777,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "CDC.changelog"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'overwrite_history' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -841,7 +794,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.cdc_after_upgrade",
       "owners": [
-        "Batch D (CDC)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -1113,13 +1065,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MAINT.rewrite_position_filter"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'position_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "position_deleted"
@@ -1136,7 +1081,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.delete_manifest_filter",
       "owners": [
-        "Batch D (MAINT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,

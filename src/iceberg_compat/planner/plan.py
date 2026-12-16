@@ -231,6 +231,12 @@ def generate(
                       if getattr(a, "search_excluded", False))
     ledger.search_excluded = excluded
     ledger.notes.append(
+        f"D17 search budget: at most {dict(policy.max_steps_per_family)} steps of these "
+        "inventory categories per generated history. A declared bound on the "
+        "generated-history search only; curated and dynamic histories are not limited "
+        "by it."
+    )
+    ledger.notes.append(
         f"D17 coverage bound: {len(excluded)} READY operations are excluded from the "
         "generated-history search (bounded DFS) and keep only atomic and curated "
         "obligations. This is a declared bound, not full stateful coverage; Step 6 "

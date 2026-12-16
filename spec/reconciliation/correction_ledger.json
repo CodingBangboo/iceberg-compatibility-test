@@ -803,6 +803,77 @@
       ],
       "status": "RESOLVED",
       "verification_test": "tests/unit/test_search_bound.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "tests/unit/test_batch_d_maint_cdc.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A second maintenance step (e.g. expire then rewrite) is valid Iceberg. As an applicability rule it would also have wrongly blocked curated and dynamic histories, including the mandatory maintenance pattern followed by further maintenance.",
+      "id": "RL-0034",
+      "prior_claim": "Batch D bounded the search by declaring any second maintenance step in a history structurally NOT_APPLICABLE.",
+      "record_ids": [
+        "Batch D",
+        "D17",
+        "MAINT",
+        "CDC"
+      ],
+      "resolution": "Removed from applicability. Replaced by the search-only Policy.max_steps_per_family = {MAINT: 1, CDC: 1}, applied by the bounded search and reported in the coverage ledger (D17). policy_version bumped to phase4-d17-1 so the policy change shows in candidate identities.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_the_bounded_search_takes_at_most_one_maintenance_step"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/maint.py",
+        "src/iceberg_compat/adapters/families/cdc.py",
+        "spec/capability/",
+        "spec/expected_rejections/maint.json",
+        "findings/README.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch D merged under D14: 30 adapters (2 safe negatives, ER-MAINT-001/002 committed first), each graded on rows AND physical evidence (catalog pointer, metadata.json, Avro manifests, object listing with timestamps, Puffin footers). Live smoke on server 1.12.0 V2: 7/8 pass incl. rewrite_binpack as a D13 probe; CDC.changelog on client 1.10.1 FAIL_COMPATIBILITY, Suspicious Path Character (F-P4-03, signature-only). 6 measured capability entries.",
+      "id": "RL-0035",
+      "prior_claim": "MAINT 25 / CDC 5: 1 READY (MAINT.rewrite_binpack), 29 NO_ADAPTER.",
+      "record_ids": [
+        "Batch D",
+        "MAINT",
+        "CDC",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. D's branch changed no shared file (uses C's hooks and execute --operation). Its in-adapter search bound moved to the search policy (RL-0034).",
+      "source_paths": [
+        "docs/phase4/batches/batch-d.md",
+        "spec/reconciliation/batches/batch-d-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_d_maint_cdc.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED by Batch D: a Jetty 400 (`Suspicious Path Character`) is rejected before the REST application logs anything, so the server-side rejection was labelled 'client-local, NOT evidence about server behaviour'. Verdict unaffected.",
+      "id": "RL-0036",
+      "prior_claim": "A rejection with no new REST-application log line is labelled client-local.",
+      "record_ids": [
+        "RL-D-013",
+        "request boundary"
+      ],
+      "resolution": "Open: an HTTP status returned by the server in the client's error (e.g. BadRequestException / 'Malformed request' / 'Service failed: NNN') must mark the request as observed at the server. Coordinator fix with a regression test after the Batch A merge.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "OPEN",
+      "verification_test": "(pending)"
     }
   ],
   "id_mapping": {

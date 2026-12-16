@@ -55,7 +55,15 @@ class Policy:
     #: Bound repeated read-only operations rather than declaring them equivalent:
     #: cache and session effects can matter.
     max_consecutive_reads: int = 1
-    policy_version: str = "phase3-default-1"
+    #: Search-only budget (D17 stopgap, Phase 4 Batch D): at most N steps of an
+    #: inventory category per GENERATED history. Applied by the bounded search only,
+    #: never as an applicability rule, so curated and dynamic histories may still
+    #: contain several maintenance steps. Measured: without it, D's 24 MAINT
+    #: adapters took the depth-4 seeded search from 7,017 to 534,187 histories.
+    max_steps_per_family: tuple[tuple[str, int], ...] = (("CDC", 1), ("MAINT", 1))
+    #: Bumped from "phase3-default-1" with the per-family budget: a generation-policy
+    #: change must be visible in candidate identities.
+    policy_version: str = "phase4-d17-1"
 
 
 @dataclass(frozen=True)
@@ -270,6 +278,12 @@ def explore(
         for adapter in registry.ready_adapters():
             if getattr(adapter, "search_excluded", False):
                 continue  # D17 stopgap bound; reported in the coverage ledger
+            family = adapter.operation_id.split(".", 1)[0]
+            limit = dict(policy.max_steps_per_family).get(family)
+            if limit is not None and sum(
+                    1 for a in history if a.operation_id.split(".", 1)[0] == family
+            ) >= limit:
+                continue  # search budget, not applicability (D17; reported)
             for args in adapter.parameter_domain(state, policy):
                 action = bind(adapter.operation_id, args)
                 decision = adapter.structural_precondition(state, args)

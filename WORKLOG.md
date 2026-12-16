@@ -1113,3 +1113,27 @@ now set an explicit `search_excluded` flag, bind their default arguments again, 
 coverage ledger reports the exclusion as a declared bound.
 
 Spec re-frozen as `phase4-r8`.
+
+---
+
+## Phase 4 Step 4 — Batch D merged: MAINT, CDC (2026-12-16)
+
+Write-up: `docs/phase4/batches/batch-d.md`. Ledger: `spec/reconciliation/batches/batch-d-ledger.json`
+(RL-D-001..013), summarised as RL-0035.
+
+**MEASURED, under D14:** 30/30 operations have adapters (was 1), graded on rows **and**
+physical evidence: catalog pointer, metadata.json, Avro manifests, timestamped object
+listing, Puffin footers. Two safe negatives had their expected rejections committed
+before any run. Live smoke on server 1.12.0 at V2: 7 of 8 pass, including
+`rewrite_binpack` as a D13 probe. `CDC.changelog` on client 1.10.1 fails with
+`Suspicious Path Character`, added to F-P4-03 as signature-only (not controlled).
+
+**Changed at merge (RL-0034).** D bounded the search by declaring a second maintenance
+step NOT_APPLICABLE. That is false (expire-then-rewrite is valid) and would have blocked
+curated and dynamic histories. It is now a search-only budget,
+`Policy.max_steps_per_family` (MAINT 1, CDC 1), reported in the coverage ledger.
+`policy_version` → `phase4-d17-1`. D's test that pinned the false rule was replaced by two
+tests: the step is applicable, and the search still takes at most one.
+
+**Open (RL-0036):** a Jetty 400 is mislabelled "client-local", because Jetty rejects the
+request before the REST application logs it. Verdict unaffected; fix after the A merge.

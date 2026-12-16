@@ -2,10 +2,10 @@
   "files": {
     "spec/PROVENANCE.json": "1ac32bec7514dd351d332e5c74d7f14c14ce5dec70457ff8d29935668a58cd9f",
     "spec/capability/cat.json": "f4c29f57a82bb767b8cf0790c059774261746f77e097e003436a2c97968edc47",
-    "spec/capability/cdc.json": "053f5d1d62f38a58f04369f3ee27303a2b08548c33416348e5e98b5b5a29c941",
+    "spec/capability/cdc.json": "1f1f0f283e0b493d5a764063a572c520461c4c12bff243edf6a8ee361d957f67",
     "spec/capability/delete.json": "0f4e0f83d01314d8f997e6c3778096bd8cf18f2ba8efc0cc86113fa503a4da6d",
     "spec/capability/format.json": "405886dd63f1e67b8a7760542b12663b25ed8a340de563f7f497c60e05905bb5",
-    "spec/capability/maint.json": "7c15bce6ed79fb360d514a202c484fe7bb4ae3f7ce98373ff6f1a832d8674ea2",
+    "spec/capability/maint.json": "7d64d71d1d4c02663a8e93549a719c850196f220b82ccb1e6c4ee0a7344173ce",
     "spec/capability/merge.json": "86eabd1bb5841756e3727940d6230dfb39f96e4f96aafe6a61bc66dbb0439c3b",
     "spec/capability/meta.json": "9d0f761d1a64ebd3115e38312b8d0d3a0224e8c6d57767988225f68fe7d7739a",
     "spec/capability/mig.json": "99e22d223352acd24bb3184310c738549c30ecfc9b1241f03d268c083da9bca6",
@@ -23,6 +23,7 @@
     "spec/capability/view.json": "f9b8ecbf65f6f8bc71462318912194a2edb95a69eebc35850aaedc713dadda5a",
     "spec/capability/write.json": "c1442f6f68f068f4385a6efa9637b4563e973618d96efbfa3f971d5e76b5e5af",
     "spec/expected_rejections/format.json": "1e1eccb2281ca8f96d46d91a7b48ac47945b64b3c9a13a576a777be5d91569d7",
+    "spec/expected_rejections/maint.json": "3eb4b5ec14656e01e3c78ed6f5a4777f8117b342580335de2c4f8c79c4d1d11d",
     "spec/expected_rejections/merge.json": "63eedde2ac6a3b8e03a2586b3cef5541f79d378f75413a7c67bda320d3e1ba2f",
     "spec/expected_rejections/mig.json": "824e90ecc3794c7258018053139de51c9f9876b9002bb2ed0ab9ee24b623c5ba",
     "spec/expected_rejections/part.json": "16d5387c4ab0e5cddfdd4b487b4d6e98496ba55effc94f7beb0c5bee973a3666",
@@ -57,10 +58,11 @@
     "spec/reconciliation/batches/batch-b-dispositions.json": "413768fe3451c753691662eca3ad26fa9d61158bd89ab698b89c9bd6b894dbe7",
     "spec/reconciliation/batches/batch-b-ledger.json": "c9078ca76ac409eb80c5be540d9a3da1a8b3dfecea32ec4e546adf4d92fb8bc5",
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
+    "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "f4afe8053a194b0ee984b69a4496d2d3431af3632930bfac24a2f8af27cc3d56",
-    "spec/reconciliation/correction_ledger.json": "433979eadeaee40b37f17c894caeb31a52a6b98b4c4771be97d6db33e13b33c9",
+    "spec/reconciliation/correction_ledger.json": "e765b490303368d5f9e585a1fe5acf0fb2477692bc7513d1bb3de1992d7c42e6",
     "spec/reconciliation/crosswalk.json": "0a01602284bdaa7f5c1883ae2643deb26017e9d7eb00977c24c5245f8d9503ac",
-    "spec/reconciliation/curated_interactions_audit.json": "3736bb2378192eb2fa495f4fc3b35fb37eeebcd6e24717cf5dbb3c44518d41f2",
+    "spec/reconciliation/curated_interactions_audit.json": "fa20f525ef0bb4760dcb47cdc45605c8adf5f8bfccfd6d1349202c73764facc3",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -129,10 +131,18 @@
       "note": "Batch E merge (RL-0032), D17 flag (RL-0033)",
       "revision": "phase4-r8",
       "spec_sha256": "d88470b2db32b849e5b47ad499aeec5eddb3554c7328996ebfc0e14f7797f524"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 64,
+      "git_parent_commit": "2807d237046171cf20e5b206e907f837ce424e79",
+      "note": "Batch D merge (RL-0034..0036)",
+      "revision": "phase4-r9",
+      "spec_sha256": "fe81e7adea288fa3921ea7047ce7b2b52c89d6d4bf6cbfe76b868f3c94875f82"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r8",
+  "revision": "phase4-r9",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "d88470b2db32b849e5b47ad499aeec5eddb3554c7328996ebfc0e14f7797f524"
+  "spec_sha256": "fe81e7adea288fa3921ea7047ce7b2b52c89d6d4bf6cbfe76b868f3c94875f82"
 }

@@ -290,9 +290,9 @@ class PhysicalMixin:
             return Decision(Applicability.NOT_APPLICABLE, "table does not exist")
         if not live_tokens(table):
             return Decision(Applicability.NOT_APPLICABLE, "no snapshot")
-        if maintained(state):
-            return Decision(Applicability.NOT_APPLICABLE,
-                            "one maintenance step per generated history (search bound)")
+        # The "one maintenance step per generated history" budget is NOT an
+        # applicability rule (a second maintenance step is perfectly valid Iceberg);
+        # it is the search-only Policy.max_steps_per_family (D17, RL-0034).
         recipe = self._recipe(state, args)
         if recipe is not None and (recipe.effects or recipe.helper_eq_delete):
             if has_recipe(table):

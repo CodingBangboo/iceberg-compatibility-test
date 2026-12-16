@@ -87,6 +87,7 @@ that family:
 | operation | batch | attribution | status |
 |---|---|---|---|
 | `CAT.config_defaults` (nested namespace) | E | **controlled**: the identical statements from client 1.10.1 succeed with exact rows against the Lakekeeper control (ADR-0006), so the cause is the Apache fixture's Jetty | `FAIL_COMPATIBILITY`, attributed to the fixture |
+| `CDC.changelog` | D | **signature only**: `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}`; passes on 1.12.0 × 1.12.0, and MAINT passes on the failing cell. Request path not captured and not run against Lakekeeper, so the attribution is by signature, not controlled | `FAIL_COMPATIBILITY`; attribution provisional (RL-D-012) |
 
 F-01's verdict and attribution are unchanged. Its *scope* grows: any operation whose
 request path carries the 1.10.1 client's `%1F` namespace separator is exposed, not only

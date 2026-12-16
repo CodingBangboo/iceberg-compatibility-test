@@ -32,7 +32,7 @@ from iceberg_compat.adapters.base import Applicability, Capability, CapabilityEv
 from iceberg_compat.adapters.families import _maint_physical as mp
 from iceberg_compat.adapters.families import cdc, maint
 from iceberg_compat.adapters.families._maint_fixtures import live_tokens
-from iceberg_compat.planner.workloads import initial_state
+from iceberg_compat.planner.workloads import Policy, initial_state
 from iceberg_compat.runner import expected_rejections as er
 
 REPO = Path(__file__).resolve().parents[2]
@@ -432,12 +432,32 @@ def test_delete_file_operations_are_below_floor_on_v1(op):
     assert decision.capability is Capability.KNOWN_UNSUPPORTED
 
 
-def test_one_maintenance_step_per_generated_history():
+def test_a_second_maintenance_step_is_still_applicable():
+    """RL-0034: the one-maintenance-step budget is a SEARCH bound, not an Iceberg
+    applicability rule. Expire-then-rewrite on one table is valid, and curated or
+    dynamic histories may contain it."""
     root = initial_state(2, seeded=True)
     after = maint.ExpireByTime().expected_effect(root, {}, "success").state
-    assert all(not a.structural_precondition(after, (list(a.parameter_domain(after, None))
-                                                     or [{}])[0]).is_applicable
-               for a in ALL if a.operation_id not in SAFE_NEGATIVES)
+    second = maint.RewriteFiltered()
+    args = (list(second.parameter_domain(after, Policy())) or [{}])[0]
+    decision = second.structural_precondition(after, args)
+    assert "one maintenance step" not in (decision.reason or "")
+
+
+def test_the_bounded_search_takes_at_most_one_maintenance_step(repo_root):
+    """The budget lives in Policy.max_steps_per_family and only the search applies it."""
+    import json
+
+    from iceberg_compat.planner.operations import CapabilityEvidence, Registry
+    from iceberg_compat.planner.workloads import explore
+
+    inventory = [o["operation_id"] for o in json.loads(
+        (repo_root / "spec/phase1/operations.json").read_text())]
+    emitted, _ = explore(initial_state(2, seeded=True), Registry(inventory),
+                         Policy(max_semantic_operations=2), CapabilityEvidence())
+    for workload in emitted:
+        families = [a.operation_id.split(".", 1)[0] for a in workload.actions]
+        assert families.count("MAINT") <= 1 and families.count("CDC") <= 1
 
 
 def test_rewrite_binpack_keeps_its_evidence_only_capability():
