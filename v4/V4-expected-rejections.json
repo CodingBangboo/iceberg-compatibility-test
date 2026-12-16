@@ -1,0 +1,112 @@
+{
+  "registry": "V4 expected rejections",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION in the V4 experimental lane. A rejection is 'expected' only if an entry here matched it, and this file was committed before the run that is graded (the ledger records this file's sha256 and the git commit at run start).",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else, so 'we saw it fail' can never become an expectation.",
+    "The expected exception type AND message must both match (SCENARIO_SPECIFICATION.md section 3: 'Precisely expected rejection type/semantics').",
+    "An expected rejection must still leave no forbidden mutation; otherwise it is FAIL_UNSAFE_REJECTION.",
+    "Adding an entry never relabels a historical result. A run that observed an unpredicted rejection stays BLOCKED_CAPABILITY_UNKNOWN in its own record; only a later run can grade against the new entry.",
+    "registered.origin is disclosed honestly: 'pre_observation' means the prediction was written before any run reached the operation; 'post_observation' means a run had already observed the rejection and the entry was then grounded in source. Both are permitted for future runs because the basis is the source guard, not the observation; the distinction is reported, not hidden."
+  ],
+  "frozen_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+  "expectations": [
+    {
+      "id": "V4-X01",
+      "feature": "V4-F05",
+      "description": "Copy-on-write UPDATE on a format-4 table routes through RootManifestProducer on pinned main, which refuses to remove data files.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": ["update_copy_on_write"]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot remove data files in v4"
+      },
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "88-89 deleteDataFile(DataFile), 93-94 deleteDataFile(CharSequence)",
+        "routing": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java lines 66-74 select RootManifestProducer when formatVersion >= 4; line 171/185 delegate deleteDataFile to it"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "artifacts/run-v4slice3 (2026-12-15), V4.STATEFUL main/main step update_rows",
+        "note": "Registered after the observation, grounded in the source guard. The 2026-12-15 ledger's BLOCKED verdict for that run is NOT relabelled."
+      }
+    },
+    {
+      "id": "V4-X02",
+      "feature": "V4-F05",
+      "description": "DELETE that removes or rewrites whole data files (copy-on-write rewrite, or a whole-file metadata delete) on a format-4 table on pinned main.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": ["delete_copy_on_write", "delete_metadata_only"]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot remove data files in v4"
+      },
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "88-89 deleteDataFile, 103-104 deleteByRowFilter, 111-112 deletePartition",
+        "routing": "MergingSnapshotProducer.java lines 157-158 (deleteByRowFilter) and 171/185 (deleteDataFile) delegate to the v4 producer"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "No run had executed DELETE on pinned main at format 4 when this was written: the only prior attempt was NOT_RUN behind the failed UPDATE."
+      }
+    },
+    {
+      "id": "V4-X03",
+      "feature": "V4-F05 / V4-F06",
+      "description": "Merge-on-read DELETE on a format-4 table on pinned main. A deletion vector is a delete FILE, and the v4 producer refuses to add delete files.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": ["delete_merge_on_read"]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot add new delete files in v4"
+      },
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "78-79 addDeleteFile, 83-84 addDeleteFileAtSeq",
+        "routing": "MergingSnapshotProducer.java lines 224 and 231 delegate addDeleteFile to the v4 producer"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Contradicts the working hypothesis that MoR DELETE 'should write a deletion vector without removing files'. The source says the v4 producer refuses every delete file, including a DV; this entry records that prediction before the run tests it."
+      }
+    }
+  ],
+  "considered_and_not_registered": [
+    {
+      "feature": "V4-F12",
+      "why": "V4-R01 called V4-F12 'EXECUTABLE AS AN EXPECTED REJECTION', citing SparkTypeToType.java lines 251-254 in spark/v4.2. Rechecked at the frozen commit: that guard exists ONLY in spark/v4.2. The v3.5, v4.0 and v4.1 copies of SparkTypeToType.java contain no such check, and this harness's only client surface is iceberg-spark-runtime-3.5. There is therefore no pre-declared expectation for our client, and registering one would grade an unknown as expected. Recorded as a correction in V4-R01."
+    },
+    {
+      "feature": "V4-F10 / V4-F11",
+      "why": "Specified, not implemented at any audited ref, and with no Spark SQL surface that reaches a guard. There is nothing to reject; V4-R01 already says BLOCKED_CAPABILITY_UNKNOWN is wrong for them. They remain outside the executed ledger as specified-not-implemented, a fact about Iceberg."
+    },
+    {
+      "feature": "stateful DELETE (layout-dependent path)",
+      "why": "Whether a DELETE becomes a whole-file metadata delete or a row-level CoW/MoR delete depends on file layout (finding F-03), so the exact rejection message cannot be predicted precisely. The dedicated DELETE probes force each path and carry V4-X02/V4-X03; the stateful step is deliberately ungraded against an expectation."
+    }
+  ]
+}

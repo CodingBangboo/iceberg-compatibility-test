@@ -1,0 +1,496 @@
+"""Verdict classification for the V4 experimental lane.
+
+Why this module exists
+----------------------
+Until this revision ``v4_slice`` mapped **every** rejection to
+``BLOCKED_CAPABILITY_UNKNOWN``. The only failure it could issue was
+``FAIL_CORRECTNESS``, for silently wrong rows. That collapsed four things the
+Phase 2 specification keeps apart (``SCENARIO_SPECIFICATION.md`` section 3,
+"Classification", and ``spec/phase2/correctness_verdicts.json``):
+
+* ``PASS_EXPECTED_REJECTION`` -- "Precisely expected rejection type/semantics and no
+  forbidden state mutation; not reported as supported";
+* ``BLOCKED_CAPABILITY_UNKNOWN`` -- "Contract or probe insufficient; no conclusion
+  about support";
+* ``FAIL_UNSAFE_REJECTION`` -- "Rejection with forbidden committed mutation";
+* ``INCONCLUSIVE_COMMIT`` -- "Durable commit status cannot be reconciled".
+
+and it gave a draft format a blanket excuse: a documented, *adopted* contract (the
+REST OpenAPI) could be violated and the case still read BLOCKED.
+
+The rules, and where each comes from
+------------------------------------
+1. **An expectation must exist before execution.** The specification: "Compute the
+   expected outcome independently before execution", "Expected behavior is derived
+   from version-specific documented or reviewed contracts, not the observed
+   implementation", and "Never treat unknown feature support as expected rejection
+   automatically". So ``PASS_EXPECTED_REJECTION`` needs a matching entry in the
+   committed registry ``v4/V4-expected-rejections.json``, loaded (and hashed) when
+   the run starts, whose basis is an independent source -- a spec clause, an
+   explicit guard in source at the frozen commit, or a V4-R01 audit entry. A basis of
+   "we saw it fail" is refused by the loader.
+2. **A rejection nobody predicted is not retroactively expected.** It stays
+   ``BLOCKED_CAPABILITY_UNKNOWN`` -- the contract really was insufficient -- but it is
+   no longer anonymous: it carries ``rejection_class`` so an *explicit*
+   ``UnsupportedOperationException`` is distinguishable from an unexplained error,
+   plus a ``candidate_expectation`` a reviewer can register for the next run. The
+   historical result is never relabelled; a later run is.
+3. **Any rejection must leave no forbidden mutation** (``GLOBAL.NO_COMMIT_ON_REJECTION``).
+   A rejection that moved the catalog pointer or added a snapshot is
+   ``FAIL_UNSAFE_REJECTION`` whether or not it was expected. If the state could not
+   be established it is ``INCONCLUSIVE_COMMIT``, never a pass.
+4. **An unknown commit is reconciled before it is classified.** A
+   ``CommitStateUnknownException`` (or a 5xx on commit, which the REST spec defines
+   as "the commit state is unknown") is ``INCONCLUSIVE_COMMIT`` until independent
+   evidence decides COMMITTED / ABORTED. It is never ``BLOCKED``: blocked means "not
+   executed", and this was executed.
+5. **Draft status does not excuse a violated adopted contract.** When a documented
+   contract is violated -- registered in ``CONTRACTS`` below with an exact citation --
+   the verdict is ``FAIL_COMPATIBILITY``, even in the V4 lane. Draft status still
+   decides what is *expected* of the table format; it does not suspend the REST
+   protocol.
+
+Nothing here is ever an aggregate pass. The ledger as a whole stays ``is_pass=False``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+PASS_SUPPORTED = "PASS_SUPPORTED"
+PASS_EXPECTED_REJECTION = "PASS_EXPECTED_REJECTION"
+FAIL_COMPATIBILITY = "FAIL_COMPATIBILITY"
+FAIL_CORRECTNESS = "FAIL_CORRECTNESS"
+FAIL_UNSAFE_REJECTION = "FAIL_UNSAFE_REJECTION"
+INCONCLUSIVE_COMMIT = "INCONCLUSIVE_COMMIT"
+INCONCLUSIVE_INFRA = "INCONCLUSIVE_INFRA"
+BLOCKED_CAPABILITY_UNKNOWN = "BLOCKED_CAPABILITY_UNKNOWN"
+BLOCKED_FIXTURE = "BLOCKED_FIXTURE"
+NOT_RUN = "NOT_RUN"
+
+#: Severity order for folding step verdicts into a case verdict. A failure always
+#: wins; an unreconciled commit outranks "blocked", because the case did execute.
+_SEVERITY = [
+    FAIL_UNSAFE_REJECTION,
+    FAIL_CORRECTNESS,
+    FAIL_COMPATIBILITY,
+    INCONCLUSIVE_COMMIT,
+    INCONCLUSIVE_INFRA,
+    BLOCKED_FIXTURE,
+    BLOCKED_CAPABILITY_UNKNOWN,
+    PASS_EXPECTED_REJECTION,
+    PASS_SUPPORTED,
+]
+
+# Rejection classes: what kind of "no" this was. Recorded on every rejected step.
+REJECTION_COMMIT_STATE_UNKNOWN = "COMMIT_STATE_UNKNOWN"
+REJECTION_EXPLICIT_UNSUPPORTED = "EXPLICIT_UNSUPPORTED"
+REJECTION_OTHER = "OTHER"
+
+#: An expectation's basis must be independent of the run it grades.
+ALLOWED_BASIS = {"spec_text", "explicit_guard_in_source", "feature_audit"}
+
+REGISTRY_RELATIVE_PATH = "v4/V4-expected-rejections.json"
+
+# Reconciliation outcomes (same vocabulary as gate 9's `reconcile_commit`).
+COMMITTED = "COMMITTED"
+ABORTED = "ABORTED"
+UNKNOWN = "UNKNOWN"
+
+
+class RegistryError(Exception):
+    """The expectation registry is malformed. Never silently treated as empty."""
+
+
+@dataclass(frozen=True)
+class Expectation:
+    """One registered, pre-declared expected rejection."""
+
+    id: str
+    feature: str
+    client: str
+    server: str
+    operations: tuple[str, ...]
+    exception: str
+    message: str
+    basis_class: str
+    basis: dict
+    registered: dict
+
+    def applies(self, *, client: str, server: str, operation: str) -> bool:
+        return (
+            _pin_matches(self.client, client)
+            and _pin_matches(self.server, server)
+            and operation in self.operations
+        )
+
+    def matches(self, messages: list[str]) -> bool:
+        """Precisely the expected type AND message, as the spec requires."""
+        text = "\n".join(messages)
+        return self.exception in text and self.message in text
+
+
+@dataclass
+class Registry:
+    expectations: list[Expectation] = field(default_factory=list)
+    sha256: str | None = None
+    path: str = REGISTRY_RELATIVE_PATH
+
+    def find(self, *, client: str, server: str, operation: str) -> Expectation | None:
+        for expectation in self.expectations:
+            if expectation.applies(client=client, server=server, operation=operation):
+                return expectation
+        return None
+
+
+def _pin_matches(pattern: str, pin: str) -> bool:
+    if pattern == "any":
+        return True
+    if pattern.endswith("*"):
+        return pin.startswith(pattern[:-1])
+    return pattern == pin
+
+
+def load_registry(repo: Path) -> Registry:
+    """Load and validate the committed expectation registry.
+
+    Refuses any entry whose basis is not independent of execution. This is the
+    mechanical half of "a rejection nobody predicted is not retroactively expected":
+    the only way to create an expectation is to cite something that is not the
+    observed rejection itself.
+    """
+    path = repo / REGISTRY_RELATIVE_PATH
+    if not path.exists():
+        return Registry(expectations=[], sha256=None)
+    raw = path.read_bytes()
+    data = json.loads(raw)
+    expectations = []
+    seen: set[str] = set()
+    for entry in data.get("expectations") or []:
+        for key in ("id", "feature", "scope", "expected_rejection", "basis", "registered"):
+            if key not in entry:
+                raise RegistryError(f"expectation {entry.get('id')!r} lacks {key!r}")
+        if entry["id"] in seen:
+            raise RegistryError(f"duplicate expectation id {entry['id']}")
+        seen.add(entry["id"])
+        basis = entry["basis"]
+        if basis.get("class") not in ALLOWED_BASIS:
+            raise RegistryError(
+                f"{entry['id']}: basis class {basis.get('class')!r} is not independent "
+                f"of execution; allowed: {sorted(ALLOWED_BASIS)}"
+            )
+        if basis["class"] == "explicit_guard_in_source" and not (
+            basis.get("ref") and basis.get("path") and basis.get("line")
+        ):
+            raise RegistryError(f"{entry['id']}: a source guard needs ref, path and line")
+        scope = entry["scope"]
+        rejection = entry["expected_rejection"]
+        if not rejection.get("exception") or not rejection.get("message"):
+            raise RegistryError(f"{entry['id']}: expected exception and message required")
+        expectations.append(
+            Expectation(
+                id=entry["id"],
+                feature=entry["feature"],
+                client=scope.get("client", "any"),
+                server=scope.get("server", "any"),
+                operations=tuple(scope.get("operations") or ()),
+                exception=rejection["exception"],
+                message=rejection["message"],
+                basis_class=basis["class"],
+                basis=basis,
+                registered=entry["registered"],
+            )
+        )
+    return Registry(expectations=expectations, sha256=hashlib.sha256(raw).hexdigest())
+
+
+# --------------------------------------------------------------------------------
+# Rejection taxonomy
+# --------------------------------------------------------------------------------
+
+_COMMIT_UNKNOWN_MARKERS = (
+    "CommitStateUnknownException",
+    "Cannot determine whether the commit was successful",
+)
+_EXPLICIT_UNSUPPORTED_MARKERS = (
+    "UnsupportedOperationException",
+    "not yet supported",
+    "is not supported",
+    "are not supported",
+)
+
+
+def classify_rejection(messages: list[str]) -> str:
+    """What kind of rejection the captured messages describe."""
+    text = "\n".join(messages or [])
+    if any(marker in text for marker in _COMMIT_UNKNOWN_MARKERS):
+        return REJECTION_COMMIT_STATE_UNKNOWN
+    if any(marker in text for marker in _EXPLICIT_UNSUPPORTED_MARKERS):
+        return REJECTION_EXPLICIT_UNSUPPORTED
+    return REJECTION_OTHER
+
+
+def _first_cause(messages: list[str]) -> str:
+    for line in messages or []:
+        if "Exception" in line and "SparkSQLDriver" not in line:
+            return line
+    return (messages or ["no message captured"])[0]
+
+
+# --------------------------------------------------------------------------------
+# Documented contracts that a V4 case can violate
+# --------------------------------------------------------------------------------
+
+#: Adopted contracts, with exact citations at the refs that bind each party. The
+#: OpenAPI file was fetched at both the newest stable tag (what server 1.12.0
+#: implements) and the frozen main commit; the cited clauses are identical in both.
+CONTRACTS: dict[str, dict] = {
+    "REST.BAD_REQUEST_IS_400": {
+        "document": "open-api/rest-catalog-open-api.yaml",
+        "status": "adopted (REST catalog API; not part of the draft table format)",
+        "clauses": [
+            {
+                "ref": "apache-iceberg-1.12.0",
+                "lines": "5894-5897",
+                "text": "BadRequestErrorResponse: Indicates a bad request error. It could "
+                        "be caused by an unexpected request body format or other forms "
+                        "of request validation failure, such as invalid json.",
+            },
+            {
+                "ref": "apache-iceberg-1.12.0",
+                "lines": "1132-1133 (updateTable), 1569-1570 (commitTransaction)",
+                "text": "Server implementations are required to fail with a 400 status "
+                        "code if any unknown updates or requirements are received.",
+            },
+            {
+                "ref": "apache-iceberg-1.12.0",
+                "lines": "1181",
+                "text": "500: An unknown server-side problem occurred; the commit state "
+                        "is unknown.",
+            },
+            {
+                "ref": "apache-iceberg-1.12.0",
+                "lines": "4911-4919",
+                "text": "IcebergErrorResponse: JSON wrapper for all error responses "
+                        "(non-2xx); required: error",
+            },
+            {
+                "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+                "lines": "5976-5979, 1184-1185, 1233, 4976-4984",
+                "text": "the same four clauses, verbatim, at the frozen main commit",
+            },
+        ],
+        "violated_when": (
+            "the server deterministically fails to parse or validate a commit request "
+            "body -- it never reached the commit -- and answers 5xx instead of 400. "
+            "A 5xx on a commit route tells the client the commit state is unknown, so "
+            "a request that could not have committed is reported as possibly committed"
+        ),
+    },
+}
+
+#: Server-side messages that mean "I could not parse/validate your request body".
+#: Each was MEASURED against fixture 1.12.0 by the client-free probe
+#: (`rest_contract_probe`), not guessed. Anchored to the server's quoted
+#: ``"message"`` field on purpose: the Java client logs its OWN parse failure
+#: ("Cannot parse missing field: error") when the server's error body is not an
+#: IcebergErrorResponse, and that line must not be mistaken for the server's.
+_REQUEST_PARSE_FAILURE = re.compile(
+    r'"message"\s*:\s*"[^"]*('
+    r"Cannot parse missing (list|field|string|long|int)"
+    r"|Cannot parse to an? \w+ value"
+    r"|Cannot convert metadata update action"
+    r")"
+)
+_SERVER_5XX = re.compile(r"(Service failed: 5\d\d|ServiceFailureException)")
+#: The client's own report that the error body was not an IcebergErrorResponse.
+_ERROR_BODY_NOT_ICEBERG = "Unable to parse error response"
+
+
+def rest_contract_violations(messages: list[str], reconciliation: dict | None) -> list[dict]:
+    """Evaluate REST.BAD_REQUEST_IS_400 against one rejected step.
+
+    Requires all three, each independently evidenced:
+
+    * the server answered 5xx (from the client's captured error);
+    * the server's own message is a request-body parse/validation failure;
+    * reconciliation, from catalog + storage, shows the commit was ABORTED -- so the
+      request genuinely did not commit and the "state unknown" signal was false.
+
+    Without the third, a 5xx is exactly what the contract permits for a genuinely
+    unknown outcome, and nothing is claimed.
+    """
+    text = "\n".join(messages or [])
+    if not (_SERVER_5XX.search(text) and _REQUEST_PARSE_FAILURE.search(text)):
+        return []
+    if not reconciliation or reconciliation.get("outcome") != ABORTED:
+        return []
+    parse_line = next(
+        (line for line in messages if _REQUEST_PARSE_FAILURE.search(line)), ""
+    )
+    return [{
+        "contract": "REST.BAD_REQUEST_IS_400",
+        **CONTRACTS["REST.BAD_REQUEST_IS_400"],
+        "observed": {
+            "server_message": parse_line[:300],
+            "reconciled_outcome": ABORTED,
+            # Secondary: the 5xx body was not even an IcebergErrorResponse, which
+            # the same document requires for every non-2xx response.
+            "client_could_not_parse_error_body": _ERROR_BODY_NOT_ICEBERG in text,
+        },
+    }]
+
+
+# --------------------------------------------------------------------------------
+# Step classification
+# --------------------------------------------------------------------------------
+
+def classify_step(
+    *,
+    operation: str,
+    client: str,
+    server: str,
+    succeeded: bool,
+    messages: list[str] | None,
+    registry: Registry,
+    data_correct: bool | None = None,
+    mutation: dict | None = None,
+    reconciliation: dict | None = None,
+) -> dict:
+    """Classify one graded operation.
+
+    ``mutation`` is the forbidden-mutation check for a rejected step:
+    ``{"mutated": bool | None, ...}`` where ``None`` means it could not be
+    established. ``reconciliation`` is the unknown-commit outcome, required to move
+    a COMMIT_STATE_UNKNOWN rejection out of INCONCLUSIVE_COMMIT.
+    """
+    messages = list(messages or [])
+    expectation = registry.find(client=client, server=server, operation=operation)
+    out: dict = {
+        "operation": operation,
+        "expectation_id": expectation.id if expectation else None,
+        "registry_sha256": registry.sha256,
+    }
+
+    if succeeded:
+        if data_correct is None:
+            raise ValueError(f"{operation}: a successful step needs a data oracle")
+        if not data_correct:
+            out.update(verdict=FAIL_CORRECTNESS, reason=(
+                "the operation reported success but the independent data oracle "
+                "disagrees: silently wrong results"))
+            return out
+        if expectation is not None:
+            # "A known unsupported behavior that unexpectedly succeeds may indicate
+            # capability ledger drift; verify correctness and update evidence before
+            # grading." -- not graded as a pass or a failure until the ledger is fixed.
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       rejection_class=None,
+                       drift="EXPECTED_REJECTION_DID_NOT_OCCUR",
+                       reason=(
+                           f"{expectation.id} predicted a rejection but the operation "
+                           "succeeded with correct data: capability-ledger drift; update "
+                           "the evidence before grading"))
+            return out
+        out.update(verdict=PASS_SUPPORTED, reason="succeeded and the data oracle agrees")
+        return out
+
+    rejection_class = classify_rejection(messages)
+    out["rejection_class"] = rejection_class
+    out["cause"] = _first_cause(messages)
+
+    if rejection_class == REJECTION_COMMIT_STATE_UNKNOWN:
+        outcome = (reconciliation or {}).get("outcome")
+        out["reconciliation"] = reconciliation
+        if outcome not in (COMMITTED, ABORTED):
+            out.update(verdict=INCONCLUSIVE_COMMIT, reason=(
+                "the client reported the commit state as unknown and independent "
+                "reconciliation did not establish an outcome; artifacts preserved"))
+            return out
+        if outcome == COMMITTED:
+            if data_correct is None:
+                out.update(verdict=INCONCLUSIVE_COMMIT, reason=(
+                    "reconciled COMMITTED although the client was told the state was "
+                    "unknown; committed data not yet verified"))
+                return out
+            out.update(
+                verdict=FAIL_CORRECTNESS if not data_correct else FAIL_COMPATIBILITY,
+                reason=(
+                    "the write committed while the client was told the commit state "
+                    "was unknown; a caller following the client's advice to clean up "
+                    "orphan files could delete live data"))
+            return out
+        # ABORTED: the outcome is known now. Fall through and classify the rejection,
+        # with the reconciliation standing in as the no-mutation evidence.
+        mutation = mutation or {
+            "mutated": False, "source": "reconciliation", "detail": reconciliation,
+        }
+
+    if mutation is None or mutation.get("mutated") is None:
+        out.update(verdict=INCONCLUSIVE_COMMIT, mutation=mutation, reason=(
+            "the operation was rejected but the no-forbidden-mutation check could not "
+            "be established; a rejection is not graded without it"))
+        return out
+    out["mutation"] = mutation
+    if mutation["mutated"]:
+        out.update(verdict=FAIL_UNSAFE_REJECTION, reason=(
+            "rejected, yet committed state changed (GLOBAL.NO_COMMIT_ON_REJECTION)"))
+        return out
+
+    violations = rest_contract_violations(messages, reconciliation)
+    if violations:
+        out.update(verdict=FAIL_COMPATIBILITY, contract_violations=violations, reason=(
+            "a documented, adopted contract was violated: "
+            + "; ".join(v["contract"] for v in violations)))
+        return out
+
+    if expectation is not None:
+        if expectation.matches(messages):
+            out.update(verdict=PASS_EXPECTED_REJECTION, reason=(
+                f"rejected exactly as {expectation.id} predicted before execution "
+                f"({expectation.exception}: {expectation.message}) with no committed "
+                "change. This does NOT establish feature support"))
+            return out
+        out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN, drift="EXPECTATION_MISMATCH",
+                   reason=(
+                       f"rejected, but not with the type/message {expectation.id} "
+                       "predicted; a rejection is only 'expected' when it is precisely "
+                       "the expected one"))
+        return out
+
+    if rejection_class == REJECTION_EXPLICIT_UNSUPPORTED:
+        out.update(
+            verdict=BLOCKED_CAPABILITY_UNKNOWN,
+            observed="EXPLICIT_UNSUPPORTED_NOT_PREDECLARED",
+            candidate_expectation={
+                "operation": operation, "client": client, "server": server,
+                "message": out["cause"][:300],
+                "note": "register with an independent basis BEFORE a rerun; this run "
+                        "stays BLOCKED",
+            },
+            reason=(
+                "an explicit 'unsupported' rejection with no forbidden mutation, but no "
+                "expectation was registered before execution, so it is not "
+                "retroactively expected"))
+        return out
+
+    out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN, observed="UNEXPLAINED_REJECTION",
+               reason="rejected for a reason no contract or expectation covers")
+    return out
+
+
+def fold(verdicts: list[str]) -> str:
+    """Fold step verdicts into one case verdict, most severe first.
+
+    Deliberately different from gate-level `execute.py`, which folds a mix of
+    PASS_SUPPORTED and PASS_EXPECTED_REJECTION into PASS_SUPPORTED: here a case that
+    contains an expected rejection is never reported as supported.
+    """
+    graded = [v for v in verdicts if v in _SEVERITY]
+    if not graded:
+        return NOT_RUN if verdicts else INCONCLUSIVE_INFRA
+    return min(graded, key=_SEVERITY.index)

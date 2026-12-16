@@ -861,9 +861,10 @@ def cmd_q2(args: argparse.Namespace) -> int:
 def cmd_v4_slice(args: argparse.Namespace) -> int:
     """V4-R03/R04/R05: the experimental vertical slice and its separate ledger."""
     ctx = StackContext(project=args.project, rest_url=args.rest_url)
+    only = set(args.only.split(",")) if args.only else None
     ledger = v4_slice.run(
         ctx, jars_dir=args.jars_dir, repo=REPO,
-        oldest=args.oldest, newest=args.newest,
+        oldest=args.oldest, newest=args.newest, only=only,
     )
 
     run_id = args.run_id or _run_id()
@@ -873,9 +874,12 @@ def cmd_v4_slice(args: argparse.Namespace) -> int:
         json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
     )
     # The durable copy, kept beside the feature audit rather than inside a run dir.
-    (REPO / "v4" / "V4-R05-experimental-ledger.json").write_text(
-        json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
-    )
+    # Only a FULL run may replace it: a targeted rerun (--only) lives in its run dir,
+    # so a partial ledger can never masquerade as the whole slice.
+    if only is None:
+        (REPO / "v4" / "V4-R05-experimental-ledger.json").write_text(
+            json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
+        )
 
     print("V4 experimental ledger (format 4, UNADOPTED draft format)")
     print(f"  pinned main: {ledger['pinned_main_release'] or 'NOT AVAILABLE'}")
@@ -901,7 +905,16 @@ def cmd_v4_slice(args: argparse.Namespace) -> int:
     if ledger["observations_requiring_investigation"]:
         print(f"\n  {len(ledger['observations_requiring_investigation'])} observation(s) "
               "need investigation; none classified as a compatibility finding")
-    print(f"\n  wrote v4/V4-R05-experimental-ledger.json and {out_dir}/")
+    for rec in ledger.get("commit_reconciliations") or []:
+        print(f"  reconciled {rec['case_id']}::{rec['step']}: {rec['outcome']} "
+              f"-> {rec['step_verdict']}")
+    for probe in ledger.get("rest_contract_probes") or []:
+        statuses = {k: v.get("http_status") for k, v in (probe.get("probes") or {}).items()}
+        print(f"  REST probe server {probe['server']}: {statuses} "
+              f"conform={probe.get('all_conform')} nothing_committed="
+              f"{probe.get('nothing_committed')}")
+    where = "v4/V4-R05-experimental-ledger.json and " if only is None else ""
+    print(f"\n  wrote {where}{out_dir}/")
     print("  This ledger is NOT a pass and is kept separate from adopted V1-V3 results.")
     failures = [c for c in ledger["cases"] if str(c["verdict"]).startswith("FAIL")]
     return EXIT_VALIDATION if failures else EXIT_OK
@@ -1328,6 +1341,11 @@ def build_parser() -> argparse.ArgumentParser:
     v4s.add_argument("--rest-url", default="http://localhost:8181")
     v4s.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     v4s.add_argument("--run-id", default=None)
+    v4s.add_argument(
+        "--only", default=None,
+        help="comma-separated sections for a targeted rerun (atomic, stateful, delete, "
+             "dynamic, server_transitions, client_transitions, rest_probe); the "
+             "durable ledger is only rewritten by a full run")
     v4s.set_defaults(func=cmd_v4_slice)
 
     gate8 = sub.add_parser("gate8", help="run Phase 3 acceptance gate 8 (physical state)")
