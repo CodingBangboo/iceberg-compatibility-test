@@ -14,7 +14,11 @@
       "tag": "3.5.10-scala2.12-java17-python3-ubuntu",
       "role": "Spark runtime for the client actor",
       "rationale": "version_manifest.json pins Spark minor 3.5 with 'patch: resolve_and_pin', Scala 2.12 and 'prefer Java 17 if verified'. 3.5.10 is the current 3.5 patch. Java 17 also satisfies CAP-JAVA (1.11.0 removed Java 11 support). Deliberately NOT tabulario/spark-iceberg, which bakes in Iceberg 1.8.1 -- below the 1.10.1 floor.",
-      "provides": ["spark-sql", "spark-submit", "pyspark"]
+      "provides": [
+        "spark-sql",
+        "spark-submit",
+        "pyspark"
+      ]
     },
     "object_store": {
       "repository": "rustfs/rustfs",
@@ -27,6 +31,13 @@
       "tag": "17.12-alpine",
       "role": "Durable catalog backend",
       "rationale": "The fixture default is file SQLite under /tmp with no volume, which loses all catalog state on container recreate -- measured in this run's quickstart durability probe. A real DB on a named volume is a prerequisite for any upgrade claim."
+    },
+    "control_catalog": {
+      "repository": "quay.io/lakekeeper/catalog",
+      "tag": "v0.9.3",
+      "role": "Second, independent REST catalog implementation -- a CONTROL, never a version axis",
+      "rationale": "Finding F-01 reproduced an old-client/new-server metadata-table rejection against the Apache REST fixture. The handover warns that fixture 'is a test implementation, not a proxy for all commercial catalogs', so the finding could not be attributed to Iceberg rather than to the fixture without a SECOND REST implementation to compare against. Lakekeeper is a Rust/axum implementation sharing no HTTP stack with the Apache fixture's Jetty, and it is Postgres-backed, so it runs against the SAME catalog-db container on its own database. It is started only under the `control` Compose profile and is NEVER enumerated in the client x server census.",
+      "not_a_version_axis": "Registered under supporting_infrastructure for the same reason as Spark and Postgres: scope.json#/system_under_test declares exactly two axes. Adding a third catalog implementation to the axes would inflate the 64-cell configuration census."
     }
   },
   "jars": {

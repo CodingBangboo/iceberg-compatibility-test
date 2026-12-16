@@ -79,6 +79,39 @@ docker compose -f infra/compose/docker-compose.yml up -d
 Digests are always generated from `resolved-lock.json` by `render-env`. **Never hand-edit
 `.env`** — a hand-typed digest is an unverified pin.
 
+### Checking everything can be rebuilt
+
+```bash
+.venv/bin/iceberg-compat provenance
+```
+
+Classifies every dependency — supporting images, the locally built catalog server
+images, and the client jars — into a pinned reconstruction route, and fails if any has
+none. The catalog server images are the interesting case: they are built here and
+published nowhere, so they are the ones a fresh machine would not have.
+
+This answers "can the run be rebuilt from committed state?", **not** "does it behave the
+same on other hardware?". The second question needs a second machine and is still open.
+
+### The `control` profile — two extra catalogs, same Postgres
+
+Some questions cannot be answered by one catalog at a time. Two controls are available,
+both opt-in so a plain `docker compose up` stays the Quickstart-shaped deliverable:
+
+```bash
+cd infra/compose && COMPOSE_PROFILES=control docker compose up -d
+```
+
+| service | port | what it is for |
+|---|---|---|
+| `rest-b` | 8182 | a **second Apache fixture release** on the same catalog database and warehouse. One client can read one table through two server releases at the same instant, so a difference cannot be blamed on the container replacement a sequential test needs |
+| `control-catalog` | 8183 | a **second REST implementation** (Lakekeeper, Rust/axum). Tells an Iceberg REST *protocol* problem apart from a quirk of the Apache fixture's embedded Jetty. It runs on the same Postgres server, on its own database |
+
+Pick the second server release with `render-env --server-b <release>`. Both are pinned
+exactly like every other dependency, and **neither is a version axis** — the client ×
+server census stays at 64 cells, and a test asserts it. This is how finding F-01's
+attribution was settled; see `findings/README.md`.
+
 ### Using the stack directly
 
 ```bash

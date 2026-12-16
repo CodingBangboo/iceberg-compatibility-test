@@ -1,5 +1,18 @@
 # syntax=docker/dockerfile:1.7
 #
+# BASE IMAGES ARE PINNED BY INDEX DIGEST. The no-floating-tags rule (handover 4A,
+# ADR-0003) was being enforced only on the lockfile, so these `FROM` lines were the
+# one place a floating reference survived -- and they are the worst place for one,
+# because they decide the JDK a catalog server is built with and runs on. A rebuild
+# on another machine could silently pick up a different base and produce a different
+# runtime, which is exactly what gate 10 reproducibility is supposed to exclude.
+#
+# These are INDEX digests, not platform digests: the builder stages run native via
+# $BUILDPLATFORM while the runtime stage is linux/amd64, so the reference has to stay
+# multi-arch. To refresh one, take the `index_ref` from
+# iceberg_compat.services.registry.resolve_digest(repo, tag) -- never the
+# `image_ref`, which is platform specific, and never a hand-copied digest.
+#
 # Catalog server image built from an Apache Iceberg release tag.
 #
 # Why we build instead of pulling: apache/iceberg-rest-fixture publishes tags only
@@ -22,7 +35,7 @@ ARG ICEBERG_TAG
 ARG PG_JDBC_VERSION=42.7.7
 ARG PG_JDBC_SHA1=67f8093e8d8104c74bbf588392ac3229803f5d17
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS builder
+FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS builder
 ARG ICEBERG_TAG
 RUN set -eu; \
     apt-get update; \
@@ -46,14 +59,14 @@ RUN set -eu; \
     ls -l /src/iceberg-rest-adapter.jar
 
 # Driver fetched and verified on the native platform too.
-FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS driver
+FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS driver
 ARG PG_JDBC_VERSION
 ARG PG_JDBC_SHA1
 ADD https://repo1.maven.org/maven2/org/postgresql/postgresql/${PG_JDBC_VERSION}/postgresql-${PG_JDBC_VERSION}.jar /tmp/postgresql.jar
 RUN set -eu; \
     echo "${PG_JDBC_SHA1}  /tmp/postgresql.jar" | sha1sum -c -
 
-FROM azul/zulu-openjdk:17-jre-headless
+FROM azul/zulu-openjdk:17-jre-headless@sha256:e23d7b8d084598822d0c85834aaaaedf422e7acdf61be63e5b787fbc3166aed1
 ARG ICEBERG_TAG
 ARG PG_JDBC_VERSION
 

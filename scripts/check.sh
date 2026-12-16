@@ -19,6 +19,12 @@ fi
 echo "== status page =="
 .venv/bin/iceberg-compat status >/dev/null && echo "PASS: STATUS.md regenerated"
 
+echo "== reconstruction audit =="
+# Gate 10's host-independent half: every dependency must have a pinned route back from
+# committed state. This is where the floating base images in our own Dockerfiles were
+# found, so it runs on every commit rather than on request.
+.venv/bin/iceberg-compat provenance >/dev/null && echo "PASS: all dependencies reconstructible"
+
 echo "== no credentials in tracked evidence =="
 if git ls-files -z artifacts | xargs -0 grep -lniE "password|secret_access_key|aws_secret" 2>/dev/null | grep . ; then
   echo "FAIL: credential-looking strings in tracked evidence" >&2; exit 1

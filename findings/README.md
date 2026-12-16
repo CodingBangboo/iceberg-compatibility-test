@@ -202,8 +202,17 @@ tailing bytes.
 ## F-01 — Old client + new server: every metadata table is rejected
 
 **Verdict:** `FAIL_COMPATIBILITY`, scoped to the `META.*` family on old-client /
-new-server cells with this catalog. **Mechanism proven.** Investigation closed
-(`DECISIONS.md` D2, T1). Evidence: `findings/Q2-metadata-table-rejection.json`.
+new-server cells. **Mechanism proven.**
+**Attribution:** the HTTP layer embedded in the Apache REST fixture build — **not** the
+Iceberg REST protocol. Settled by a second, independent REST implementation (see
+"Attribution" below). Investigation closed (`DECISIONS.md` D2, T1, T1a).
+Evidence: `findings/Q2-metadata-table-rejection.json`.
+
+> **Verdict and attribution are separate.** The verdict is about the cell: this
+> client × server configuration genuinely fails, and learning what caused it does not
+> make it pass. The attribution is about *generality*, and it is what limits how far
+> the finding may be stated. An earlier revision of this entry left the attribution
+> open; it is now resolved, and the scope below is correspondingly narrower.
 
 ### What happens
 
@@ -276,15 +285,74 @@ separator between namespace levels is the whole story:
 The negotiation mechanism exists and works — but only protects clients new enough to
 implement it. That is precisely an old-client/new-server incompatibility.
 
+### Two more controls, both run concurrently on one Postgres
+
+Every cell in the table above is **sequential**: the server container is replaced
+between measurements. That leaves a confound those cells cannot remove on their own —
+something about the replacement, rather than the server build, could in principle
+explain the difference. Both controls below close that gap, and neither needs extra
+hardware: the second server and the second implementation share this stack's Postgres
+and object store, started with `COMPOSE_PROFILES=control docker compose up -d`.
+
+**3. Two Apache releases serving the same table at the same instant.** `rest` (1.12.0)
+and `rest-b` (1.10.1) run simultaneously against one catalog database and one
+warehouse. One client reads one table through both, with *nothing changing in between*
+— no restart, no migration, same bytes:
+
+| server, same table, same moment | `count(*)` | `t.snapshots` |
+|---|---|---|
+| `rest-b` → fixture 1.10.1 | 4 rows | **2 snapshots, OK** |
+| `rest` → fixture 1.12.0 | 4 rows | **rejected** |
+
+Ordinary reads agree; only the metadata read disagrees. The difference can only be the
+server binary that served it.
+
+**4. A second, independent REST *implementation*.** This is the control the JDBC one
+structurally could not be: a catalog with no HTTP layer cannot tell us how a different
+HTTP layer behaves. Lakekeeper (Rust, axum/hyper — sharing no HTTP stack with the
+fixture's Jetty) runs on the same Postgres server, on its own database, pinned by
+digest like any other dependency.
+
+It advertises **no** `namespace-separator` override, so client 1.10.1 sends it the
+spec-default `%1F` — the same request the fixture rejected. Result: **all six metadata
+tables read correctly.** The client-free `curl` probe agrees:
+
+| `…/namespaces/q2%1Ft/tables/snapshots` | response |
+|---|---|
+| Apache fixture 1.10.1 (Jetty 11.0.26) | 404, Iceberg JSON |
+| Apache fixture 1.12.0 (Jetty 12.1.13) | **400, Jetty HTML** |
+| Lakekeeper 0.9.3 (axum/hyper) | 404, Iceberg JSON |
+
+### Attribution
+
+The 404 is not an accident — it is **load-bearing**. The client probes the
+multi-level-namespace path, and a `NoSuchTable` 404 is how it learns to stop and build
+the metadata table locally instead. Jetty 12.1.13 turns that 404 into a 400, which is
+not "not found", so the client raises instead of falling back.
+
+Two conformant servers on unrelated HTTP stacks return the 404. One does not. So:
+
+- the rejection is a property of the **HTTP server embedded in the Apache REST fixture
+  build**;
+- it is **not** a property of the Iceberg REST protocol, and **not** the old client
+  sending a malformed request — `%1F` is the spec's own default separator;
+- it is still an **Iceberg defect**, because the fixture is an artifact Apache Iceberg
+  publishes. It is simply not a protocol one.
+
+**Blast radius:** any catalog whose HTTP layer rejects `%1F` in a path — Jetty ≥ 12.1
+with default URI compliance. Catalogs on a different HTTP stack are unaffected, as
+demonstrated.
+
 ### Scope, and what is not claimed
 
 - Scoped to the `META.*` family. Ordinary operations are **verified** unaffected.
-- Scoped to **this catalog**. The rejection originates in Jetty, so it is plausibly
-  specific to the Apache REST test fixture's HTTP stack; the handover warns that fixture
-  "is a test implementation, not a proxy for all commercial catalogs". The JDBC control
-  removes REST entirely but does not exercise a *second REST implementation*, so whether
-  other REST catalogs reject `%1F` **remains open**. Settling it needs a second REST
-  catalog, which this harness does not yet run.
+- **Not** claimed: that the Iceberg REST protocol is incompatible across these releases.
+- **Not** claimed: that REST catalogs in general reject this request — one demonstrably
+  does not.
+- **Not** claimed: anything about Lakekeeper's own Iceberg compatibility. It is used
+  here as a reference point for one request shape, nothing more, and it is registered
+  as pinned infrastructure rather than as a version axis. The client × server census
+  stays at 64 cells; a guard test asserts it.
 - Not claimed for the reverse direction, which passes.
 
 ### Consequence for the harness

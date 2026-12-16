@@ -41,7 +41,7 @@ its proof.
 | 5 | Upgrade extensions | 10 generated paths: client upgrade/rollback, guarded server rollback, round trip with and without intervening writes, both mixed orders, two placement variants, format-upgrade-then-rollback. All four directions executed |
 | 6 | Spark cross-version interactions | Two **simultaneously live** Spark sessions on different client releases sharing one table, distinct application ids, actor provenance on every observation. Zero transitions: alternation is not a binary replacement |
 | 7 | Operation granularity | Eight representative behaviours with targeted assertions, each mapped to a real inventory `operation_id` and reserved `test_id`. Both mutation tests detect their **specific** assertion |
-| 8 | Physical state coverage | V2 position delete (`-deletes.parquet`) and V3 deletion vector (`-deletes.puffin`) proven **from object storage**, which no client can misreport |
+| 8 | Physical state coverage | All three delete representations proven **from object storage**, which no client can misreport: V2 position delete (`-deletes.parquet`), V3 deletion vector (`-deletes.puffin`) and equality delete (manifest content `EQUALITY_DELETES`), the last written by the pinned Java fixture helper |
 | 9 | Failure semantics | Six cases including response loss after a server-observed commit reconciling COMMITTED with no duplicate and no blind retry |
 | 10 | Reproducibility | **Met except clean-machine replay.** Deterministic plan generation under reordered inputs, byte-identical lockfile, credential redaction, and a **failing** case replayed to the same FAIL_CORRECTNESS verdict — but in an isolated Compose project, not on a clean machine as the gate text requires |
 
@@ -123,7 +123,7 @@ working correctly; none was suppressed to make a gate pass.
 | F-V4-01 | At format 4, 1.12.0 writes Parquet **leaf** manifests, 1.10.1 writes Avro, main writes a Parquet root-manifest tree | Measured difference, **not** a failure. **Corrects our own V4-R01 audit** |
 | F-V4-04 | `UPDATE` at format 4 is rejected on main (`Cannot remove data files in v4`) but **works** on stable 1.12.0 | Expected unsupported behaviour; the new v4 write path is currently less capable than the legacy one |
 | F-V4-03 | New client + old server at format 4 returns HTTP 500, surfacing as `CommitStateUnknownException` — the caller cannot tell whether the commit landed | Observation; the incompatibility is expected, the indeterminate failure mode is the point |
-| F-02 | V2 position deletes and V3 deletion vectors are physically distinguishable from object storage | Confirms `CAP-V3-POSITION` |
+| F-02 | All three delete representations — position, deletion vector, equality — are physically distinguishable from object storage. Spark *applies* an equality delete correctly although it cannot write one | Confirms `CAP-V3-POSITION` |
 | F-03 | Metadata-delete vs merge-on-read delete depends on file layout, not SQL | Fixture design consequence |
 | F-04 | `main` packages the REST fixture differently from the release tags | Build finding, recorded in ADR-0005 |
 
@@ -141,23 +141,34 @@ Named explicitly, as required. **None is a Phase 3 acceptance criterion.**
 | # | Unresolved | Why it is not closed | Status |
 |---|---|---|---|
 | U1 | **Operation adapter coverage is 14 of 342** | The planner registers all 342 with explicit readiness: 14 `READY`, 328 `NO_ADAPTER`, never silently skipped. Building the remaining 328 is **Phase 4**, which the user scoped out | Phase 4 |
-| U2 | **V4 features needing a Java fixture helper** (V4-F02 rejection path, F03, F07, F09) | Not reachable through Spark SQL, this harness's only client surface. A genuine harness limitation, recorded as `BLOCKED_CAPABILITY_UNKNOWN` rather than proxied with a weak test | `BLOCKED_TECHNICAL` |
-| U3 | **Clean-machine replay** (WG-14) | Replay runs in an isolated Compose project, not on a different physical host. Disclosed in every reproduction manifest | `BLOCKED_TECHNICAL` |
+| U2 | **Four V4 features the Java fixture helper could not reach** (V4-F02 rejection path, F03, F07, F09) | The helper was built and closed G07, but not these: F02 needs `TableMetadata.addSnapshot`, which is not public API, and F03/F07/F09 have no public writer at any audited ref. Recorded as `BLOCKED_CAPABILITY_UNKNOWN` rather than proxied with a weak test | `BLOCKED_TECHNICAL` |
+| U3a | **Reconstruction from committed state** (WG-14) | Was bundled with U3b below, which overstated the blocker: this half needs no second machine. `iceberg-compat provenance` classifies all 20 dependencies into pinned reconstruction routes and fails if any has none. It **found a real defect** — the Dockerfiles that build our catalog server images used floating base-image tags, so the no-floating-tags rule was enforced on the lockfile but not where it most mattered. Pinned by index digest, with a guard test that now covers `FROM` lines | audit passes; empirical rebuild pending |
+| U3b | **Host independence** (WG-14) | Replay runs in an isolated Compose project, not on different hardware. This host is arm64 running `linux/amd64` under emulation, so OS, Docker version and CPU architecture are all held constant. Disclosed in every reproduction manifest | `BLOCKED_TECHNICAL` — genuinely needs a second machine |
+
+### Closed since this report was first written
+
+- **T1a — does F-01 reproduce against a REST catalog other than the Apache fixture?**
+  **Resolved: it does not.** This was previously listed as blocked on infrastructure we
+  did not have; that was wrong, and the correction is worth recording. It needed a
+  second *process*, not a second machine. A second, independent REST implementation
+  (Lakekeeper 0.9.3, Rust/axum) now runs digest-pinned on the same Postgres container
+  under the `control` Compose profile, and serves client 1.10.1 all six metadata tables
+  over the identical `%1F` request. F-01's *verdict* is unchanged — the cell genuinely
+  fails — but its *attribution* is now the Apache fixture's embedded Jetty rather than
+  the Iceberg REST protocol, and the finding is stated no more widely than that.
+  See ADR-0006.
+- **G07 equality-delete fixture** — **closed.** The pinned Java fixture helper writes a
+  genuine equality delete against the same checksum-attested client jars as the client
+  axis, so gate 8 now proves all three delete representations.
 
 ### Related, and deliberately not closed
 
-- **T1a — does F-01 reproduce against a REST catalog other than the Apache fixture?**
-  The rejection originates in Jetty, so it may be specific to this fixture's HTTP stack.
-  The JDBC control removes REST entirely but cannot answer this. Needs a second REST
-  catalog implementation. The F-01 verdict is scoped accordingly.
 - **V4-F13 — does v4 prohibit new equality deletes?** No stable tag enforces it and
   main's v4 writer never mentions equality deletes, but a precondition class outside the
   audit's scope could. **Deliberately left unclassified** rather than guessed.
 - **V4-F10 (vector type), V4-F11 (constraints)** — specified in `format/spec.md` with no
   implementing code at any audited ref. A fact about Iceberg's development state, **not**
   a gap in our coverage, and explicitly not `BLOCKED_CAPABILITY_UNKNOWN`.
-- **G07 equality-delete fixture** — Spark SQL writes position deletes instead; a pinned
-  Java helper is the only route. Blocks itself, not gate 8.
 
 ---
 
@@ -168,6 +179,10 @@ Named explicitly, as required. **None is a Phase 3 acceptance criterion.**
   stale records earlier in this project.
 - **ADR-0005** supersedes **ADR-0004**; ADR-0004's reasoning is preserved unedited, per
   the standing constraint against rewriting decision history.
+- **ADR-0006** amends **ADR-0002**: two independent catalog controls on the shared
+  Postgres, behind an opt-in Compose profile and explicitly not version axes. This
+  resolved T1a and separated F-01's *attribution* from its *verdict* — the cell still
+  fails; what changed is how widely the failure may be stated.
 - **One correction to the research package**, recorded in `PACKAGE_CORRECTIONS.md` C1:
   the `namespace` fixture's `owner=test` recipe was unexecutable (Spark reserves
   `owner`). Applied atomically across source, both mirrors and both indexes; all 14

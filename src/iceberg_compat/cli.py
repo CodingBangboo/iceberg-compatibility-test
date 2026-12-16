@@ -25,6 +25,7 @@ from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
 from .reports import matrix as matrix_report
+from .reports import provenance
 from .reports import status as status_report
 from .planner import plan as planner
 from .planner.workloads import Policy
@@ -98,12 +99,20 @@ def cmd_resolve(args: argparse.Namespace) -> int:
         )
         return EXIT_USAGE
 
+    # The frozen main SHA is durable state, recorded in built-images.json when the
+    # artifacts were built. Reading it back is what makes `resolve` reproducible from
+    # committed state. Taking it only from a flag meant that omitting the flag quietly
+    # produced a LESS resolved lockfile -- the pinned-main client and server artifacts
+    # silently disappeared and the V4 lane reverted to BLOCKED_ARTIFACT. A guard test
+    # caught that; the fix is to stop requiring a human to retype a pin we already
+    # froze. An explicit flag still wins, so a deliberate re-pin is still possible.
+    v4_commit = args.v4_commit or _frozen_main_commit(args.built_images)
     lockfile = resolve_service.build_lockfile(
         spec_dir=spec_dir,
         infra_pins=args.infra_pins,
         platform=args.platform,
-        v4_commit=args.v4_commit,
-        v4_spec_commit=args.v4_spec_commit,
+        v4_commit=v4_commit,
+        v4_spec_commit=args.v4_spec_commit or v4_commit,
         built_images=args.built_images,
         repo_root=Path.cwd(),
     )
@@ -188,22 +197,38 @@ def cmd_render_env(args: argparse.Namespace) -> int:
         for pin in lockfile["axes"]["iceberg_catalog_server_release"]
     }
 
-    server_pin = servers.get(args.server)
-    if server_pin is None:
-        print(f"FAIL: server release {args.server} not in lockfile", file=sys.stderr)
-        return EXIT_USAGE
-    if server_pin["status"] == "RESOLVED":
-        server_image = server_pin["image_ref"]
-    else:
-        built = _built_images().get(args.server) or {}
+    def server_image_for(release: str) -> str | int:
+        pin = servers.get(release)
+        if pin is None:
+            print(f"FAIL: server release {release} not in lockfile", file=sys.stderr)
+            return EXIT_USAGE
+        if pin["status"] == "RESOLVED":
+            return str(pin["image_ref"])
+        built = _built_images().get(release) or {}
         if built.get("status") != "RESOLVED":
             print(
-                f"FAIL: server {args.server} is {server_pin['status']} and no local build "
-                f"exists. Run scripts/build_server_images.sh {args.server}",
+                f"FAIL: server {release} is {pin['status']} and no local build "
+                f"exists. Run scripts/build_server_images.sh {release}",
                 file=sys.stderr,
             )
             return EXIT_BLOCKED
-        server_image = built["image"]
+        return str(built["image"])
+
+    server_image = server_image_for(args.server)
+    if isinstance(server_image, int):
+        return server_image
+
+    # The second server of the `control` profile. It shares this stack's Postgres and
+    # warehouse, so one client can read ONE table through two server releases with
+    # nothing changing in between. Defaults to the server under test, which makes the
+    # profile a no-op control rather than silently inventing a comparison.
+    # getattr, not attribute access: three call sites build this Namespace by hand
+    # (`doctor`-style lanes and replay), and a new required attribute would break them
+    # at run time rather than at import. The defaults here are argparse's defaults.
+    server_b = getattr(args, "server_b", None) or args.server
+    server_image_b = server_image_for(server_b)
+    if isinstance(server_image_b, int):
+        return server_image_b
 
     def ref(name: str) -> str:
         entry = images[name]
@@ -224,10 +249,31 @@ AWS_SECRET_ACCESS_KEY=password
 AWS_REGION=us-east-1
 REST_PORT={args.rest_port}
 COMPOSE_PROJECT_NAME={args.project}
+
+# --- `control` profile. Controls, never version axes; see docker-compose.yml. ---
+ICEBERG_SERVER_IMAGE_B={server_image_b}
+CONTROL_CATALOG_IMAGE={ref('control_catalog')}
+REST_B_PORT={getattr(args, "rest_b_port", "8182")}
+CONTROL_CATALOG_PORT={getattr(args, "control_catalog_port", "8183")}
 """
     args.output.write_text(content)
-    print(f"wrote {args.output}  (client={args.client} server={args.server})")
+    print(
+        f"wrote {args.output}  (client={args.client} server={args.server} "
+        f"control-profile server-b={server_b})"
+    )
     return EXIT_OK
+
+
+def _frozen_main_commit(built_images: Path | None) -> str | None:
+    """The apache/iceberg main commit frozen when the V4 artifacts were built."""
+    path = built_images or (REPO / "infra" / "server" / "built-images.json")
+    if not Path(path).exists():
+        return None
+    images = (json.loads(Path(path).read_text()).get("images") or {}).values()
+    for entry in images:
+        if entry.get("lane") == "experimental-v4-main" and entry.get("status") == "RESOLVED":
+            return entry.get("source_commit")
+    return None
 
 
 def _built_images() -> dict:
@@ -661,6 +707,33 @@ def cmd_gate7(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_provenance(args: argparse.Namespace) -> int:
+    """Gate 10, the half that does not need a second machine."""
+    report = provenance.audit(REPO)
+    print("Reconstruction audit\n")
+    print(f"  {report['question']}")
+    print(f"  ANSWER: {report['answer'].upper()}\n")
+    for route, count in report["counts"].items():
+        print(f"    {route:38} {count}")
+    if report["unreconstructible"]:
+        print("\n  UNRECONSTRUCTIBLE:")
+        for item in report["unreconstructible"]:
+            print(f"    {item['artifact']}: {item['evidence']}")
+    print(f"\n  SCOPE LIMIT: {report['scope_limit']}")
+
+    # No run directory unless one is asked for: this runs on every commit via
+    # check.sh, and a fresh timestamped directory per check is just clutter.
+    if args.run_id:
+        out = REPO / "artifacts" / args.run_id
+    else:
+        out = REPO / "artifacts"
+    out.mkdir(parents=True, exist_ok=True)
+    target = out / "provenance-audit.json"
+    target.write_text(json.dumps(report, indent=2, sort_keys=True, default=str) + "\n")
+    print(f"\n  wrote {target}")
+    return EXIT_OK if report["reconstructible"] else EXIT_BLOCKED
+
+
 def cmd_q2(args: argparse.Namespace) -> int:
     """Q2 investigation: old client + new server metadata-table rejection."""
     ctx = StackContext(project=args.project, rest_url=args.rest_url)
@@ -704,6 +777,27 @@ def cmd_q2(args: argparse.Namespace) -> int:
     jdbc = evidence.get("jdbc_control") or {}
     print(f"\n  JDBC control (no REST): {jdbc.get('conclusion')}")
 
+    dual = evidence.get("concurrent_dual_server") or {}
+    if dual.get("available"):
+        print("\n  two server releases running at once, same Postgres and warehouse:")
+        for name, row in dual["servers"].items():
+            print(f"    {name:7} {row['server_release']:48} "
+                  f"plain={'ok' if row['plain_read_ok'] else 'FAIL'} "
+                  f"metadata={'ok' if row['metadata_read_ok'] else 'FAIL'}")
+        print(f"    -> {dual['conclusion']}")
+    else:
+        print(f"\n  dual-server control: not available ({dual.get('note')})")
+
+    second = evidence.get("second_rest_implementation") or {}
+    if second.get("available") and second.get("usable_as_control"):
+        print(f"\n  second REST implementation ({second['catalog_kind']}):")
+        print(f"    metadata tables ok    : {second.get('metadata_tables_ok')}")
+        print(f"    metadata tables failed: {second.get('metadata_tables_failed')}")
+        print(f"    -> {second.get('conclusion')}")
+    else:
+        print(f"\n  second REST implementation: not available "
+              f"({second.get('note') or second.get('error')})")
+
     cls = evidence["classification"]
     print(f"\n  VERDICT: {cls['verdict']}")
     if cls.get("scope"):
@@ -712,7 +806,17 @@ def cmd_q2(args: argparse.Namespace) -> int:
     print("\n  discriminators:")
     for name, value in cls["discriminators"].items():
         print(f"    {name}: {value}")
-    print(f"\n  STILL OPEN: {cls['fixture_dependency_unresolved']}")
+    attribution = cls["attribution"]
+    print(f"\n  ATTRIBUTION [{attribution['status']}]"
+          + (f" layer={attribution['layer']}" if attribution.get("layer") else ""))
+    print(f"    {attribution['statement']}")
+    if attribution.get("blast_radius"):
+        print(f"    blast radius: {attribution['blast_radius']}")
+    if attribution.get("to_resolve"):
+        print(f"    to resolve: {attribution['to_resolve']}")
+    print("\n  NOT CLAIMED:")
+    for item in cls["not_claimed"]:
+        print(f"    - {item}")
     print(f"\n  wrote findings/Q2-metadata-table-rejection.json and {out_dir}/")
     return EXIT_OK
 
@@ -1022,12 +1126,27 @@ def build_parser() -> argparse.ArgumentParser:
     fetch.add_argument("releases", nargs="*", help="default: every RESOLVED client release")
     fetch.set_defaults(func=cmd_fetch_jars)
 
+    prov = sub.add_parser(
+        "provenance",
+        help="audit whether every dependency can be rebuilt from committed state",
+    )
+    prov.add_argument("--run-id", default=None)
+    prov.set_defaults(func=cmd_provenance)
+
     render = sub.add_parser("render-env", help="generate infra/compose/.env from the lockfile")
     render.add_argument("--lock", type=Path, default=REPO / "resolved-lock.json")
     render.add_argument("--client", required=True)
     render.add_argument("--server", required=True)
     render.add_argument("--project", default="icebergcompat")
     render.add_argument("--rest-port", default="8181")
+    render.add_argument(
+        "--server-b",
+        default=None,
+        help="second catalog server release for the `control` Compose profile, "
+             "sharing this stack's Postgres and warehouse (default: --server)",
+    )
+    render.add_argument("--rest-b-port", default="8182")
+    render.add_argument("--control-catalog-port", default="8183")
     render.add_argument(
         "--output", type=Path, default=REPO / "infra" / "compose" / ".env"
     )

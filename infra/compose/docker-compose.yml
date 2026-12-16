@@ -123,6 +123,118 @@ services:
     # stale default can never silently define the actor under test.
     command: ["sleep", "infinity"]
 
+  # ================================================================================
+  # CONTROLS. Not version axes, and not started by `docker compose up`.
+  #
+  #   docker compose --profile control up -d
+  #
+  # scope.json#/system_under_test declares exactly two axes: Iceberg client release
+  # and Iceberg catalog server release. Neither service below adds a third. They
+  # exist to answer questions the single-server stack structurally cannot:
+  #
+  #   rest-b          a SECOND Apache fixture release serving the SAME Postgres and
+  #                   the SAME warehouse at the same time. Lets one client read one
+  #                   table through two server releases with nothing changing in
+  #                   between -- no container replacement, no state migration, so a
+  #                   difference in the answer can only be the server binary.
+  #
+  #   control-catalog a second, INDEPENDENT REST implementation (Lakekeeper: Rust +
+  #                   axum, sharing no HTTP stack with the fixture's Jetty). Required
+  #                   to tell "Iceberg's REST protocol is incompatible" apart from
+  #                   "the Apache test fixture's embedded HTTP server rejects this
+  #                   request". The JDBC control removes REST entirely and so cannot
+  #                   answer that question.
+  # ================================================================================
+
+  rest-b:
+    profiles: [control]
+    image: ${ICEBERG_SERVER_IMAGE_B:-${ICEBERG_SERVER_IMAGE}}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-rest-b
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+      create-bucket:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    ports:
+      - "${REST_B_PORT:-8182}:8181"
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://object-store:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      # Deliberately the SAME database as `rest`. Two Iceberg releases sharing one
+      # JdbcCatalog schema is itself part of what this control establishes.
+      CATALOG_URI: jdbc:postgresql://catalog-db:5432/iceberg_catalog
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: iceberg
+      CATALOG_JDBC_STRICT__MODE: "true"
+
+  control-catalog-initdb:
+    profiles: [control]
+    image: ${CATALOG_DB_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog-initdb
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+    networks: [iceberg_net]
+    environment:
+      PGPASSWORD: iceberg
+    # Its own database on the shared server: Lakekeeper owns a different schema and
+    # must not be pointed at the Iceberg JdbcCatalog tables. Idempotent, so repeated
+    # `up` runs neither fail nor destroy an existing control catalog.
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - >-
+        psql -h catalog-db -U iceberg -d postgres -tAc
+        "SELECT 1 FROM pg_database WHERE datname='lakekeeper'" | grep -q 1 ||
+        psql -h catalog-db -U iceberg -d postgres -c "CREATE DATABASE lakekeeper"
+
+  control-catalog-migrate:
+    profiles: [control]
+    image: ${CONTROL_CATALOG_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog-migrate
+    depends_on:
+      control-catalog-initdb:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    environment: &control_catalog_env
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://iceberg:iceberg@catalog-db:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://iceberg:iceberg@catalog-db:5432/lakekeeper
+      # Not a secret: this stack ships fixed throwaway credentials so the Compose file
+      # is runnable as handed over. Nothing here is reachable off the compose network.
+      LAKEKEEPER__PG_ENCRYPTION_KEY: compat-test-not-a-secret
+      LAKEKEEPER__AUTHZ_BACKEND: allowall
+    command: ["migrate"]
+
+  control-catalog:
+    profiles: [control]
+    image: ${CONTROL_CATALOG_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog
+    depends_on:
+      control-catalog-migrate:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    ports:
+      - "${CONTROL_CATALOG_PORT:-8183}:8181"
+    environment: *control_catalog_env
+    command: ["serve"]
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+
 networks:
   iceberg_net:
 

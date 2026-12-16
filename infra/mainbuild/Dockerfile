@@ -1,5 +1,18 @@
 # syntax=docker/dockerfile:1.7
 #
+# BASE IMAGES ARE PINNED BY INDEX DIGEST. The no-floating-tags rule (handover 4A,
+# ADR-0003) was being enforced only on the lockfile, so these `FROM` lines were the
+# one place a floating reference survived -- and they are the worst place for one,
+# because they decide the JDK a catalog server is built with and runs on. A rebuild
+# on another machine could silently pick up a different base and produce a different
+# runtime, which is exactly what gate 10 reproducibility is supposed to exclude.
+#
+# These are INDEX digests, not platform digests: the builder stages run native via
+# $BUILDPLATFORM while the runtime stage is linux/amd64, so the reference has to stay
+# multi-arch. To refresh one, take the `index_ref` from
+# iceberg_compat.services.registry.resolve_digest(repo, tag) -- never the
+# `image_ref`, which is platform specific, and never a hand-copied digest.
+#
 # Build BOTH the catalog server and the Spark client runtime from one pinned
 # apache/iceberg commit, in a single Gradle invocation.
 #
@@ -27,7 +40,7 @@ ARG PG_JDBC_SHA1=67f8093e8d8104c74bbf588392ac3229803f5d17
 ARG SPARK_VERSION=3.5
 ARG SCALA_VERSION=2.12
 
-FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS builder
+FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS builder
 ARG ICEBERG_REF
 ARG SPARK_VERSION
 ARG SCALA_VERSION
@@ -82,14 +95,14 @@ FROM scratch AS artifacts
 COPY --from=builder /artifacts /artifacts
 
 # Driver for the Postgres-backed catalog, verified by checksum.
-FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk AS driver
+FROM --platform=$BUILDPLATFORM eclipse-temurin:17-jdk@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9 AS driver
 ARG PG_JDBC_VERSION
 ARG PG_JDBC_SHA1
 ADD https://repo1.maven.org/maven2/org/postgresql/postgresql/${PG_JDBC_VERSION}/postgresql-${PG_JDBC_VERSION}.jar /tmp/postgresql.jar
 RUN set -eu; echo "${PG_JDBC_SHA1}  /tmp/postgresql.jar" | sha1sum -c -
 
 # Catalog server runtime, identical in shape to the release-tag build.
-FROM eclipse-temurin:21-jre-noble AS server
+FROM eclipse-temurin:21-jre-noble@sha256:d8c4be3c3bfbb003cf84ce7ad32dd73533cee8f21bd8a0a1f9a38eaddcdfd443 AS server
 ARG ICEBERG_REF
 ARG PG_JDBC_VERSION
 RUN set -xeu && \

@@ -241,6 +241,32 @@ class TestNoFloatingTags:
         assert registry._normalise("postgres") == "library/postgres"
         assert registry._normalise("apache/spark") == "apache/spark"
 
+    def test_dockerfile_base_images_are_digest_pinned(self, repo_root):
+        """The rule was enforced on the lockfile but not on our own Dockerfiles.
+
+        These `FROM` lines decide the JDK a catalog server is BUILT with and RUNS on.
+        A floating one means a rebuild elsewhere can produce a different runtime --
+        precisely what gate 10 reproducibility is supposed to exclude, and the sort of
+        gap that only shows up when someone else runs the build.
+        """
+        import re
+
+        dockerfiles = sorted(repo_root.glob("infra/**/Dockerfile"))
+        assert dockerfiles, "expected Dockerfiles under infra/"
+        floating = []
+        for path in dockerfiles:
+            for number, line in enumerate(path.read_text().splitlines(), 1):
+                match = re.match(r"\s*FROM\s+(?:--\S+\s+)*(\S+)", line)
+                if not match:
+                    continue
+                ref = match.group(1)
+                # `scratch` has no digest, and a later stage may name an earlier one.
+                if ref == "scratch" or "/" not in ref and ":" not in ref:
+                    continue
+                if "@sha256:" not in ref:
+                    floating.append(f"{path.relative_to(repo_root)}:{number}: {ref}")
+        assert not floating, "floating base images:\n  " + "\n  ".join(floating)
+
 
 class TestDeterminism:
     def test_canonical_json_is_order_independent(self):
@@ -322,3 +348,326 @@ class TestFixtureChecksCanActuallyFail:
                    for line in harness.last_fixture_error)
         assert not any(line.startswith("at ")
                        for line in harness.last_fixture_error), "stack frames are noise"
+
+
+class TestControlCatalogIsNotAVersionAxis:
+    """The second REST implementation is a control. If it ever becomes an axis the
+    64-cell census silently inflates and every coverage claim built on it is wrong."""
+
+    def test_control_catalog_is_registered_as_infrastructure(self, repo_root):
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        images = lockfile["supporting_infrastructure"]["images"]
+        assert "control_catalog" in images, (
+            "the second REST implementation must be pinned like any other dependency"
+        )
+        assert "@sha256:" in images["control_catalog"]["image_ref"]
+
+    def test_control_catalog_is_absent_from_both_axes(self, repo_root):
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        for axis in lockfile["axes"].values():
+            for pin in axis:
+                blob = json.dumps(pin).lower()
+                assert "lakekeeper" not in blob, (
+                    "the control catalog leaked into a version axis; scope.json "
+                    "declares exactly two axes"
+                )
+
+    def test_census_is_unchanged_by_the_control(self, repo_root):
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        counts = lockfile["counts"]
+        assert counts["client_candidates"] == 4
+        assert counts["server_candidates"] == 4
+        assert counts["configuration_obligations"] == 64
+
+    def test_control_services_do_not_start_by_default(self, repo_root):
+        """`docker compose up` must stay the Quickstart-shaped deliverable."""
+        import re
+
+        text = (repo_root / "infra" / "compose" / "docker-compose.yml").read_text()
+        for service in ("rest-b", "control-catalog", "control-catalog-migrate",
+                        "control-catalog-initdb"):
+            block = re.search(
+                rf"^  {re.escape(service)}:\n((?:    .*\n|\n)*)", text, re.M
+            )
+            assert block, f"{service} not found in the compose file"
+            assert "profiles: [control]" in block.group(1), (
+                f"{service} must be behind the `control` profile, or a plain "
+                "`docker compose up` silently starts a second catalog"
+            )
+
+
+class TestAttributionNeverOutrunsItsEvidence:
+    """Verdict and attribution are separate axes. A reproduced failure stays a
+    failure; what may be *claimed* about its generality depends on the control."""
+
+    @staticmethod
+    def _reproduced_evidence(**extra):
+        cells = [
+            {"cell": "client 1.10.1 x server 1.10.1", "is_same_version_control": True,
+             "verdict": "NOT_REPRODUCED"},
+            {"cell": "client 1.12.0 x server 1.12.0", "is_same_version_control": True,
+             "verdict": "NOT_REPRODUCED"},
+            {"cell": "client 1.10.1 x server 1.12.0", "is_same_version_control": False,
+             "verdict": "REPRODUCED", "ordinary_operations": {"ok": True}},
+        ]
+        evidence = {
+            "cells": cells,
+            "server_path_probes": {
+                "1.10.1": {"forms": {"unit_separator_ns":
+                                     {"suspicious_path_character": False}}},
+                "1.12.0": {"forms": {"unit_separator_ns":
+                                     {"suspicious_path_character": True}}},
+            },
+            "jdbc_control": {"setup_ok": True, "metadata_tables_failed": []},
+        }
+        evidence.update(extra)
+        return evidence
+
+    def test_without_a_second_implementation_attribution_stays_unresolved(self):
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence())
+        assert result["verdict"] == "FAIL_COMPATIBILITY"
+        assert result["attribution"]["status"] == "UNRESOLVED"
+        assert result["attribution"]["layer"] is None
+
+    def test_a_control_that_failed_to_start_is_not_evidence(self):
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence(
+            second_rest_implementation={"available": False, "error": "unreachable"},
+        ))
+        assert result["attribution"]["status"] == "UNRESOLVED", (
+            "a control that never started must never read as a result"
+        )
+
+    def test_second_implementation_accepting_attributes_to_the_fixture(self):
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence(
+            second_rest_implementation={
+                "available": True, "usable_as_control": True, "setup_ok": True,
+                "metadata_tables_failed": [],
+            },
+        ))
+        assert result["attribution"]["status"] == "RESOLVED"
+        assert result["attribution"]["layer"] == "apache_rest_fixture_http_layer"
+
+    def test_learning_the_cause_never_downgrades_the_verdict(self):
+        """The whole point of the guard. Discovering that the fixture's HTTP layer is
+        responsible explains the failure; it does not make the cell pass."""
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence(
+            second_rest_implementation={
+                "available": True, "usable_as_control": True, "setup_ok": True,
+                "metadata_tables_failed": [],
+            },
+        ))
+        assert result["verdict"] == "FAIL_COMPATIBILITY"
+        assert result["verdict"] not in ("PASS_SUPPORTED", "PASS_EXPECTED_REJECTION",
+                                         "BLOCKED_FIXTURE", "NOT_APPLICABLE")
+
+    def test_second_implementation_rejecting_generalises_the_finding(self):
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence(
+            second_rest_implementation={
+                "available": True, "usable_as_control": True, "setup_ok": True,
+                "metadata_tables_failed": ["snapshots"],
+            },
+        ))
+        assert result["attribution"]["layer"] == "iceberg_rest_protocol_or_request_shape"
+        assert not any("one demonstrably does not" in c
+                       for c in result["not_claimed"])
+
+    def test_a_control_advertising_its_own_separator_is_rejected_as_invalid(self):
+        """If the control advertises `namespace-separator`, the old client never sends
+        %1F to it and the comparison is between two different requests."""
+        from iceberg_compat.runner import metadata_tables
+
+        result = metadata_tables.classify(self._reproduced_evidence(
+            second_rest_implementation={
+                "available": True, "usable_as_control": False,
+                "note": "advertises a namespace-separator override",
+            },
+        ))
+        assert result["attribution"]["status"] == "UNRESOLVED"
+
+
+class TestMultiRegistryResolution:
+    def test_only_docker_hub_gets_the_library_shorthand(self):
+        assert registry._normalise("postgres", "docker.io") == "library/postgres"
+        assert registry._normalise("catalog", "quay.io") == "catalog"
+
+    def test_a_repository_path_is_not_mistaken_for_a_host(self):
+        assert registry.split_host("apache/spark") == ("docker.io", "apache/spark")
+        assert registry.split_host("postgres") == ("docker.io", "postgres")
+        assert registry.split_host("quay.io/lakekeeper/catalog") == (
+            "quay.io", "lakekeeper/catalog"
+        )
+
+    def test_an_unknown_registry_is_blocked_not_guessed(self):
+        with pytest.raises(registry.ImageUnavailable):
+            registry.resolve_digest("gcr.io/some/image", "v1")
+
+
+class TestFrozenPinsSurviveRegeneration:
+    """Regenerating the lockfile must not quietly un-resolve anything.
+
+    `resolve` used to take the frozen apache/iceberg main commit only from a command
+    line flag. Running it without the flag silently dropped the pinned-main client and
+    server artifacts and reverted the V4 lane to BLOCKED_ARTIFACT -- a *less* resolved
+    lockfile from the same committed inputs, with no warning. A pin we have already
+    frozen must be read back from durable state, not retyped by hand.
+    """
+
+    def test_the_frozen_main_commit_is_read_from_built_images(self, repo_root):
+        from iceberg_compat.cli import _frozen_main_commit
+
+        commit = _frozen_main_commit(repo_root / "infra" / "server" / "built-images.json")
+        assert commit and len(commit) == 40, commit
+
+    def test_missing_built_images_is_none_not_a_crash(self, tmp_path):
+        from iceberg_compat.cli import _frozen_main_commit
+
+        assert _frozen_main_commit(tmp_path / "absent.json") is None
+
+    def test_pinned_main_artifacts_are_registered_in_the_lockfile(self, repo_root):
+        lockfile = json.loads((repo_root / "resolved-lock.json").read_text())
+        v4 = lockfile["experimental_v4"]
+        pins = v4.get("pinned_main_artifacts") or {}
+        assert pins.get("client", {}).get("status") == "RESOLVED", (
+            "the pinned-main client artifacts vanished from the lockfile"
+        )
+        assert pins.get("server", {}).get("status") == "RESOLVED", (
+            "the pinned-main server artifacts vanished from the lockfile"
+        )
+        assert pins.get("is_floating_ref") is False
+        assert len(pins.get("source_commit") or "") == 40
+
+    def test_an_unknown_registry_blocks_tag_listing_too(self):
+        with pytest.raises(registry.ImageUnavailable):
+            registry.list_tags("gcr.io/some/image")
+
+
+class TestControlSetupFailsClosed:
+    """A control that did not actually come up must never read as evidence."""
+
+    def test_a_server_error_is_not_mistaken_for_already_bootstrapped(self, monkeypatch):
+        from iceberg_compat.services import control_catalog
+
+        monkeypatch.setattr(control_catalog, "wait_healthy", lambda *a, **k: {"healthy": True})
+        monkeypatch.setattr(
+            control_catalog, "_request",
+            lambda url, method="GET", body=None: (500, "internal error"),
+        )
+        with pytest.raises(control_catalog.ControlCatalogError):
+            control_catalog.ensure_ready(1234)
+
+    def test_already_bootstrapped_is_accepted(self, monkeypatch):
+        from iceberg_compat.services import control_catalog
+
+        monkeypatch.setattr(control_catalog, "wait_healthy", lambda *a, **k: {"healthy": True})
+
+        def fake(url, method="GET", body=None):
+            if url.endswith("/bootstrap"):
+                return 400, '{"error":{"type":"CatalogAlreadyBootstrapped"}}'
+            if url.endswith("/warehouse"):
+                return 200, json.dumps({"warehouses": [{"name": "compat"}]})
+            return 200, json.dumps({"overrides": {}, "defaults": {"prefix": "p"}})
+
+        monkeypatch.setattr(control_catalog, "_request", fake)
+        result = control_catalog.ensure_ready(1234)
+        assert result["warehouse"] == "compat"
+        assert result["steps"][0]["already_bootstrapped"] is True
+
+    def test_a_control_advertising_a_separator_is_flagged_invalid(self, monkeypatch):
+        """Were the control to advertise `namespace-separator`, the old client would
+        never send it %1F and the comparison would be between two different requests."""
+        from iceberg_compat.services import control_catalog
+
+        monkeypatch.setattr(control_catalog, "wait_healthy", lambda *a, **k: {"healthy": True})
+
+        def fake(url, method="GET", body=None):
+            if url.endswith("/bootstrap"):
+                return 204, ""
+            if url.endswith("/warehouse"):
+                return 200, json.dumps({"warehouses": [{"name": "compat"}]})
+            return 200, json.dumps({"overrides": {"namespace-separator": "%2E"}})
+
+        monkeypatch.setattr(control_catalog, "_request", fake)
+        result = control_catalog.ensure_ready(1234)
+        assert "control_validity_warning" in result
+
+
+class TestReconstructionAudit:
+    """Gate 10's host-independent half. The audit must be able to FAIL -- the recurring
+    defect in this project has been checks that pass without checking anything."""
+
+    def test_every_dependency_has_a_reconstruction_route(self, repo_root):
+        from iceberg_compat.reports import provenance
+
+        report = provenance.audit(repo_root)
+        assert report["items"], "audit found no dependencies at all"
+        assert report["reconstructible"], report["unreconstructible"]
+        assert report["counts"].get(provenance.UNRECONSTRUCTIBLE, 0) == 0
+
+    def test_a_floating_base_image_makes_a_server_image_unreconstructible(
+        self, repo_root, tmp_path, monkeypatch
+    ):
+        """The condition that actually existed before the base images were pinned."""
+        from iceberg_compat.reports import provenance
+
+        # A throwaway repo shaped like ours, with one floating FROM.
+        (tmp_path / "infra" / "server").mkdir(parents=True)
+        (tmp_path / "infra" / "jars").mkdir(parents=True)
+        (tmp_path / "infra" / "server" / "Dockerfile").write_text(
+            "FROM eclipse-temurin:17-jdk AS builder\nFROM azul/zulu-openjdk:17-jre-headless\n"
+        )
+        (tmp_path / "infra" / "server" / "built-images.json").write_text(json.dumps(
+            {"images": {"9.9.9": {"status": "RESOLVED", "image": "x:9.9.9",
+                                  "source_tag": "apache-iceberg-9.9.9",
+                                  "source_commit": "a" * 40}}}
+        ))
+        (tmp_path / "infra" / "infrastructure-pins.json").write_text(json.dumps({}))
+        (tmp_path / "resolved-lock.json").write_text(json.dumps(
+            {"supporting_infrastructure": {"images": {}}}
+        ))
+
+        report = provenance.audit(tmp_path)
+        assert not report["reconstructible"]
+        assert report["answer"] == "yes"
+        assert any("not digest-pinned" in i["evidence"]
+                   for i in report["unreconstructible"])
+
+    def test_a_server_image_with_no_recorded_source_is_unreconstructible(self, tmp_path):
+        from iceberg_compat.reports import provenance
+
+        (tmp_path / "infra" / "server").mkdir(parents=True)
+        (tmp_path / "infra" / "jars").mkdir(parents=True)
+        (tmp_path / "infra" / "server" / "Dockerfile").write_text(
+            "FROM eclipse-temurin:17-jdk@sha256:" + "b" * 64 + "\n"
+        )
+        (tmp_path / "infra" / "server" / "built-images.json").write_text(json.dumps(
+            {"images": {"9.9.9": {"status": "RESOLVED", "image": "x:9.9.9"}}}
+        ))
+        (tmp_path / "infra" / "infrastructure-pins.json").write_text(json.dumps({}))
+        (tmp_path / "resolved-lock.json").write_text(json.dumps(
+            {"supporting_infrastructure": {"images": {}}}
+        ))
+
+        report = provenance.audit(tmp_path)
+        assert not report["reconstructible"]
+        assert "no upstream commit or tag recorded" in (
+            report["unreconstructible"][0]["evidence"]
+        )
+
+    def test_the_audit_does_not_claim_host_independence(self, repo_root):
+        """The whole reason U3 was split. Passing this audit must not read as
+        clean-machine replay, which still needs a second machine."""
+        from iceberg_compat.reports import provenance
+
+        report = provenance.audit(repo_root)
+        assert "does NOT establish host independence" in report["scope_limit"]
+        assert any("clean-machine replay" in c for c in report["does_not_claim"])

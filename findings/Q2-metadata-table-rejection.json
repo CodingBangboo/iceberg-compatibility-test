@@ -11,8 +11,8 @@
         "ok": true,
         "snapshot_count": 2,
         "snapshot_ids": [
-          5936554660322255113,
-          1797609052111139762
+          2678877685983255422,
+          5209872213957245844
         ]
       },
       "is_same_version_control": true,
@@ -101,8 +101,8 @@
         "ok": true,
         "snapshot_count": 2,
         "snapshot_ids": [
-          8787371636832076317,
-          7156470737149843740
+          2353001371339539606,
+          4019421809367335404
         ]
       },
       "is_same_version_control": true,
@@ -191,8 +191,8 @@
         "ok": true,
         "snapshot_count": 2,
         "snapshot_ids": [
-          7588102592831440283,
-          4104573679791398533
+          8892966764930911639,
+          7573875044234444018
         ]
       },
       "is_same_version_control": false,
@@ -437,8 +437,8 @@
         "ok": true,
         "snapshot_count": 2,
         "snapshot_ids": [
-          1845238455744362998,
-          2972069945367105344
+          8858906827231073836,
+          7780356051364613414
         ]
       },
       "is_same_version_control": false,
@@ -518,6 +518,12 @@
     }
   ],
   "classification": {
+    "attribution": {
+      "blast_radius": "Any catalog whose HTTP layer rejects the REST spec's default %1F namespace separator. Catalogs on a different HTTP stack, as demonstrated here, are unaffected.",
+      "layer": "apache_rest_fixture_http_layer",
+      "statement": "A second, independent REST implementation sharing no HTTP stack with the fixture serves the SAME client the SAME metadata tables over the SAME request shape. The rejection is therefore a property of the HTTP layer embedded in the Apache REST fixture build, NOT of the Iceberg REST protocol and NOT of the old client's request being malformed. The fixture is an artifact published by Apache Iceberg, so this remains an Iceberg defect -- it is simply not a protocol one.",
+      "status": "RESOLVED"
+    },
     "discriminators": {
       "client_reads_metadata_tables_without_rest": true,
       "ordinary_operations_unaffected_on_failing_cells": true,
@@ -525,18 +531,93 @@
         "client 1.10.1 x server 1.12.0"
       ],
       "same_version_controls_clean": true,
+      "second_rest_implementation_accepts_the_request": true,
+      "second_rest_implementation_available": true,
       "server_http_layer_discriminates": true,
-      "server_probe_note": "identical curl request using the REST spec's default %1F namespace separator, rejected per server: {'1.10.1': False, '1.12.0': True}"
+      "server_probe_note": "identical curl request using the REST spec's default %1F namespace separator, rejected per server: {'1.10.1': False, '1.12.0': True}",
+      "two_server_releases_disagree_simultaneously": true
     },
-    "fixture_dependency_unresolved": "The catalog under test is the Apache REST test fixture. The handover warns it 'is a test implementation, not a proxy for all commercial catalogs'. The JDBC control removes REST entirely but does not exercise a second REST implementation, so whether other REST catalogs reject the same request remains OPEN. Any verdict above is therefore scoped to this catalog.",
     "not_claimed": [
-      "that this affects catalogs other than the Apache REST test fixture",
+      "that the Iceberg REST protocol is incompatible across these releases",
+      "that REST catalogs in general reject this request -- one demonstrably does not",
       "that any operation outside the META.* family is affected",
-      "that the same-version cells are affected"
+      "that the same-version cells are affected",
+      "that Lakekeeper is otherwise Iceberg-compatible; it is used here as a reference point for one request shape, nothing more"
     ],
     "reason": "Two independent discriminators agree. (1) An identical curl request, with no Iceberg client in the path, is accepted by one server release and rejected by another -- so the rejection is a property of the server's HTTP layer reached over the REST protocol, not of our client configuration. (2) The same client reads the same metadata tables successfully through a JDBC catalog, so its metadata-table support is not at fault. Ordinary operations on the failing cell are unaffected, so the scope is the metadata-table addressing family and nothing wider.",
-    "scope": "META.* family, on the affected cross-version cell only",
-    "verdict": "FAIL_COMPATIBILITY"
+    "scope": "META.* family, on the affected cross-version cell only. How far this generalises is reported separately under `attribution`, which is answered by the second REST implementation rather than assumed here.",
+    "verdict": "FAIL_COMPATIBILITY",
+    "verdict_vs_attribution": "The verdict is about the cell: the configuration under test failed, and that is not downgraded by learning what caused it. The attribution is about generality, and it is what governs how far the finding may be stated."
+  },
+  "concurrent_dual_server": {
+    "available": true,
+    "client": "1.10.1",
+    "conclusion": "the two server releases disagree about the same table at the same instant",
+    "confound_removed": "No server replacement between the two reads: both servers were already running, on one catalog database and one warehouse.",
+    "metadata_reads_disagree": true,
+    "ordinary_reads_agree": true,
+    "server_images_differ": true,
+    "servers": {
+      "rest": {
+        "exception_trace_tail": [
+          "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+          "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+          "Malformed request: {",
+          "\"message\":\"Suspicious Path Character\",",
+          "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+          "\"message\":\"Suspicious Path Character\",",
+          "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+          "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+          "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+          "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+          "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+          "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+          "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+          "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+          "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+          "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+          "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+          "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+          "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+          "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+          "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+          "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+          "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+          "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+          "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+        ],
+        "metadata_read_ok": false,
+        "metadata_rows": [],
+        "plain_read_ok": true,
+        "plain_rows": [
+          {
+            "n": 4
+          }
+        ],
+        "rest_uri": "http://rest:8181",
+        "server_release": "iceberg-compat/iceberg-rest-fixture:1.12.0",
+        "suspicious_path_character": true
+      },
+      "rest-b": {
+        "exception_trace_tail": [],
+        "metadata_read_ok": true,
+        "metadata_rows": [
+          {
+            "n": 2
+          }
+        ],
+        "plain_read_ok": true,
+        "plain_rows": [
+          {
+            "n": 4
+          }
+        ],
+        "rest_uri": "http://rest-b:8181",
+        "server_release": "iceberg-compat/iceberg-rest-fixture:1.10.1",
+        "suspicious_path_character": false
+      }
+    },
+    "table": "q2.t_1_10_1_1_12_0"
   },
   "decision": "DECISIONS.md D2 (INVESTIGATION AUTHORIZED)",
   "investigation": "Q2",
@@ -597,6 +678,159 @@
     "setup_exception_tail": [],
     "setup_ok": true
   },
+  "second_rest_implementation": {
+    "available": true,
+    "catalog_kind": "second REST implementation (lakekeeper, Rust/axum)",
+    "client": "1.10.1",
+    "conclusion": "a second REST implementation serves the SAME client the SAME metadata tables, so the rejection is not a property of the Iceberg REST protocol",
+    "direct_probe": {
+      "body": "{\"error\":{\"message\":\"Table not found or action can_get_metadata forbidden for Anonymous\",\"type\":\"TableActionForbidden\",\"code\":404,\"stack\":[\"01a27cea-d604-7660-9f48-5c0c7df22329\"]}}",
+      "http_status": "404",
+      "rejected_below_iceberg": false,
+      "request_path": "/catalog/v1/d7705fbe-f8fd-11f1-afd0-47599b7af912/namespaces/q2%1Ft1a_t/tables/snapshots",
+      "suspicious_path_character": false
+    },
+    "metadata_tables": {
+      "files": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 4
+          }
+        ],
+        "suspicious_path_character": false
+      },
+      "history": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 2
+          }
+        ],
+        "suspicious_path_character": false
+      },
+      "manifests": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 2
+          }
+        ],
+        "suspicious_path_character": false
+      },
+      "partitions": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 1
+          }
+        ],
+        "suspicious_path_character": false
+      },
+      "refs": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 1
+          }
+        ],
+        "suspicious_path_character": false
+      },
+      "snapshots": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [
+          {
+            "n": 2
+          }
+        ],
+        "suspicious_path_character": false
+      }
+    },
+    "metadata_tables_failed": [],
+    "metadata_tables_ok": [
+      "files",
+      "history",
+      "manifests",
+      "partitions",
+      "refs",
+      "snapshots"
+    ],
+    "separates": "explanation 1 (Iceberg REST protocol incompatibility) from explanation 2 (a property of the Apache test fixture)",
+    "setup": {
+      "advertised_config": {
+        "defaults": {
+          "prefix": "d7705fbe-f8fd-11f1-afd0-47599b7af912",
+          "rest-page-size": "100"
+        },
+        "http_status": 200,
+        "namespace_separator": null,
+        "overrides": {
+          "uri": "http://localhost:8183/catalog"
+        }
+      },
+      "health": {
+        "detail": {
+          "health": "ok",
+          "services": {
+            "auth": [],
+            "catalog": [
+              {
+                "lastCheck": 1797391992058,
+                "name": "read_pool",
+                "status": "ok"
+              },
+              {
+                "lastCheck": 1797391992058,
+                "name": "write_pool",
+                "status": "ok"
+              }
+            ],
+            "secrets": [
+              {
+                "lastCheck": 1797391999321,
+                "name": "read_pool",
+                "status": "ok"
+              },
+              {
+                "lastCheck": 1797391999321,
+                "name": "write_pool",
+                "status": "ok"
+              }
+            ]
+          }
+        },
+        "healthy": true
+      },
+      "implementation": "lakekeeper (Rust, axum/hyper)",
+      "prefix_from_config": "d7705fbe-f8fd-11f1-afd0-47599b7af912",
+      "rest_uri": "http://control-catalog:8181/catalog",
+      "steps": [
+        {
+          "already_bootstrapped": true,
+          "http_status": 400,
+          "response": "{\"error\":{\"message\":\"Catalog already bootstrapped\",\"type\":\"CatalogAlreadyBootstrapped\",\"code\":400,\"stack\":[\"01a27ce9-6aef-7b13-9651-fa6604031ff1\"]}}",
+          "step": "bootstrap"
+        },
+        {
+          "existing": [
+            "compat"
+          ],
+          "http_status": 200,
+          "step": "list_warehouses"
+        }
+      ],
+      "warehouse": "compat"
+    },
+    "setup_exception_tail": [],
+    "setup_ok": true,
+    "usable_as_control": true
+  },
   "server_path_probes": {
     "1.10.1": {
       "advertised_config": {
@@ -620,7 +854,7 @@
           "suspicious_path_character": false
         },
         "plain_table": {
-          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-f74395b3-c1da-403d-83ce-f574a1239bb5.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"c9ae63b9-5950-4d7e-866d-f63e00959bac\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797380559477,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
+          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-a034f5bc-4f26-4b2e-b73b-0c6c12c420cd.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"fbf0e7aa-6c6c-40eb-be7b-4b4fb98a0e3e\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797391642598,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
           "http_status": "200",
           "rejected_below_iceberg": false,
           "request_path": "/v1/namespaces/q2/tables/t_1_10_1_1_12_0",
@@ -664,7 +898,7 @@
           "suspicious_path_character": false
         },
         "plain_table": {
-          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-f74395b3-c1da-403d-83ce-f574a1239bb5.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"c9ae63b9-5950-4d7e-866d-f63e00959bac\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797380559477,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
+          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-a034f5bc-4f26-4b2e-b73b-0c6c12c420cd.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"fbf0e7aa-6c6c-40eb-be7b-4b4fb98a0e3e\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797391642598,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
           "http_status": "200",
           "rejected_below_iceberg": false,
           "request_path": "/v1/namespaces/q2/tables/t_1_10_1_1_12_0",

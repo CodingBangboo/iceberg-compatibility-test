@@ -298,6 +298,7 @@
       "summary_counts": {
         "implemented_in_stable": 5,
         "implemented_on_main_only": 6,
+        "note": "Counts are as originally audited from source. V4-F14 has since been corrected by execution (see corrections_from_execution): it is implemented in stable 1.12.0 for the leaf manifest layer, not main-only. Corrected totals: implemented_in_stable 6, implemented_on_main_only 5.",
         "specified_not_implemented": 3,
         "total": 14,
         "unresolved": 1
@@ -424,6 +425,15 @@
         "role": "Durable catalog backend",
         "status": "RESOLVED",
         "tag": "17.12-alpine"
+      },
+      "control_catalog": {
+        "digest": "sha256:4d1b7a727e191d7134c897e02335e7767b136e94e0987355b1ac60174eb3644f",
+        "image_ref": "quay.io/lakekeeper/catalog@sha256:4d1b7a727e191d7134c897e02335e7767b136e94e0987355b1ac60174eb3644f",
+        "platform": "linux/amd64",
+        "repository": "quay.io/lakekeeper/catalog",
+        "role": "Second, independent REST catalog implementation -- a CONTROL, never a version axis",
+        "status": "RESOLVED",
+        "tag": "v0.9.3"
       },
       "object_store": {
         "digest": "sha256:ba0a1b53e36f321c0d46f3867104abef169f7bc59c467c664ddac87e7ddc9a8b",

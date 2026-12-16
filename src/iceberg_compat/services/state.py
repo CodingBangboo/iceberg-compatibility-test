@@ -52,6 +52,16 @@ class StackContext:
         return f"{self.project}-spark"
 
     @property
+    def rest_b_container(self) -> str:
+        """Second Apache fixture release, `control` profile. Shares this Postgres."""
+        return f"{self.project}-rest-b"
+
+    @property
+    def control_catalog_container(self) -> str:
+        """Second REST *implementation*, `control` profile. Not a version axis."""
+        return f"{self.project}-control-catalog"
+
+    @property
     def catalog_db_volume(self) -> str:
         return f"{self.project}_catalog_db_data"
 

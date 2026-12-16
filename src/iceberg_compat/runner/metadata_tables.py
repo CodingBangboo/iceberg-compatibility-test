@@ -50,7 +50,7 @@ from pathlib import Path
 from ..adapters import spark
 from ..oracles import catalog as catalog_oracle
 from ..oracles import storage as storage_oracle
-from ..services import compose, jars as jars_service, redact
+from ..services import compose, control_catalog, jars as jars_service, redact
 from ..services.state import StackContext
 from . import transitions
 
@@ -448,6 +448,272 @@ def jdbc_catalog_control(
 
 
 # --------------------------------------------------------------------------------
+# 3b. Two Apache servers at once, on the SAME Postgres and the SAME warehouse
+# --------------------------------------------------------------------------------
+
+def concurrent_dual_server(
+    ctx: StackContext, *, client: str, jars_dir: Path, table: str,
+) -> dict:
+    """Read ONE table through TWO server releases running at the same time.
+
+    Every cross-version cell above is sequential: the server container is replaced
+    between measurements. That leaves a confound the cell evidence cannot remove --
+    something about the replacement, rather than the server build, could explain the
+    difference.
+
+    Here both releases are up simultaneously against the same catalog database and the
+    same object store, so between the two reads *nothing changes at all*: same client
+    jars, same table, same bytes, no restart. A difference in the answer can only be
+    the server binary that served it.
+    """
+    classpath = jars_service.classpath(jars_dir, client)
+    fq = f"{NAMESPACE}.{table}"
+    servers = {
+        "rest": "http://rest:8181",
+        "rest-b": "http://rest-b:8181",
+    }
+    reachable = {
+        name: _container_running(f"{ctx.project}-{name}") for name in servers
+    }
+    if not all(reachable.values()):
+        return {
+            "available": False,
+            "containers_running": reachable,
+            "note": (
+                "needs the `control` Compose profile: "
+                "COMPOSE_PROFILES=control docker compose up -d"
+            ),
+        }
+
+    results: dict[str, dict] = {}
+    for name, uri in servers.items():
+        # run_sql emits its own catalog_conf() first and this one after, so these
+        # --conf values override the defaults (later wins). That ordering is load
+        # bearing: if it did not hold, both reads would silently go to `rest` and the
+        # comparison would be of one server with itself. It fails CLOSED rather than
+        # quietly -- both reads would then agree and `metadata_reads_disagree` would be
+        # False -- and the measured asymmetry below is itself the proof that the
+        # override takes effect.
+        conf = spark.catalog_conf(rest_uri=uri)
+        plain = spark.run_sql(
+            ctx.spark_container,
+            f"SELECT {spark.json_row('count(*) AS n')} FROM {fq};",
+            classpath, extra_conf=conf,
+        )
+        meta = spark.run_sql(
+            ctx.spark_container,
+            f"SELECT {spark.json_row('count(*) AS n')} FROM {fq}.snapshots;",
+            classpath, extra_conf=conf,
+        )
+        results[name] = {
+            "rest_uri": uri,
+            "server_release": _release_of(ctx, f"{ctx.project}-{name}"),
+            "plain_read_ok": plain.returncode == 0,
+            "plain_rows": plain.rows,
+            "metadata_read_ok": meta.returncode == 0,
+            "metadata_rows": meta.rows,
+            "suspicious_path_character": "Suspicious Path Character" in (meta.stderr or ""),
+            "exception_trace_tail": _exception_lines(meta.stderr or ""),
+        }
+
+    # Without this the "control" could silently be one release compared with itself,
+    # which would make any agreement meaningless and any disagreement alarming.
+    images = {r["server_release"] for r in results.values()}
+    if len(images) < 2:
+        return {
+            "available": False,
+            "servers": results,
+            "note": (
+                "both servers run the same image, so there is no comparison to make. "
+                "Render .env with a different --server-b."
+            ),
+        }
+
+    plain_agree = len({r["plain_read_ok"] for r in results.values()}) == 1
+    meta_disagree = len({r["metadata_read_ok"] for r in results.values()}) > 1
+    return {
+        "available": True,
+        "server_images_differ": True,
+        "client": client,
+        "table": fq,
+        "servers": results,
+        "ordinary_reads_agree": plain_agree,
+        "metadata_reads_disagree": meta_disagree,
+        "confound_removed": (
+            "No server replacement between the two reads: both servers were already "
+            "running, on one catalog database and one warehouse."
+        ),
+        "conclusion": (
+            "the two server releases disagree about the same table at the same instant"
+            if meta_disagree and plain_agree
+            else "no simultaneous disagreement observed"
+        ),
+    }
+
+
+def _container_running(name: str) -> bool:
+    result = subprocess.run(
+        ["docker", "inspect", "-f", "{{.State.Running}}", name],
+        capture_output=True, text=True, timeout=30,
+    )
+    return result.stdout.strip() == "true"
+
+
+def _release_of(ctx: StackContext, container: str) -> str | None:
+    """Ask the container which image it runs, rather than trusting .env."""
+    result = subprocess.run(
+        ["docker", "inspect", "-f", "{{.Config.Image}}", container],
+        capture_output=True, text=True, timeout=30,
+    )
+    return result.stdout.strip() or None
+
+
+# --------------------------------------------------------------------------------
+# 3c. A SECOND REST IMPLEMENTATION -- the control that separates Iceberg from Jetty
+# --------------------------------------------------------------------------------
+
+def second_rest_implementation_control(
+    ctx: StackContext, *, client: str, jars_dir: Path, port: str | int = 8183,
+) -> dict:
+    """Same old client, same request shape, a REST server that is not the fixture.
+
+    This is the control the JDBC one structurally could not be. The question it
+    settles is narrow and important: when the old client sends the REST spec's default
+    `%1F` namespace separator, does an independent REST implementation reject it too?
+
+    * If it rejects it as well, the request shape is the problem and the finding is
+      about the Iceberg REST protocol and the old client that speaks it.
+    * If it serves the request, the rejection belongs to the Apache fixture's embedded
+      HTTP server, and the finding must not be generalised to Iceberg's REST protocol
+      or to catalogs at large.
+
+    Establishing the control is reported separately from its result, because a control
+    that failed to start proves nothing and must never read as evidence either way.
+    """
+    if not _container_running(ctx.control_catalog_container):
+        return {
+            "available": False,
+            "note": (
+                "needs the `control` Compose profile: "
+                "COMPOSE_PROFILES=control docker compose up -d"
+            ),
+        }
+    try:
+        setup_evidence = control_catalog.ensure_ready(
+            port,
+            bucket=ctx.bucket, access_key=ctx.access_key,
+            secret_key=ctx.secret_key, region=ctx.region,
+        )
+    except control_catalog.ControlCatalogError as exc:
+        return {"available": False, "error": str(exc),
+                "note": "control not established, so it contributes no evidence"}
+
+    if setup_evidence.get("control_validity_warning"):
+        return {
+            "available": True,
+            "usable_as_control": False,
+            "setup": setup_evidence,
+            "note": setup_evidence["control_validity_warning"],
+        }
+
+    classpath = jars_service.classpath(jars_dir, client)
+    conf = spark.catalog_conf(
+        rest_uri=setup_evidence["rest_uri"], warehouse=control_catalog.WAREHOUSE
+    )
+    table = "t1a_t"
+    fq = f"{NAMESPACE}.{table}"
+    setup = spark.run_sql(
+        ctx.spark_container,
+        "; ".join([
+            f"CREATE NAMESPACE IF NOT EXISTS {NAMESPACE}",
+            f"DROP TABLE IF EXISTS {fq}",
+            f"CREATE TABLE {fq} ({SCHEMA}) USING iceberg "
+            f"TBLPROPERTIES ('format-version'='2')",
+            f"INSERT INTO {fq} VALUES {_values(BASE_A)}",
+            f"INSERT INTO {fq} VALUES {_values(BASE_B)}",
+        ]) + ";",
+        classpath, extra_conf=conf, timeout=600,
+    )
+    record: dict = {
+        "available": True,
+        "usable_as_control": True,
+        "catalog_kind": "second REST implementation (lakekeeper, Rust/axum)",
+        "client": client,
+        "setup": setup_evidence,
+        "setup_ok": setup.returncode == 0,
+        "setup_exception_tail": _exception_lines(setup.stderr or ""),
+    }
+    if setup.returncode != 0:
+        record["conclusion"] = (
+            "the control table could not be created, so this control contributes no "
+            "evidence either way"
+        )
+        return record
+
+    reads: dict[str, dict] = {}
+    for meta in METADATA_TABLES:
+        result = spark.run_sql(
+            ctx.spark_container,
+            f"SELECT {spark.json_row('count(*) AS n')} FROM {fq}.{meta};",
+            classpath, extra_conf=conf,
+        )
+        reads[meta] = {
+            "ok": result.returncode == 0,
+            "rows": result.rows,
+            "suspicious_path_character":
+                "Suspicious Path Character" in (result.stderr or ""),
+            "exception_trace_tail": _exception_lines(result.stderr or ""),
+        }
+    record["metadata_tables"] = reads
+    record["metadata_tables_ok"] = sorted(k for k, v in reads.items() if v["ok"])
+    record["metadata_tables_failed"] = sorted(k for k, v in reads.items() if not v["ok"])
+
+    # The client-free version of the same question, so the result does not depend on
+    # how Spark happens to resolve a metadata table.
+    prefix = setup_evidence.get("prefix_from_config")
+    record["direct_probe"] = _curl_probe(
+        ctx,
+        f"http://control-catalog:8181/catalog/v1/{prefix}/namespaces/"
+        f"{NAMESPACE}%1F{table}/tables/snapshots",
+    ) if prefix else {"skipped": "no prefix advertised at /v1/config"}
+
+    accepted = not record["metadata_tables_failed"]
+    record["conclusion"] = (
+        "a second REST implementation serves the SAME client the SAME metadata tables, "
+        "so the rejection is not a property of the Iceberg REST protocol"
+        if accepted else
+        "a second REST implementation ALSO rejects it, so the request shape itself is "
+        "at issue and the finding is not specific to the Apache fixture"
+    )
+    record["separates"] = (
+        "explanation 1 (Iceberg REST protocol incompatibility) from explanation 2 "
+        "(a property of the Apache test fixture)"
+    )
+    return record
+
+
+def _curl_probe(ctx: StackContext, url: str) -> dict:
+    """Send one request from inside the network and report what came back."""
+    completed = subprocess.run(
+        ["docker", "exec", ctx.spark_container, "curl", "-sS", "--path-as-is",
+         "-o", "/tmp/q2ctl", "-w", "%{http_code}", "--max-time", "20", url],
+        capture_output=True, text=True, timeout=60,
+    )
+    body = subprocess.run(
+        ["docker", "exec", ctx.spark_container, "sh", "-c",
+         "head -c 400 /tmp/q2ctl 2>/dev/null || true"],
+        capture_output=True, text=True, timeout=30,
+    ).stdout
+    return {
+        "request_path": url.split("8181", 1)[-1],
+        "http_status": completed.stdout.strip(),
+        "body": redact.redact_text(body[:400]),
+        "suspicious_path_character": "Suspicious Path Character" in body,
+        "rejected_below_iceberg": body.lstrip().startswith("<html"),
+    }
+
+
+# --------------------------------------------------------------------------------
 # 4. Classification
 # --------------------------------------------------------------------------------
 
@@ -489,6 +755,21 @@ def classify(evidence: dict) -> dict:
         jdbc.get("setup_ok") and not jdbc.get("metadata_tables_failed")
     )
 
+    # The second REST implementation. This is what decides ATTRIBUTION -- whether the
+    # failure belongs to Iceberg's REST protocol or to the Apache fixture's HTTP layer.
+    # It never changes the verdict: the cell failed either way, and downgrading a
+    # reproduced failure because its cause is the fixture would be suppressing it.
+    second = evidence.get("second_rest_implementation") or {}
+    second_usable = bool(second.get("available") and second.get("usable_as_control")
+                         and second.get("setup_ok"))
+    second_accepts = second_usable and not second.get("metadata_tables_failed")
+
+    dual = evidence.get("concurrent_dual_server") or {}
+    simultaneous_disagreement = bool(
+        dual.get("available") and dual.get("metadata_reads_disagree")
+        and dual.get("ordinary_reads_agree")
+    )
+
     findings = {
         "reproduced_on_cross_version_cells": [c["cell"] for c in reproduced],
         "same_version_controls_clean": controls_clean,
@@ -496,6 +777,11 @@ def classify(evidence: dict) -> dict:
         "server_http_layer_discriminates": server_discriminates,
         "server_probe_note": probe_note,
         "client_reads_metadata_tables_without_rest": client_can_read_without_rest,
+        "two_server_releases_disagree_simultaneously": simultaneous_disagreement,
+        "second_rest_implementation_available": second_usable,
+        "second_rest_implementation_accepts_the_request": (
+            second_accepts if second_usable else None
+        ),
     }
 
     # --- the classification itself -------------------------------------------
@@ -514,7 +800,11 @@ def classify(evidence: dict) -> dict:
         )
     elif server_discriminates and client_can_read_without_rest:
         verdict = "FAIL_COMPATIBILITY"
-        scope = "META.* family, on the affected cross-version cell only"
+        scope = (
+            "META.* family, on the affected cross-version cell only. How far this "
+            "generalises is reported separately under `attribution`, which is "
+            "answered by the second REST implementation rather than assumed here."
+        )
         reason = (
             "Two independent discriminators agree. (1) An identical curl request, with "
             "no Iceberg client in the path, is accepted by one server release and "
@@ -544,23 +834,85 @@ def classify(evidence: dict) -> dict:
             "failure would assert a cause the evidence does not establish."
         )
 
+    # --- attribution: a separate axis from the verdict --------------------------
+    # The verdict answers "did this client x server cell fail?". Attribution answers
+    # "what is the failure a property OF?". Conflating them is how a fixture artefact
+    # gets reported as an Iceberg protocol break, or a real break gets explained away.
+    if not second_usable:
+        attribution = {
+            "status": "UNRESOLVED",
+            "layer": None,
+            "statement": (
+                "The catalog under test is the Apache REST test fixture, which the "
+                "handover warns 'is a test implementation, not a proxy for all "
+                "commercial catalogs'. No second REST implementation was exercised in "
+                "this run, so whether other REST catalogs reject the same request is "
+                "OPEN and the verdict above is scoped to this catalog."
+            ),
+            "to_resolve": "run with the `control` Compose profile enabled",
+        }
+        not_claimed = [
+            "that this affects catalogs other than the Apache REST test fixture",
+            "that any operation outside the META.* family is affected",
+            "that the same-version cells are affected",
+        ]
+    elif second_accepts:
+        attribution = {
+            "status": "RESOLVED",
+            "layer": "apache_rest_fixture_http_layer",
+            "statement": (
+                "A second, independent REST implementation sharing no HTTP stack with "
+                "the fixture serves the SAME client the SAME metadata tables over the "
+                "SAME request shape. The rejection is therefore a property of the "
+                "HTTP layer embedded in the Apache REST fixture build, NOT of the "
+                "Iceberg REST protocol and NOT of the old client's request being "
+                "malformed. The fixture is an artifact published by Apache Iceberg, so "
+                "this remains an Iceberg defect -- it is simply not a protocol one."
+            ),
+            "blast_radius": (
+                "Any catalog whose HTTP layer rejects the REST spec's default %1F "
+                "namespace separator. Catalogs on a different HTTP stack, as "
+                "demonstrated here, are unaffected."
+            ),
+        }
+        not_claimed = [
+            "that the Iceberg REST protocol is incompatible across these releases",
+            "that REST catalogs in general reject this request -- one demonstrably "
+            "does not",
+            "that any operation outside the META.* family is affected",
+            "that the same-version cells are affected",
+            "that Lakekeeper is otherwise Iceberg-compatible; it is used here as a "
+            "reference point for one request shape, nothing more",
+        ]
+    else:
+        attribution = {
+            "status": "RESOLVED",
+            "layer": "iceberg_rest_protocol_or_request_shape",
+            "statement": (
+                "A second, independent REST implementation rejects the same request "
+                "too. The problem is the request shape the old client emits, not a "
+                "quirk of the Apache fixture, so the finding generalises beyond this "
+                "catalog."
+            ),
+        }
+        not_claimed = [
+            "that any operation outside the META.* family is affected",
+            "that the same-version cells are affected",
+        ]
+
     return {
         "verdict": verdict,
         "scope": scope,
         "reason": reason,
         "discriminators": findings,
-        "fixture_dependency_unresolved": (
-            "The catalog under test is the Apache REST test fixture. The handover warns "
-            "it 'is a test implementation, not a proxy for all commercial catalogs'. "
-            "The JDBC control removes REST entirely but does not exercise a second REST "
-            "implementation, so whether other REST catalogs reject the same request "
-            "remains OPEN. Any verdict above is therefore scoped to this catalog."
+        "attribution": attribution,
+        "verdict_vs_attribution": (
+            "The verdict is about the cell: the configuration under test failed, and "
+            "that is not downgraded by learning what caused it. The attribution is "
+            "about generality, and it is what governs how far the finding may be "
+            "stated."
         ),
-        "not_claimed": [
-            "that this affects catalogs other than the Apache REST test fixture",
-            "that any operation outside the META.* family is affected",
-            "that the same-version cells are affected",
-        ],
+        "not_claimed": not_claimed,
     }
 
 
@@ -608,8 +960,30 @@ def run(
         evidence["server_path_probes"][server]["http_stack"] = server_http_stack(ctx)
         evidence["server_path_probes"][server]["advertised_config"] = _advertised_config(ctx)
 
-    # Non-fixture catalog control, with the old client.
+    # Non-fixture catalog control, with the old client. Removes REST entirely.
     evidence["jdbc_control"] = jdbc_catalog_control(ctx, client=oldest, jars_dir=jars_dir)
+
+    # Two Apache releases at once on one Postgres: removes the server-replacement
+    # confound that every sequential cell above necessarily carries.
+    #
+    # `rest` must be the NEWEST release here, and saying so explicitly matters: the
+    # probe loop above happens to leave it there, but relying on that would make the
+    # control silently depend on loop order. If a future edit reordered the probes,
+    # `rest` and `rest-b` would both be 1.10.1 and the comparison would vanish -- the
+    # same-image guard would catch it, but only after the run.
+    current = _current_server(repo)
+    if current != newest:
+        transitions.replace_server(ctx, newest, repo, from_release=current)
+    evidence["concurrent_dual_server"] = concurrent_dual_server(
+        ctx, client=oldest, jars_dir=jars_dir,
+        table=f"t_{oldest}_{newest}".replace(".", "_").replace("-", "_"),
+    )
+
+    # A second REST IMPLEMENTATION: the only control that can separate an Iceberg
+    # protocol incompatibility from a property of the Apache test fixture.
+    evidence["second_rest_implementation"] = second_rest_implementation_control(
+        ctx, client=oldest, jars_dir=jars_dir,
+    )
 
     evidence["classification"] = classify(evidence)
     evidence["is_pass"] = False
