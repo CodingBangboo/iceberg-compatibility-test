@@ -1,0 +1,48 @@
+{
+  "what": "Client-free REST error-semantics probe against the Lakekeeper control catalog (not a version axis; pinned infrastructure under the `control` Compose profile). The Apache fixture probes are in v4/V4-R05-experimental-ledger.json#/rest_contract_probes.",
+  "produced_by": "iceberg_compat.runner.rest_contract_probe.probe(table_format=2); Lakekeeper refuses format-version=4 with 400 InvalidFormatVersion",
+  "date": "2026-12-16",
+  "graded": false,
+  "note": "422 text/plain is not the spec's 400 IcebergErrorResponse either, but it is 4xx: a client fails cleanly and is never told the commit state is unknown.",
+  "probe": {
+    "server": "lakekeeper-0.9.3 (control)",
+    "base_url": "http://localhost:8383/catalog/v1/3ec3d2d0-f909-11f1-a1c2-038a4cd147db",
+    "namespace": "restprobe_1797395370",
+    "table_format": 2,
+    "setup_status": {
+      "namespace": 200,
+      "table": 200
+    },
+    "probes": {
+      "unknown_update": {
+        "http_status": 422,
+        "content_type": "text/plain; charset=utf-8",
+        "body_is_iceberg_error_response": false,
+        "body_excerpt": "Failed to deserialize the JSON body into the target type: updates[0].action: unknown variant `no-such-update`, expected one of `upgrade-format-version`, `assign-uuid`, `add-schema`, `set-current-schema`, `add-spec`, `set-default-spec`, `add-sort-order`, `set-default-sort-order`, `add-snapshot`, `set",
+        "state_unchanged": true,
+        "conforms": false,
+        "expected": "400 with an IcebergErrorResponse body"
+      },
+      "v4_snapshot_without_manifest_list": {
+        "http_status": 422,
+        "content_type": "text/plain; charset=utf-8",
+        "body_is_iceberg_error_response": false,
+        "body_excerpt": "Failed to deserialize the JSON body into the target type: updates[0]: missing field `manifest-list` at line 1 column 260",
+        "state_unchanged": true,
+        "conforms": false,
+        "expected": "400 with an IcebergErrorResponse body"
+      },
+      "wrong_field_type": {
+        "http_status": 422,
+        "content_type": "text/plain; charset=utf-8",
+        "body_is_iceberg_error_response": false,
+        "body_excerpt": "Failed to deserialize the JSON body into the target type: updates[0]: invalid type: string \"x\", expected i64 at line 1 column 94",
+        "state_unchanged": true,
+        "conforms": false,
+        "expected": "400 with an IcebergErrorResponse body"
+      }
+    },
+    "all_conform": false,
+    "nothing_committed": true
+  }
+}
