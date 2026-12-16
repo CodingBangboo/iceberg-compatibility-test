@@ -571,3 +571,4 @@ def test_every_driver_case_admits(fmt):
     for entry in entries:
         assert entry["obligation"].status.startswith("ADMITTED")
         assert entry["obligation"].case_id, "a case id needs resolved pins"
+
