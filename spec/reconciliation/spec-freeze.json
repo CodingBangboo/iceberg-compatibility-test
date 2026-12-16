@@ -1,6 +1,27 @@
 {
   "files": {
     "spec/PROVENANCE.json": "1ac32bec7514dd351d332e5c74d7f14c14ce5dec70457ff8d29935668a58cd9f",
+    "spec/capability/cat.json": "289415f60b29d40650146f1536c80cdf3838b86e7afc9811e33047bdd2347770",
+    "spec/capability/cdc.json": "053f5d1d62f38a58f04369f3ee27303a2b08548c33416348e5e98b5b5a29c941",
+    "spec/capability/delete.json": "0f4e0f83d01314d8f997e6c3778096bd8cf18f2ba8efc0cc86113fa503a4da6d",
+    "spec/capability/format.json": "732a1debae4cc1a0e5874bb9bfdfa6a1ee180e76ac57f35232c6f21b35729070",
+    "spec/capability/maint.json": "7c15bce6ed79fb360d514a202c484fe7bb4ae3f7ce98373ff6f1a832d8674ea2",
+    "spec/capability/merge.json": "86eabd1bb5841756e3727940d6230dfb39f96e4f96aafe6a61bc66dbb0439c3b",
+    "spec/capability/meta.json": "fd75aeb6e0043b76dccc864ac6d2673ef1380b91b9519935e8ebdabb773f272b",
+    "spec/capability/mig.json": "67ace4e337b75106c60a42db000e9e236f7a8f42fbd50a5274be7d9898be3ba8",
+    "spec/capability/ns.json": "cc65f779bcdcd88a0cbd5b2d3a71ab2faba549016a74f0ffc6d02f5408822338",
+    "spec/capability/part.json": "e4dff2692060b6c0acfd7b7e03ba0165dd34163bc892f4e1580cdc4435888683",
+    "spec/capability/read.json": "039fa805a6c04dbba3a63ac8a5b1138eee446dfaac9b6b1f43029b84ecd8061d",
+    "spec/capability/ref.json": "4d0628b4b0d41c86a1dde4d776aa4d1f7eb3a378d39fc50f93875880791a6e13",
+    "spec/capability/schema.json": "463e97da77b5ece277cfc4d0598aaa5c7db1b3fb3c21b2a4db78387072c55bb2",
+    "spec/capability/snap.json": "c128bc4fd9f4a56e1996d0368cd81670fdc682c73215c980bc06ac9ebf9aa700",
+    "spec/capability/sort.json": "c8641a880a6255c45df8ea8216f84be0810f51d6c3a2d8a1ab9fd539d10e89e2",
+    "spec/capability/stream.json": "fb27d939d17834a9901d6dad6556ac8238f4cf65f230eb9857fa9363638e01a3",
+    "spec/capability/table.json": "4395b6dee613c88c24abf26c9fda0176bd616049b653365287017bda45210463",
+    "spec/capability/type.json": "c73f927e83d0aa7396608f575debfcb3802a02441f33982a419727033ff6eadd",
+    "spec/capability/update.json": "d45a2544483faae0f357b683aba5abd6df1438c712bf91cd76ad13cdf07bdd29",
+    "spec/capability/view.json": "ee345d11d29c4e40c6fa1f4650aba3f7ccbd2837e1d00a2974bbb5cb92e15ad5",
+    "spec/capability/write.json": "c1442f6f68f068f4385a6efa9637b4563e973618d96efbfa3f971d5e76b5e5af",
     "spec/expected_rejections/merge.json": "63eedde2ac6a3b8e03a2586b3cef5541f79d378f75413a7c67bda320d3e1ba2f",
     "spec/phase1/design_references.json": "27aef0a82fe1468203a91fe6e7ebe009af370880aa16b6ab553d1cb3550fe466",
     "spec/phase1/feature_evolution.csv": "fca1f2dab876587c25cd45f584b0c2a745c5a10a3360f30ab7440a6b554e52f8",
@@ -24,7 +45,7 @@
     "spec/phase2/transition_format_matrix.csv": "228d0a454f98eef6d90d8ac91d24fb823e1cceb301fc7b71d0b1e0c5cc7bd37e",
     "spec/phase2/v4_experimental_requirements.json": "216a704a653aa4a475d268571581f645e0fbdcbfc21d98c484aea8205b03986b",
     "spec/phase2/workload_transition_contract.json": "fa0c23852dc2a2be8185199f2b0a39c2ca1cae46deddcd81cfb446f502ff78b4",
-    "spec/reconciliation/correction_ledger.json": "033dc8aae3ddd0d6a967d7fc7e4dd70f62dc489ae6d29d5dca4d2148335d20fa",
+    "spec/reconciliation/correction_ledger.json": "fb0e9525c2f49034ba2ac2dec83b0afa500f88999ec9bb52de8486b16ce99644",
     "spec/reconciliation/crosswalk.json": "0a01602284bdaa7f5c1883ae2643deb26017e9d7eb00977c24c5245f8d9503ac",
     "spec/reconciliation/curated_interactions_audit.json": "609dd8a787f9608e31d1311f9c2c59c17f01e4b23d226ecbb3562c9e3bcc9e00",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
@@ -39,10 +60,18 @@
       "note": "Phase 4 Step 1 reconciliation: 23 imported v0.6 files (unchanged), spec/expected_rejections/merge.json (ER-MERGE-001), spec/reconciliation/{crosswalk,correction_ledger,curated_interactions_audit}.json",
       "revision": "phase4-r1",
       "spec_sha256": "9d845269220b8b4e26e9ba53361c0c7b3166402df6abb02d4ca9c8bd6ea6d6f6"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 49,
+      "git_parent_commit": "8e7f3bc036dac674d1b1743ae094712ecea0ed1e",
+      "note": "Phase 4 Step 3: spec/capability/<family>.json for all 21 categories (no entries); ledger RL-0021, RL-0022",
+      "revision": "phase4-r2",
+      "spec_sha256": "4b21077e85633c3928f3a7e2bb47a1523403a3a9a840c4740cf5b6d0f5a08fd6"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r1",
+  "revision": "phase4-r2",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "9d845269220b8b4e26e9ba53361c0c7b3166402df6abb02d4ca9c8bd6ea6d6f6"
+  "spec_sha256": "4b21077e85633c3928f3a7e2bb47a1523403a3a9a840c4740cf5b6d0f5a08fd6"
 }

@@ -477,6 +477,50 @@
       ],
       "status": "RECORDED",
       "verification_test": "tests/unit/test_f01_scope.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/adapters/registry.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "spec/capability/",
+        "scripts/step3_snapshot.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "PLAN.md Step 3: five parallel batches editing that tuple would conflict on every merge. Split into adapters/families/<family>.py discovered by adapters/registry.py, plus spec/capability/<family>.json keyed by CapabilityKey.",
+      "id": "RL-0021",
+      "prior_claim": "All adapters lived in planner/operations.py in one hand-maintained PHASE3_ADAPTERS tuple.",
+      "record_ids": [
+        "Step 3",
+        "WG-01",
+        "WG-14"
+      ],
+      "resolution": "Pure move, proven byte-identical (docs/phase4/STEP3_PURE_MOVE.md): readiness 14 READY / 328 NO_ADAPTER, both plan ledgers and obligation sets, representative plans, curated compilation and test ids unchanged; 348 existing tests pass unedited. Capability files exist for all 21 categories with no entries and are not loaded by default.",
+      "source_paths": [
+        "src/iceberg_compat/planner/operations.py",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_adapter_families.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/registry.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A discovered tuple ordered by module name would reorder whenever a family module is added. No output depends on the order (all derived outputs identical; WG-14 plans with a shuffled list).",
+      "id": "RL-0022",
+      "prior_claim": "PHASE3_ADAPTERS iterated in a hand-written order.",
+      "record_ids": [
+        "PHASE3_ADAPTERS"
+      ],
+      "resolution": "discover() returns adapters in canonical operation_id order. The only difference the Step 3 snapshot shows (adapters.json order); set and per-adapter metadata identical.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/registry.py"
+      ],
+      "status": "RESOLVED (disclosed)",
+      "verification_test": "tests/unit/test_adapter_families.py::test_discovery_finds_every_family_module_and_nothing_else"
     }
   ],
   "id_mapping": {
@@ -484,7 +528,7 @@
       "ER-MERGE-001 (spec/expected_rejections/merge.json)",
       "CONTRACT-REST-400 (crosswalk row)"
     ],
-    "note": "No operation, fixture, template, interaction or scenario id was added, split or retired.",
+    "note": "No operation, fixture, template, interaction or scenario id was added, split or retired. New identifiers: ER-MERGE-001 and the CONTRACT-REST-400 crosswalk row.",
     "retired": [],
     "split": []
   },

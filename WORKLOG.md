@@ -864,3 +864,34 @@ not touched). This used existing commands only: `render-env` + `docker compose u
 row. It is not a compatibility result, and since RL-0010 the report no longer counts it as
 one. Per A-P4-3, only the 4 corner pairs are executed in Phase 4; the other 12 are
 attested and planned.
+
+---
+
+## Phase 4 Step 3 — Adapter families, discovered; capability evidence files (2026-12-16)
+
+`planner/operations.py` → `adapters/base.py` (vocabulary and base classes, verbatim) +
+`adapters/families/<family>.py` (11 modules for the 14 adapters, verbatim, each with
+`FAMILY` and `ADAPTERS`) + `adapters/registry.py` (discovery, which refuses a malformed
+module, a duplicate id or an adapter filed under the wrong family). `planner/operations.py`
+re-exports every name. `spec/capability/<family>.json` exists for all 21 categories, keyed
+by `CapabilityKey`, with `entries: []`, loaded by `adapters/capability.py` under the
+A-P4-1 rules (SUPPORTED only from a measured run; no explicit UNKNOWN). Not wired into
+admission: that is Step 4.
+
+**Pure move, MEASURED** (`scripts/step3_snapshot.py`, proof in
+`docs/phase4/STEP3_PURE_MOVE.md`). The snapshot was taken twice at `8e7f3bc` and is
+byte-identical, so it is deterministic. Readiness (14 READY / 328 NO_ADAPTER), both
+`plan` ledgers and obligation sets (CLI defaults, with and without `--full-atomic`),
+representative plans, curated compilation and test ids are all byte-identical after the
+split. All 348 existing tests pass, none edited. The one difference: `PHASE3_ADAPTERS`
+iterates in canonical `operation_id` order (RL-0022), with the same set and metadata,
+and no output depends on it.
+
+Spec re-frozen as `phase4-r2` (adds `spec/capability/`, RL-0021/0022); `phase4-r1` stays
+in the history.
+
+**For the Step 4 batches:** add `adapters/families/<family>.py` (or extend the
+existing module for your category) and fill `spec/capability/<family>.json` and
+`spec/expected_rejections/<family>.json`. No shared file needs editing, apart from
+re-freezing the spec at merge. In a worktree, export
+`ICEBERG_COMPAT_ARTIFACTS=<primary>/artifacts` or `scripts/check.sh` fails by design (O4).
