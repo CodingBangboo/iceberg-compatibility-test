@@ -199,11 +199,110 @@ tailing bytes.
 
 # Earlier findings
 
-## F-01 — Old client + new server: metadata tables rejected
+## F-01 — Old client + new server: every metadata table is rejected
 
-Status: **under investigation** (`DECISIONS.md` D2, T1). Authorized and running; the
-verdict is deliberately not yet asserted. See `findings/Q2-metadata-table-rejection.json`
-once the investigation has run.
+**Verdict:** `FAIL_COMPATIBILITY`, scoped to the `META.*` family on old-client /
+new-server cells with this catalog. **Mechanism proven.** Investigation closed
+(`DECISIONS.md` D2, T1). Evidence: `findings/Q2-metadata-table-rejection.json`.
+
+### What happens
+
+Client 1.10.1 against server 1.12.0 cannot read **any** metadata table:
+
+```
+org.apache.iceberg.exceptions.BadRequestException:
+  Malformed request: {"message":"Suspicious Path Character"}
+  at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(...)
+```
+
+This is **broader than first recorded.** The original note described `t.snapshots`.
+All six tested fail: `snapshots`, `history`, `manifests`, `files`, `refs`, `partitions`.
+
+### Controls
+
+| cell | metadata tables |
+|---|---|
+| 1.10.1 → 1.10.1 (control) | all 6 OK |
+| 1.12.0 → 1.12.0 (control) | all 6 OK |
+| 1.12.0 client → 1.10.1 server | all 6 OK |
+| **1.10.1 client → 1.12.0 server** | **all 6 fail** |
+
+Both same-version baselines are clean, so this is version skew, not a broken release.
+Only the old-client/new-server direction fails. Ordinary operations on the failing cell
+are verified unaffected — namespace create, table create, two inserts, and a plain
+`count(*)` all succeed. Object storage independently confirms 2 snapshots exist, so
+this is a read failure, not an empty table.
+
+### Mechanism — proven, by two independent discriminators
+
+**1. The servers disagree about an identical request, with no Iceberg client involved.**
+The same `curl`, varying only the namespace separator:
+
+| request (curl only) | server 1.10.1 | server 1.12.0 |
+|---|---|---|
+| `…/namespaces/q2%1Ft/tables/snapshots` | 404 (JSON, Iceberg) | **400 (HTML, Jetty)** |
+| `…/namespaces/q2%2Et/tables/snapshots` | 404 (JSON, Iceberg) | 404 (JSON, Iceberg) |
+| `…/namespaces/q2/tables/t` (control) | 200 | 200 |
+
+The 1.12.0 rejection body is an HTML error page, not an Iceberg JSON error:
+
+```
+HTTP ERROR 400 Suspicious Path Character
+URI: /v1/namespaces/q2%1Ft_.../tables/snapshots
+Powered by Jetty:// 12.1.13
+```
+
+So the request is rejected **in the HTTP server, before Iceberg handles it**.
+
+**2. The client is not at fault.** Reading the same six metadata tables through a JDBC
+catalog — no REST server in the path — succeeds on client 1.10.1. Its metadata-table
+support is sound; the failure is in the REST path layer.
+
+### Why it happens
+
+Spark passes `ns.tbl.snapshots` to the catalog as namespace `[ns, tbl]` with name
+`snapshots`, so the metadata table travels as a **multi-level namespace**. The
+separator between namespace levels is the whole story:
+
+- `%1F` (ASCII unit separator) is the REST spec default, and what client 1.10.1 sends.
+- Jetty 12.1.13, bundled in the 1.12.0 fixture, rejects `%1F` in a path as a suspicious
+  character. The older fixture's Jetty does not.
+- Server 1.12.0 advertises a mitigation at `/v1/config`:
+  `overrides: {"namespace-separator": "%2E"}`. Server 1.10.1 advertises
+  `overrides: {}`.
+- A client that honours that override sends `%2E` and is accepted. Client 1.10.1
+  predates the override and keeps sending `%1F`.
+
+The negotiation mechanism exists and works — but only protects clients new enough to
+implement it. That is precisely an old-client/new-server incompatibility.
+
+### Scope, and what is not claimed
+
+- Scoped to the `META.*` family. Ordinary operations are **verified** unaffected.
+- Scoped to **this catalog**. The rejection originates in Jetty, so it is plausibly
+  specific to the Apache REST test fixture's HTTP stack; the handover warns that fixture
+  "is a test implementation, not a proxy for all commercial catalogs". The JDBC control
+  removes REST entirely but does not exercise a *second REST implementation*, so whether
+  other REST catalogs reject `%1F` **remains open**. Settling it needs a second REST
+  catalog, which this harness does not yet run.
+- Not claimed for the reverse direction, which passes.
+
+### Consequence for the harness
+
+Gate 8 proves physical representation from **object storage** rather than from metadata
+tables, which is client-independent and therefore unaffected by this finding.
+
+### A harness defect this exposed
+
+The first run of this investigation reported `INCONCLUSIVE_COMMIT` because the server
+probe found no difference between the releases — it was addressing
+`…/tables/{table}.snapshots`, which both servers answer 404, so the real request was
+never being sent. Guessing the request shape instead of deriving it from the stack trace
+produced a confident "no discrimination" result from an experiment that tested nothing.
+Fixed by reading `RESTSessionCatalog.loadTable` off the captured trace and probing the
+multi-level-namespace forms the client actually uses. The JDBC control failed in the
+same run for a plainer reason — the Postgres driver is baked into the server image, not
+the Spark client — and now ships on the client classpath, checksum-pinned.
 
 ## F-02 — V2 position deletes vs V3 deletion vectors are physically distinguishable
 

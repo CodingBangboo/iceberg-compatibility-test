@@ -12,9 +12,11 @@ settled matters as open questions and went stale.
 | **Technical evidence** | What we have measured. Only measurement changes these. |
 
 An unresolved *technical* question never blocks a *decision* that has been made, and a
-decision being approved never settles a technical question. Q2 is the clearest case:
-the investigation is fully authorized (decision: APPROVED) while the compatibility
-verdict remains genuinely undetermined (evidence: INVESTIGATION_IN_PROGRESS).
+decision being approved never settles a technical question. Q2 showed why the two
+columns are needed: the investigation was authorized (decision `APPROVED`) long before
+the compatibility verdict was earned (evidence moved `INVESTIGATION_IN_PROGRESS` ->
+`RESOLVED` only once the mechanism was proven), and one sub-question is still
+`BLOCKED_TECHNICAL` under a decision that is fully settled.
 
 ## States
 
@@ -106,7 +108,7 @@ before, 29 after, identical ids; fixture count 37 before and after.
 | | |
 |---|---|
 | **Decision state** | `APPROVED` — investigation authorized, no further approval needed |
-| **Evidence state** | `INVESTIGATION_IN_PROGRESS` — verdict genuinely undetermined |
+| **Evidence state** | `RESOLVED` — mechanism proven; one sub-question remains open |
 | **Decided by** | User, 2026-12-15 |
 
 **User's words:** "Q2: INVESTIGATION AUTHORIZED. Capture the actual request paths,
@@ -133,18 +135,47 @@ fixture rejects metadata-table identifiers", which was over-broad: re-testing ac
 matrix showed a client×server interaction, not a property of the fixture. The
 correction is kept visible rather than edited away.
 
-**Why no verdict yet.** On current evidence this looks like FAIL_COMPATIBILITY for the
-`META.*` family (16 inventory operations) on that one cell, but the handover warns the
+**Why the verdict was withheld until now.** On the evidence available at the time this
+looked like FAIL_COMPATIBILITY for the `META.*` family, but the handover warns the
 Apache fixture "is a test implementation, not a proxy for all commercial catalogs". If
-it reproduces only against the fixture, it is a fixture dependency, not an Iceberg
-protocol incompatibility. Calling it a compatibility failure before knowing which would
-breach the standing constraint on distinguishing genuine failures from fixture
+it reproduced only against the fixture, it would be a fixture dependency rather than an
+Iceberg protocol incompatibility, and asserting the stronger claim first would have
+breached the standing constraint on distinguishing genuine failures from fixture
 limitations.
 
-**Required to close:** request-path capture from both clients, mechanism confirmation,
-same-version baseline controls, both cross-version directions, exception traces, runtime
-attestation, independent metadata verification, and reproduction against a non-fixture
-catalog.
+**RESOLVED 2026-12-15.** Verdict `FAIL_COMPATIBILITY`, scoped to the `META.*` family
+on old-client/new-server cells **with this catalog**. Full write-up in
+`findings/README.md` F-01; evidence in `findings/Q2-metadata-table-rejection.json`.
+
+Every required element was produced:
+
+| required | result |
+|---|---|
+| request-path capture | taken from the captured `RESTSessionCatalog.loadTable` trace, not guessed |
+| mechanism confirmation | proven — see below |
+| same-version baseline controls | both clean, all six metadata tables OK |
+| both cross-version directions | only old-client/new-server fails |
+| exception traces | captured per metadata table |
+| runtime attestation | effective client runtime checked against the requested pin on every cell |
+| independent metadata verification | object storage confirms 2 snapshots, so it is a read failure not an empty table |
+| non-fixture catalog reproduction | JDBC catalog, no REST: client 1.10.1 reads all six metadata tables fine |
+
+**Mechanism.** A metadata table travels as a multi-level namespace, and the separator
+is the whole story. Client 1.10.1 sends `%1F`, the REST spec default. Jetty 12.1.13 in
+the 1.12.0 fixture rejects `%1F` in a path as a suspicious character and returns an
+HTML 400 *before Iceberg sees the request*; the older fixture's Jetty does not. Server
+1.12.0 advertises the mitigation `overrides: {"namespace-separator": "%2E"}` at
+`/v1/config`, which newer clients honour and 1.10.1 predates. Two independent
+discriminators confirm this: an identical `curl` request is accepted by one server and
+rejected by the other with no Iceberg client in the path, and the same client succeeds
+through a non-REST catalog.
+
+**The finding was also broader than first recorded**: all six metadata tables fail, not
+just `snapshots`.
+
+**Still open (technical, not a decision):** the rejection originates in Jetty, so it may
+be specific to the Apache test fixture's HTTP stack. The JDBC control removes REST
+entirely but does not exercise a *second REST implementation*. Tracked as T1a.
 
 ---
 
@@ -276,7 +307,8 @@ need measurement.
 
 | # | Subject | State | What would settle it |
 |---|---|---|---|
-| T1 | Q2 metadata-table rejection mechanism and scope | `INVESTIGATION_IN_PROGRESS` | Request-path capture, baseline controls, non-fixture catalog reproduction (authorized under D2) |
+| T1 | Q2 metadata-table rejection mechanism and scope | `RESOLVED` | Mechanism proven (Jetty 12.1.13 rejects the `%1F` namespace separator); `FAIL_COMPATIBILITY` scoped to `META.*` on old-client/new-server. See findings F-01 |
+| T1a | Whether F-01 reproduces against a REST catalog other than the Apache fixture | `BLOCKED_TECHNICAL` | A second REST catalog implementation. The JDBC control removes REST but cannot answer this; the harness runs only one REST catalog today |
 | T2 | V4-F13: whether v4 prohibits new equality deletes | `BLOCKED_TECHNICAL` | No stable tag enforces it and main's v4 writer never mentions equality deletes, but a precondition class outside the audit's scope could. Deliberately unclassified. |
 | T3 | V4-F03/F07/F09 and V4-F02's rejection path | `BLOCKED_TECHNICAL` | Not reachable through Spark SQL; needs a pinned Java fixture helper. A genuine harness limitation, recorded rather than proxied with a weak test. |
 | T4 | V4-F10 (vector type), V4-F11 (constraints) | `RESOLVED` — not a harness blocker | Specified in `format/spec.md` with no implementing code at any audited ref. A fact about Iceberg's development state, not a gap in our coverage, and explicitly **not** `BLOCKED_CAPABILITY_UNKNOWN`. |

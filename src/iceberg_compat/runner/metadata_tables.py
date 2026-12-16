@@ -259,19 +259,26 @@ def probe_server_paths(ctx: StackContext, *, server: str, table: str) -> dict:
     client anywhere in the request, then the rejection is a property of the SERVER's
     HTTP layer and the client is merely the thing that happens to send that form.
     """
+    # MEASURED, and the first version of this probe guessed wrong. Spark hands the
+    # catalog `ns.tbl.snapshots` as namespace=[ns, tbl], name=snapshots, so the
+    # metadata table goes on the wire as a MULTI-LEVEL NAMESPACE, not as a dotted
+    # table name. The separator between namespace levels is what matters:
+    #
+    #   %1F  ASCII unit separator -- the REST spec default, what client 1.10.1 sends
+    #   %2E  encoded dot          -- what server 1.12.0 advertises as an override
+    #
+    # Probing `tables/{table}.snapshots` returned 404 from both servers and made the
+    # probe look non-discriminating, when the real request was never being sent.
     forms = {
-        # What a client addressing `t.snapshots` might put on the wire.
-        "unencoded_dot": f"{table}.snapshots",
-        "percent_encoded_dot": f"{table}%2Esnapshots",
-        # Controls: the plain table, which we know works on every cell.
-        "plain_table": table,
-        # A metadata table addressed with a path separator, to see whether the
-        # rejection is about the dot specifically or about path shape generally.
-        "path_separator": f"{table}/snapshots",
+        "unit_separator_ns": f"{NAMESPACE}%1F{table}/tables/snapshots",
+        "encoded_dot_ns": f"{NAMESPACE}%2E{table}/tables/snapshots",
+        "literal_dot_ns": f"{NAMESPACE}.{table}/tables/snapshots",
+        # Control: the plain table, which works on every cell.
+        "plain_table": f"{NAMESPACE}/tables/{table}",
     }
     results: dict[str, dict] = {}
-    for name, encoded in forms.items():
-        url = f"http://rest:8181/v1/namespaces/{NAMESPACE}/tables/{encoded}"
+    for name, suffix in forms.items():
+        url = f"http://rest:8181/v1/namespaces/{suffix}"
         completed = subprocess.run(
             ["docker", "exec", ctx.spark_container, "curl", "-sS", "-o", "/tmp/q2body",
              "-w", "%{http_code}", "--max-time", "20", url],
@@ -284,10 +291,13 @@ def probe_server_paths(ctx: StackContext, *, server: str, table: str) -> dict:
         ).stdout
         status = completed.stdout.strip()
         results[name] = {
-            "request_path": f"/v1/namespaces/{NAMESPACE}/tables/{encoded}",
+            "request_path": f"/v1/namespaces/{suffix}",
             "http_status": status,
             "body": redact.redact_text(body[:400]),
             "suspicious_path_character": "Suspicious Path Character" in body,
+            # An HTML body means the HTTP server rejected it before Iceberg saw it;
+            # a JSON body means an Iceberg handler produced the response.
+            "rejected_below_iceberg": body.lstrip().startswith("<html"),
         }
     return {"server": server, "forms": results}
 
@@ -310,6 +320,25 @@ def _current_server_image(repo: Path) -> str | None:
         if line.startswith("ICEBERG_SERVER_IMAGE="):
             return line.split("=", 1)[1]
     return None
+
+
+def _advertised_config(ctx: StackContext) -> dict:
+    """What the server tells clients at /v1/config.
+
+    This turned out to be the other half of the mechanism: 1.12.0 advertises a
+    `namespace-separator` override and 1.10.1 advertises none. A client that honours
+    the override sends a separator the newer HTTP layer accepts; a client that predates
+    it keeps sending the spec default.
+    """
+    try:
+        body = catalog_oracle.config(ctx.rest_url)
+    except Exception as exc:  # noqa: BLE001 - recorded, never silently dropped
+        return {"error": str(exc)}
+    return {
+        "overrides": body.get("overrides"),
+        "defaults": body.get("defaults"),
+        "namespace_separator": (body.get("overrides") or {}).get("namespace-separator"),
+    }
 
 
 def server_http_stack(ctx: StackContext) -> dict:
@@ -344,7 +373,13 @@ def jdbc_catalog_control(
     NOT establish how a *different* REST catalog implementation behaves, so it cannot
     by itself decide whether the rejection is specific to the Apache test fixture.
     """
-    classpath = jars_service.classpath(jars_dir, client)
+    # The Postgres driver is baked into the SERVER image, not the Spark client, so
+    # the first attempt failed with "No suitable driver found" and the control
+    # contributed nothing. Checksum-pinned to the same version the server uses.
+    classpath = (
+        jars_service.classpath(jars_dir, client)
+        + ",/opt/iceberg-jars/_support/postgresql.jar"
+    )
     catalog = "jdbccat"
     conf = [
         "--conf", f"spark.sql.catalog.{catalog}=org.apache.iceberg.spark.SparkCatalog",
@@ -439,13 +474,14 @@ def classify(evidence: dict) -> dict:
     probe_note = "server probes unavailable"
     if len(probes) >= 2:
         unencoded = {
-            server: p["forms"]["unencoded_dot"]["suspicious_path_character"]
+            server: p["forms"]["unit_separator_ns"]["suspicious_path_character"]
             for server, p in probes.items()
         }
         # The decisive shape: the servers disagree about the SAME request, sent by curl.
         server_discriminates = len(set(unencoded.values())) > 1
         probe_note = (
-            f"identical curl request, unencoded dot, rejected per server: {unencoded}"
+            "identical curl request using the REST spec's default %1F namespace "
+            f"separator, rejected per server: {unencoded}"
         )
 
     jdbc = evidence.get("jdbc_control") or {}
@@ -570,6 +606,7 @@ def run(
             ctx, server=server, table=table
         )
         evidence["server_path_probes"][server]["http_stack"] = server_http_stack(ctx)
+        evidence["server_path_probes"][server]["advertised_config"] = _advertised_config(ctx)
 
     # Non-fixture catalog control, with the old client.
     evidence["jdbc_control"] = jdbc_catalog_control(ctx, client=oldest, jars_dir=jars_dir)

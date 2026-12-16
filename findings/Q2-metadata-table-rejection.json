@@ -1,0 +1,689 @@
+{
+  "cells": [
+    {
+      "all_failures_are_suspicious_path": false,
+      "cell": "client 1.10.1 x server 1.10.1",
+      "client": "1.10.1",
+      "client_runtime_attested": true,
+      "effective_client_runtime": "1.10.1",
+      "independent_verification": {
+        "note": "parsed from object storage independently of Iceberg. There are snapshots to read, so a metadata-table failure is a READ failure, not an empty table",
+        "ok": true,
+        "snapshot_count": 2,
+        "snapshot_ids": [
+          5936554660322255113,
+          1797609052111139762
+        ]
+      },
+      "is_same_version_control": true,
+      "metadata_tables": {
+        "files": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "history": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "manifests": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "partitions": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "refs": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "snapshots": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        }
+      },
+      "metadata_tables_failed": [],
+      "metadata_tables_ok": [
+        "files",
+        "history",
+        "manifests",
+        "partitions",
+        "refs",
+        "snapshots"
+      ],
+      "ordinary_operations": {
+        "exception_trace_tail": [],
+        "note": "namespace create, table create at format 2, two separate inserts",
+        "ok": true,
+        "returncode": 0
+      },
+      "plain_table_read": {
+        "ok": true,
+        "returncode": 0,
+        "rows": []
+      },
+      "server": "1.10.1",
+      "server_image": "iceberg-compat/iceberg-rest-fixture:1.10.1",
+      "verdict": "NOT_REPRODUCED"
+    },
+    {
+      "all_failures_are_suspicious_path": false,
+      "cell": "client 1.12.0 x server 1.12.0",
+      "client": "1.12.0",
+      "client_runtime_attested": true,
+      "effective_client_runtime": "1.12.0",
+      "independent_verification": {
+        "note": "parsed from object storage independently of Iceberg. There are snapshots to read, so a metadata-table failure is a READ failure, not an empty table",
+        "ok": true,
+        "snapshot_count": 2,
+        "snapshot_ids": [
+          8787371636832076317,
+          7156470737149843740
+        ]
+      },
+      "is_same_version_control": true,
+      "metadata_tables": {
+        "files": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "history": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "manifests": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "partitions": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "refs": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "snapshots": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        }
+      },
+      "metadata_tables_failed": [],
+      "metadata_tables_ok": [
+        "files",
+        "history",
+        "manifests",
+        "partitions",
+        "refs",
+        "snapshots"
+      ],
+      "ordinary_operations": {
+        "exception_trace_tail": [],
+        "note": "namespace create, table create at format 2, two separate inserts",
+        "ok": true,
+        "returncode": 0
+      },
+      "plain_table_read": {
+        "ok": true,
+        "returncode": 0,
+        "rows": []
+      },
+      "server": "1.12.0",
+      "server_image": "iceberg-compat/iceberg-rest-fixture:1.12.0",
+      "verdict": "NOT_REPRODUCED"
+    },
+    {
+      "all_failures_are_suspicious_path": true,
+      "cell": "client 1.10.1 x server 1.12.0",
+      "client": "1.10.1",
+      "client_runtime_attested": true,
+      "effective_client_runtime": "1.10.1",
+      "independent_verification": {
+        "note": "parsed from object storage independently of Iceberg. There are snapshots to read, so a metadata-table failure is a READ failure, not an empty table",
+        "ok": true,
+        "snapshot_count": 2,
+        "snapshot_ids": [
+          7588102592831440283,
+          4104573679791398533
+        ]
+      },
+      "is_same_version_control": false,
+      "metadata_tables": {
+        "files": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        },
+        "history": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        },
+        "manifests": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        },
+        "partitions": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        },
+        "refs": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        },
+        "snapshots": {
+          "bad_request": true,
+          "exception_trace_tail": [
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)",
+            "Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "org.apache.iceberg.exceptions.BadRequestException: Malformed request: {",
+            "\"message\":\"Suspicious Path Character\",",
+            "at org.apache.iceberg.rest.ErrorHandlers$DefaultErrorHandler.accept(ErrorHandlers.java:234)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:124)",
+            "at org.apache.iceberg.rest.ErrorHandlers$TableErrorHandler.accept(ErrorHandlers.java:108)",
+            "at org.apache.iceberg.rest.HTTPClient.throwFailure(HTTPClient.java:240)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:336)",
+            "at org.apache.iceberg.rest.HTTPClient.execute(HTTPClient.java:297)",
+            "at org.apache.iceberg.rest.BaseHTTPClient.get(BaseHTTPClient.java:77)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadInternal(RESTSessionCatalog.java:375)",
+            "at org.apache.iceberg.rest.RESTSessionCatalog.loadTable(RESTSessionCatalog.java:399)",
+            "at org.apache.iceberg.catalog.BaseSessionCatalog$AsCatalog.loadTable(BaseSessionCatalog.java:99)",
+            "at org.apache.iceberg.rest.RESTCatalog.loadTable(RESTCatalog.java:106)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.lambda$doComputeIfAbsent$14(BoundedLocalCache.java:2406)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.doComputeIfAbsent(BoundedLocalCache.java:2404)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.BoundedLocalCache.computeIfAbsent(BoundedLocalCache.java:2387)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalCache.computeIfAbsent(LocalCache.java:108)",
+            "at org.apache.iceberg.shaded.com.github.benmanes.caffeine.cache.LocalManualCache.get(LocalManualCache.java:62)",
+            "at org.apache.iceberg.CachingCatalog.loadTable(CachingCatalog.java:147)",
+            "at org.apache.iceberg.spark.SparkCatalog.load(SparkCatalog.java:846)",
+            "at org.apache.iceberg.spark.SparkCatalog.loadTable(SparkCatalog.java:170)"
+          ],
+          "ok": false,
+          "returncode": 1,
+          "rows": [],
+          "suspicious_path_character": true
+        }
+      },
+      "metadata_tables_failed": [
+        "files",
+        "history",
+        "manifests",
+        "partitions",
+        "refs",
+        "snapshots"
+      ],
+      "metadata_tables_ok": [],
+      "ordinary_operations": {
+        "exception_trace_tail": [],
+        "note": "namespace create, table create at format 2, two separate inserts",
+        "ok": true,
+        "returncode": 0
+      },
+      "plain_table_read": {
+        "ok": true,
+        "returncode": 0,
+        "rows": []
+      },
+      "server": "1.12.0",
+      "server_image": "iceberg-compat/iceberg-rest-fixture:1.12.0",
+      "verdict": "REPRODUCED"
+    },
+    {
+      "all_failures_are_suspicious_path": false,
+      "cell": "client 1.12.0 x server 1.10.1",
+      "client": "1.12.0",
+      "client_runtime_attested": true,
+      "effective_client_runtime": "1.12.0",
+      "independent_verification": {
+        "note": "parsed from object storage independently of Iceberg. There are snapshots to read, so a metadata-table failure is a READ failure, not an empty table",
+        "ok": true,
+        "snapshot_count": 2,
+        "snapshot_ids": [
+          1845238455744362998,
+          2972069945367105344
+        ]
+      },
+      "is_same_version_control": false,
+      "metadata_tables": {
+        "files": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "history": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "manifests": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "partitions": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "refs": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        },
+        "snapshots": {
+          "bad_request": false,
+          "exception_trace_tail": [],
+          "ok": true,
+          "returncode": 0,
+          "rows": [],
+          "suspicious_path_character": false
+        }
+      },
+      "metadata_tables_failed": [],
+      "metadata_tables_ok": [
+        "files",
+        "history",
+        "manifests",
+        "partitions",
+        "refs",
+        "snapshots"
+      ],
+      "ordinary_operations": {
+        "exception_trace_tail": [],
+        "note": "namespace create, table create at format 2, two separate inserts",
+        "ok": true,
+        "returncode": 0
+      },
+      "plain_table_read": {
+        "ok": true,
+        "returncode": 0,
+        "rows": []
+      },
+      "server": "1.10.1",
+      "server_image": "iceberg-compat/iceberg-rest-fixture:1.10.1",
+      "verdict": "NOT_REPRODUCED"
+    }
+  ],
+  "classification": {
+    "discriminators": {
+      "client_reads_metadata_tables_without_rest": true,
+      "ordinary_operations_unaffected_on_failing_cells": true,
+      "reproduced_on_cross_version_cells": [
+        "client 1.10.1 x server 1.12.0"
+      ],
+      "same_version_controls_clean": true,
+      "server_http_layer_discriminates": true,
+      "server_probe_note": "identical curl request using the REST spec's default %1F namespace separator, rejected per server: {'1.10.1': False, '1.12.0': True}"
+    },
+    "fixture_dependency_unresolved": "The catalog under test is the Apache REST test fixture. The handover warns it 'is a test implementation, not a proxy for all commercial catalogs'. The JDBC control removes REST entirely but does not exercise a second REST implementation, so whether other REST catalogs reject the same request remains OPEN. Any verdict above is therefore scoped to this catalog.",
+    "not_claimed": [
+      "that this affects catalogs other than the Apache REST test fixture",
+      "that any operation outside the META.* family is affected",
+      "that the same-version cells are affected"
+    ],
+    "reason": "Two independent discriminators agree. (1) An identical curl request, with no Iceberg client in the path, is accepted by one server release and rejected by another -- so the rejection is a property of the server's HTTP layer reached over the REST protocol, not of our client configuration. (2) The same client reads the same metadata tables successfully through a JDBC catalog, so its metadata-table support is not at fault. Ordinary operations on the failing cell are unaffected, so the scope is the metadata-table addressing family and nothing wider.",
+    "scope": "META.* family, on the affected cross-version cell only",
+    "verdict": "FAIL_COMPATIBILITY"
+  },
+  "decision": "DECISIONS.md D2 (INVESTIGATION AUTHORIZED)",
+  "investigation": "Q2",
+  "is_pass": false,
+  "is_pass_note": "An investigation record, not an acceptance gate. A reproduced compatibility failure is a FINDING about Iceberg, and finding one is the framework working correctly -- it is never a framework failure.",
+  "jdbc_control": {
+    "catalog_kind": "jdbc (no REST server in the request path)",
+    "client": "1.10.1",
+    "conclusion": "client CAN read metadata tables without REST",
+    "metadata_tables": {
+      "files": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      },
+      "history": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      },
+      "manifests": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      },
+      "partitions": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      },
+      "refs": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      },
+      "snapshots": {
+        "exception_trace_tail": [],
+        "ok": true,
+        "rows": [],
+        "suspicious_path_character": false
+      }
+    },
+    "metadata_tables_failed": [],
+    "metadata_tables_ok": [
+      "files",
+      "history",
+      "manifests",
+      "partitions",
+      "refs",
+      "snapshots"
+    ],
+    "scope_limit": "Removes REST entirely. Does NOT establish how another REST catalog implementation behaves, so on its own it cannot decide whether the rejection is specific to the Apache test fixture.",
+    "setup_exception_tail": [],
+    "setup_ok": true
+  },
+  "server_path_probes": {
+    "1.10.1": {
+      "advertised_config": {
+        "defaults": {},
+        "namespace_separator": null,
+        "overrides": {}
+      },
+      "forms": {
+        "encoded_dot_ns": {
+          "body": "{\"error\":{\"message\":\"Table does not exist: q2.t_1_10_1_1_12_0\",\"type\":\"NoSuchTableException\",\"code\":404,\"stack\":[\"org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: q2.t_1_10_1_1_12_0\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadMetadataTable(BaseMetastoreCatalog.java:106)\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadTable(BaseMetastoreCatalog.java:52)\",\"\\tat org",
+          "http_status": "404",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2%2Et_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": false
+        },
+        "literal_dot_ns": {
+          "body": "{\"error\":{\"message\":\"Table does not exist: q2.t_1_10_1_1_12_0\",\"type\":\"NoSuchTableException\",\"code\":404,\"stack\":[\"org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: q2.t_1_10_1_1_12_0\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadMetadataTable(BaseMetastoreCatalog.java:106)\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadTable(BaseMetastoreCatalog.java:52)\",\"\\tat org",
+          "http_status": "404",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2.t_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": false
+        },
+        "plain_table": {
+          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-f74395b3-c1da-403d-83ce-f574a1239bb5.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"c9ae63b9-5950-4d7e-866d-f63e00959bac\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797380559477,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
+          "http_status": "200",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2/tables/t_1_10_1_1_12_0",
+          "suspicious_path_character": false
+        },
+        "unit_separator_ns": {
+          "body": "{\"error\":{\"message\":\"Table does not exist: q2.t_1_10_1_1_12_0.snapshots\",\"type\":\"NoSuchTableException\",\"code\":404,\"stack\":[\"org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: q2.t_1_10_1_1_12_0.snapshots\",\"\\tat org.apache.iceberg.rest.CatalogHandlers.loadTable(CatalogHandlers.java:337)\",\"\\tat org.apache.iceberg.rest.RESTCatalogAdapter.handleRequest(RESTCatalogAdapter.java:42",
+          "http_status": "404",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2%1Ft_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": false
+        }
+      },
+      "http_stack": {
+        "jetty_evidence": [],
+        "note": "the HTTP server bundled with the catalog fixture travels with the tag"
+      },
+      "server": "1.10.1"
+    },
+    "1.12.0": {
+      "advertised_config": {
+        "defaults": {},
+        "namespace_separator": "%2E",
+        "overrides": {
+          "namespace-separator": "%2E"
+        }
+      },
+      "forms": {
+        "encoded_dot_ns": {
+          "body": "{\"error\":{\"message\":\"Table does not exist: q2.t_1_10_1_1_12_0.snapshots\",\"type\":\"NoSuchTableException\",\"code\":404,\"stack\":[\"org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: q2.t_1_10_1_1_12_0.snapshots\",\"\\tat org.apache.iceberg.rest.CatalogHandlers.loadTable(CatalogHandlers.java:531)\",\"\\tat org.apache.iceberg.rest.RESTCatalogAdapter.handleRequest(RESTCatalogAdapter.java:31",
+          "http_status": "404",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2%2Et_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": false
+        },
+        "literal_dot_ns": {
+          "body": "{\"error\":{\"message\":\"Table does not exist: q2.t_1_10_1_1_12_0\",\"type\":\"NoSuchTableException\",\"code\":404,\"stack\":[\"org.apache.iceberg.exceptions.NoSuchTableException: Table does not exist: q2.t_1_10_1_1_12_0\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadMetadataTable(BaseMetastoreCatalog.java:106)\",\"\\tat org.apache.iceberg.BaseMetastoreCatalog.loadTable(BaseMetastoreCatalog.java:52)\",\"\\tat org",
+          "http_status": "404",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2.t_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": false
+        },
+        "plain_table": {
+          "body": "{\"metadata-location\":\"s3://warehouse/q2/t_1_10_1_1_12_0/metadata/00002-f74395b3-c1da-403d-83ce-f574a1239bb5.metadata.json\",\"metadata\":{\"format-version\":2,\"table-uuid\":\"c9ae63b9-5950-4d7e-866d-f63e00959bac\",\"location\":\"s3://warehouse/q2/t_1_10_1_1_12_0\",\"last-sequence-number\":2,\"last-updated-ms\":1797380559477,\"last-column-id\":4,\"current-schema-id\":0,\"schemas\":[{\"type\":\"struct\",\"schema-id\":0,\"fields",
+          "http_status": "200",
+          "rejected_below_iceberg": false,
+          "request_path": "/v1/namespaces/q2/tables/t_1_10_1_1_12_0",
+          "suspicious_path_character": false
+        },
+        "unit_separator_ns": {
+          "body": "<html>\n<head>\n<meta http-equiv=\"Content-Type\" content=\"text/html;charset=ISO-8859-1\"/>\n<title>Error 400 Suspicious Path Character</title>\n</head>\n<body>\n<h2>HTTP ERROR 400 Suspicious Path Character</h2>\n<table>\n<tr><th>URI:</th><td>http://rest:8181/v1/namespaces/q2%1Ft_1_10_1_1_12_0/tables/snapshots</td></tr>\n<tr><th>STATUS:</th><td>400</td></tr>\n<tr><th>MESSAGE:</th><td>Suspicious Path Character<",
+          "http_status": "400",
+          "rejected_below_iceberg": true,
+          "request_path": "/v1/namespaces/q2%1Ft_1_10_1_1_12_0/tables/snapshots",
+          "suspicious_path_character": true
+        }
+      },
+      "http_stack": {
+        "jetty_evidence": [],
+        "note": "the HTTP server bundled with the catalog fixture travels with the tag"
+      },
+      "server": "1.12.0"
+    }
+  },
+  "subject": "metadata-table read rejected on an old-client/new-server cell with 'Suspicious Path Character', while ordinary operations succeed"
+}
