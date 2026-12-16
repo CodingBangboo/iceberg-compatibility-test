@@ -330,16 +330,16 @@ def test_committed_v4_ledger_obeys_the_classification_policy(repo_root):
                        for s in steps.values()), case["case_id"]
 
 
-def test_a_committed_write_whose_readback_fails_is_not_an_unsafe_rejection(monkeypatch):
-    """Regression: INSERT and SELECT used to run as ONE graded step, so client
-    1.10.1's committed INSERT followed by a refused SELECT was graded
-    FAIL_UNSAFE_REJECTION. The write is now graded alone and its rows verified by
-    a known-capable reader."""
+def _run_write(monkeypatch, *, creator_rows=None, pointer_present=True):
     from types import SimpleNamespace
 
-    states = iter([_state(), _state(), _state(pointer="m2.json", snaps=(1, 2))])
+    ptr = "v4slice/t/metadata/snap-2.avro"
+    after = _state(pointer="m2.json", snaps=(1, 2),
+                   objects=("ns/t/metadata/m1.json",) + ((ptr,) if pointer_present else ()),
+                   snapshot_files=["s3://warehouse/" + ptr])
+    states = iter([_state(), _state(), after])
     monkeypatch.setattr(v4_slice, "capture_commit_state", lambda ctx, t: next(states))
-    rows = v4_slice._dicts(v4_slice.BASE_A + v4_slice.BASE_B)
+    good = v4_slice._dicts(v4_slice.BASE_A + v4_slice.BASE_B)
 
     def fake_run_sql(container, sql, classpath, **kw):
         if sql.startswith("INSERT"):
@@ -348,21 +348,59 @@ def test_a_committed_write_whose_readback_fails_is_not_an_unsafe_rejection(monke
             return SimpleNamespace(ok=False, returncode=1, rows=[],
                                    stderr="java.lang.UnsupportedOperationException: "
                                           "Custom types are not yet supported")
+        rows = creator_rows if (classpath == "new" and creator_rows is not None) else good
         return SimpleNamespace(ok=True, returncode=0, rows=rows, stderr="")
 
     monkeypatch.setattr(v4_slice.spark, "run_sql", fake_run_sql)
     monkeypatch.setattr(v4_slice, "_grade_rejection",
                         lambda record, *a, **k: record.steps.setdefault(
-                            k["step"], {"succeeded": False, "verdict": v.BLOCKED_CAPABILITY_UNKNOWN}))
+                            k["step"], {"succeeded": False,
+                                        "verdict": v.BLOCKED_CAPABILITY_UNKNOWN}))
     record = v4_slice.SliceRecord(case_id="c", mode="m", cell="x", cell_kind="k")
-    ctx = SimpleNamespace(spark_container="s")
-    v4_slice._read_then_write(record, ctx, "t", classpath="old", client="1.10.1",
-                              server="1.12.0", registry=v.Registry(),
-                              verifier_classpath="new", verifier="1.12.0")
-    write = record.steps["write_after_transition"]
+    v4_slice._read_then_write(record, SimpleNamespace(spark_container="s"), "t",
+                              classpath="old", client="1.10.1", server="1.12.0",
+                              registry=v.Registry(), verifier_classpath="new",
+                              verifier="1.12.0", extra_readers=[("main", "main")])
+    return record.steps["write_after_transition"]
+
+
+def test_a_committed_write_whose_readback_fails_is_not_an_unsafe_rejection(monkeypatch):
+    """Regression: INSERT and SELECT used to run as ONE graded step, so client
+    1.10.1's committed INSERT followed by a refused SELECT was graded
+    FAIL_UNSAFE_REJECTION. The write is now graded alone and its rows verified by
+    the table's creator, plus extra readers."""
+    write = _run_write(monkeypatch)
     assert write["verdict"] == v.PASS_SUPPORTED
     assert write["committed_rows_verified_by"] == "1.12.0"
     assert write["writer_could_not_read_back"] is True
+    assert write["cross_reader_verification"]["main"]["all_rows_exact"] is True
+    assert write["metadata_well_formed"]["every_snapshot_pointer_file_exists"] is True
+
+
+def test_a_write_its_creator_cannot_read_back_exactly_is_a_correctness_failure(monkeypatch):
+    """Draft or not: a write that damages data for the table's creator is FAIL_CORRECTNESS."""
+    lost_one = v4_slice._dicts(v4_slice.BASE_A + v4_slice.BASE_B)[:-1]
+    assert _run_write(monkeypatch, creator_rows=lost_one)["verdict"] == v.FAIL_CORRECTNESS
+
+
+def test_a_write_leaving_a_dangling_snapshot_pointer_is_a_correctness_failure(monkeypatch):
+    assert _run_write(monkeypatch, pointer_present=False)["verdict"] == v.FAIL_CORRECTNESS
+
+
+def test_orphans_after_an_aborted_attempt_are_listed_with_the_reason_they_are_allowed():
+    out = v4_slice.reconcile(_state(), _state(objects=("ns/t/metadata/m1.json",
+                                                       "ns/t/data/x-deletes.puffin")))
+    mutation = v4_slice.mutation_from(out)
+    assert mutation["mutated"] is False
+    assert mutation["orphans_by_kind"] == {"deletion_vector_file": ["x-deletes.puffin"]}
+    assert "unreferenced files may remain" in mutation[
+        "why_orphans_are_not_a_forbidden_mutation"]
+
+
+def test_rest_contract_records_why_not_unsafe_rejection_and_the_attribution():
+    contract = v.CONTRACTS["REST.BAD_REQUEST_IS_400"]
+    assert "not FAIL_UNSAFE_REJECTION" in contract["verdict_rationale"]
+    assert "1.10.1, 1.12.0 and" in contract["attribution"]
 
 
 def test_layout_check_ignores_files_left_by_an_earlier_dropped_table():

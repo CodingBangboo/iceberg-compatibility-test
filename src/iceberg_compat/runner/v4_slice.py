@@ -321,6 +321,8 @@ def capture_commit_state(ctx: StackContext, table: str) -> dict:
             state["current_snapshot_id"] = raw.get("current-snapshot-id")
             state["latest_snapshot_summary"] = (snapshots[-1].get("summary") if snapshots
                                                 else None)
+            state["snapshot_files"] = storage_oracle.summarise_metadata(raw).get(
+                "snapshot_files") or []
         except storage_oracle.StorageError as exc:
             state["errors"].append(f"metadata.json unreadable: {exc}"[:300])
     try:
@@ -421,7 +423,8 @@ def mutation_from(reconciliation: dict, *, rows_changed: bool | None = None) -> 
         mutated: bool | None = None
     else:
         mutated = outcome == verdicts.COMMITTED or bool(removed) or bool(rows_changed)
-    return {
+    orphans = reconciliation.get("orphans_by_kind") or {}
+    record = {
         "mutated": mutated,
         "source": "reconciliation (catalog DB + metadata.json + object listing)",
         "pointer_unchanged": reconciliation.get("pointer_before")
@@ -430,7 +433,19 @@ def mutation_from(reconciliation: dict, *, rows_changed: bool | None = None) -> 
         "removed_preexisting_objects": removed,
         "rows_changed": rows_changed,
         "orphans_left": reconciliation.get("orphan_count"),
+        "orphans_by_kind": orphans,
     }
+    if mutated is False and orphans:
+        record["why_orphans_are_not_a_forbidden_mutation"] = (
+            "GLOBAL.NO_COMMIT_ON_REJECTION (SCENARIO_SPECIFICATION.md section 3): 'no "
+            "visible partial table state, no extra committed rows, relevant catalog "
+            "pointer/refs unchanged; unreferenced files may remain.' The authoritative "
+            "pointer and the snapshot set are unchanged and no pre-existing object was "
+            "removed, so no metadata references these files: they are orphans written "
+            "before the commit was refused, reclaimable by orphan-file cleanup, and "
+            "invisible to every reader"
+        )
+    return record
 
 
 def _grade_rejection(
@@ -1034,6 +1049,7 @@ def _read_then_write(
     record: SliceRecord, ctx: StackContext, table: str, *, classpath: str,
     client: str, server: str, registry: verdicts.Registry,
     verifier_classpath: str | None = None, verifier: str | None = None,
+    extra_readers: list[tuple[str, str]] | None = None,
 ):
     """After a transition: verify BEFORE mutating, then mutate -- each step graded.
 
@@ -1042,10 +1058,14 @@ def _read_then_write(
     committed but its SELECT was refused, the step was graded as a rejection that
     mutated state -- FAIL_UNSAFE_REJECTION for a write that had in fact succeeded.
 
-    When the writing client cannot read its own result back, the committed rows are
-    checked by ``verifier`` (a client already shown able to read this table), which
-    is GLOBAL.NO_CORRUPTION's "known-capable independent verifier". Returns
-    ``(read_back, append_rows_result)``.
+    When the writing client cannot read its own result back, the write is a
+    data-safety question, not a footnote: the committed table is read back by
+    ``verifier`` -- the client that CREATED the table, already shown able to read
+    it -- and must return ALL rows, old and new, exactly. If it cannot, the write
+    damaged data or made it unreadable to its creator: FAIL_CORRECTNESS, draft or not.
+    ``extra_readers`` (e.g. pinned main) read it too, as recorded observations, and
+    the metadata is checked well formed: every snapshot's pointer file exists.
+    Returns ``(read_back, append_rows_result)``.
     """
     fq = f"{NAMESPACE}.{table}"
     select = f"SELECT {spark.json_row('id', 'p', 'v', 'note')} FROM {fq};"
@@ -1076,22 +1096,49 @@ def _read_then_write(
         return read_back, insert
     after_write = capture_commit_state(ctx, table)
     committed = reconcile(before_write, after_write)
+    expected = _dicts(BASE_A + BASE_B)
     rows = spark.run_sql(ctx.spark_container, select, classpath)
     verified_by = client
     if not rows.ok and verifier_classpath:
         rows = spark.run_sql(ctx.spark_container, select, verifier_classpath)
         verified_by = verifier
+    objects = set(after_write.get("objects") or [])
+    pointers = after_write.get("snapshot_files") or []
+    missing = [p for p in pointers
+               if p.split("://", 1)[-1].split("/", 1)[-1] not in objects]
+    well_formed = bool(pointers) and not missing
     graded = _grade_success(
         record, step="write_after_transition", operation="append", client=client,
         server=server, registry=registry,
         data_correct=rows.ok
         and committed.get("outcome") == verdicts.COMMITTED
-        and compare_rows(_dicts(BASE_A + BASE_B), rows.rows)["match"],
+        and well_formed
+        and compare_rows(expected, rows.rows)["match"],
     )
     graded["committed_rows_verified_by"] = verified_by if rows.ok else None
     graded["reconciliation"] = committed
+    graded["metadata_well_formed"] = {
+        "every_snapshot_pointer_file_exists": well_formed,
+        "snapshot_pointer_files": [p.rsplit("/", 1)[-1] for p in pointers],
+        "missing": missing,
+        "new_objects_by_kind": committed.get("new_objects_by_kind"),
+    }
     if verified_by != client:
         graded["writer_could_not_read_back"] = True
+        cross: dict = {}
+        for label, reader_cp in extra_readers or []:
+            result = spark.run_sql(ctx.spark_container, select, reader_cp)
+            cross[label] = {
+                "read_ok": result.ok,
+                "all_rows_exact": result.ok and compare_rows(expected, result.rows)["match"],
+                "exception_summary": [] if result.ok
+                else _exception_summary(result.stderr or "")[:4],
+            }
+        cross[f"{verifier} (creator, graded)"] = {
+            "read_ok": rows.ok,
+            "all_rows_exact": rows.ok and compare_rows(expected, rows.rows)["match"],
+        }
+        graded["cross_reader_verification"] = cross
     return read_back, rows
 
 
@@ -1250,6 +1297,7 @@ def run_server_transition(
 def run_client_transition(
     ctx: StackContext, *, server: str, from_client: str, to_client: str,
     jars_dir: Path, repo: Path, registry: verdicts.Registry | None = None,
+    extra_readers: list[str] | None = None,
 ) -> SliceRecord:
     """A client-only upgrade or rollback with a v4 table in place.
 
@@ -1302,6 +1350,8 @@ def run_client_transition(
     read_back, append = _read_then_write(
         record, ctx, table, classpath=to_cp, client=to_client, server=server,
         registry=registry, verifier_classpath=from_cp, verifier=from_client,
+        extra_readers=[(r, jars_service.classpath(jars_dir, r)) for r in extra_readers or []
+                       if r not in (from_client, to_client)],
     )
     after_probe = probe_physical(ctx, table)
 
@@ -1808,7 +1858,8 @@ def run(
         for kwargs in client_directions:
             records.append(
                 run_client_transition(ctx, jars_dir=jars_dir, repo=repo,
-                                      registry=registry, **kwargs)
+                                      registry=registry,
+                                      extra_readers=[main] if main else None, **kwargs)
             )
 
     ledger = build_ledger(records, main=main, repo=repo)
@@ -1866,6 +1917,7 @@ def build_ledger(records: list[SliceRecord], *, main: str | None, repo: Path) ->
     # Listed at top level so an unreconciled commit cannot hide inside a case.
     commit_reconciliations = []
     contract_violations = []
+    orphans_after_rejection: list[dict] = []
     rejection_classes: dict[str, int] = {}
     for row in rows:
         for name, step in (row.get("steps") or {}).items():
@@ -1880,6 +1932,15 @@ def build_ledger(records: list[SliceRecord], *, main: str | None, repo: Path) ->
                     "reason": rec.get("reason"),
                     "orphans_by_kind": rec.get("orphans_by_kind"),
                     "step_verdict": step.get("verdict"),
+                })
+            mutation = step.get("mutation") or {}
+            if mutation.get("mutated") is False and mutation.get("orphans_by_kind"):
+                orphans_after_rejection.append({
+                    "case_id": row["case_id"], "step": name,
+                    "step_verdict": step.get("verdict"),
+                    "orphans_by_kind": mutation["orphans_by_kind"],
+                    "why_not_a_forbidden_mutation":
+                        mutation.get("why_orphans_are_not_a_forbidden_mutation"),
                 })
             for violation in step.get("contract_violations") or []:
                 contract_violations.append({
@@ -1910,6 +1971,7 @@ def build_ledger(records: list[SliceRecord], *, main: str | None, repo: Path) ->
         "manifest_encoding_observations": encodings,
         "commit_reconciliations": commit_reconciliations,
         "contract_violations": contract_violations,
+        "orphans_after_rejection": orphans_after_rejection,
         "rejection_classes": rejection_classes,
         "observations_requiring_investigation": needs_investigation,
         "is_pass": False,

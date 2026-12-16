@@ -292,6 +292,24 @@ CONTRACTS: dict[str, dict] = {
                 "text": "the same four clauses, verbatim, at the frozen main commit",
             },
         ],
+        "verdict_rationale": (
+            "FAIL_COMPATIBILITY, not FAIL_UNSAFE_REJECTION. FAIL_UNSAFE_REJECTION is "
+            "'Rejection with forbidden committed mutation, destructive cleanup or "
+            "corruption' (SCENARIO_SPECIFICATION.md section 3); reconciliation proves "
+            "none occurred -- pointer and snapshots unchanged, no object removed -- and "
+            "GLOBAL.NO_COMMIT_ON_REJECTION expressly allows unreferenced files to "
+            "remain. What failed is the cell: two valid same-version baselines, and a "
+            "skewed combination in which the server answers with a response the "
+            "adopted contract defines as 'commit state unknown', so a caller cannot "
+            "learn the outcome. Same verdict/attribution split as finding F-01"
+        ),
+        "attribution": (
+            "Apache REST fixture request handling (RESTCatalogServlet parses the body "
+            "before the exception mapping), present in fixtures 1.10.1, 1.12.0 and "
+            "pinned main per the client-free probe -- a server conformance defect, not "
+            "the draft table format and not version skew; version skew is only what "
+            "makes a real client send an unparseable body"
+        ),
         "violated_when": (
             "the server deterministically fails to parse or validate a commit request "
             "body -- it never reached the commit -- and answers 5xx instead of 400. "
