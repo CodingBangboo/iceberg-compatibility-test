@@ -78,6 +78,43 @@ have happened.
 
 ---
 
+## F-P4-03 — F-01's Jetty path rejection reaches beyond `META.*`
+
+F-01 was scoped to the 16 inventory `META.*` operations. Phase 4 smoke tests on client
+1.10.1 × server 1.12.0, V2, found the same `Suspicious Path Character` rejection outside
+that family:
+
+| operation | batch | attribution | status |
+|---|---|---|---|
+| `CAT.config_defaults` (nested namespace) | E | **controlled**: the identical statements from client 1.10.1 succeed with exact rows against the Lakekeeper control (ADR-0006), so the cause is the Apache fixture's Jetty | `FAIL_COMPATIBILITY`, attributed to the fixture |
+
+F-01's verdict and attribution are unchanged. Its *scope* grows: any operation whose
+request path carries the 1.10.1 client's `%1F` namespace separator is exposed, not only
+metadata tables. Client 1.12.0 also failed against Lakekeeper for `CAT.config_defaults`
+(`No content to map`), which is recorded and not interpreted here. Batch E ledger RL-E-013.
+
+---
+
+## F-P4-02 — `add_files` commits a table property before a failed import
+
+**Verdict:** `FAIL_UNSAFE_REJECTION` on `MIG.add_files_filter`, 1.12.0 × 1.12.0, V2,
+measured twice (Batch E, RL-E-014). User decision (2026-12-16): the verdict stands under
+the adopted `GLOBAL.NO_COMMIT_ON_REJECTION` rule.
+
+**What happens.** `AddFilesProcedure` (lines 159 and 176–181, identical at 1.10.1 and
+1.12.0) first commits `schema.name-mapping.default` and only then imports the files.
+When the import failed, the catalog DB pointer had moved `00000 → 00001` with no new
+snapshot and no data change.
+
+**Caveats, stated with the verdict.** The import fails here because the pinned Spark
+image has no Hadoop S3 filesystem (an environment limit, not version skew), and the
+committed change is additive: one property, no rows. Neither caveat relaxes the rule.
+A rejection that leaves the pointer moved is a forbidden mutation, and loosening the rule
+for "harmless" property commits would weaken the guard for every operation. The
+behaviour is client-side and present on both pinned ends.
+
+---
+
 # V4 experimental lane
 
 Source: `v4/V4-R05-experimental-ledger.json`. Frozen main commit

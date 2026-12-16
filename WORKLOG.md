@@ -1087,3 +1087,29 @@ D17: high-branching families stay out of the generated-history search via an exp
 flag as a stopgap, with coverage-guided search in Step 6.
 
 Curated audit regenerated: 4 compiled, 40 retained. Spec re-frozen as `phase4-r7`.
+
+---
+
+## Phase 4 Step 4 — Batch E merged: VIEW, STREAM, MIG, CAT; D17 implemented (2026-12-16)
+
+Write-up: `docs/phase4/batches/batch-e.md`. Ledger: `spec/reconciliation/batches/batch-e-ledger.json`
+(RL-E-001..014), summarised as RL-0032.
+
+**MEASURED, under D14:** 41 adapters plus 4 evidence-backed dispositions, covering all 45
+operations (was 0). Live smoke on server 1.12.0 at V2:
+- passes: CAT.purge_owner and MIG.snapshot on client 1.12.0; VIEW.create,
+  STREAM.write_append and MIG.snapshot on client 1.10.1;
+- CAT.credentials is BLOCKED_FIXTURE, because the fixture vends no credentials;
+- CAT.config_defaults on client 1.10.1 fails with `Suspicious Path Character`. Lakekeeper
+  serves the same statements correctly, so this is F-01 beyond META (finding F-P4-03,
+  extending F-01);
+- MIG.add_files_filter is FAIL_UNSAFE_REJECTION: `add_files` commits a name-mapping
+  property before its import fails. The user decided the verdict stands (finding
+  F-P4-02).
+
+**D17 implemented (RL-0033).** E had kept its adapters out of the stateful search by
+returning no arguments, which also left `execute --operation` with nothing to run. They
+now set an explicit `search_excluded` flag, bind their default arguments again, and the
+coverage ledger reports the exclusion as a declared bound.
+
+Spec re-frozen as `phase4-r8`.

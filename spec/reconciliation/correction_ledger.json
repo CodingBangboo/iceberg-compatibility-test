@@ -748,6 +748,61 @@
       ],
       "status": "RESOLVED",
       "verification_test": "tests/unit/test_expected_rejections.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "infra/compose/spark/stream_driver.py",
+        "findings/README.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch E merged under D14: 41 adapters + 4 dispositions (MIG.migrate, MIG.migrate_backup and CAT.multi_commit NOT_APPLICABLE; CAT.credential_expiry BLOCKED_FIXTURE). Live smoke on server 1.12.0 V2: CAT.purge_owner and MIG.snapshot pass on client 1.12.0; VIEW.create, STREAM.write_append and MIG.snapshot pass on client 1.10.1; CAT.config_defaults FAIL_COMPATIBILITY on 1.10.1 (finding F-P4-03, F-01 beyond META, controlled via Lakekeeper); MIG.add_files_filter FAIL_UNSAFE_REJECTION (F-P4-02). MIG's session catalog is a fixture producer only (A-P4-2), census guard added. exception_summary keeps Spark error-class lines; all 9 committed V4 steps with a recorded summary regrade identically.",
+      "id": "RL-0032",
+      "prior_claim": "VIEW 13 / STREAM 12 / MIG 10 / CAT 10: 45 NO_ADAPTER.",
+      "record_ids": [
+        "Batch E",
+        "VIEW",
+        "STREAM",
+        "MIG",
+        "CAT",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. E's hooks already run through C's standard hooks; its one executor addition, opt-in verify_rejection, can only add a mutation. E's empty parameter_domain search opt-out replaced by the D17 flag (RL-0033).",
+      "source_paths": [
+        "docs/phase4/batches/batch-e.md",
+        "spec/reconciliation/batches/batch-e-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_e.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/ledger.py",
+        "src/iceberg_compat/adapters/families/_special.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D17 (2026-12-16): an explicit, reported search-exclusion flag as a stopgap; coverage-guided search with a budget in Step 6.",
+      "id": "RL-0033",
+      "prior_claim": "Batch E kept its adapters out of the bounded search by returning an empty parameter_domain, which also made atomic generation and `execute --operation` produce nothing for them.",
+      "record_ids": [
+        "D17",
+        "RL-E-003",
+        "RL-A-010"
+      ],
+      "resolution": "BaseAdapter.search_excluded; the bounded DFS skips flagged adapters; the coverage ledger lists them in `search_excluded` with a note that this is a declared bound. Batch E's adapters set the flag and bind default arguments again, so `execute --operation` builds probes for them.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_search_bound.py"
     }
   ],
   "id_mapping": {

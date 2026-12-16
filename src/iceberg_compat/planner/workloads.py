@@ -268,6 +268,8 @@ def explore(
             return
 
         for adapter in registry.ready_adapters():
+            if getattr(adapter, "search_excluded", False):
+                continue  # D17 stopgap bound; reported in the coverage ledger
             for args in adapter.parameter_domain(state, policy):
                 action = bind(adapter.operation_id, args)
                 decision = adapter.structural_precondition(state, args)

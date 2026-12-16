@@ -13,7 +13,7 @@
     "FIXTURE_NOT_MODELLED": 29,
     "LANE_REQUIRED": 8,
     "NOT_APPLICABLE": 1,
-    "NO_ADAPTER": 32
+    "NO_ADAPTER": 26
   },
   "dispositions": {
     "COMPILED": 4,
@@ -695,13 +695,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "VIEW.query"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'view' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "view"
@@ -720,7 +713,6 @@
       "intent_review": "VIEW in scope per D-P4-2.",
       "interaction_id": "INT.view_source",
       "owners": [
-        "Batch E (VIEW)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -859,13 +851,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "STREAM.restart_checkpoint"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'stream_checkpoint' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "stream_checkpoint"
@@ -882,7 +867,6 @@
       "intent_review": "STREAM scope per D-P4-2.",
       "interaction_id": "INT.checkpoint_server",
       "owners": [
-        "Batch E (STREAM)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -891,13 +875,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "STREAM.upgrade_checkpoint"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'stream_checkpoint' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -915,7 +892,6 @@
       "intent_review": "Assertion allows a 'verified rejection': same D9 rule. STREAM scope per D-P4-2 (streaming driver on the same Spark client).",
       "interaction_id": "INT.checkpoint_client",
       "owners": [
-        "Batch E (STREAM)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -952,13 +928,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "CAT.commit_conflict"
-          ]
-        },
-        {
           "class": "LANE_REQUIRED",
           "detail": "CONCURRENCY_LANE: two actors committing concurrently",
           "transition_family": "concurrent"
@@ -975,7 +944,6 @@
       "intent_review": "Concurrency lane.",
       "interaction_id": "INT.stale_commit",
       "owners": [
-        "Batch E (CAT)",
         "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
       ],
       "phase3_compiled": false,
@@ -984,13 +952,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "CAT.commit_unknown"
-          ]
-        },
         {
           "class": "LANE_REQUIRED",
           "detail": "FAULT_LANE: needs injected response loss or credential expiry",
@@ -1008,7 +969,6 @@
       "intent_review": "Fault lane: gate 9 already implements response loss and reconcile_commit; the interaction needs CAT.commit_unknown as an adapter.",
       "interaction_id": "INT.unknown_commit",
       "owners": [
-        "Batch E (CAT)",
         "Step 6/7 using gate 9's fault harness (runner/failures.py)"
       ],
       "phase3_compiled": false,
@@ -1128,13 +1088,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "VIEW.replace"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'view' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "view"
@@ -1151,7 +1104,6 @@
       "intent_review": "VIEW in scope per D-P4-2.",
       "interaction_id": "INT.view_replace",
       "owners": [
-        "Batch E (VIEW)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,

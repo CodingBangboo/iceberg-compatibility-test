@@ -315,9 +315,14 @@ class SurfaceAdapter(BaseAdapter):
     needs_table: bool = True
     tags: tuple[str, ...] = ()
 
+    #: Search-lane opt-out (RL-E-003), now the explicit D17 flag; see the docstring.
+    search_excluded = True
+
     def parameter_domain(self, state, policy):
-        # Search-lane opt-out (RL-E-003); see the module docstring.
-        return []
+        # Default arguments only. Exclusion from the search is `search_excluded` (D17),
+        # no longer an empty domain, so atomic generation and `execute --operation`
+        # can bind these operations.
+        return [{}]
 
     def structural_precondition(self, state, args) -> Decision:
         if self.needs_table and not state.table.exists:

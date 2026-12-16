@@ -174,6 +174,13 @@ class BaseAdapter:
     evidenced_formats: tuple[int, ...] | None = (1, 2, 3, 4)
     #: Pattern tags this operation contributes to (addendum section 5.1).
     tags: tuple[str, ...] = ()
+    #: D17 (user, 2026-12-16): keep this adapter out of the generated-history search
+    #: (bounded DFS) as an explicit, reported coverage bound, while it keeps its
+    #: atomic and curated obligations. Replaces the earlier workaround of returning an
+    #: empty `parameter_domain`, which also starved atomic generation and
+    #: `execute --operation`. Coverage-guided search with a budget replaces this in
+    #: Step 6.
+    search_excluded: bool = False
 
     def parameter_domain(self, state: PlanningState, policy) -> Iterable[dict]:
         return [{}]
