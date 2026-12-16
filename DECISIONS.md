@@ -399,6 +399,46 @@ gate 7's MERGE evidence (RL-0005, recorded and not reopened).
 
 ---
 
+## D11 — Measured-only admission starts at Step 5
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented (policy present, off by default) |
+| **Decided by** | User, 2026-12-16 (option 2 of the question raised by the Step 4 wiring) |
+| **Refines** | A-P4-1 (its meaning is unchanged; its row now points here) |
+
+**Question.** A-P4-1 says Stateful/Dynamic admission uses only measured evidence, but
+the Phase 3 adapters claim SUPPORTED from documentation. Applied today, with no
+measured entries yet, the measured-only rule would drop 4880 of the 4896 admitted
+obligations at the `iceberg-compat plan` defaults (all 56 stateful and 4824 dynamic;
+the 16 admitted atomic stay), and the representative plans from 21 to 9. The 9 left
+are the 6 atomic probes and 3 sequences made only of format-floor safe negatives
+(`DELETE.row_mor` on V1).
+
+**Decision.** Strict from Step 5. During Step 4 the default stays as it was: adapter
+documentation claims may still admit plans while the batches measure. Stateful and
+Dynamic admission becomes measured-only when those suites are generated (PLAN Steps
+5–7). The measured tier is a recorded, tested policy setting, off by default:
+
+- `--capability-policy observe` (default): every mode is in the observe tier.
+- `--capability-policy measured`: atomic = observe (the capability probes),
+  stateful/dynamic = measured (SUPPORTED only from an entry with `basis: measured`).
+
+Precedence between an adapter claim and a `spec/capability/` entry
+(`adapters/capability.resolve`): (1) the inventory format floor wins; (2) a recorded
+KNOWN_UNSUPPORTED / BLOCKED_* entry beats an adapter claim; (3) a recorded SUPPORTED
+replaces an adapter SUPPORTED claim, but never overrides an adapter's
+binding-specific refusal; (4) with no entry the tier decides; (5) UNKNOWN never
+becomes an expected rejection, and KNOWN_UNSUPPORTED from evidence never yields
+`PASS_EXPECTED_REJECTION` (only `spec/expected_rejections/`, D9/D10).
+
+Affects: every coverage ledger and execution result now records which evidence and
+policy it used (`capability_evidence`). Step 5 must pass `--capability-policy measured`
+(or flip `DEFAULT_POLICY`, recorded as a new entry) when generating the suites.
+Ledger: RL-0023, RL-0024.
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible
@@ -409,7 +449,7 @@ assumption, label it prominently"). A-P4-1..4 are the proposed defaults of
 
 | # | Assumption | Source | Affects | Reversal cost |
 |---|---|---|---|---|
-| A-P4-1 | **Capability evidence (D-P4-1), two tiers.** Atomic cases double as capability probes under an "observe" admission; their measured outcome becomes keyed `CapabilityEvidence` in `spec/capability/<family>.json` (Step 3 format). Stateful/Dynamic admission uses only that measured evidence. Source citations justify an expected rejection only through `spec/expected_rejections/`. UNKNOWN never becomes an expected rejection | PLAN.md D-P4-1 default | G02; admission in Steps 5–7 | low: evidence files are per family |
+| A-P4-1 | **Capability evidence (D-P4-1), two tiers.** Atomic cases double as capability probes under an "observe" admission; their measured outcome becomes keyed `CapabilityEvidence` in `spec/capability/<family>.json` (Step 3 format). Stateful/Dynamic admission uses only that measured evidence. Source citations justify an expected rejection only through `spec/expected_rejections/`. UNKNOWN never becomes an expected rejection. **Refined by D11 (user, 2026-12-16):** the measured-only rule applies from Step 5; during Step 4 the default `observe` policy keeps adapter claims admissible | PLAN.md D-P4-1 default; D11 | G02; admission in Steps 5–7 | low: evidence files are per family |
 | A-P4-2 | **Special surfaces (D-P4-2).** VIEW and CAT are in scope (REST endpoints, Spark SQL). STREAM is in scope through a small Structured Streaming driver on the same Spark client. MIG uses a Spark session-catalog parquet table as a **fixture producer**, never a system under test. Flagged in the ledger as a scope question (RL-0019) | PLAN.md D-P4-2 default | Batch E | medium: MIG adapters would be dispositioned instead |
 | A-P4-3 | **Live execution depth (D-P4-3).** Each adapter runs on the 4 corner pairs (1.10.1/1.12.0 diagonals and both mismatch directions) × its applicable formats, plus one mutation test per family. The other 12 pairs are planned and attested (now all 16 attested), not executed. Full execution is Phase 5 | PLAN.md D-P4-3 default | Steps 4–7 | low: more pairs can be run later |
 | A-P4-4 | **Java fixture helper for V4 (D-P4-4).** Extend `infra/fixture-helper/` where only a public Java API call is needed (V4-F02 rejection path, F03, F07, F09 candidates). Anything that would need new Iceberg code stays BLOCKED with evidence | PLAN.md D-P4-4 default | Step 8, T3 | low |

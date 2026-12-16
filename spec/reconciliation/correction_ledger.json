@@ -521,6 +521,60 @@
       ],
       "status": "RESOLVED (disclosed)",
       "verification_test": "tests/unit/test_adapter_families.py::test_discovery_finds_every_family_module_and_nothing_else"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/planner/ledger.py",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/runner/extensibility.py",
+        "src/iceberg_compat/cli.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D11 (2026-12-16): measured-only Stateful/Dynamic admission starts at Step 5. During Step 4 the default 'observe' policy keeps adapter documentation claims admissible while the batches measure. The 'measured' policy (atomic=observe, stateful/dynamic=measured) is implemented, tested and off by default. Measured on ai_main 3e001a5 with empty evidence files: at the CLI plan defaults it would drop 4880 of 4896 admitted obligations (56 stateful, 4824 dynamic; the 16 admitted atomic stay); representative plans 21 -> 9.",
+      "id": "RL-0023",
+      "prior_claim": "spec/capability/<family>.json existed (Step 3) but plan.generate, representative_plans, cmd_execute and extensions.run all started from an empty CapabilityEvidence(); A-P4-1 said Stateful/Dynamic admission uses only measured evidence while the Phase 3 adapters claim SUPPORTED from documentation.",
+      "record_ids": [
+        "D11",
+        "A-P4-1",
+        "D-P4-1",
+        "G02",
+        "Step 4"
+      ],
+      "resolution": "Every planner/executor entry point loads spec/capability/ (adapters/capability.load_with_provenance via planner.load_inputs; extensions.run directly); a malformed file or missing directory raises CapabilityFileError. Ledgers and execution results record capability_evidence (per-file sha256, entry counts, combined sha256, policy, tiers; execution adds git HEAD and committed_at_head). Precedence (adapters/capability.resolve): format floor > recorded non-SUPPORTED > recorded SUPPORTED replacing an adapter SUPPORTED claim (never overriding a binding-specific refusal) > tier rule for no entry. Recorder: iceberg-compat capability-record. With empty files and the default policy all planner outputs are byte-identical; ledgers differ only by the added capability_evidence field (WORKLOG).",
+      "source_paths": [
+        "docs/phase4/PLAN.md",
+        "DECISIONS.md",
+        "src/iceberg_compat/adapters/capability.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_capability_wiring.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Most Phase 3 adapters' declare_capability returns SUPPORTED without consulting the evidence ledger, so once evidence was loaded a recorded KNOWN_UNSUPPORTED or BLOCKED_* entry for e.g. WRITE.insert_values would have been silently ignored. Latent only: no entry existed and nothing loaded the files.",
+      "id": "RL-0024",
+      "prior_claim": "A recorded capability entry is consulted by admission.",
+      "record_ids": [
+        "A-P4-1",
+        "BaseAdapter.declare_capability"
+      ],
+      "resolution": "Admission and execution resolve capability through adapters/capability.resolve, where a recorded non-SUPPORTED entry beats an adapter SUPPORTED claim (rule 2). No adapter was edited.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_capability_wiring.py::test_rule2_a_recorded_limitation_beats_an_adapter_supported_claim"
     }
   ],
   "id_mapping": {

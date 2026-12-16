@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from ..adapters.capability import OBSERVE, resolve
 from .operations import Capability, CapabilityEvidence, Registry
 from .releases import Transition
 from .state import PlanningState
@@ -88,8 +89,14 @@ def validate_stepwise(
     client: str,
     server: str,
     session_mode: str = "fresh",
+    tier: str = OBSERVE,
 ) -> AdmissionResult:
-    """Replay a compiled schedule and classify every step."""
+    """Replay a compiled schedule and classify every step.
+
+    ``tier`` is the capability tier this obligation is admitted under (``observe`` or
+    ``measured``, `adapters.capability.resolve`, D11). The default keeps Phase 3
+    behaviour.
+    """
     state = replace(root, client_pin=client, server_pin=server, session_mode=session_mode)
     result = AdmissionResult(admitted=True)
     suffix_blocked = False
@@ -187,7 +194,7 @@ def validate_stepwise(
             suffix_blocked = True
             continue
 
-        capability = adapter.capability(state, args, evidence)
+        capability = resolve(adapter, state, args, evidence, tier)
         outcome = "expected_rejection" if structural.is_expected_negative else "success"
 
         if capability.capability is Capability.KNOWN_UNSUPPORTED:

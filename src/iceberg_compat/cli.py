@@ -21,6 +21,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .adapters import capability as capability_files
 from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
@@ -433,6 +434,7 @@ def cmd_plan(args: argparse.Namespace) -> int:
         max_workloads=args.max_workloads,
         max_transitions_for_paths=args.max_transitions,
         full_atomic=args.full_atomic,
+        capability_policy=args.capability_policy,
     )
 
     run_id = args.run_id or _run_id()
@@ -459,6 +461,10 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"  {'by_provenance':38} {summary['by_provenance']}")
     print(f"  {'admitted / with_case_id':38} {summary['admitted']} / {summary['with_case_id']}")
     print(f"  {'executed':38} {summary['executed']}   <- planning is not execution")
+    record = ledger.capability_evidence or {}
+    print(f"  {'capability evidence':38} {record.get('entries_total')} entries in "
+          f"{len(record.get('files') or {})} files, policy={record.get('policy')} "
+          f"tiers={record.get('tiers')}")
     print(f"  wrote {ledger_path}")
     if args.output:
         print(f"  wrote {args.output}")
@@ -474,6 +480,7 @@ def cmd_execute(args: argparse.Namespace) -> int:
         server=args.server,
         upgrade_to_server=args.upgrade_to_server,
         table_format=args.format,
+        capability_policy=args.capability_policy,
     )
     if args.kind:
         selected = [e for e in selected if e["kind"] == args.kind]
@@ -516,9 +523,14 @@ def cmd_execute(args: argparse.Namespace) -> int:
             inject_wrong_expectation=args.mutate,
             expectations=expectations,
             expectation_provenance=expectation_provenance,
+            capability_tier=entry["capability_tier"],
+            capability_provenance=capability_files.run_provenance(
+                REPO, entry["capability_evidence"]),
         )
         payload = result.as_dict()
         payload["kind"] = entry["kind"]
+        # Recorded so `capability-record` can refuse a mutation run (WG-13).
+        payload["mutation_test"] = bool(args.mutate)
         payload["root_preparation"] = prepared
         payload["workload"] = entry["workload"].describe()
         payload["provenance"] = list(entry["workload"].provenance)
@@ -548,6 +560,32 @@ def cmd_execute(args: argparse.Namespace) -> int:
         print(f"mutation test: {len(detected)}/{len(results)} plans detected the wrong expectation")
         return EXIT_OK if detected else EXIT_VALIDATION
     return EXIT_BLOCKED if failed else EXIT_OK
+
+
+def cmd_capability_record(args: argparse.Namespace) -> int:
+    """Turn an execute run's atomic evidence into spec/capability entries (D11)."""
+    from .adapters import capability_recorder
+
+    artifacts = status_report.resolve_artifacts(REPO, args.artifacts)
+    try:
+        outcome = capability_recorder.record_run(
+            REPO, artifacts, args.run, write=not args.dry_run)
+    except capability_recorder.RecorderError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        print("  nothing was written", file=sys.stderr)
+        return EXIT_VALIDATION
+    for item in outcome["recorded"]:
+        print(f"  [RECORD] {item['file']}: {item['key']}  <- {item['run']}")
+    for item in outcome["already_recorded"]:
+        print(f"  [SAME  ] {item['key']} already recorded")
+    for item in outcome["skipped"]:
+        print(f"  [SKIP  ] {item['file']}: {item['reason']}")
+    print(f"recorded {len(outcome['recorded'])}, already {len(outcome['already_recorded'])}, "
+          f"skipped {len(outcome['skipped'])}"
+          + ("  (dry run: nothing written)" if args.dry_run else ""))
+    if outcome["recorded"] and not args.dry_run:
+        print("spec/ changed: re-freeze with scripts/spec_freeze.py before committing")
+    return EXIT_OK
 
 
 def cmd_gate5(args: argparse.Namespace) -> int:
@@ -582,6 +620,7 @@ def cmd_gate5(args: argparse.Namespace) -> int:
         project=args.project, rest_url=args.rest_url,
         table_format=args.format, only=args.only,
         bring_up=bring_up,
+        capability_policy=args.capability_policy,
     )
 
     run_id = args.run_id or _run_id()
@@ -1297,6 +1336,13 @@ def build_parser() -> argparse.ArgumentParser:
         "--full-atomic", action="store_true",
         help="materialise atomic obligations for the entire inventory (Phase 4 scale)",
     )
+    plan_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
     plan_cmd.set_defaults(func=cmd_plan)
 
     execute_cmd = sub.add_parser("execute", help="execute representative generated plans")
@@ -1313,7 +1359,28 @@ def build_parser() -> argparse.ArgumentParser:
         "--mutate", action="store_true",
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
+    execute_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    record_cmd = sub.add_parser(
+        "capability-record",
+        help="record measured SUPPORTED capability from an execute run's atomic cases",
+    )
+    record_cmd.add_argument("--run", required=True, help="run id under artifacts/")
+    record_cmd.add_argument(
+        "--artifacts", type=Path, default=None,
+        help="artifacts directory (default: $ICEBERG_COMPAT_ARTIFACTS, else ./artifacts)",
+    )
+    record_cmd.add_argument(
+        "--dry-run", action="store_true", help="report what would be recorded; write nothing",
+    )
+    record_cmd.set_defaults(func=cmd_capability_record)
 
     controls_cmd = sub.add_parser("controls", help="required same-version restart controls")
     controls_cmd.add_argument("--client", default="1.12.0")
@@ -1438,6 +1505,13 @@ def build_parser() -> argparse.ArgumentParser:
     gate5.add_argument("--format", type=int, default=2)
     gate5.add_argument("--only", default=None, help="run a single path by key")
     gate5.add_argument("--run-id", default=None)
+    gate5.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
     gate5.set_defaults(func=cmd_gate5)
 
     gate6 = sub.add_parser("gate6", help="run Phase 3 acceptance gate 6 (interactions)")

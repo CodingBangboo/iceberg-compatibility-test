@@ -124,6 +124,9 @@ class CoverageLedger:
     generation_counts: dict[str, int] = field(default_factory=dict)
     curated_rejections: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    #: Which capability evidence planned this ledger: ``spec/capability/`` per-file
+    #: sha256 and entry counts, the admission policy and its tiers (D11).
+    capability_evidence: dict | None = None
 
     def add(self, obligation: Obligation) -> None:
         self.obligations.append(obligation)
@@ -200,6 +203,7 @@ class CoverageLedger:
             ],
             "obligations": [o.as_dict() for o in self.obligations],
             "curated_rejections": self.curated_rejections,
+            "capability_evidence": self.capability_evidence,
             "notes": self.notes
             + [
                 "Counts are registered obligations, not executed tests and not results.",

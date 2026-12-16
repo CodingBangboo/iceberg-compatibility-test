@@ -78,6 +78,11 @@ class CapabilityDecision:
     capability: Capability
     reason: str = ""
     evidence: str = ""
+    #: Where the decision comes from, when it is recorded evidence: ``measured``,
+    #: ``spec_text`` or ``explicit_guard_in_source`` (``spec/capability/`` entries).
+    #: Empty for an adapter's own documentation claim. The "measured" admission tier
+    #: (D11, A-P4-1) admits only ``basis == "measured"`` support.
+    basis: str = ""
 
     @property
     def is_supported(self) -> bool:
@@ -286,7 +291,22 @@ class CapabilityEvidence:
             key = CapabilityKey(key)
         self._overrides[key] = decision
 
-    def lookup(self, operation_id: str, state: PlanningState) -> CapabilityDecision:
+    def copy(self) -> "CapabilityEvidence":
+        """An independent copy (so a caller can add scoped entries without leaking)."""
+        return CapabilityEvidence(dict(self._overrides))
+
+    def size(self) -> int:
+        """Number of recorded entries. (Deliberately not ``__len__``: an empty
+        evidence object must stay truthy, or ``evidence or default`` would swap it.)"""
+        return len(self._overrides)
+
+    def find(self, operation_id: str, state: PlanningState) -> CapabilityDecision | None:
+        """The most specific recorded entry, or ``None`` when nothing is recorded.
+
+        Unlike `lookup`, absence is returned as ``None`` rather than as the default
+        UNKNOWN decision, so the precedence rule (`adapters.capability.resolve`) can
+        tell "evidence says UNKNOWN" from "no evidence".
+        """
         matches = [
             (key, decision) for key, decision in self._overrides.items()
             if key.matches(operation_id, state)
@@ -294,6 +314,12 @@ class CapabilityEvidence:
         if matches:
             key, decision = max(matches, key=lambda pair: pair[0].specificity())
             return decision
+        return None
+
+    def lookup(self, operation_id: str, state: PlanningState) -> CapabilityDecision:
+        found = self.find(operation_id, state)
+        if found is not None:
+            return found
         return CapabilityDecision(
             Capability.UNKNOWN,
             f"no capability evidence recorded for {operation_id} "

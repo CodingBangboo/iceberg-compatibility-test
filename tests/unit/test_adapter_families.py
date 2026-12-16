@@ -95,7 +95,9 @@ def test_every_inventory_category_has_an_evidence_file_and_all_load():
 
 
 def test_planner_default_evidence_is_still_empty():
-    """Step 3 is a pure move: nothing loads the evidence files into admission yet."""
+    """An empty `CapabilityEvidence` still defaults to UNKNOWN. (Step 3 docstring said
+    nothing loaded the files; since the Step 4 wiring the planner loads them, see
+    tests/unit/test_capability_wiring.py. The assertion is unchanged.)"""
     state = PlanningState(table=TableState(), initial_format=None, namespace="n",
                           table_name="t")
     decision = operations.CapabilityEvidence().lookup("WRITE.insert_values", state)

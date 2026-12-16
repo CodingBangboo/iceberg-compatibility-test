@@ -895,3 +895,100 @@ existing module for your category) and fill `spec/capability/<family>.json` and
 `spec/expected_rejections/<family>.json`. No shared file needs editing, apart from
 re-freezing the spec at merge. In a worktree, export
 `ICEBERG_COMPAT_ARTIFACTS=<primary>/artifacts` or `scripts/check.sh` fails by design (O4).
+
+---
+
+## Phase 4 Step 4, Batch A first deliverable: capability evidence wired into planning (2026-12-16) — D11
+
+Branch `phase4/batch-a-wiring`, from `ai_main` @ 3e001a5. One shared change, made
+once so the five batches never edit `plan.py`/`cli.py` for it. No adapter was added or
+edited. No Docker was used.
+
+**Wiring.** `planner.load_inputs` loads `spec/capability/` through
+`adapters/capability.load_with_provenance`. `plan.generate`, `representative_plans`,
+`iceberg-compat plan` / `execute` / `gate5`, `extensions.run` and the extensibility
+check all plan from it (extensibility copies it and adds its synthetic entries). A
+malformed file, unparseable JSON, a non-object entry or a missing directory raises
+`CapabilityFileError`. Inputs built by hand without evidence are refused rather than
+planned as empty. Every coverage ledger and execution result records
+`capability_evidence`: the path, sha256 and entry count per file, a combined sha256,
+the policy, its tiers and the precedence rule. Execution results also record git HEAD
+and `committed_at_head`, in the same style as `expectation_registry`. `execute`
+results also record `mutation_test`.
+
+**Precedence and policy (D11, user decision; refines A-P4-1).**
+`adapters/capability.resolve` is used by both admission and the executor:
+(1) the format floor wins; (2) a recorded KNOWN_UNSUPPORTED / BLOCKED_* beats an
+adapter claim; (3) a recorded SUPPORTED replaces an adapter SUPPORTED claim but never
+overrides a binding-specific refusal; (4) with no entry, the observe tier keeps the
+claim and the measured tier makes any non-measured SUPPORTED UNKNOWN; (5) UNKNOWN never
+becomes an expected rejection. `--capability-policy observe` is the default.
+`measured` (atomic = observe, stateful/dynamic = measured) is implemented, tested and
+off until Step 5. Rule (2) closes a latent defect, RL-0024: most Phase 3 adapters
+claim SUPPORTED without consulting evidence, so a recorded limitation would have been
+ignored.
+
+**What the measured policy would drop today, MEASURED** with empty files at 3e001a5 +
+this branch. At the `plan` CLI defaults, 4896 obligations are admitted under
+`observe` and 16 under `measured`. That drops 4880: all 56 stateful and 4824 of the
+dynamic ones. The 16 admitted atomic are unchanged, and `--full-atomic` gives the same
+counts. Representative plans (2 configurations × V1–V3) fall from 21 to 9: 6 atomic
+plus 3 V1 sequences made only of format-floor safe negatives (`DELETE.row_mor`). Under
+D11 this is not applied yet.
+
+**Recorder.** `iceberg-compat capability-record --run <id> [--artifacts DIR]
+[--dry-run]` (`adapters/capability_recorder.py`) writes **SUPPORTED only**, keyed
+op × client × server × format, with `basis: measured` and `run:
+artifacts/<id>/execution/<file>` plus its sha256. It writes only from an atomic case
+that meets all of these:
+
+- exactly one operation step;
+- case and step `PASS_SUPPORTED`, with the data oracle matched;
+- root prepared, and the request seen at the catalog;
+- `mutation_test: false`;
+- expected-rejection registry and capability evidence both committed at HEAD.
+
+Anything else is skipped with a stated reason. That includes every rejection, and a
+client-local one in particular, and Phase 3 artifacts, which lack this provenance.
+The recorder refuses, writing nothing, to record over a conflicting entry, whether it
+has the same key or a broader one. It is idempotent and deterministic, and it restores
+the files if the result fails `capability.load`. KNOWN_UNSUPPORTED recording is
+deliberately not automated: it needs a reviewed basis (D9).
+
+**No behaviour change with empty evidence, MEASURED** (`scripts/step3_snapshot.py` on
+`ai_main` 3e001a5 and on this branch):
+
+| Snapshot file | 3e001a5 sha256 | this branch |
+|---|---|---|
+| `readiness.json` | `0a1da7c2f68ede76` | identical |
+| `obligations_default.jsonl` | `5fc988a87cff03cd` | identical |
+| `obligations_full_atomic.jsonl` | `60c136fc89985234` | identical |
+| `representative.json` | `cd017a7ac2d44a4b` | identical |
+| `curated.json` | `f7151a4fd70dbcd3` | identical |
+| `adapters.json` | `16c27652268de485` | identical |
+| `ledger_default.json` | `d9ca1a0c17c99c75` | `2150df4a99bc6eff`: only `capability_evidence` added |
+| `ledger_full_atomic.json` | `017ed37214d836ad` | `83ce5a913ccd8138`: only `capability_evidence` added |
+| `test_ids.txt` | `1fd41ca36cf82f45` | `88795c47f4b12097`: +62 ids, all in `test_capability_wiring.py`, none removed |
+
+For both ledgers the comparison was done by loading both JSON files and diffing the
+keys. Top-level keys added: `capability_evidence` only. Removed: none. Changed: none.
+With that key deleted, the branch ledger re-serialised exactly as the snapshot does
+(`indent=1, sort_keys=True`) is **byte-identical** to the 3e001a5 file. The added
+field records 21 files, 0 entries, policy `observe`.
+
+**Tests.** 62 new tests in `tests/unit/test_capability_wiring.py` cover loading,
+precedence rules 1–5, both policies, the executor, the recorder and the CLI. The
+precedence tests were mutation-checked: disabling each of rules 1, 2 and the
+measured-tier check makes at least one test fail. 422 pass, 9 skipped, the same skips
+as before (no gate 6 run recorded). No existing assertion was changed; one stale
+docstring in `test_adapter_families.py` was clarified.
+
+Spec re-frozen as `phase4-r3`, because the correction ledger gained RL-0023 and
+RL-0024. `spec/capability/` is unchanged.
+
+**For the other batches.** Fill `spec/capability/<family>.json` with
+`capability-record` from your own `execute` runs on committed HEADs, then re-freeze.
+Do not wire evidence again. A recorded KNOWN_UNSUPPORTED / BLOCKED_* now overrides your
+adapter's documentation claim. Under D11, your stateful/dynamic plans will need
+measured entries from Step 5. `execute_plan` takes `capability_tier=`; pass the
+admission tier (`entry["capability_tier"]`) if you call it directly.

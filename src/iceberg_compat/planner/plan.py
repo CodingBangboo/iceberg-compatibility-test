@@ -17,6 +17,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..adapters import capability as capability_files
 from .admission import validate_stepwise
 from .ledger import (
     ATOMIC,
@@ -59,6 +60,11 @@ class PlanInputs:
     #: Release pairs actually expanded into detailed obligations in Phase 3.
     execution_clients: tuple[str, ...] = ()
     execution_servers: tuple[str, ...] = ()
+    #: ``spec/capability/`` as loaded by `load_inputs` (D11 wiring), and its
+    #: provenance (per-file sha256 and entry counts). ``None`` only for inputs built
+    #: by hand; `generate` then refuses to plan unless evidence is passed explicitly.
+    capability_evidence: CapabilityEvidence | None = None
+    capability_provenance: dict | None = None
 
 
 def load_inputs(repo: Path, *, execution_subset: int = 2) -> PlanInputs:
@@ -75,6 +81,9 @@ def load_inputs(repo: Path, *, execution_subset: int = 2) -> PlanInputs:
 
     lock_path = repo / "resolved-lock.json"
     resolved = json.loads(lock_path.read_text()) if lock_path.exists() else {}
+    # Capability evidence is a spec input like the inventory. A malformed file
+    # raises CapabilityFileError here; it is never planned as empty.
+    evidence, evidence_provenance = capability_files.load_with_provenance(repo)
 
     # Oldest and newest, which is what the handover's initial acceptance lane asks for.
     subset_clients = (clients[0], clients[-1])[:execution_subset] if clients else ()
@@ -89,7 +98,39 @@ def load_inputs(repo: Path, *, execution_subset: int = 2) -> PlanInputs:
         resolved_pins=_pin_digests(resolved),
         execution_clients=subset_clients,
         execution_servers=subset_servers,
+        capability_evidence=evidence,
+        capability_provenance=evidence_provenance,
     )
+
+
+def resolve_evidence(
+    inputs: PlanInputs,
+    evidence: CapabilityEvidence | None,
+    evidence_provenance: dict | None,
+    capability_policy: str,
+) -> tuple[CapabilityEvidence, dict]:
+    """The evidence a plan uses and the record of it (ledger ``capability_evidence``).
+
+    Default: the ``spec/capability/`` files loaded by `load_inputs`. A caller may pass
+    its own evidence (the extensibility check, unit tests); the record then says so.
+    """
+    capability_files.tier_for(capability_policy, ATOMIC)  # validates the name
+    if evidence is None:
+        if inputs.capability_evidence is None:
+            raise ValueError(
+                "no capability evidence: build inputs with load_inputs() (which loads "
+                "spec/capability/) or pass evidence= explicitly")
+        evidence = inputs.capability_evidence
+        record = {"source": capability_files.CAPABILITY_DIR,
+                  **(inputs.capability_provenance or {})}
+    else:
+        record = {"source": "caller-supplied", **(evidence_provenance or {})}
+    record.update(
+        policy=capability_policy,
+        tiers=dict(capability_files.POLICIES[capability_policy]),
+        precedence=capability_files.PRECEDENCE,
+    )
+    return evidence, record
 
 
 def _pin_digests(lockfile: dict) -> dict:
@@ -161,11 +202,19 @@ def generate(
     max_workloads: int = 6,
     max_transitions_for_paths: int = 2,
     full_atomic: bool = False,
+    capability_policy: str = capability_files.DEFAULT_POLICY,
+    evidence_provenance: dict | None = None,
 ) -> tuple[CoverageLedger, list[Obligation]]:
     policy = policy or Policy()
-    evidence = evidence or CapabilityEvidence()
+    evidence, evidence_record = resolve_evidence(
+        inputs, evidence, evidence_provenance, capability_policy)
+
+    def tier(mode: str) -> str:
+        return capability_files.tier_for(capability_policy, mode)
+
     registry = Registry(inputs.inventory_ids)
     ledger = CoverageLedger()
+    ledger.capability_evidence = evidence_record
 
     # --- 1. register the FULL census, before any gating -------------------------
     ledger.operation_readiness = registry.readiness()
@@ -267,7 +316,8 @@ def generate(
                     )
                     schedule = compile_schedule(workload.actions, (), ())
                     admission = validate_stepwise(
-                        schedule, root, registry, evidence, client=client, server=server
+                        schedule, root, registry, evidence, client=client, server=server,
+                        tier=tier(ATOMIC),
                     )
                     candidate = candidate_identity(
                         mode=ATOMIC, client=client, server=server,
@@ -291,7 +341,8 @@ def generate(
                     # Stateful: fixed pins, ordered operations on one evolving table.
                     schedule = compile_schedule(workload.actions, (), ())
                     admission = validate_stepwise(
-                        schedule, root, registry, evidence, client=client, server=server
+                        schedule, root, registry, evidence, client=client, server=server,
+                        tier=tier(STATEFUL),
                     )
                     candidate = candidate_identity(
                         mode=STATEFUL, client=client, server=server,
@@ -319,7 +370,7 @@ def generate(
                             schedule = compile_schedule(workload.actions, path, placements)
                             admission = validate_stepwise(
                                 schedule, root, registry, evidence,
-                                client=client, server=server,
+                                client=client, server=server, tier=tier(DYNAMIC),
                             )
                             path_labels = tuple(t.describe() for t in path)
                             candidate = candidate_identity(
@@ -393,6 +444,8 @@ def representative_plans(
     table_format: int = 2,
     policy: Policy | None = None,
     evidence: CapabilityEvidence | None = None,
+    capability_policy: str = capability_files.DEFAULT_POLICY,
+    evidence_provenance: dict | None = None,
 ) -> list[dict]:
     """A small, deterministic set of executable plans covering every mode.
 
@@ -401,24 +454,26 @@ def representative_plans(
     Each entry carries the compiled schedule and the root it must be replayed from.
     """
     policy = policy or Policy(max_semantic_operations=3, max_binary_transitions=1)
-    evidence = evidence or CapabilityEvidence()
+    evidence, evidence_record = resolve_evidence(
+        inputs, evidence, evidence_provenance, capability_policy)
     registry = Registry(inputs.inventory_ids)
     pool, _, _ = build_workload_pool(
         registry, policy, evidence, inputs, table_format=table_format
     )
 
-    def admitted(workload: Workload, path, placements):
+    def admitted(workload: Workload, path, placements, tier: str):
         root = initial_state(table_format, seeded=workload.root_fixture != "empty")
         schedule = compile_schedule(workload.actions, path, placements)
         decision = validate_stepwise(
-            schedule, root, registry, evidence, client=client, server=server
+            schedule, root, registry, evidence, client=client, server=server, tier=tier
         )
         return root, schedule, decision
 
     selected: list[dict] = []
 
     def add(kind: str, mode: str, workload: Workload, path=(), placements=()):
-        root, schedule, decision = admitted(workload, path, placements)
+        tier = capability_files.tier_for(capability_policy, mode)
+        root, schedule, decision = admitted(workload, path, placements, tier)
         if not decision.admitted:
             return False
         path_labels = tuple(t.describe() for t in path)
@@ -441,6 +496,9 @@ def representative_plans(
                 "workload": workload,
                 "registry": registry,
                 "evidence": evidence,
+                # The executor must resolve capability exactly as admission did.
+                "capability_tier": tier,
+                "capability_evidence": evidence_record,
             }
         )
         return True

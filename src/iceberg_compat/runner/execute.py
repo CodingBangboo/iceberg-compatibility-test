@@ -17,6 +17,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from ..adapters import spark
+from ..adapters.capability import OBSERVE, resolve as resolve_capability
 from ..oracles import catalog as catalog_oracle
 from ..planner.operations import Capability, CapabilityEvidence, Registry
 from ..planner.state import PlanningState
@@ -73,10 +74,13 @@ class ExecutionResult:
     verdict: str = NOT_RUN
     reason: str = ""
     expectation_registry: dict | None = None
+    #: Which ``spec/capability/`` evidence and tier resolved every step (D11).
+    capability_evidence: dict | None = None
 
     def as_dict(self) -> dict:
         return {
             "expectation_registry": self.expectation_registry,
+            "capability_evidence": self.capability_evidence,
             "case_id": self.case_id,
             "candidate_id": self.candidate_id,
             "mode": self.mode,
@@ -121,6 +125,8 @@ def execute_plan(
     inject_wrong_expectation: bool = False,
     expectations: verdicts.Registry | None = None,
     expectation_provenance: dict | None = None,
+    capability_tier: str = OBSERVE,
+    capability_provenance: dict | None = None,
 ) -> ExecutionResult:
     """Run one compiled schedule end to end.
 
@@ -129,6 +135,11 @@ def execute_plan(
     rejection registry from ``spec/expected_rejections/`` as loaded for this run
     (`expected_rejections.load_for_run`); without it nothing is expected, so no step
     can be PASS_EXPECTED_REJECTION. ``expectation_provenance`` is recorded verbatim.
+
+    ``capability_tier`` must be the tier the plan was admitted under, so each step's
+    capability is resolved exactly as admission resolved it
+    (`adapters.capability.resolve`). ``capability_provenance`` (which evidence files,
+    their sha256 and entry counts, the policy) is recorded with the tier.
     """
     if expectations is None:
         expectations = verdicts.Registry(expectations=[], sha256=None)
@@ -236,7 +247,7 @@ def execute_plan(
 
         args = action.arg_dict
         structural = adapter.structural_precondition(state, args)
-        capability = adapter.capability(state, args, evidence)
+        capability = resolve_capability(adapter, state, args, evidence, capability_tier)
         if capability.is_blocking:
             result.steps.append(
                 StepResult(index, "operation", action.describe(),
@@ -377,6 +388,11 @@ def execute_plan(
     result.verdict = verdicts.fold(verdicts_seen) if verdicts_seen else NOT_RUN
     result.reason = _FOLD_REASON.get(result.verdict, "")
     result.expectation_registry = expectation_provenance
+    result.capability_evidence = dict(
+        capability_provenance
+        or {"source": None, "note": "no capability provenance supplied by the caller"},
+        tier=capability_tier,
+    )
     return result
 
 
