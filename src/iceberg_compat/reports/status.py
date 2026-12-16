@@ -250,7 +250,11 @@ def render_markdown(repo: Path) -> str:
         lines.append("")
 
     lines += [
-        f"## Phase 3 acceptance gates — DECLARED ({met} largely met, {partial} partial, "
+        # "largely met" was a leftover word: the counter above matches status == "met"
+        # exactly, so the label described a number it was not counting. `partial` is
+        # everything that is not plain "met", which is why the third figure is always
+        # zero -- kept only so the three add up visibly to the gate total.
+        f"## Phase 3 acceptance gates — DECLARED ({met} met, {partial} partial, "
         f"{len(GATES) - met - partial} not started)",
         "",
         "| # | Gate | Status | Note |",

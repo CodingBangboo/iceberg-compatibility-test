@@ -42,7 +42,7 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 1.12.0 | 1.10.1 | V2 | 1.12.0 | yes |
 | 1.12.0 | 1.12.0 | V2 | 1.12.0 | yes |
 
-## Phase 3 acceptance gates — DECLARED (9 largely met, 1 partial, 0 not started)
+## Phase 3 acceptance gates — DECLARED (9 met, 1 partial, 0 not started)
 
 | # | Gate | Status | Note |
 |---|---|---|---|

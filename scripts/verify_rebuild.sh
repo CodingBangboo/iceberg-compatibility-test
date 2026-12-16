@@ -10,8 +10,17 @@
 # image under test to prove it can be rebuilt would destroy the thing being verified
 # if the build failed, and would make a running stack silently change underneath.
 #
+# --no-cache IS REQUIRED, and the first version of this script omitted it. The
+# "rebuild" then finished in 18 seconds with the git fetch and the Gradle shadowJar
+# both marked CACHED: it re-tagged existing layers and demonstrated nothing, while
+# reporting PASS and an identical jar digest. A clean machine has no layer cache, so
+# reusing ours tests the opposite of what is claimed. The guard below re-reads the
+# build log and FAILS if the build steps were served from cache, so this cannot
+# silently regress.
+#
 # What this establishes:
-#   * the Dockerfile still builds, from committed sources, at pinned base images;
+#   * the Dockerfile still builds, from committed sources, at pinned base images,
+#     with the upstream fetch and the Gradle build genuinely executed;
 #   * the rebuilt image reports the SAME upstream commit as the original;
 #   * the rebuilt image starts and serves /v1/config.
 #
@@ -19,6 +28,9 @@
 #   * bit-identical images. Docker builds here are not bit-reproducible -- jar
 #     entries carry timestamps and the Gradle build is not hermetic. The jar digests
 #     are REPORTED for information, never asserted equal.
+#   * a cold DEPENDENCY cache. --no-cache clears Docker layers but not the
+#     --mount=type=cache Gradle directory, so Maven dependencies may be reused from
+#     this host. Disclosed rather than hidden; clearing it costs a full re-download.
 #   * host independence. Same machine, same Docker, same architecture.
 set -euo pipefail
 
@@ -54,9 +66,10 @@ original_commit="$(docker run --rm --platform "$PLATFORM" --entrypoint cat "$ori
   /usr/lib/iceberg-rest/BUILD_COMMIT | tr -d '[:space:]')"
 
 start=$(date +%s)
-if ! docker buildx build \
+if ! docker buildx build --no-cache \
       --platform "$PLATFORM" \
       --build-arg "ICEBERG_TAG=${tag}" \
+      --progress plain \
       -t "$verify" --load "$REPO/infra/server" > "$log" 2>&1; then
   echo "FAIL: rebuild from committed sources failed after $(( $(date +%s) - start ))s" >&2
   tail -25 "$log" >&2 || true
@@ -64,6 +77,20 @@ if ! docker buildx build \
 fi
 elapsed=$(( $(date +%s) - start ))
 echo "    rebuilt in ${elapsed}s"
+
+# The guard. If the expensive steps came from cache, this run proved nothing.
+for step in "gradlew" "git fetch"; do
+  if grep -B2 "CACHED" "$log" | grep -q -- "$step"; then
+    echo "FAIL: the '${step}' step was served from the Docker layer cache, so this" >&2
+    echo "      run did not rebuild anything. A clean machine has no such cache." >&2
+    exit 1
+  fi
+done
+if ! grep -q "shadowJar" "$log"; then
+  echo "FAIL: the Gradle build does not appear in the log; the build was not run" >&2
+  exit 1
+fi
+echo "    verified: upstream fetch and Gradle build actually executed"
 
 rebuilt_commit="$(docker run --rm --platform "$PLATFORM" --entrypoint cat "$verify" \
   /usr/lib/iceberg-rest/BUILD_COMMIT | tr -d '[:space:]')"

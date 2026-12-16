@@ -54,7 +54,10 @@ its proof.
 | Real V4 experimental | met — stable **and** pinned-main lanes exercised (§5) |
 | Synthetic future-format extensibility | met — a format arrives as data plus adapters, with no core edit |
 
-**Test suite:** 191 passing.
+**Test suite:** run `scripts/check.sh`. The count is deliberately not written down
+here — a hand-maintained number has drifted in this project three separate times
+(durability check counts, the status-page gate counter, and this line), and each time
+the stale figure was discovered by accident rather than by a check.
 
 ---
 

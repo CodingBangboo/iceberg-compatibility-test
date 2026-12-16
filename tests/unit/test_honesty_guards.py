@@ -671,3 +671,44 @@ class TestReconstructionAudit:
         report = provenance.audit(repo_root)
         assert "does NOT establish host independence" in report["scope_limit"]
         assert any("clean-machine replay" in c for c in report["does_not_claim"])
+
+
+class TestRebuildVerificationActuallyRebuilds:
+    """The rebuild script's first version omitted --no-cache. It finished in 18
+    seconds with the git fetch and the Gradle build both CACHED, re-tagged existing
+    layers, and reported PASS with an identical jar digest -- proving nothing, because
+    a clean machine has no layer cache. Same family as every other defect this project
+    has found: a check that passes without checking."""
+
+    @staticmethod
+    def _script(repo_root):
+        path = repo_root / "scripts" / "verify_rebuild.sh"
+        assert path.exists(), "scripts/verify_rebuild.sh is missing"
+        return path.read_text()
+
+    def test_the_build_disables_the_layer_cache(self, repo_root):
+        source = self._script(repo_root)
+        assert "--no-cache" in source, (
+            "without --no-cache the rebuild reuses this host's layers and tests "
+            "the opposite of what it claims"
+        )
+
+    def test_it_fails_when_the_build_steps_came_from_cache(self, repo_root):
+        """A flag can be removed; the log guard is the backstop."""
+        source = self._script(repo_root)
+        assert 'grep -B2 "CACHED"' in source
+        assert "did not rebuild anything" in source
+
+    def test_it_does_not_overwrite_the_working_image(self, repo_root):
+        source = self._script(repo_root)
+        assert "rebuild-verify" in source, (
+            "the rebuild must go to a separate tag; overwriting the image under test "
+            "would destroy it if the build failed"
+        )
+
+    def test_it_does_not_assert_bit_identical_output(self, repo_root):
+        """Docker builds here are not bit-reproducible. Asserting jar equality would
+        make the check fail for a reason that is not a reproducibility defect."""
+        source = self._script(repo_root)
+        assert "never asserted equal" in source
+        assert "not bit-reproducible" in source
