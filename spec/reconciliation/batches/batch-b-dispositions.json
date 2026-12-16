@@ -1,0 +1,100 @@
+{
+  "ledger": "Phase 4 Step 4 Batch B: per-operation disposition for the 81 evolution operations (SCHEMA 32, TYPE 8, PART 16, SORT 7, FORMAT 18)",
+  "rules": [
+    "Every one of the 81 inventory operations is either ADAPTER (a discovered adapter in adapters/families/<family>.py) or carries exactly one disposition below.",
+    "NO_ADAPTER = implementation missing (unfinished work); BLOCKED_FIXTURE = needs a fixture the harness cannot build yet; KNOWN_UNSUPPORTED = the pinned client cannot express it, with source evidence; UNKNOWN = capability not established; NOT_APPLICABLE = not meaningful for the actor.",
+    "A disposition is not a compatibility result. UNKNOWN never becomes an expected rejection. Nothing here is a PASS.",
+    "Source evidence cites the ref and the line; 'MEASURED' appears only for something a Batch B run observed."
+  ],
+  "before": {
+    "ADAPTER": 3,
+    "NO_ADAPTER": 78,
+    "note": "ai_main cb2bcab: SCHEMA.rename_top, PART.add_identity, FORMAT.upgrade_2_3"
+  },
+  "dispositions": {
+    "SCHEMA.add_nested": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement."
+    },
+    "SCHEMA.add_array_element_field": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement."
+    },
+    "SCHEMA.add_map_value_field": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement."
+    },
+    "SCHEMA.drop_nested": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement."
+    },
+    "SCHEMA.rename_nested": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement. Curated INT.nested_rename also needs READ.nested_projection (Batch A)."
+    },
+    "TYPE.nested_null": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement."
+    },
+    "SCHEMA.identifier_composite": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Needs two REQUIRED primitive columns; base has one (id). Fixture 'typed' needs columns the base fixture cannot be evolved into with Spark DDL: Iceberg refuses to add a REQUIRED column to an existing table without a default or allowIncompatibleChanges (SchemaUpdate.addColumn, Preconditions at line 161, apache-iceberg-1.12.0: 'defaultValue != null || isOptional || allowIncompatibleChanges'), and optional -> required is refused (Spark CheckAnalysis 1499-1504, _LEGACY_ERROR_TEMP_2330; Iceberg SchemaUpdate 253-254). The table must be created with that schema: owner Step 6 fixture recipe (or a CREATE-with-schema root in prepare_root)."
+    },
+    "SCHEMA.identifier_float": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Needs a REQUIRED float/double column: an OPTIONAL float would be refused by the earlier 'not a required field' check (Schema.validateIdentifierField, line 176 vs 180 at 1.12.0), which would not test the float guard. Fixture 'typed' needs columns the base fixture cannot be evolved into with Spark DDL: Iceberg refuses to add a REQUIRED column to an existing table without a default or allowIncompatibleChanges (SchemaUpdate.addColumn, Preconditions at line 161, apache-iceberg-1.12.0: 'defaultValue != null || isOptional || allowIncompatibleChanges'), and optional -> required is refused (Spark CheckAnalysis 1499-1504, _LEGACY_ERROR_TEMP_2330; Iceberg SchemaUpdate 253-254). The table must be created with that schema: owner Step 6 fixture recipe (or a CREATE-with-schema root in prepare_root)."
+    },
+    "SCHEMA.schema_merge_add": {
+      "disposition": "NO_ADAPTER",
+      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5)."
+    },
+    "SCHEMA.schema_merge_missing": {
+      "disposition": "NO_ADAPTER",
+      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5)."
+    },
+    "SCHEMA.schema_merge_disabled": {
+      "disposition": "NO_ADAPTER",
+      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5). A Spark SQL INSERT with an extra column is refused by Spark's arity check (INSERT_COLUMN_ARITY_MISMATCH), a different guard from schema merge; using it would test the wrong thing."
+    },
+    "TYPE.uuid": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Spark SQL has no UUID type and Iceberg's Spark schema conversion never produces one (SparkTypeToType), so a uuid column cannot be created through the client under test; Iceberg reads UUID as Spark STRING (TypeToSparkType 'case UUID: return StringType', apache-iceberg-1.10.1 and 1.12.0). Reading one needs a table written by a non-Spark producer: owner Step 6 fixture recipe (infra/fixture-helper/ can write it with the public Java API)."
+    },
+    "FORMAT.v3_unknown": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "An 'unknown'-typed column cannot be created through Spark SQL; it needs a non-Spark producer (Step 6 / fixture helper). SOURCE FINDING (not measured): the read side differs by client pin: TypeToSparkType at apache-iceberg-1.10.1 has no UNKNOWN case and throws UnsupportedOperationException('Cannot convert unknown type to Spark: ...') from its default branch, while 1.11.0 and 1.12.0 map UNKNOWN to Spark NullType (line 128). A 1.10.x reader of such a V3 table is therefore expected to fail where 1.11+ reads nulls; this is a candidate cross-version difference for Phase 5, recorded here so it is not lost."
+    },
+    "FORMAT.v3_timestamp_ns": {
+      "disposition": "KNOWN_UNSUPPORTED",
+      "evidence": "Pinned client cannot express it: Spark 3.5 has no nanosecond timestamp type, and Iceberg's TypeToSparkType (spark/v3.5) has no TIMESTAMP_NANO case at 1.10.1 or 1.12.0, so it falls to the default branch: UnsupportedOperationException ('Cannot convert unknown type to Spark' at 1.10.1, 'Cannot convert unsupported type to Spark' at 1.11.0/1.12.0 line 131-132). The inventory's 'explicit unsupported type rejection' outcome would need a nanosecond table written by a non-Spark producer and an expectation registered from this guard before a run; not registered here (no fixture). Never PASS_EXPECTED_REJECTION without that."
+    },
+    "FORMAT.v3_geo": {
+      "disposition": "KNOWN_UNSUPPORTED",
+      "evidence": "Spark 3.5 has no geometry/geography type; Iceberg's TypeToSparkType (spark/v3.5) has no GEOMETRY/GEOGRAPHY case at 1.10.1-1.12.0 (default branch throws UnsupportedOperationException). Inventory says 'where supported': not supported by the pinned Spark client. Reading a geo table written elsewhere needs a fixture (Step 6) and a registered expectation."
+    },
+    "FORMAT.v3_variant": {
+      "disposition": "KNOWN_UNSUPPORTED",
+      "evidence": "Spark 3.5.10 has no VARIANT type: sql/api/src/main/scala/org/apache/spark/sql/types/VariantType.scala does not exist at tag v3.5.10 (HTTP 404 from raw.githubusercontent.com, checked 2026-12-16; it exists from Spark 4.0), and Iceberg's spark/v3.5 TypeToSparkType has no VARIANT case at 1.10.1-1.12.0. Not expressible by the pinned client."
+    },
+    "FORMAT.v3_multi_transform": {
+      "disposition": "UNKNOWN",
+      "evidence": "Multi-argument transforms are reserved by the V3 spec; no Spark 3.5 DDL for one was found and no pinned-client support is established. Absent proof stays UNKNOWN (not unsupported)."
+    },
+    "FORMAT.v3_encryption": {
+      "disposition": "BLOCKED_FIXTURE",
+      "evidence": "Needs a configured KMS and table encryption keys; the Compose stack has no KMS service. Owner: a KMS fixture (Step 6) if in scope."
+    },
+    "FORMAT.v3_default_read": {
+      "disposition": "UNKNOWN",
+      "evidence": "Whether the pinned Spark 3.5 + Iceberg 1.10-1.12 client can set an initial-default (ALTER TABLE ADD COLUMN ... DEFAULT) on a V3 table is not established; Spark 3.5 accepts DEFAULT only for catalogs declaring column-default support. Needs a probe adapter run; until then UNKNOWN, never an expected rejection."
+    },
+    "FORMAT.v3_default_write": {
+      "disposition": "UNKNOWN",
+      "evidence": "As FORMAT.v3_default_read, for write-default."
+    },
+    "FORMAT.v3_row_lineage": {
+      "disposition": "UNKNOWN",
+      "evidence": "Reading _row_id / _last_updated_sequence_number through Spark 3.5 with these pins is not established, and 'across rewrites' needs MAINT (Batch D). The metadata half (next-row-id / first-row-id) is checkable by metadata_facts (key next_row_id_delta) once an adapter is written."
+    }
+  }
+}

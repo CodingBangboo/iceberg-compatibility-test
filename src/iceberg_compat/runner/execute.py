@@ -20,6 +20,7 @@ from ..adapters import spark
 from ..adapters.capability import OBSERVE, probe_admissible
 from ..adapters.capability import resolve as resolve_capability
 from ..oracles import catalog as catalog_oracle
+from ..oracles import metadata_facts
 from ..planner.operations import Capability, CapabilityEvidence, Registry
 from ..planner.state import PlanningState
 from ..services import compose, jars as jars_service, redact, state as state_service
@@ -325,6 +326,15 @@ def execute_plan(
         # touch (catalog DB row, metadata.json, object listing). Needed to grade any
         # rejection: a rejection is never graded without a no-mutation check.
         before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
+        # Opt-in metadata oracle (Phase 4 Batch B): adapters that predict metadata
+        # facts (field ids, spec ids, sort orders, format) declare
+        # `metadata_expectation`; the pre-state is captured here so the fixture is
+        # validated before use and deltas can be computed. Others: unchanged.
+        metadata_hook = getattr(adapter, "metadata_expectation", None)
+        metadata_before = (
+            metadata_facts.capture(ctx, state.namespace, state.table_name)
+            if metadata_hook is not None else None
+        )
         log_before = len(compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines())
         # Optional adapter hook (RL-C-001): an operation whose surface is not spark-sql
         # (the DataFrame API) supplies its own runner; everything else is unchanged.
@@ -359,6 +369,20 @@ def execute_plan(
                     ).rows
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
+            metadata_check = None
+            if metadata_hook is not None and success_state is not None:
+                metadata_expected = metadata_hook(state, success_state, args)
+                if inject_wrong_expectation:
+                    # The mutation test perturbs this oracle too; it must be caught.
+                    metadata_expected = dict(
+                        metadata_expected,
+                        after=metadata_facts.mutate(metadata_expected.get("after") or {}))
+                metadata_check = metadata_facts.evaluate(
+                    metadata_expected, metadata_before,
+                    metadata_facts.capture(ctx, state.namespace, state.table_name))
+                metadata_check["expected"] = metadata_expected
+                if not metadata_check["passed"]:
+                    data_correct = False
             # Optional adapter hook (RL-C-001): an independent state oracle (for the
             # history families: snapshot log, refs, parents from metadata.json in
             # object storage). It can only make the step stricter: a failed check makes
@@ -380,6 +404,8 @@ def execute_plan(
             if prepared is not None:
                 graded["runtime_preparation"] = prepared.get("evidence")
             verdict = graded["verdict"]
+            if metadata_check is not None:
+                graded["metadata_oracle"] = metadata_check
             result.steps.append(
                 StepResult(
                     index, "operation", action.describe(), verdict, sql=statements,

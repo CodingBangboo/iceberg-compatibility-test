@@ -1,0 +1,76 @@
+{
+  "registry": "expected rejections: FORMAT",
+  "family": "FORMAT",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for FORMAT.* operations graded by runner/execute.py (adopted formats V1-V3). Phase 4 Step 4 Batch B. There is no implicit format rollback: a downgrade is an explicit operation and must be refused.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-FORMAT-001",
+      "feature": "FORMAT.format_downgrade",
+      "description": "ALTER TABLE ... SET TBLPROPERTIES ('format-version'='1') on a V2 table. SparkCatalog.alterTable -> commitChanges -> transaction.updateProperties().commit() -> PropertiesUpdate.commit -> TableMetadata.replaceProperties -> Builder.upgradeFormatVersion, which refuses a lower version; Spark's AlterTableExec wraps the IllegalArgumentException.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": 2,
+        "operations": [
+          "FORMAT.format_downgrade"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.spark.SparkException",
+        "message": "Unsupported table change: Cannot downgrade v2 table to v1"
+      },
+      "request_boundary": "client-local (TableMetadata built inside the Spark client's transaction; no commit request is sent). The table load reaches the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0; and apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java (Builder.upgradeFormatVersion, replaceProperties); core/.../PropertiesUpdate.java commit(); spark/v3.5/spark/.../SparkCatalog.java alterTable/commitChanges; Spark sql/core/.../datasources/v2/AlterTableExec.scala",
+        "line": "TableMetadata.java Preconditions.checkArgument(newFormatVersion >= formatVersion, \"Cannot downgrade v%s table to v%s\") at line 1064 (1.10.1, 1.10.2), 1067 (1.11.0), 1079 (1.12.0), reached from replaceProperties (PropertyUtil.propertyAsInt(rawProperties, FORMAT_VERSION) line 627/627/630/642 then upgradeFormatVersion); PropertiesUpdate.java 100-116 (1.10.1) calls base.replaceProperties; Spark AlterTableExec.scala 35-41 catches IllegalArgumentException and throws QueryExecutionErrors.unsupportedTableChangeError (QueryExecutionErrors.scala 667-672: new SparkException(_LEGACY_ERROR_TEMP_2045, cause = e)); error-classes.json line 4914: 'Unsupported table change: <message>'",
+        "printed_form": "a SparkException is a SparkThrowable but not an AnalysisException, so SparkSQLCLIDriver.scala 507-517 prints its message and its stack trace ('org.apache.spark.SparkException: Unsupported table change: ...'); legacy class, so no bracketed prefix (SparkThrowableHelper.scala 55)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      }
+    },
+    {
+      "id": "ER-FORMAT-002",
+      "feature": "FORMAT.format_downgrade",
+      "description": "ALTER TABLE ... SET TBLPROPERTIES ('format-version'='2') on a V3 table. SparkCatalog.alterTable -> commitChanges -> transaction.updateProperties().commit() -> PropertiesUpdate.commit -> TableMetadata.replaceProperties -> Builder.upgradeFormatVersion, which refuses a lower version; Spark's AlterTableExec wraps the IllegalArgumentException.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": 3,
+        "operations": [
+          "FORMAT.format_downgrade"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.spark.SparkException",
+        "message": "Unsupported table change: Cannot downgrade v3 table to v2"
+      },
+      "request_boundary": "client-local (TableMetadata built inside the Spark client's transaction; no commit request is sent). The table load reaches the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0; and apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java (Builder.upgradeFormatVersion, replaceProperties); core/.../PropertiesUpdate.java commit(); spark/v3.5/spark/.../SparkCatalog.java alterTable/commitChanges; Spark sql/core/.../datasources/v2/AlterTableExec.scala",
+        "line": "TableMetadata.java Preconditions.checkArgument(newFormatVersion >= formatVersion, \"Cannot downgrade v%s table to v%s\") at line 1064 (1.10.1, 1.10.2), 1067 (1.11.0), 1079 (1.12.0), reached from replaceProperties (PropertyUtil.propertyAsInt(rawProperties, FORMAT_VERSION) line 627/627/630/642 then upgradeFormatVersion); PropertiesUpdate.java 100-116 (1.10.1) calls base.replaceProperties; Spark AlterTableExec.scala 35-41 catches IllegalArgumentException and throws QueryExecutionErrors.unsupportedTableChangeError (QueryExecutionErrors.scala 667-672: new SparkException(_LEGACY_ERROR_TEMP_2045, cause = e)); error-classes.json line 4914: 'Unsupported table change: <message>'",
+        "printed_form": "a SparkException is a SparkThrowable but not an AnalysisException, so SparkSQLCLIDriver.scala 507-517 prints its message and its stack trace ('org.apache.spark.SparkException: Unsupported table change: ...'); legacy class, so no bracketed prefix (SparkThrowableHelper.scala 55)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      }
+    }
+  ]
+}

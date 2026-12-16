@@ -33,9 +33,28 @@ def test_nothing_is_dropped(loaded):
 
 
 def test_only_faithful_interactions_compile(loaded):
+    """Phase 4 Batch B adds two, each checked for intent below: INT.schema_drop_readd
+    (drop_readd asserts the new field id and NULL for old rows) and INT.int_promotion
+    (promote_int itself writes values beyond the int range, which the follow-up read of
+    the target insert must return with every old value)."""
     _, workloads, _ = loaded
     assert sorted(w.origin_ids[0] for w in workloads) == [
-        "INT.failed_merge", "INT.rollback_after_new_write"]
+        "INT.failed_merge", "INT.int_promotion", "INT.rollback_after_new_write",
+        "INT.schema_drop_readd"]
+
+
+def test_int_promotion_compiles_with_its_beyond_int_values(loaded):
+    from iceberg_compat.adapters.families.schema import PromoteType
+    from iceberg_compat.planner.workloads import initial_state
+
+    _, workloads, _ = loaded
+    workload = next(w for w in workloads if w.origin_ids == ("INT.int_promotion",))
+    assert [a.operation_id for a in workload.actions] == [
+        "SCHEMA.promote_int", "WRITE.insert_values"]
+    effect = PromoteType("SCHEMA.promote_int", "v").expected_effect(
+        initial_state(2, seeded=True), workload.actions[0].arg_dict, "success")
+    values = {r["v"] for r in effect.state.table.rows.as_dicts()}
+    assert {2147483648, -2147483649} <= values and {10, 20, 30, 40} <= values
 
 
 def test_unmodelled_fixture_blocks_compilation(loaded):
@@ -57,8 +76,36 @@ def test_every_blocker_is_listed_not_only_the_first(loaded):
     assert {"NO_ADAPTER", "FIXTURE_NOT_MODELLED"} <= _classes(nested)
 
 
-def test_declared_parameters_must_be_bindable(loaded):
+def test_declared_parameters_must_be_bindable(repo_root):
     """INT.partition_rename declares rename p -> p_new; the adapter's own domain
-    binds v -> value. Without an explicit map that difference would be silent."""
+    binds v -> value. Without an explicit map that difference would be silent.
+
+    Since Phase 4 Batch B the real rename adapter HAS a map, so the guard is pinned
+    with an adapter that lacks one (the guard itself is unchanged)."""
+    from iceberg_compat.adapters.families.schema import RenameColumn
+    from iceberg_compat.planner.operations import PHASE3_ADAPTERS
+
+    class Unmapped(RenameColumn):
+        declared_parameter_map = None
+
+    ops = [o["operation_id"] for o in json.loads(
+        (repo_root / "spec/phase1/operations.json").read_text())]
+    interactions = json.loads((repo_root / "spec/phase2/interactions.json").read_text())
+    adapters = [Unmapped() if a.operation_id == "SCHEMA.rename_top" else a
+                for a in PHASE3_ADAPTERS]
+    _, rejections = load_curated(interactions, Registry(ops, adapters), Policy())
+    by_id = {r["interaction_id"]: r for r in rejections}
+    assert "PARAMETERS_NOT_BINDABLE" in _classes(by_id["INT.partition_rename"])
+
+
+def test_declared_parameters_are_bound_through_the_map(loaded):
+    """With the map, INT.partition_rename's only remaining blockers are the missing
+    READ.partition_filter adapter and the 'partitioned' fixture recipe; and the map
+    binds exactly the declared column (p -> p_new), not the adapter's own domain."""
+    from iceberg_compat.adapters.families.schema import RenameColumn
+
     _, _, rejections = loaded
-    assert "PARAMETERS_NOT_BINDABLE" in _classes(rejections["INT.partition_rename"])
+    assert _classes(rejections["INT.partition_rename"]) == {"NO_ADAPTER", "FIXTURE_NOT_MODELLED"}
+    mapping = RenameColumn.declared_parameter_map
+    assert {mapping[k]: v for k, v in {"column": "p", "new_name": "p_new"}.items()} == {
+        "from": "p", "to": "p_new"}

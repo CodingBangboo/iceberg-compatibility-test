@@ -1,0 +1,46 @@
+{
+  "registry": "expected rejections: PART",
+  "family": "PART",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for PART.* operations graded by runner/execute.py (adopted formats V1-V3). Phase 4 Step 4 Batch B.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-PART-001",
+      "feature": "PART.invalid_transform",
+      "description": "CREATE TABLE ... PARTITIONED BY (years(p)) with p STRING. SparkCatalog.createTable builds the spec with Spark3Util.toPartitionSpec -> PartitionSpec.Builder.year(p) -> build() -> checkCompatibility, which refuses a year transform of a string before the table is created.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "PART.invalid_transform"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.ValidationException",
+        "message": "Invalid source type string for transform: year"
+      },
+      "request_boundary": "client-local (Iceberg spec builder inside the Spark client, before TableBuilder.create sends a create request; Spark's CreateTableExec does not wrap it, CreateTableExec.scala run(), v3.5.10). The tableExists check before it reaches the server. No catalog row may exist afterwards.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0",
+        "path": "api/src/main/java/org/apache/iceberg/PartitionSpec.java (checkCompatibility); spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/Spark3Util.java toPartitionSpec; SparkCatalog.createTable",
+        "line": "PartitionSpec.java ValidationException.check(transform.canTransform(sourceType), \"Invalid source type %s for transform: %s\") at line 669 (1.10.1, 1.10.2), 666 (1.11.0), 672 (1.12.0); build() calls checkCompatibility (line 636 at 1.12.0); Years.toString() returns \"year\" (api/.../transforms/Years.java 56-58); Spark3Util.toPartitionSpec 'years' -> builder.year(colName) (line 443-444 at 1.12.0)",
+        "exception_construction": "org.apache.iceberg.exceptions.ValidationException.check formats the message with String.format; Type.toString of StringType is 'string'"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      }
+    }
+  ]
+}
