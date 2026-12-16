@@ -378,10 +378,11 @@ def test_meta_history_and_refs():
 
 
 def test_meta_files_counts_and_object_existence():
-    s3 = snap(33, 22, op="delete", total_data_files=2, total_delete_files=1,
+    s3 = snap(33, 22, total_data_files=3, total_records=6, added_data_files=1)
+    s4 = snap(44, 33, op="overwrite", total_data_files=2, total_delete_files=1,
               total_records=4, total_position_deletes=1, added_delete_files=1)
-    meta = meta_doc(BASE_SNAPS + [s3], [11, 22, 33], {"main": branch(33)})
-    ids = {"s1": 11, "s2": 22, "s3": 33}
+    meta = meta_doc(BASE_SNAPS + [s3, s4], [11, 22, 33, 44], {"main": branch(44)})
+    ids = {"s1": 11, "s2": 22, "s3": 33, "s4": 44}
     files = ["s3://warehouse/wg/t/data/a.parquet", "s3://warehouse/wg/t/data/b.parquet",
              "s3://warehouse/wg/t/data/d-deletes.parquet"]
     out = rows({"content": 0, "file_path": files[0], "record_count": 2},
@@ -586,3 +587,24 @@ def test_hook_run_statements_replaces_spark_sql_only_for_that_adapter(monkeypatc
     assert calls and calls[0][0].startswith("DATAFRAME ")
     assert result.steps[0].verdict == v.PASS_SUPPORTED
     assert not any("DATAFRAME" in s for s in seen)
+
+
+def test_position_deleted_fixture_refuses_a_metadata_delete_regression():
+    """RL-C-010: run-p4c-v2-*-s1120 deleted a row that filled a whole file, Spark
+    committed a metadata delete (deleted-data-files=1, total-position-deletes=0) and
+    the fixture validation refused it. The recipe now deletes one row of a two-row
+    file; the validation still refuses a metadata delete."""
+    fx = h.fixture_model("position_deleted", ROOT.table)
+    sql = fx.steps[0].sql("wg.t", BASE_IDS)
+    assert "COALESCE(1)" in sql[1] and sql[2].endswith("WHERE id = 12")
+    table, _ = h.apply_fixture_model("position_deleted", ROOT.table)
+    assert {r["id"] for r in table.rows.as_dicts()} == {1, 2, 3, 4, 11}
+    assert [t.token for t in table.snapshot_history] == ["s1", "s2", "s3", "s4"]
+    add = snap(33, 22, added_data_files=1)
+    row_level = snap(44, 33, op="overwrite", total_position_deletes=1, total_delete_files=1)
+    good = meta_doc(BASE_SNAPS + [add, row_level], [11, 22, 33, 44], {"main": branch(44)})
+    assert all(c.passed for c in fx.steps[0].validate(BASE_META, good, BASE_IDS))
+    metadata_delete = snap(44, 33, op="delete", total_position_deletes=0,
+                           total_delete_files=0, deleted_data_files=1)
+    bad = meta_doc(BASE_SNAPS + [add, metadata_delete], [11, 22, 33, 44], {"main": branch(44)})
+    assert not all(c.passed for c in fx.steps[0].validate(BASE_META, bad, BASE_IDS))

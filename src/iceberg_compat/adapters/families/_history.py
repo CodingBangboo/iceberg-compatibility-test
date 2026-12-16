@@ -111,6 +111,8 @@ FX = {
     "staged_overwrite": row(8, "f", 80, "overwrite"),
     "evolved_a": row(9, "g", 90, "ev"),
     "evolved_b": row(10, "a", 100, "ev"),
+    "pd_keep": row(11, "h", 110, "pd"),
+    "pd_drop": row(12, "h", 120, "pd"),
 }
 TAG = "fx_tag"
 BRANCH = "fx_branch"
@@ -389,31 +391,54 @@ def fixture_model(name: str | None, table: TableState) -> FixtureModel:
             sql, lambda t: t, validate))
         return fx
     if name == "position_deleted":
+        # DEFECT FIXED (RL-C-010, run-p4c-v2-*-s1120): the first recipe deleted id 1
+        # from the base rows. Each base insert may land as one file per row, and a
+        # DELETE matching a whole file is a metadata delete (finding F-03): no position
+        # delete was written and the fixture validation refused it. The pair below is
+        # written as ONE file (COALESCE(1)), so deleting one of its two rows can only
+        # be a row-level delete.
         fx.minimum_format = 2
-        fx.rows_at["s3"] = [r for r in s2_rows if r["id"] != 1]
+        pair = [FX["pd_keep"], FX["pd_drop"]]
+        fx.rows_at["s3"] = s2_rows + pair
+        fx.rows_at["s4"] = s2_rows + [FX["pd_keep"]]
 
-        def sql(fq, ids):
+        def sql(fq, ids, pair=pair):
             return [f"ALTER TABLE {fq} SET TBLPROPERTIES ('write.delete.mode'='merge-on-read')",
-                    f"DELETE FROM {fq} WHERE id = 1"]
+                    f"INSERT INTO {fq} SELECT /*+ COALESCE(1) */ * FROM VALUES {values(pair)} "
+                    f"AS v({', '.join(COLUMNS)})",
+                    f"DELETE FROM {fq} WHERE id = {FX['pd_drop']['id']}"]
 
         def validate(b, a, ids):
-            checks = _one_new(b, a, parent=ids["s2"], current="new")
             new = new_snapshots(b, a)
-            summary = (new[0].get("summary") if new else None) or {}
-            checks.append(Check("fixture: one position delete recorded (file or DV)",
-                                summary.get("total-position-deletes") == "1"
-                                and int(summary.get("total-delete-files") or 0) >= 1, summary))
-            return checks
+            by_parent = {s.get("parent-snapshot-id"): s for s in new}
+            appended = by_parent.get(ids["s2"], {})
+            deleted = by_parent.get(appended.get("snapshot-id"), {})
+            summary = deleted.get("summary") or {}
+            return [
+                Check("fixture: exactly two new snapshots (append, then delete)", len(new) == 2,
+                      [s.get("snapshot-id") for s in new]),
+                Check("fixture: the pair was appended as ONE data file",
+                      (appended.get("summary") or {}).get("added-data-files") == "1",
+                      appended.get("summary")),
+                Check("fixture: main is the delete, child of the append",
+                      bool(deleted) and a.get("current-snapshot-id") == deleted.get("snapshot-id")),
+                Check("fixture: one position delete recorded (file or DV), no data file removed",
+                      summary.get("total-position-deletes") == "1"
+                      and int(summary.get("total-delete-files") or 0) >= 1
+                      and summary.get("deleted-data-files") in (None, "0"), summary),
+            ]
 
-        def model(t):
-            t = replace(t, rows=t.rows.delete_where("id", 1))
+        def model(t, pair=pair):
+            t = append(t, pair)
+            t = replace(t, rows=t.rows.delete_where("id", FX["pd_drop"]["id"]))
             return t.with_snapshot("delete", len(t.snapshot_history) + 1)
 
         fx.note = ("labelled deviation for META.files / META.all_delete_files, whose "
                    "inventory fixture is `mixed_deleted` (position AND equality delete): "
                    "Spark cannot write an equality delete; only the position-delete half "
                    "is produced")
-        fx.steps.append(FixtureStep("merge-on-read DELETE of id 1", sql, model, validate))
+        fx.steps.append(FixtureStep(
+            "append ids 11, 12 as one file; merge-on-read DELETE of id 12", sql, model, validate))
         return fx
     if name == "evolved_partition":
         fx.rows_at["s3"] = s2_rows + [FX["evolved_a"], FX["evolved_b"]]
