@@ -36,6 +36,7 @@ from .runner import interactions
 from .runner import failures
 from .runner import granularity
 from .runner import physical
+from .runner import metadata_tables
 from .runner import v4_slice
 from .runner import replay as replay_runner
 from .runner import server_upgrade
@@ -660,6 +661,62 @@ def cmd_gate7(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+def cmd_q2(args: argparse.Namespace) -> int:
+    """Q2 investigation: old client + new server metadata-table rejection."""
+    ctx = StackContext(project=args.project, rest_url=args.rest_url)
+    evidence = metadata_tables.run(
+        ctx, jars_dir=args.jars_dir, repo=REPO,
+        oldest=args.oldest, newest=args.newest,
+    )
+
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "q2-metadata-tables.json").write_text(
+        json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n"
+    )
+    (REPO / "findings").mkdir(exist_ok=True)
+    (REPO / "findings" / "Q2-metadata-table-rejection.json").write_text(
+        json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n"
+    )
+
+    print("Q2 investigation -- metadata-table rejection across version skew\n")
+    for cell in evidence["cells"]:
+        tag = "CONTROL" if cell["is_same_version_control"] else "CROSS  "
+        print(f"  [{tag}] {cell['cell']}: {cell.get('verdict')}")
+        if cell.get("reason"):
+            print(f"            {cell['reason']}")
+        if cell.get("metadata_tables_failed") is not None:
+            print(f"            ok={cell['metadata_tables_ok']}")
+            print(f"            failed={cell['metadata_tables_failed']}")
+            iv = cell.get("independent_verification") or {}
+            if iv.get("ok"):
+                print(f"            storage shows {iv['snapshot_count']} snapshots "
+                      "(so a failure is a read failure, not an empty table)")
+
+    print("\n  direct server probes (no Iceberg client in the request path):")
+    for server, probe in (evidence.get("server_path_probes") or {}).items():
+        print(f"    server {server}:")
+        for name, form in probe["forms"].items():
+            flag = "SUSPICIOUS-PATH" if form["suspicious_path_character"] else ""
+            print(f"      {name:22} HTTP {form['http_status']:4} {flag}")
+
+    jdbc = evidence.get("jdbc_control") or {}
+    print(f"\n  JDBC control (no REST): {jdbc.get('conclusion')}")
+
+    cls = evidence["classification"]
+    print(f"\n  VERDICT: {cls['verdict']}")
+    if cls.get("scope"):
+        print(f"  SCOPE  : {cls['scope']}")
+    print(f"  REASON : {cls['reason']}")
+    print("\n  discriminators:")
+    for name, value in cls["discriminators"].items():
+        print(f"    {name}: {value}")
+    print(f"\n  STILL OPEN: {cls['fixture_dependency_unresolved']}")
+    print(f"\n  wrote findings/Q2-metadata-table-rejection.json and {out_dir}/")
+    return EXIT_OK
+
+
 def cmd_v4_slice(args: argparse.Namespace) -> int:
     """V4-R03/R04/R05: the experimental vertical slice and its separate ledger."""
     ctx = StackContext(project=args.project, rest_url=args.rest_url)
@@ -1081,6 +1138,15 @@ def build_parser() -> argparse.ArgumentParser:
     gate9.add_argument("--only", default=None)
     gate9.add_argument("--run-id", default=None)
     gate9.set_defaults(func=cmd_gate9)
+
+    q2 = sub.add_parser("q2", help="run the Q2 metadata-table investigation")
+    q2.add_argument("--oldest", default="1.10.1")
+    q2.add_argument("--newest", default="1.12.0")
+    q2.add_argument("--project", default="icebergcompat")
+    q2.add_argument("--rest-url", default="http://localhost:8181")
+    q2.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    q2.add_argument("--run-id", default=None)
+    q2.set_defaults(func=cmd_q2)
 
     v4s = sub.add_parser("v4-slice", help="run the V4 experimental vertical slice")
     v4s.add_argument("--oldest", default="1.10.1")

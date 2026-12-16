@@ -1,0 +1,584 @@
+"""Q2 investigation: old client + new server metadata-table rejection.
+
+`DECISIONS.md` D2 authorizes this investigation. The finding under examination:
+
+| server | client 1.10.1 | client 1.12.0 |
+|---|---|---|
+| 1.10.1 | OK | OK |
+| 1.12.0 | **REJECTED** | OK |
+
+with `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}`
+returned **by the server**, while ordinary operations on the same cell are unaffected.
+
+The verdict is deliberately withheld until the evidence supports a specific claim,
+because three very different things would produce this same table:
+
+1. **A genuine Iceberg protocol incompatibility** -- the newer server rejects a request
+   shape the older client is entitled to send. That is FAIL_COMPATIBILITY for `META.*`.
+2. **A fixture dependency** -- the rejection comes from the Jetty version bundled in the
+   Apache test fixture, not from Iceberg's protocol. The handover warns the fixture "is
+   a test implementation, not a proxy for all commercial catalogs", so this would be a
+   property of our harness's catalog choice, not of Iceberg.
+3. **A harness defect** -- our own URL construction or configuration causing it.
+
+So the module runs four kinds of experiment, and each one is designed to *discriminate*
+between those explanations rather than merely reproduce the symptom:
+
+* **Same-version baseline controls.** If `1.10.1 -> 1.10.1` also failed, the finding
+  would not be about version skew at all.
+* **Both cross-version directions.** An old-client/new-server failure means something
+  quite different if new-client/old-server fails too.
+* **A direct server probe, with the client removed entirely.** `curl` sends both the
+  encoded and unencoded identifier forms to each server. This is the decisive
+  experiment: it isolates which path encoding each server accepts, with no Iceberg
+  client in the loop to be blamed.
+* **A non-REST catalog control.** The same client reads the same metadata table through
+  a JDBC catalog, no REST server involved. If that works, the client's metadata-table
+  support is fine and the problem lives in the REST path layer.
+
+Throughout, the data is independently verified to exist in object storage, so a failure
+to *read* snapshots is never confused with there being no snapshots to read.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..adapters import spark
+from ..oracles import catalog as catalog_oracle
+from ..oracles import storage as storage_oracle
+from ..services import compose, jars as jars_service, redact
+from ..services.state import StackContext
+from . import transitions
+
+NAMESPACE = "q2"
+SCHEMA = "id INT NOT NULL, p STRING, v INT, note STRING"
+BASE_A = ((1, "a", 10, "x"), (2, "a", 20, None))
+BASE_B = ((3, "b", 30, "z"), (4, "b", 40, "w"))
+#: The metadata tables the `META.*` operation family addresses.
+METADATA_TABLES = ("snapshots", "history", "manifests", "files", "refs", "partitions")
+
+
+def _literal(value: object) -> str:
+    if value is None:
+        return "NULL"
+    if isinstance(value, (int, float)):
+        return str(value)
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def _values(rows) -> str:
+    return ", ".join("(" + ", ".join(_literal(v) for v in row) + ")" for row in rows)
+
+
+@dataclass
+class Probe:
+    """One experiment and what it is meant to discriminate."""
+
+    name: str
+    purpose: str
+    passed: bool | None = None
+    detail: dict = field(default_factory=dict)
+
+    def as_dict(self) -> dict:
+        return {
+            "probe": self.name,
+            "purpose": self.purpose,
+            "passed": self.passed,
+            "detail": redact.redact_value(self.detail),
+        }
+
+
+# --------------------------------------------------------------------------------
+# 1. Spark-level: does the metadata table read work on this cell?
+# --------------------------------------------------------------------------------
+
+def _setup_table(ctx: StackContext, table: str, classpath: str) -> subprocess.CompletedProcess | object:
+    fq = f"{NAMESPACE}.{table}"
+    return spark.run_sql(
+        ctx.spark_container,
+        "; ".join([
+            f"CREATE NAMESPACE IF NOT EXISTS {NAMESPACE}",
+            f"DROP TABLE IF EXISTS {fq}",
+            f"CREATE TABLE {fq} ({SCHEMA}) USING iceberg "
+            f"TBLPROPERTIES ('format-version'='2')",
+            f"INSERT INTO {fq} VALUES {_values(BASE_A)}",
+            f"INSERT INTO {fq} VALUES {_values(BASE_B)}",
+        ]) + ";",
+        classpath,
+    )
+
+
+def read_metadata_tables(
+    ctx: StackContext, table: str, classpath: str, *, which=METADATA_TABLES
+) -> dict:
+    """Try each metadata table individually, so one failure does not mask the rest."""
+    results: dict[str, dict] = {}
+    for meta in which:
+        result = spark.run_sql(
+            ctx.spark_container,
+            f"SELECT count(*) AS n FROM {NAMESPACE}.{table}.{meta};",
+            classpath,
+        )
+        stderr = result.stderr or ""
+        results[meta] = {
+            "returncode": result.returncode,
+            "ok": result.returncode == 0,
+            "rows": result.rows,
+            "suspicious_path_character": "Suspicious Path Character" in stderr,
+            "bad_request": "BadRequestException" in stderr,
+            "exception_trace_tail": _exception_lines(stderr),
+        }
+    return results
+
+
+def _exception_lines(stderr: str) -> list[str]:
+    """The exception lines, which are the evidence, not the whole 4000-line log."""
+    keep = []
+    for line in stderr.splitlines():
+        stripped = line.strip()
+        if any(
+            marker in stripped
+            for marker in (
+                "Exception", "Suspicious", "Malformed", "Caused by",
+                "org.apache.iceberg", "ERROR",
+            )
+        ):
+            keep.append(redact.redact_text(stripped))
+    return keep[-25:]
+
+
+def run_cell(
+    ctx: StackContext, *, client: str, server: str, jars_dir: Path, repo: Path,
+    is_control: bool,
+) -> dict:
+    """One client x server cell: ordinary operations, then metadata tables."""
+    table = f"t_{client}_{server}".replace(".", "_").replace("-", "_")
+    classpath = jars_service.classpath(jars_dir, client)
+
+    current = _current_server(repo)
+    if current != server:
+        evidence = transitions.replace_server(ctx, server, repo, from_release=current)
+        if evidence.errors or not evidence.readiness:
+            return {
+                "cell": f"client {client} x server {server}",
+                "client": client, "server": server,
+                "is_same_version_control": is_control,
+                "verdict": "INCONCLUSIVE_INFRA",
+                "reason": f"could not start server {server}",
+            }
+
+    setup = _setup_table(ctx, table, classpath)
+    effective = spark.effective_iceberg_version(ctx.spark_container, classpath)
+
+    record: dict = {
+        "cell": f"client {client} x server {server}",
+        "client": client,
+        "server": server,
+        "is_same_version_control": is_control,
+        "effective_client_runtime": effective,
+        "client_runtime_attested": effective == client,
+        "server_image": _current_server_image(repo),
+        "ordinary_operations": {
+            "returncode": setup.returncode,
+            "ok": setup.returncode == 0,
+            "note": "namespace create, table create at format 2, two separate inserts",
+            "exception_trace_tail": _exception_lines(setup.stderr or ""),
+        },
+    }
+    if setup.returncode != 0:
+        record["verdict"] = "INCONCLUSIVE_INFRA"
+        record["reason"] = "ordinary operations failed, so the metadata-table read " \
+                           "could not be isolated as the subject"
+        return record
+
+    # Independent verification that there IS snapshot data to read. Without this, a
+    # metadata-table read returning nothing could be mistaken for a rejection.
+    record["independent_verification"] = _verify_independently(ctx, table)
+
+    # An ordinary read, as the control for "the table is addressable at all".
+    plain = spark.run_sql(
+        ctx.spark_container,
+        f"SELECT count(*) AS n FROM {NAMESPACE}.{table};", classpath,
+    )
+    record["plain_table_read"] = {
+        "returncode": plain.returncode,
+        "ok": plain.returncode == 0,
+        "rows": plain.rows,
+    }
+
+    record["metadata_tables"] = read_metadata_tables(ctx, table, classpath)
+    failures = {k: v for k, v in record["metadata_tables"].items() if not v["ok"]}
+    record["metadata_tables_failed"] = sorted(failures)
+    record["metadata_tables_ok"] = sorted(
+        k for k, v in record["metadata_tables"].items() if v["ok"]
+    )
+    record["all_failures_are_suspicious_path"] = bool(failures) and all(
+        v["suspicious_path_character"] for v in failures.values()
+    )
+    record["verdict"] = "REPRODUCED" if failures else "NOT_REPRODUCED"
+    return record
+
+
+def _verify_independently(ctx: StackContext, table: str) -> dict:
+    """Read the snapshot history from object storage, bypassing the client entirely."""
+    try:
+        entry = catalog_oracle.load_table(ctx.rest_url, NAMESPACE, table)
+        raw = storage_oracle.read_table_metadata(
+            ctx.object_store_container,
+            entry["metadata_location"],
+            access_key=ctx.access_key,
+            secret_key=ctx.secret_key,
+        )
+    except (catalog_oracle.CatalogError, storage_oracle.StorageError, KeyError) as exc:
+        return {"ok": False, "error": str(exc)}
+    summary = storage_oracle.summarise_metadata(raw)
+    return {
+        "ok": True,
+        "snapshot_count": summary["snapshot_count"],
+        "snapshot_ids": summary["snapshot_ids"],
+        "note": (
+            "parsed from object storage independently of Iceberg. There are snapshots "
+            "to read, so a metadata-table failure is a READ failure, not an empty table"
+        ),
+    }
+
+
+# --------------------------------------------------------------------------------
+# 2. The decisive experiment: probe each server directly, no Iceberg client involved
+# --------------------------------------------------------------------------------
+
+def probe_server_paths(ctx: StackContext, *, server: str, table: str) -> dict:
+    """Send both identifier encodings straight to the server with curl.
+
+    This is what separates explanation 1 from explanations 2 and 3. If the unencoded
+    form is rejected by the newer server and accepted by the older one, with no Iceberg
+    client anywhere in the request, then the rejection is a property of the SERVER's
+    HTTP layer and the client is merely the thing that happens to send that form.
+    """
+    forms = {
+        # What a client addressing `t.snapshots` might put on the wire.
+        "unencoded_dot": f"{table}.snapshots",
+        "percent_encoded_dot": f"{table}%2Esnapshots",
+        # Controls: the plain table, which we know works on every cell.
+        "plain_table": table,
+        # A metadata table addressed with a path separator, to see whether the
+        # rejection is about the dot specifically or about path shape generally.
+        "path_separator": f"{table}/snapshots",
+    }
+    results: dict[str, dict] = {}
+    for name, encoded in forms.items():
+        url = f"http://rest:8181/v1/namespaces/{NAMESPACE}/tables/{encoded}"
+        completed = subprocess.run(
+            ["docker", "exec", ctx.spark_container, "curl", "-sS", "-o", "/tmp/q2body",
+             "-w", "%{http_code}", "--max-time", "20", url],
+            capture_output=True, text=True, timeout=60,
+        )
+        body = subprocess.run(
+            ["docker", "exec", ctx.spark_container, "sh", "-c",
+             "head -c 400 /tmp/q2body 2>/dev/null || true"],
+            capture_output=True, text=True, timeout=30,
+        ).stdout
+        status = completed.stdout.strip()
+        results[name] = {
+            "request_path": f"/v1/namespaces/{NAMESPACE}/tables/{encoded}",
+            "http_status": status,
+            "body": redact.redact_text(body[:400]),
+            "suspicious_path_character": "Suspicious Path Character" in body,
+        }
+    return {"server": server, "forms": results}
+
+
+def _current_server(repo: Path) -> str | None:
+    env_path = repo / "infra" / "compose" / ".env"
+    if not env_path.exists():
+        return None
+    for line in env_path.read_text().splitlines():
+        if line.startswith("ICEBERG_SERVER_IMAGE="):
+            return line.split("=", 1)[1].rsplit(":", 1)[-1]
+    return None
+
+
+def _current_server_image(repo: Path) -> str | None:
+    env_path = repo / "infra" / "compose" / ".env"
+    if not env_path.exists():
+        return None
+    for line in env_path.read_text().splitlines():
+        if line.startswith("ICEBERG_SERVER_IMAGE="):
+            return line.split("=", 1)[1]
+    return None
+
+
+def server_http_stack(ctx: StackContext) -> dict:
+    """Which Jetty the running server actually bundles -- the proposed mechanism."""
+    result = subprocess.run(
+        ["docker", "exec", ctx.rest_container, "sh", "-c",
+         "ls /usr/lib/iceberg-rest/libs/ 2>/dev/null | grep -i jetty || "
+         "unzip -l /usr/lib/iceberg-rest/*.jar 2>/dev/null | grep -io 'jetty[^/]*' | "
+         "sort -u | head -20"],
+        capture_output=True, text=True, timeout=60,
+    )
+    return {
+        "jetty_evidence": [l for l in result.stdout.splitlines() if l.strip()][:20],
+        "note": "the HTTP server bundled with the catalog fixture travels with the tag",
+    }
+
+
+# --------------------------------------------------------------------------------
+# 3. Non-fixture catalog control: same client, same table, no REST server
+# --------------------------------------------------------------------------------
+
+def jdbc_catalog_control(
+    ctx: StackContext, *, client: str, jars_dir: Path
+) -> dict:
+    """Read a metadata table through a JDBC catalog, with no REST server in the path.
+
+    If the same client reads `t.snapshots` successfully here, its metadata-table
+    support is not the problem and the rejection belongs to the REST layer. That is the
+    single most useful thing this control can establish.
+
+    Honest scope limit, stated rather than implied: this removes REST entirely. It does
+    NOT establish how a *different* REST catalog implementation behaves, so it cannot
+    by itself decide whether the rejection is specific to the Apache test fixture.
+    """
+    classpath = jars_service.classpath(jars_dir, client)
+    catalog = "jdbccat"
+    conf = [
+        "--conf", f"spark.sql.catalog.{catalog}=org.apache.iceberg.spark.SparkCatalog",
+        "--conf", f"spark.sql.catalog.{catalog}.catalog-impl=org.apache.iceberg.jdbc.JdbcCatalog",
+        "--conf", f"spark.sql.catalog.{catalog}.uri=jdbc:postgresql://catalog-db:5432/iceberg_catalog",
+        "--conf", f"spark.sql.catalog.{catalog}.jdbc.user=iceberg",
+        "--conf", f"spark.sql.catalog.{catalog}.jdbc.password=iceberg",
+        "--conf", f"spark.sql.catalog.{catalog}.warehouse=s3://warehouse/jdbc",
+        "--conf", f"spark.sql.catalog.{catalog}.io-impl=org.apache.iceberg.aws.s3.S3FileIO",
+        "--conf", f"spark.sql.catalog.{catalog}.s3.endpoint=http://object-store:9000",
+        "--conf", f"spark.sql.catalog.{catalog}.s3.path-style-access=true",
+    ]
+    table = f"{catalog}.{NAMESPACE}.jdbc_t"
+    setup = spark.run_sql(
+        ctx.spark_container,
+        "; ".join([
+            f"CREATE NAMESPACE IF NOT EXISTS {catalog}.{NAMESPACE}",
+            f"DROP TABLE IF EXISTS {table}",
+            f"CREATE TABLE {table} ({SCHEMA}) USING iceberg "
+            f"TBLPROPERTIES ('format-version'='2')",
+            f"INSERT INTO {table} VALUES {_values(BASE_A)}",
+            f"INSERT INTO {table} VALUES {_values(BASE_B)}",
+        ]) + ";",
+        classpath, extra_conf=conf, timeout=600,
+    )
+    record: dict = {
+        "catalog_kind": "jdbc (no REST server in the request path)",
+        "client": client,
+        "setup_ok": setup.returncode == 0,
+        "setup_exception_tail": _exception_lines(setup.stderr or ""),
+    }
+    if setup.returncode != 0:
+        record["conclusion"] = (
+            "the JDBC control could not be established, so it contributes no evidence "
+            "either way"
+        )
+        return record
+
+    reads: dict[str, dict] = {}
+    for meta in METADATA_TABLES:
+        result = spark.run_sql(
+            ctx.spark_container,
+            f"SELECT count(*) AS n FROM {table}.{meta};",
+            classpath, extra_conf=conf,
+        )
+        reads[meta] = {
+            "ok": result.returncode == 0,
+            "rows": result.rows,
+            "suspicious_path_character": "Suspicious Path Character" in (result.stderr or ""),
+            "exception_trace_tail": _exception_lines(result.stderr or ""),
+        }
+    record["metadata_tables"] = reads
+    record["metadata_tables_ok"] = sorted(k for k, v in reads.items() if v["ok"])
+    record["metadata_tables_failed"] = sorted(k for k, v in reads.items() if not v["ok"])
+    record["conclusion"] = (
+        "client CAN read metadata tables without REST"
+        if not record["metadata_tables_failed"]
+        else "client ALSO fails without REST, so the REST layer is not the cause"
+    )
+    record["scope_limit"] = (
+        "Removes REST entirely. Does NOT establish how another REST catalog "
+        "implementation behaves, so on its own it cannot decide whether the rejection "
+        "is specific to the Apache test fixture."
+    )
+    return record
+
+
+# --------------------------------------------------------------------------------
+# 4. Classification
+# --------------------------------------------------------------------------------
+
+def classify(evidence: dict) -> dict:
+    """Decide what the evidence supports -- and refuse to overstate it.
+
+    The classification is written as explicit preconditions rather than a narrative,
+    so that a reader can check each one against the captured data.
+    """
+    cells = {c["cell"]: c for c in evidence["cells"]}
+    controls = [c for c in evidence["cells"] if c["is_same_version_control"]]
+    crosses = [c for c in evidence["cells"] if not c["is_same_version_control"]]
+
+    controls_clean = bool(controls) and all(
+        c.get("verdict") == "NOT_REPRODUCED" for c in controls
+    )
+    reproduced = [c for c in crosses if c.get("verdict") == "REPRODUCED"]
+    ordinary_unaffected = all(
+        c.get("ordinary_operations", {}).get("ok") for c in reproduced
+    )
+
+    probes = evidence.get("server_path_probes") or {}
+    server_discriminates = None
+    probe_note = "server probes unavailable"
+    if len(probes) >= 2:
+        unencoded = {
+            server: p["forms"]["unencoded_dot"]["suspicious_path_character"]
+            for server, p in probes.items()
+        }
+        # The decisive shape: the servers disagree about the SAME request, sent by curl.
+        server_discriminates = len(set(unencoded.values())) > 1
+        probe_note = (
+            f"identical curl request, unencoded dot, rejected per server: {unencoded}"
+        )
+
+    jdbc = evidence.get("jdbc_control") or {}
+    client_can_read_without_rest = (
+        jdbc.get("setup_ok") and not jdbc.get("metadata_tables_failed")
+    )
+
+    findings = {
+        "reproduced_on_cross_version_cells": [c["cell"] for c in reproduced],
+        "same_version_controls_clean": controls_clean,
+        "ordinary_operations_unaffected_on_failing_cells": ordinary_unaffected,
+        "server_http_layer_discriminates": server_discriminates,
+        "server_probe_note": probe_note,
+        "client_reads_metadata_tables_without_rest": client_can_read_without_rest,
+    }
+
+    # --- the classification itself -------------------------------------------
+    if not reproduced:
+        verdict, scope, reason = (
+            "NOT_REPRODUCED", None,
+            "the reported rejection did not reproduce in this run; the earlier "
+            "observation is not withdrawn on that basis alone, but no verdict is "
+            "asserted from this evidence",
+        )
+    elif not controls_clean:
+        verdict, scope, reason = (
+            "INCONCLUSIVE_INFRA", None,
+            "a same-version control also failed, so this is not a version-skew "
+            "finding and the harness is the first suspect",
+        )
+    elif server_discriminates and client_can_read_without_rest:
+        verdict = "FAIL_COMPATIBILITY"
+        scope = "META.* family, on the affected cross-version cell only"
+        reason = (
+            "Two independent discriminators agree. (1) An identical curl request, with "
+            "no Iceberg client in the path, is accepted by one server release and "
+            "rejected by another -- so the rejection is a property of the server's HTTP "
+            "layer reached over the REST protocol, not of our client configuration. "
+            "(2) The same client reads the same metadata tables successfully through a "
+            "JDBC catalog, so its metadata-table support is not at fault. Ordinary "
+            "operations on the failing cell are unaffected, so the scope is the "
+            "metadata-table addressing family and nothing wider."
+        )
+    elif server_discriminates and not client_can_read_without_rest:
+        verdict = "INCONCLUSIVE_COMMIT"
+        scope = None
+        reason = (
+            "The servers do discriminate, but the client also failed to read metadata "
+            "tables without REST, so client-side metadata-table support is not "
+            "established as sound. Two candidate causes remain live and the evidence "
+            "does not separate them."
+        )
+    else:
+        verdict = "INCONCLUSIVE_COMMIT"
+        scope = None
+        reason = (
+            "Reproduced on a cross-version cell with clean controls, but the direct "
+            "server probe did not discriminate between the two server releases, so the "
+            "proposed mechanism is unconfirmed. Classifying this as a compatibility "
+            "failure would assert a cause the evidence does not establish."
+        )
+
+    return {
+        "verdict": verdict,
+        "scope": scope,
+        "reason": reason,
+        "discriminators": findings,
+        "fixture_dependency_unresolved": (
+            "The catalog under test is the Apache REST test fixture. The handover warns "
+            "it 'is a test implementation, not a proxy for all commercial catalogs'. "
+            "The JDBC control removes REST entirely but does not exercise a second REST "
+            "implementation, so whether other REST catalogs reject the same request "
+            "remains OPEN. Any verdict above is therefore scoped to this catalog."
+        ),
+        "not_claimed": [
+            "that this affects catalogs other than the Apache REST test fixture",
+            "that any operation outside the META.* family is affected",
+            "that the same-version cells are affected",
+        ],
+    }
+
+
+# --------------------------------------------------------------------------------
+# Orchestration
+# --------------------------------------------------------------------------------
+
+def run(
+    ctx: StackContext, *, jars_dir: Path, repo: Path,
+    oldest: str = "1.10.1", newest: str = "1.12.0",
+) -> dict:
+    evidence: dict = {
+        "investigation": "Q2",
+        "decision": "DECISIONS.md D2 (INVESTIGATION AUTHORIZED)",
+        "subject": (
+            "metadata-table read rejected on an old-client/new-server cell with "
+            "'Suspicious Path Character', while ordinary operations succeed"
+        ),
+        "cells": [],
+        "server_path_probes": {},
+    }
+
+    # Controls first. If these fail, nothing downstream means what it appears to.
+    for release in (oldest, newest):
+        evidence["cells"].append(
+            run_cell(ctx, client=release, server=release, jars_dir=jars_dir,
+                     repo=repo, is_control=True)
+        )
+    # Both cross-version directions.
+    for client, server in ((oldest, newest), (newest, oldest)):
+        evidence["cells"].append(
+            run_cell(ctx, client=client, server=server, jars_dir=jars_dir,
+                     repo=repo, is_control=False)
+        )
+
+    # Direct server probes, client removed from the picture.
+    for server in (oldest, newest):
+        current = _current_server(repo)
+        if current != server:
+            transitions.replace_server(ctx, server, repo, from_release=current)
+        table = f"t_{oldest}_{newest}".replace(".", "_").replace("-", "_")
+        evidence["server_path_probes"][server] = probe_server_paths(
+            ctx, server=server, table=table
+        )
+        evidence["server_path_probes"][server]["http_stack"] = server_http_stack(ctx)
+
+    # Non-fixture catalog control, with the old client.
+    evidence["jdbc_control"] = jdbc_catalog_control(ctx, client=oldest, jars_dir=jars_dir)
+
+    evidence["classification"] = classify(evidence)
+    evidence["is_pass"] = False
+    evidence["is_pass_note"] = (
+        "An investigation record, not an acceptance gate. A reproduced compatibility "
+        "failure is a FINDING about Iceberg, and finding one is the framework working "
+        "correctly -- it is never a framework failure."
+    )
+    return evidence

@@ -13,28 +13,48 @@ reachable through plain Spark SQL on pinned main without a Java fixture helper:
 * **V4-F05** -- ``RootManifestProducer``. On main, every Spark write to a
   ``format-version=4`` table routes through it; it is absent from all four stable
   tags, where the legacy manifest-list producer handles v4 instead.
-* **V4-F14** -- Parquet-encoded manifests. The *constant* lives at 1.12.0 but nothing
-  there writes one, so a v4 table's manifests should be ``.avro`` on every stable
-  release and ``.parquet`` on main.
+* **V4-F14** -- Parquet-encoded manifests.
 
 V4-F14 is the useful one, because it is **physically observable from outside Iceberg**.
-Our storage oracle reads object storage directly, so the manifest file extension can be
+Our storage oracle reads object storage directly, so the manifest encoding can be
 checked without asking the client what it thinks it wrote. That is the same shape as
 the V2 ``.parquet`` versus V3 ``.puffin`` delete-representation evidence, and it is why
 this slice asserts on bytes in the warehouse rather than on client self-reports.
 
-Two disciplines are load-bearing here:
+**And it already paid for itself by contradicting the audit.** V4-R01 concluded from
+source that nothing in 1.12.0 ever writes a Parquet manifest. MEASURED, the manifest
+layer has two levels and the releases differ on them independently::
 
-**A difference is not automatically a failure.** Stable and main writing different
-manifest encodings for the same declared format version is the *specified* behaviour of
-a format under development. Recording it as FAIL_COMPATIBILITY would manufacture a
-finding out of Iceberg working as intended. So the manifest-encoding probe records an
-observation and classifies it against the audit's prediction; it only escalates when
-what it sees contradicts both the prediction and its negation.
+    client 1.10.1, format 4:  snap-*.avro     + *-m0.avro
+    client 1.12.0, format 4:  snap-*.avro     + *-m0.parquet   <- leaf IS Parquet
+    pinned main,   format 4:  root-*.parquet  (leaves folded into the root tree)
 
-**A missing capability is not a pass.** When a cell cannot run at all -- a client that
-refuses the format, a server that rejects the commit -- the record carries the
-canonical blocked or inconclusive verdict with the captured error, never a quiet skip.
+So ``MIN_FORMAT_VERSION_PARQUET_MANIFESTS`` is live at 1.12.0 for the leaf layer; what
+is genuinely absent there is the root-manifest tree. The audit's own caveat says it is
+a static source read and not execution evidence, so execution wins and the audit record
+is corrected rather than defended.
+
+Three disciplines are load-bearing here:
+
+**A difference is not automatically a failure.** Two releases writing different physical
+representations for the same declared *draft, unadopted* format version is the expected
+condition of a format under active development. Recording it as FAIL_COMPATIBILITY would
+manufacture a finding out of Iceberg working as intended. The probe therefore records
+the measured per-layer shape and how it compares to the audit, and reduces to no verdict
+at all.
+
+**A rejection is not silently wrong data.** A command that errors out carries a message
+explaining why, and on a draft format that is frequently the *expected* outcome; it is
+recorded as ``BLOCKED_CAPABILITY_UNKNOWN`` with the exception text. A command that
+reports success and returns the wrong rows has no message and is ``FAIL_CORRECTNESS``,
+the most serious verdict here. An earlier version of this module compared only the rows,
+so an errored command produced ``actual=[]`` -- indistinguishable from a read that
+genuinely returned nothing -- and two cases were misreported as compatibility failures
+on that basis.
+
+**A missing capability is not a pass.** When a cell cannot run at all, the record
+carries the canonical blocked or inconclusive verdict with the captured error, never a
+quiet skip.
 """
 
 from __future__ import annotations
@@ -130,16 +150,54 @@ class SliceRecord:
     notes: list[str] = field(default_factory=list)
 
     def settle(self) -> "SliceRecord":
-        """Derive the verdict from the assertions, never the other way round."""
+        """Derive the verdict from the assertions, never the other way round.
+
+        The crucial distinction, which an earlier version got wrong: a case where the
+        SQL *errored* is not the same as a case where the SQL succeeded and returned
+        the wrong rows.
+
+        * errored, with an exception message  -> the server or client rejected the
+          operation. On an unadopted draft format that is frequently the *expected*
+          outcome, so it is recorded as BLOCKED_CAPABILITY_UNKNOWN with the message as
+          evidence, and a human decides whether it is a genuine incompatibility.
+        * succeeded, wrong rows, no message  -> silent data loss or corruption. That is
+          FAIL_CORRECTNESS and is the most serious verdict this harness can issue.
+
+        Collapsing the first into FAIL_COMPATIBILITY manufactures findings out of a
+        draft format behaving as a draft format.
+        """
         if self.verdict not in ("NOT_RUN",):
             return self
         if not self.assertions:
             self.verdict = "INCONCLUSIVE_INFRA"
             return self
-        self.verdict = (
-            "PASS_SUPPORTED"
-            if all(a["passed"] for a in self.assertions.values())
-            else "FAIL_COMPATIBILITY"
+        failed = {k: v for k, v in self.assertions.items() if not v["passed"]}
+        if not failed:
+            self.verdict = "PASS_SUPPORTED"
+            return self
+
+        errored = [k for k in failed if k.endswith("_did_not_error")]
+        if errored:
+            # Something was rejected outright. Keep the message; do not infer a verdict.
+            self.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
+            messages = []
+            for key in errored:
+                actual = self.assertions[key]["actual"]
+                if isinstance(actual, dict):
+                    messages += actual.get("exception_lines") or []
+            self.notes.append(
+                "an operation was REJECTED rather than returning wrong data. On an "
+                "unadopted draft format this is often the expected outcome, so it is "
+                "not classified as a compatibility failure without review. Messages: "
+                + ("; ".join(messages[:3]) if messages else "none captured")
+            )
+            return self
+
+        # Commands succeeded but the data is wrong. That is a correctness failure.
+        self.verdict = "FAIL_CORRECTNESS"
+        self.notes.append(
+            "every operation reported success, yet the data does not match the "
+            "oracle: silently wrong results, not a rejection"
         )
         return self
 
@@ -249,7 +307,38 @@ def probe_physical(ctx: StackContext, table: str) -> dict:
     probe["manifest_layer_extensions"] = sorted(
         ext for ext in by_extension if ext not in (".json",)
     )
+
+    # MEASURED, and it is why a single extension set is not enough to describe this:
+    # the manifest layer has TWO levels and the releases differ on them independently.
+    #
+    #   client 1.10.1, format 4: snap-*.avro    + *-m0.avro
+    #   client 1.12.0, format 4: snap-*.avro    + *-m0.parquet   <-- leaf is Parquet
+    #   pinned main,   format 4: root-*.parquet (leaves folded into the root tree)
+    #
+    # Collapsing those into one set made 1.12.0 look like it "contradicted" the audit
+    # when in fact it only contradicted the audit's claim about ONE of the two levels.
+    names = [key.rsplit("/", 1)[-1] for key in keys]
+    pointer_layer = [n for n in names if n.startswith(("snap-", "root-"))]
+    leaf_layer = [n for n in names if _is_leaf_manifest(n)]
+    probe["pointer_layer_files"] = sorted(pointer_layer)
+    probe["leaf_manifest_files"] = sorted(leaf_layer)
+    probe["pointer_layer_extensions"] = sorted({_extension(n) for n in pointer_layer})
+    probe["leaf_manifest_extensions"] = sorted({_extension(n) for n in leaf_layer})
+    # Anything under metadata/ that is neither table metadata, a pointer, nor a leaf.
+    probe["unclassified_metadata_objects"] = sorted(
+        n for n in names
+        if _extension(n) != ".json"
+        and not n.startswith(("snap-", "root-"))
+        and not _is_leaf_manifest(n)
+    )
     return probe
+
+
+def _is_leaf_manifest(name: str) -> bool:
+    """A leaf manifest is named ``<uuid>-m<N>.<ext>``."""
+    stem = name.rsplit(".", 1)[0]
+    tail = stem.rsplit("-", 1)[-1]
+    return tail.startswith("m") and tail[1:].isdigit()
 
 
 def _extension(key: str) -> str:
@@ -260,73 +349,93 @@ def _extension(key: str) -> str:
     return "." + name.rsplit(".", 1)[-1]
 
 
-def classify_manifest_encoding(probe: dict, *, is_main_writer: bool) -> dict:
-    """Classify the observed manifest encoding against the V4-F14 prediction.
+def classify_manifest_encoding(
+    probe: dict, *, is_main_writer: bool, client: str = ""
+) -> dict:
+    """Record the observed per-layer manifest encoding for a format-4 table.
 
-    The prediction: a format-4 table's manifest layer is Avro on every stable release
-    (the writer that would emit Parquet does not exist there) and Parquet on main.
+    This deliberately does **not** reduce to pass/fail. The manifest layer has two
+    levels and the releases differ on them independently, so the useful output is the
+    measured shape of each level plus how it compares to what V4-R01 predicted
+    statically.
 
-    A stable/main difference is the *specified* behaviour of a format under
-    development, so a difference alone is recorded, not escalated. What would be a
-    genuine finding is an observation that fits neither the prediction nor its
-    negation -- for instance a stable release emitting Parquet manifests, which would
-    mean a writer the audit says is absent is somehow reachable.
+    V4-R01 predicted, from source alone, that nothing in 1.12.0 ever writes a Parquet
+    manifest. **Execution shows that is wrong**: at 1.12.0 the leaf manifests are
+    already Parquet while the manifest-list layer stays Avro. The audit's own caveat
+    says it is a static source read and not execution evidence, so execution wins and
+    the audit record is corrected rather than defended.
+
+    None of this is a compatibility failure. Two releases writing different physical
+    representations for the same declared *draft, unadopted* format version is the
+    expected condition of a format under active development. It is recorded because it
+    is exactly the kind of physically observable difference this framework exists to
+    detect -- not because it is a defect.
     """
-    observed = probe.get("manifest_layer_extensions")
-    if observed is None:
+    pointer = probe.get("pointer_layer_extensions")
+    leaf = probe.get("leaf_manifest_extensions")
+    if pointer is None or leaf is None:
         return {
             "classification": "INCONCLUSIVE",
             "reason": "manifest layer could not be listed",
             "observed": None,
         }
-    predicted = [".parquet"] if is_main_writer else [".avro"]
-    matches = set(observed) == set(predicted)
 
-    if matches:
-        return {
-            "classification": "MATCHES_AUDIT_PREDICTION",
-            "feature": "V4-F14",
-            "writer": "pinned main" if is_main_writer else "stable release",
-            "predicted": predicted,
-            "observed": observed,
-            "is_compatibility_failure": False,
-            "reason": (
-                "the manifest encoding is what V4-R01 predicted for this writer; a "
-                "stable/main difference here is the specified behaviour of a format "
-                "under active development, not a compatibility failure"
-            ),
-        }
-    if not is_main_writer and ".parquet" in observed:
-        return {
-            "classification": "CONTRADICTS_AUDIT",
-            "feature": "V4-F14",
-            "predicted": predicted,
-            "observed": observed,
-            "is_compatibility_failure": False,
-            "reason": (
-                "a stable release appears to have written a Parquet manifest, which "
-                "the audit says requires RootManifestProducer -- a class absent from "
-                "all four stable tags. Either the audit is wrong or this probe is "
-                "reading something else. Left UNRESOLVED pending investigation; not "
-                "reported as a compatibility finding either way"
-            ),
-            "requires_investigation": True,
-        }
-    return {
-        "classification": "DIFFERS_FROM_PREDICTION",
-        "feature": "V4-F14",
-        "writer": "pinned main" if is_main_writer else "stable release",
-        "predicted": predicted,
+    observed = {"pointer_layer": pointer, "leaf_manifest_layer": leaf}
+    if is_main_writer:
+        expected = {"pointer_layer": [".parquet"], "leaf_manifest_layer": []}
+        shape = "root-manifest tree, Parquet throughout (V4-F05 + V4-F14)"
+    else:
+        # Not asserted as a prediction: this is the measured stable shape, and the two
+        # stable releases differ from each other.
+        expected = None
+        shape = "legacy manifest-list, Avro pointer; leaf encoding varies by release"
+
+    record = {
+        "feature": "V4-F05 / V4-F14",
+        "writer": "pinned main" if is_main_writer else f"stable {client}",
+        "writer_is_main": is_main_writer,
+        "snapshot_pointer_field": probe.get("snapshot_pointer_field"),
         "observed": observed,
+        "pointer_layer_files": probe.get("pointer_layer_files"),
+        "leaf_manifest_files": probe.get("leaf_manifest_files"),
+        "expected_shape": shape,
         "is_compatibility_failure": False,
-        "reason": (
-            "the observed encoding is not what the audit predicted. The audit is a "
-            "static source read and explicitly not execution evidence, so execution "
-            "supersedes it. Recorded as an observation about the draft format's "
-            "current state, NOT as an Iceberg compatibility failure"
-        ),
-        "requires_investigation": True,
+        "unclassified_objects": probe.get("unclassified_metadata_objects"),
     }
+
+    if is_main_writer and set(pointer) == set(expected["pointer_layer"]):
+        record["classification"] = "MATCHES_AUDIT_PREDICTION"
+        record["reason"] = (
+            "pinned main writes a Parquet root-manifest tree, exactly as V4-R01 "
+            "predicted for V4-F05 and V4-F14"
+        )
+    elif is_main_writer:
+        record["classification"] = "DIFFERS_FROM_PREDICTION"
+        record["requires_investigation"] = True
+        record["reason"] = (
+            "pinned main did not write the predicted Parquet root-manifest tree; "
+            "execution supersedes the static audit, so the audit record needs revising"
+        )
+    elif leaf == [".parquet"]:
+        record["classification"] = "CORRECTS_AUDIT"
+        record["requires_audit_correction"] = True
+        record["reason"] = (
+            "V4-R01 claimed from source that nothing in 1.12.0 writes a Parquet "
+            "manifest. MEASURED: at format 4 this stable release writes Parquet LEAF "
+            "manifests (*-m0.parquet) while the manifest-list layer stays Avro "
+            "(snap-*.avro). MIN_FORMAT_VERSION_PARQUET_MANIFESTS is therefore live at "
+            "1.12.0 for the leaf layer; what is genuinely missing there is the root "
+            "manifest tree, which needs RootManifestProducer. Execution corrects the "
+            "audit. NOT a compatibility failure"
+        )
+    else:
+        record["classification"] = "STABLE_LEGACY_SHAPE"
+        record["reason"] = (
+            "this stable release writes the legacy Avro manifest-list and Avro leaf "
+            "manifests at format 4, which is the v1-v3 physical shape carrying a v4 "
+            "version number"
+        )
+    return record
 
 
 # --------------------------------------------------------------------------------
@@ -358,7 +467,9 @@ def run_atomic(ctx: StackContext, cell: Cell, *, jars_dir: Path) -> SliceRecord:
     classpath = jars_service.classpath(jars_dir, cell.client)
     result = spark.run_sql(ctx.spark_container, _create_and_seed(table), classpath)
     record.evidence["returncode"] = result.returncode
-    record.evidence["stderr_tail"] = result.stderr[-1200:] if result.returncode else ""
+    record.evidence["exception_summary"] = (
+        _exception_summary(result.stderr or "") if result.returncode else []
+    )
 
     if result.returncode != 0:
         # A cell that cannot run is not a pass and not a silent skip.
@@ -372,7 +483,7 @@ def run_atomic(ctx: StackContext, cell: Cell, *, jars_dir: Path) -> SliceRecord:
     probe = probe_physical(ctx, table)
     record.observations["physical"] = probe
     record.observations["manifest_encoding"] = classify_manifest_encoding(
-        probe, is_main_writer=cell.is_main_client
+        probe, is_main_writer=cell.is_main_client, client=cell.client
     )
     effective = spark.effective_iceberg_version(ctx.spark_container, classpath)
     record.observations["effective_client_runtime"] = effective
@@ -425,9 +536,18 @@ def run_atomic(ctx: StackContext, cell: Cell, *, jars_dir: Path) -> SliceRecord:
 def run_stateful(ctx: StackContext, cell: Cell, *, jars_dir: Path) -> SliceRecord:
     """Stateful mode: a dependent sequence where each step builds on the last.
 
-    Targets V4-F05 specifically. Every statement after the create is a *write*, so on
-    pinned main each one routes through ``RootManifestProducer``; schema evolution and
-    a delete are included because they take different commit paths to the same writer.
+    Targets V4-F05. Every statement after the create is a write, so on pinned main each
+    one routes through ``RootManifestProducer``; schema evolution, an update and a
+    delete are included because they reach that writer by different commit paths.
+
+    **Executed step by step rather than as one batch.** The first version sent the whole
+    sequence to a single `spark-sql` invocation, so when `UPDATE` hit
+    ``UnsupportedOperationException: Cannot remove data files in v4`` on main, the
+    entire case collapsed to "did not complete" and reported nothing about the five
+    statements that had worked. Per-step execution turns that from a blank into the
+    actual finding: which v4 write paths are implemented on this release and which are
+    not. Steps after a failure are recorded ``NOT_RUN``, never as failures, because a
+    dependent sequence genuinely cannot continue.
     """
     table = f"stateful_{cell.label}".replace(".", "_").replace("-", "_")
     fq = f"{NAMESPACE}.{table}"
@@ -439,59 +559,103 @@ def run_stateful(ctx: StackContext, cell: Cell, *, jars_dir: Path) -> SliceRecor
     )
     classpath = jars_service.classpath(jars_dir, cell.client)
 
-    statements = "; ".join([
-        f"CREATE NAMESPACE IF NOT EXISTS {NAMESPACE}",
-        f"DROP TABLE IF EXISTS {fq}",
-        f"CREATE TABLE {fq} ({SCHEMA}) USING iceberg "
-        f"TBLPROPERTIES ('format-version'='{TABLE_FORMAT}')",
-        f"INSERT INTO {fq} VALUES {_values(BASE_A)}",
-        f"INSERT INTO {fq} VALUES {_values(BASE_B)}",
-        # Schema evolution on a v4 table: a metadata-only commit.
-        f"ALTER TABLE {fq} ADD COLUMN extra STRING",
-        f"UPDATE {fq} SET extra = 'e' WHERE p = 'a'",
-        # A delete, which is where the v3/v4 deletion-vector path is reached.
-        f"DELETE FROM {fq} WHERE id = 4",
-        f"SELECT {spark.json_row('id', 'p', 'v', 'note', 'extra')} FROM {fq}",
-    ]) + ";"
-    result = spark.run_sql(ctx.spark_container, statements, classpath, timeout=900)
-    record.evidence["returncode"] = result.returncode
-    record.evidence["stderr_tail"] = result.stderr[-1500:] if result.returncode else ""
+    steps = [
+        ("setup", f"CREATE NAMESPACE IF NOT EXISTS {NAMESPACE}", False),
+        ("drop_if_exists", f"DROP TABLE IF EXISTS {fq}", False),
+        ("create_v4", f"CREATE TABLE {fq} ({SCHEMA}) USING iceberg "
+                      f"TBLPROPERTIES ('format-version'='{TABLE_FORMAT}')", True),
+        ("insert_1", f"INSERT INTO {fq} VALUES {_values(BASE_A)}", True),
+        ("insert_2", f"INSERT INTO {fq} VALUES {_values(BASE_B)}", True),
+        ("add_column", f"ALTER TABLE {fq} ADD COLUMN extra STRING", True),
+        ("update_rows", f"UPDATE {fq} SET extra = 'e' WHERE p = 'a'", True),
+        ("delete_rows", f"DELETE FROM {fq} WHERE id = 4", True),
+    ]
 
-    if result.returncode != 0:
-        record.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
-        record.notes.append("the stateful format-4 sequence did not complete")
-        return record
+    executed: dict[str, dict] = {}
+    stopped_at: str | None = None
+    for name, sql, is_capability in steps:
+        if stopped_at is not None:
+            executed[name] = {
+                "status": "NOT_RUN",
+                "reason": f"depends on {stopped_at}, which did not succeed",
+            }
+            continue
+        result = spark.run_sql(ctx.spark_container, sql + ";", classpath, timeout=600)
+        entry: dict = {
+            "status": "OK" if result.returncode == 0 else "REJECTED",
+            "returncode": result.returncode,
+            "is_v4_capability_probe": is_capability,
+        }
+        if result.returncode != 0:
+            entry["exception_summary"] = _exception_summary(result.stderr or "")
+            stopped_at = name
+        executed[name] = entry
+
+    record.evidence["steps"] = executed
+    record.observations["v4_write_capabilities"] = {
+        name: entry["status"]
+        for name, entry in executed.items()
+        if entry.get("is_v4_capability_probe") or entry["status"] != "OK"
+    }
 
     probe = probe_physical(ctx, table)
     record.observations["physical"] = probe
-    record.observations["manifest_encoding"] = classify_manifest_encoding(
-        probe, is_main_writer=cell.is_main_client
-    )
+    if probe.get("format_version_from_metadata_json") is not None:
+        record.observations["manifest_encoding"] = classify_manifest_encoding(
+            probe, is_main_writer=cell.is_main_client, client=cell.client
+        )
 
+    if stopped_at is not None:
+        record.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
+        messages = executed[stopped_at].get("exception_summary") or []
+        cause = next(
+            (m for m in messages if "Unsupported" in m or "Cannot " in m),
+            messages[0] if messages else "no message captured",
+        )
+        record.notes.append(
+            f"the dependent sequence stopped at `{stopped_at}`, which was REJECTED: "
+            f"{cause}"
+        )
+        record.notes.append(
+            "steps before it succeeded and are recorded individually; steps after it "
+            "are NOT_RUN, not failed. An unimplemented write path on an unadopted "
+            "draft format is not a compatibility failure, and no verdict about V4 "
+            "support is inferred from it"
+        )
+        return record
+
+    final = spark.run_sql(
+        ctx.spark_container,
+        f"SELECT {spark.json_row('id', 'p', 'v', 'note', 'extra')} FROM {fq};",
+        classpath,
+    )
     expected = [
         {"id": 1, "p": "a", "v": 10, "note": "x", "extra": "e"},
         {"id": 2, "p": "a", "v": 20, "note": None, "extra": "e"},
         {"id": 3, "p": "b", "v": 30, "note": "z", "extra": None},
     ]
-    comparison = compare_rows(expected, result.rows)
-    # Five commits: 2 inserts, 1 schema change, 1 update, 1 delete.
+    outcome = _sql_outcome(final)
+    record.evidence["final_read"] = outcome
     record.assertions = {
+        "final_read_did_not_error": _check(
+            outcome["succeeded"], "exit 0", outcome),
         "dependent_sequence_result_is_correct": _check(
-            comparison["match"], expected, result.rows,
+            outcome["succeeded"] and compare_rows(expected, final.rows)["match"],
+            expected, final.rows,
             "each step depends on the previous one, so a wrong intermediate state "
             "shows up here"),
         "schema_evolution_took_effect": _check(
-            all("extra" in row for row in result.rows),
+            bool(final.rows) and all("extra" in row for row in final.rows),
             "extra column present on every row",
-            sorted({k for row in result.rows for k in row})),
+            sorted({k for row in final.rows for k in row})),
         "delete_was_applied": _check(
-            all(row.get("id") != 4 for row in result.rows),
-            "id 4 absent", [row.get("id") for row in result.rows]),
+            bool(final.rows) and all(row.get("id") != 4 for row in final.rows),
+            "id 4 absent", [row.get("id") for row in final.rows]),
         "history_grew_monotonically": _check(
             (probe.get("snapshot_count") or 0) >= 4,
             ">= 4 snapshots", probe.get("snapshot_count"),
-            "a dependent sequence that collapsed into one commit would not have "
-            "exercised the per-commit writer path"),
+            "a sequence that collapsed into one commit would not have exercised the "
+            "per-commit writer path"),
         "format_stayed_four_throughout": _check(
             probe.get("format_version_from_metadata_json") == TABLE_FORMAT,
             TABLE_FORMAT, probe.get("format_version_from_metadata_json")),
@@ -533,7 +697,7 @@ def run_dynamic(
     setup = spark.run_sql(ctx.spark_container, before_sql, classpath)
     if setup.returncode != 0:
         record.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
-        record.evidence["setup_stderr_tail"] = setup.stderr[-1200:]
+        record.evidence["setup_exception_summary"] = _exception_summary(setup.stderr or "")
         return record
 
     before_state = state_service.capture(ctx, NAMESPACE, table)
@@ -654,7 +818,7 @@ def run_server_transition(
     )
     if setup.returncode != 0:
         record.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
-        record.evidence["setup_stderr_tail"] = setup.stderr[-1200:]
+        record.evidence["setup_exception_summary"] = _exception_summary(setup.stderr or "")
         return record
 
     before_state = state_service.capture(ctx, NAMESPACE, table)
@@ -727,7 +891,7 @@ def run_client_transition(
     )
     if setup.returncode != 0:
         record.verdict = "BLOCKED_CAPABILITY_UNKNOWN"
-        record.evidence["setup_stderr_tail"] = setup.stderr[-1200:]
+        record.evidence["setup_exception_summary"] = _exception_summary(setup.stderr or "")
         record.notes.append(f"client {from_client} could not create the v4 fixture")
         return record
 
@@ -780,17 +944,84 @@ def run_client_transition(
     return record.settle()
 
 
+def _exception_summary(stderr: str) -> list[str]:
+    """The exception MESSAGE lines, not the last N characters.
+
+    A Java stack trace is mostly `\tat ...` frames, and the cause is at the TOP. Taking
+    `stderr[-1500:]` therefore captured twenty frames of SparkSubmit plumbing and threw
+    away the one line that said what went wrong -- which is exactly what happened to the
+    first stateful-on-main failure.
+    """
+    keep = [
+        line.strip()
+        for line in stderr.splitlines()
+        if line.strip()
+        and not line.lstrip().startswith("at ")
+        and any(
+            marker in line
+            for marker in (
+                "Exception", "Caused by", "ERROR", "Unsupported", "Cannot ",
+                "not supported", "Failed in", "message", "Error",
+            )
+        )
+    ]
+    # Deduplicate while preserving order; Spark repeats the same cause several times.
+    seen, out = set(), []
+    for line in keep:
+        if line not in seen:
+            seen.add(line)
+            out.append(line[:400])
+    return out[:12]
+
+
+def _sql_outcome(result) -> dict:
+    """Separate 'the command failed' from 'the command returned wrong data'.
+
+    These are different findings and must never be merged. A non-zero exit with an
+    exception is a capability or compatibility *rejection*, carrying a message that
+    says why. Silently wrong rows from a successful command is a *correctness* failure,
+    which is far more serious and has no message at all.
+
+    An earlier version of this module recorded only the compared rows, so a command
+    that errored out produced ``actual=[]`` -- indistinguishable from a read that
+    genuinely returned nothing. Two cases were misreported as FAIL_COMPATIBILITY on
+    that basis.
+    """
+    stderr = getattr(result, "stderr", "") or ""
+    exception_lines = [
+        line.strip()
+        for line in stderr.splitlines()
+        if any(
+            marker in line
+            for marker in ("Exception", "Caused by", "Unsupported", "Cannot ", "ERROR")
+        )
+    ]
+    return {
+        "returncode": result.returncode,
+        "succeeded": result.returncode == 0,
+        "rows": result.rows,
+        "exception_lines": exception_lines[-8:],
+    }
+
+
 def _transition_assertions(
     read_back, append, durability: dict, before_probe: dict, after_probe: dict,
     evidence,
 ) -> dict:
     expected_before = _dicts(BASE_A)
     expected_after = _dicts(BASE_A + BASE_B)
+    read_outcome = _sql_outcome(read_back)
+    append_outcome = _sql_outcome(append)
     assertions = {
+        "read_after_transition_did_not_error": _check(
+            read_outcome["succeeded"], "exit 0", read_outcome,
+            "a command that errored is a rejection with a reason, NOT a silent wrong "
+            "answer; the two are classified differently"),
         "v4_table_readable_after_the_transition": _check(
-            read_back.returncode == 0
+            read_outcome["succeeded"]
             and compare_rows(expected_before, read_back.rows)["match"],
-            expected_before, read_back.rows,
+            expected_before,
+            {"rows": read_back.rows, "outcome": read_outcome},
             "read is verified BEFORE any new mutation"),
         "state_preserved_across_the_transition": _check(
             bool(durability["passed"]), "all durability checks",
@@ -801,10 +1032,13 @@ def _transition_assertions(
             TABLE_FORMAT,
             [before_probe.get("format_version_from_metadata_json"),
              after_probe.get("format_version_from_metadata_json")]),
+        "write_after_transition_did_not_error": _check(
+            append_outcome["succeeded"], "exit 0", append_outcome),
         "writes_work_after_the_transition": _check(
-            append.returncode == 0
+            append_outcome["succeeded"]
             and compare_rows(expected_after, append.rows)["match"],
-            expected_after, append.rows),
+            expected_after,
+            {"rows": append.rows, "outcome": append_outcome}),
         # Uses `snapshot_file_pointers`, the union of `manifest-list` (v1-v3) and
         # `root-manifest` (v4). An earlier version compared `manifest_list_pointers`,
         # which is ALWAYS empty on a v4 table -- so the check was `set() <= set()` and

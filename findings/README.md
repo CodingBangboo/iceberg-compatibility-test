@@ -1,0 +1,226 @@
+# Findings
+
+Observations about **Iceberg**, produced by executing this framework. Distinct from
+`STATUS.md`, which reports on the framework itself.
+
+Finding one of these is the framework working correctly. A compatibility failure here
+is never a framework failure, and is never suppressed to make a gate pass.
+
+Every finding states its controls. An observation without a control that isolates the
+variable is recorded as an observation, not a finding.
+
+## Classification discipline
+
+Four things produce superficially similar symptoms and are kept apart:
+
+| | What it means | How it is recorded |
+|---|---|---|
+| **Genuine incompatibility** | A version combination that should work does not | `FAIL_COMPATIBILITY`, scoped to the affected cells |
+| **Expected unsupported behaviour** | The feature is not implemented in that release | `BLOCKED_CAPABILITY_UNKNOWN` with the exception text |
+| **Fixture limitation** | Our test fixture cannot express the case | `BLOCKED_FIXTURE`, see `PACKAGE_CORRECTIONS.md` |
+| **Harness defect** | Our code is wrong | Fixed, and the fix is noted in the finding that exposed it |
+
+**V4 is an unadopted draft format.** `format/spec.md` line 29: "Version 4 is under
+active development and has not been formally adopted." Two releases behaving
+differently at format 4 is the expected condition of a format under development, not a
+defect. V4 findings are therefore recorded for their information value and are
+deliberately **not** escalated to `FAIL_COMPATIBILITY` merely because releases differ.
+
+---
+
+# V4 experimental lane
+
+Source: `v4/V4-R05-experimental-ledger.json`. Frozen main commit
+`3c9c63e64aea7c51fc8d824cf27e14a312fccba6`.
+
+## F-V4-01 — At format 4, 1.12.0 writes Parquet leaf manifests; 1.10.1 writes Avro
+
+**Type:** measured behavioural difference between two stable releases.
+**Not** a compatibility failure.
+
+Read directly from object storage, independently of any Iceberg client:
+
+| writer, at `format-version=4` | snapshot pointer field | pointer file | leaf manifests |
+|---|---|---|---|
+| client 1.10.1 | `manifest-list` | `snap-*.avro` | `*-m0.avro` |
+| client 1.12.0 | `manifest-list` | `snap-*.avro` | **`*-m0.parquet`** |
+| pinned main | `root-manifest` | `root-*.parquet` | folded into the root tree |
+
+**This corrects our own V4-R01 audit.** That audit concluded from source that
+`MIN_FORMAT_VERSION_PARQUET_MANIFESTS` is a dead forward declaration at 1.12.0 and that
+"nothing in 1.12.0 ever writes a Parquet-format manifest". Execution shows the constant
+is live at 1.12.0 for the **leaf** layer. What is genuinely absent from the stable tags
+is the root-manifest tree, which needs `RootManifestProducer`.
+
+The audit flagged this exact risk about itself — "a feature I called not implemented or
+main-only could be reachable through a code path I did not inspect" — and it was right
+to. The correction is recorded in the audit file under `corrections_from_execution`;
+the original text is left unedited so the correction stays visible.
+
+**Why it is observable at all:** the manifest layer has two levels, and the releases
+differ on them independently. Collapsing them into a single extension set initially made
+1.12.0 look like it "contradicted" the audit, when it contradicted the audit about only
+one of the two levels.
+
+---
+
+## F-V4-02 — A client rollback at format 4 makes previously written data unreadable
+
+**Type:** genuine backward incompatibility, scoped to format 4 across the
+1.10.1 ↔ 1.12.0 boundary. **Controlled.**
+
+Client 1.10.1 cannot read a `format-version=4` table that client 1.12.0 wrote:
+
+```
+java.lang.UnsupportedOperationException: Custom types are not yet supported
+```
+
+The server is held constant at 1.12.0 throughout, and the server process is asserted
+unchanged, so this is a client-axis finding.
+
+### The controls, which are what make this a finding
+
+| case | writer | reader | result |
+|---|---|---|---|
+| atomic | 1.10.1 | 1.10.1 | **PASS** |
+| atomic | 1.12.0 | 1.12.0 | **PASS** |
+| client **upgrade** | 1.10.1 | 1.12.0 | **PASS** — new client reads old data |
+| client **rollback** | 1.12.0 | 1.10.1 | **FAILS** |
+
+Both same-version baselines pass, so neither client is broken at format 4 on its own.
+Forward compatibility holds. Only the rollback direction fails, and the single varying
+factor is which client wrote the data.
+
+### Mechanism: supported, not proven
+
+F-V4-01 shows 1.12.0 writes Parquet leaf manifests where 1.10.1 writes Avro, and 1.10.1
+predates that writer. That is a coherent explanation and the two observations were
+produced by the same runs. It is **not proven**: we have not traced the exception to the
+manifest reader, and "Custom types are not yet supported" could equally arise from a new
+typed struct (`ContentStats`, `TrackedFile`) that 1.10.1's schema conversion cannot
+represent. Confirming it would need either a Java-level trace or a 1.10.1 read of a
+hand-built Avro-leaf v4 table written by 1.12.0.
+
+### Scope, and what is not claimed
+
+Scoped to format 4, which is **unadopted and under active development**. A draft format
+offering no backward compatibility for data written by a newer client is a reasonable
+property of a draft format, and this is recorded as an operational hazard rather than a
+defect. It is **not** claimed for formats 1–3, and no V1–V3 obligation is affected.
+
+---
+
+## F-V4-03 — New client against old server at format 4 leaves the commit state unknown
+
+**Type:** error-handling observation on a new-client/old-server cell.
+
+The pinned-main client committing to a 1.12.0 server at format 4:
+
+```
+Service failed: 500: {"message":"java.lang.IllegalArgumentException:
+                      Cannot parse missing list: manifests"}
+org.apache.iceberg.exceptions.CommitStateUnknownException
+Cannot determine whether the commit was successful or not, the underlying data
+files may or may not be needed. Manual intervention via the Remove Orphan Files
+Action can remove these files ...
+```
+
+The 1.12.0 server cannot parse the main client's v4 snapshot payload, which carries
+`root-manifest` where the older server expects `manifests`/`manifest-list`.
+
+**That the older server cannot understand the newer draft format is expected** — it has
+no `RootManifestProducer` and no root-manifest reader, which F-V4-01 confirms physically.
+
+**The interesting part is the failure mode, not the failure.** An unparseable request
+surfaces as HTTP **500**, not a 4xx. Because 500 is treated as potentially transient, the
+client raises `CommitStateUnknownException` rather than a clean failure: the caller
+cannot tell whether the commit landed, and is advised to run orphan-file cleanup
+manually. A deterministic parse failure is knowable at the server, so a 4xx would let the
+client fail cleanly.
+
+Recorded as an observation. Not escalated: the underlying incompatibility is expected for
+an unadopted format, and we have not established whether the status code is deliberate.
+
+---
+
+## F-V4-04 — `UPDATE` is not implemented in the v4 write path on pinned main
+
+**Type:** expected unsupported behaviour. **Not** a compatibility failure.
+
+On pinned main, at `format-version=4`:
+
+```
+java.lang.UnsupportedOperationException: Cannot remove data files in v4
+  ... ERROR ReplaceDataExec: Data source write support
+      IcebergBatchWrite(table=..., format=PARQUET) is aborting
+  ... Failed in [UPDATE ... SET extra = 'e' WHERE p = 'a']
+```
+
+Copy-on-write `UPDATE` replaces data files, and the v4 write path does not yet support
+removing them. An explicit `UnsupportedOperationException` with a clear message is a
+feature that has not landed yet, which is exactly what "under active development" means.
+
+### What this says about the v4 write path on main
+
+The step-wise sequence establishes where the boundary sits, rather than reporting one
+opaque failure — and running the identical sequence on stable 1.12.0 supplies the
+control:
+
+| step at `format-version=4` | stable 1.12.0 | pinned main |
+|---|---|---|
+| `CREATE TABLE ... format-version=4` | OK | OK |
+| `INSERT` (first commit) | OK | OK |
+| `INSERT` (second commit) | OK | OK |
+| `ALTER TABLE ADD COLUMN` | OK | OK |
+| `UPDATE` | **OK** | **REJECTED** — `Cannot remove data files in v4` |
+| `DELETE` | OK | NOT_RUN (depends on the step above) |
+
+**The control is the point.** Stable 1.12.0 updates and deletes a format-4 table
+without complaint, because it routes v4 commits through the legacy manifest-list
+producer, which has supported file removal since v1. Main routes them through
+`RootManifestProducer` (F-V4-01), and that new path cannot remove data files yet.
+
+So the v4 write path on main is currently **less capable** than the legacy path it is
+intended to replace. For in-development work that is unremarkable, and it is recorded
+as a capability boundary rather than a regression — but it is a concrete, dated
+statement about where the implementation stands, which is the kind of thing this lane
+exists to produce.
+
+### Harness defect this exposed
+
+The first run reported only "the stateful format-4 sequence did not complete", because
+the whole sequence went to one `spark-sql` invocation and `stderr[-1500:]` captured
+twenty frames of `SparkSubmit` plumbing while discarding the cause at the top of the
+stack. Two fixes: steps execute individually with steps after a failure recorded
+`NOT_RUN` rather than failed, and exception **messages** are extracted instead of
+tailing bytes.
+
+---
+
+# Earlier findings
+
+## F-01 — Old client + new server: metadata tables rejected
+
+Status: **under investigation** (`DECISIONS.md` D2, T1). Authorized and running; the
+verdict is deliberately not yet asserted. See `findings/Q2-metadata-table-rejection.json`
+once the investigation has run.
+
+## F-02 — V2 position deletes vs V3 deletion vectors are physically distinguishable
+
+At format 2 a merge-on-read delete writes `*-deletes.parquet`; at format 3 it writes a
+`*-deletes.puffin` deletion vector and **no** new position delete file, confirming
+`CAP-V3-POSITION`. Proven from object storage, which no client can misreport.
+
+## F-03 — Metadata-delete vs merge-on-read delete depends on file layout, not syntax
+
+`INSERT ... VALUES` writes one file per row, so a delete matching every row in a file
+becomes a whole-file metadata delete rather than a merge-on-read delete — the same SQL
+produces a different physical outcome depending on how the data was written. The fixture
+now forces a shared file so the intended path is exercised.
+
+## F-04 — `main` packages the REST fixture differently from the release tags
+
+`:iceberg-open-api:shadowJar` does not exist on main; the shadow plugin was dropped and
+a `stageRESTFixtureRuntime` task stages a directory of jars consumed as `libs/*`. The
+runtime base moved to Java 21 and `REST_PORT` became `CATALOG_REST_PORT`. Recorded in
+`adr/0005-pinned-main-build.md`.
