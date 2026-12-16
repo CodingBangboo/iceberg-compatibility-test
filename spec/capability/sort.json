@@ -15,5 +15,60 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 7,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "SORT.global",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.global(order=id) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_SORT-global_AT.df683165992b0bd50c8d.json",
+        "result_sha256": "97d9bb5bfb88cf6160c8329d3e2ee3b232052ad7462d25a7661269511d1c7fb1",
+        "candidate_id": "AT.df683165992b0bd50c8d",
+        "case_id": "CASE.AT.df683165992b0bd50c8d.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.global",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.global(order=id) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-global_AT.4def60d13257f2579692.json",
+        "result_sha256": "d00abad98699765cef114d6ef22e48ebc7781ec617a7880fc9133fd30fc135ff",
+        "candidate_id": "AT.4def60d13257f2579692",
+        "case_id": "CASE.AT.4def60d13257f2579692.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.replace",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.replace(order=v:desc) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-replace_AT.695608f123c05ae76667.json",
+        "result_sha256": "aad155ac1146ba45bd96f4ac227001d9c3c44b841489bc69251fb157d0d910ce",
+        "candidate_id": "AT.695608f123c05ae76667",
+        "case_id": "CASE.AT.695608f123c05ae76667.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }

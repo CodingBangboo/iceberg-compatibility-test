@@ -15,5 +15,60 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 18,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "FORMAT.create_v2",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe FORMAT.create_v2(format_version=2) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_FORMAT-create_v2_AT.e6e100dda51d7cc55e51.json",
+        "result_sha256": "54cb49941a6b10bcc5a02419c899b6da22796823e30f46b8728e0e16888aa080",
+        "candidate_id": "AT.e6e100dda51d7cc55e51",
+        "case_id": "CASE.AT.e6e100dda51d7cc55e51.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "FORMAT.upgrade_2_3",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe FORMAT.upgrade_2_3(to=3) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_FORMAT-upgrade_2_3_AT.75f82eab7a44705c5723.json",
+        "result_sha256": "718c81a70d463ae129448ba6d1a679f5a75f99dbac6c20ec0c2c9b65ea68392c",
+        "candidate_id": "AT.75f82eab7a44705c5723",
+        "case_id": "CASE.AT.75f82eab7a44705c5723.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "FORMAT.upgrade_2_3",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe FORMAT.upgrade_2_3(to=3) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_FORMAT-upgrade_2_3_AT.0c233c86a06cf447aed8.json",
+        "result_sha256": "d5109898e53d1f230e4c3865d6d31bfa3a6503dd22c4813ae1e565bfa9fd8730",
+        "candidate_id": "AT.0c233c86a06cf447aed8",
+        "case_id": "CASE.AT.0c233c86a06cf447aed8.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }

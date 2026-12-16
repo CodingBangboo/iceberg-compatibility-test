@@ -15,5 +15,168 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 32,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "SCHEMA.add_after",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.add_after(after=id,name=c_after,type=string) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_after_AT.3fb8d74bcd96f36558c4.json",
+        "result_sha256": "6941ae83a443cd3c011da924f2996e3f1e336b250a3e63cbedc3307e93a58910",
+        "candidate_id": "AT.3fb8d74bcd96f36558c4",
+        "case_id": "CASE.AT.3fb8d74bcd96f36558c4.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.add_first",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.add_first(name=c_first,type=string) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_first_AT.e205410a26ebda4eb424.json",
+        "result_sha256": "ab0607b4c1912a553d67491320e458dd40482816362ec724de38e238a2af7098",
+        "candidate_id": "AT.e205410a26ebda4eb424",
+        "case_id": "CASE.AT.e205410a26ebda4eb424.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.add_multiple",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.add_multiple(columns=c_m1:string,c_m2:int) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_multiple_AT.7781faaea94b78858be3.json",
+        "result_sha256": "944a970d906fc53c29c681bbf4d015c048f8ba10a648d22f9c72ba73590ec4fd",
+        "candidate_id": "AT.7781faaea94b78858be3",
+        "case_id": "CASE.AT.7781faaea94b78858be3.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.add_optional",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.add_optional(name=c_add,type=string) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_optional_AT.c16eecdd754638e60719.json",
+        "result_sha256": "62bc997a71297086dc0dc14a999bd1ac9b6c459a74c9ef721a45bb3e9f02add1",
+        "candidate_id": "AT.c16eecdd754638e60719",
+        "case_id": "CASE.AT.c16eecdd754638e60719.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.comment",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.comment(column=v,comment=batch-b comment) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-comment_AT.bc37f8eb38cbc5f2e7e7.json",
+        "result_sha256": "42f9e3a4d2af7e3cdf0782fedab34e28bb1078ee1c29aad3ba460c24a1f3e1c7",
+        "candidate_id": "AT.bc37f8eb38cbc5f2e7e7",
+        "case_id": "CASE.AT.bc37f8eb38cbc5f2e7e7.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.drop_readd",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.drop_readd(name=note) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_SCHEMA-drop_readd_AT.9c2c8832e6ef65c4847f.json",
+        "result_sha256": "fbca589bc07e5c074dfa81600898394403dad1fd3bf125752c9e88578d91784e",
+        "candidate_id": "AT.9c2c8832e6ef65c4847f",
+        "case_id": "CASE.AT.9c2c8832e6ef65c4847f.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.drop_readd",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.drop_readd(name=note) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-drop_readd_AT.989409a96b5afeae2c32.json",
+        "result_sha256": "4c46acf9efe7db160a3eb713571660b60c8715db82720ac227e148d464965a3c",
+        "candidate_id": "AT.989409a96b5afeae2c32",
+        "case_id": "CASE.AT.989409a96b5afeae2c32.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.drop_top",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.drop_top(name=note) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-drop_top_AT.d7dff533c84b8a4959c8.json",
+        "result_sha256": "1be0362f13af4d030d5a5eb322203dfde10a21af5d644f2ba39e64d358144d60",
+        "candidate_id": "AT.d7dff533c84b8a4959c8",
+        "case_id": "CASE.AT.d7dff533c84b8a4959c8.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SCHEMA.identifier_drop",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.identifier_drop(column=id) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-identifier_drop_AT.6e2e5e6ed14ccbb551b9.json",
+        "result_sha256": "7faa95effeef44222d5f95a261576ab2c52f50e240e3f1de9401bbff5eaaaaa2",
+        "candidate_id": "AT.6e2e5e6ed14ccbb551b9",
+        "case_id": "CASE.AT.6e2e5e6ed14ccbb551b9.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }
