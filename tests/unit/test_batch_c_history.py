@@ -476,17 +476,34 @@ def test_representative_plans_with_operations_gives_one_probe_per_binding():
 
 @pytest.mark.slow
 def test_read_only_adapters_count_as_reads_in_the_search():
+    from iceberg_compat.adapters.registry import discover
+    from iceberg_compat.planner import coverage_search
     inv = [o["operation_id"] for o in inventory()]
-    reg = Registry(inv)
-    policy = Policy(max_semantic_operations=3, max_consecutive_reads=1)
+    full = Registry(inv)
+    reads = {op for op, a in full.adapters.items()
+             if op.startswith("READ.") or getattr(a, "read_only", False)}
+
+    def no_three_reads(histories):
+        for w in histories:
+            ids = [a.operation_id for a in w.actions]
+            assert not any(x in reads and y in reads and z in reads
+                           for x, y, z in zip(ids, ids[1:], ids[2:])), ids
+
+    # Exhaustive DFS at depth 3 over the families with read-only adapters (D19: with
+    # all 318 adapters this enumeration is what the coverage search replaces).
+    families = ("READ", "META", "SNAP", "REF", "WRITE")
+    reg = Registry(inv, adapters=[a for a in discover()
+                                  if a.operation_id.split(".")[0] in families])
+    policy = Policy(max_semantic_operations=3, max_consecutive_reads=1,
+                    search_mode="exhaustive")
     workloads, _ = explore(ROOT, reg, policy, CapabilityEvidence(), table_format=2,
                            root_fixture="base")
-    reads = {op for op, a in reg.adapters.items()
-             if op.startswith("READ.") or getattr(a, "read_only", False)}
-    for w in workloads:
-        ids = [a.operation_id for a in w.actions]
-        assert not any(x in reads and y in reads and z in reads
-                       for x, y, z in zip(ids, ids[1:], ids[2:])), ids
+    no_three_reads(workloads)
+    # The default coverage-guided search over every adapter applies the same bound.
+    kept, _stats, _goals = coverage_search.search(
+        ROOT, full, Policy(max_consecutive_reads=1), root_fixture="base",
+        max_histories=300, max_evaluations=10**7)
+    no_three_reads(kept)
 
 
 def _fake_world(monkeypatch, *, prepare=None, verify=None):

@@ -1276,3 +1276,52 @@ are not rediscovered:
   `READ.metadata_projection` builds its own `evolved_schema` fixture, which renames
   `v -> value` again after the history already did. The curated fidelity check does not
   catch a target fixture that conflicts with the history.
+
+---
+
+## Step 6 search: every adapter eligible, coverage-guided under a budget; D19 (2026-12-16)
+
+Branch `phase4/stateful-coverage` (own worktree; `ai_main` untouched). Write-up:
+`docs/phase4/STEP6_SEARCH.md`. Decision D19 supersedes D17/D18. Ledger RL-0044..RL-0050.
+
+**User decision D19.** Limiting the number of generated histories is approved;
+excluding operation types is not. All 318 adapters are eligible; growth is bounded by
+budgets, prioritisation and justified pruning; follow-up targets 30-60 s per root x
+format, a 15-minute hard timeout, a calibrated deterministic budget, priority to
+operation diversity, the six patterns and meaningful interactions, and explored vs
+selected coverage.
+
+**Review of the 171 excluded adapters (MEASURED, model audit over 6,458 reachable
+states).** 24 Batch A models raised after a column rename; the rest are bound to the
+base columns and to fixture preconditions. Batch E's operations act on their own
+objects (valid anywhere the table exists) except VIEW and STREAM.write_append.
+Replaced the flag with per-state model contracts (`adapters/contracts.py`, 8 classes)
+and successor limitations (2 classes). Model defects fixed: MERGE NOT MATCHED
+(RL-0046), multi-spec overwrite (RL-0047), partition fixtures vs Batch B's evolution
+state (RL-0048), the Phase 3 ref read (RL-0049). No contract prunes any adapter at its
+atomic root. The curated loader applies the contracts: INT.schema_rename_read is no
+longer compiled, which closes the defect recorded just above.
+
+**Search (MEASURED).** `planner/coverage_search.py` plus pattern predicates over
+model-derived step classes (`planner/patterns.py`). At 50 selected workloads per
+format: base root 47-50 s per format (history budget 6,500), empty root 5.7 s
+(saturated, searched once since it is the same state for every format), 204 s in
+total, 0 model errors, hard timeout not hit. Explored: 308-309 of 318 operations
+per format, all 6 patterns, 312-321 family interactions; selected (50): 209-212
+operations, all 6 patterns. `scripts/search_coverage.py --check` reproduces the
+record exactly (deterministic budgets).
+
+**Tests.** New: `test_d19_model_contracts.py` (14), `test_search_bound.py` rewritten
+(9). The D17-pinning tests in batches A, D and E were replaced with D19 ones. The
+slow suite now takes 36 s.
+
+**NOT MEASURED.** No live run of a generated multi-step history mixing the newly
+eligible adapters; their contracts are checked against the model only. The first
+live runs are Step 6/Phase 5 work.
+
+**Open (RL-0050).** Unexplored coverage with causes: SCHEMA_BINDING after any schema
+evolution, BASE_ROOT_ONLY/ROWS_AT_SNAPSHOT (no rows per snapshot), PARTITION_LAYOUT,
+STORAGE_PREFIX and REPLACE_RESETS leaves, 8 operations never explored (7 with no
+binding in any reached state, MAINT.rewrite_hilbert structurally UNKNOWN).
+
+Spec re-frozen as `phase4-r14`.

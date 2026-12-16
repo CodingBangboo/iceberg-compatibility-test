@@ -97,6 +97,7 @@ class SearchStats:
     contract_pruned: Counter = field(default_factory=Counter)    # (op, class) -> count
     contract_example: dict = field(default_factory=dict)         # (op, class) -> reason
     unresolved: Counter = field(default_factory=Counter)         # op -> count
+    unresolved_reason: dict = field(default_factory=dict)        # op -> first reason
     model_errors: list = field(default_factory=list)             # first few, verbatim
     successor_leaves: Counter = field(default_factory=Counter)   # op -> count chosen
     negative_leaves: Counter = field(default_factory=Counter)
@@ -142,6 +143,7 @@ class _Evaluator:
                     decision = adapter.structural_precondition(state, args)
                     if decision.is_unknown:
                         stats.unresolved[op] += 1
+                        stats.unresolved_reason.setdefault(op, decision.reason)
                         continue
                     if not (decision.is_applicable or decision.is_expected_negative):
                         stats.not_applicable[op] += 1
@@ -160,6 +162,8 @@ class _Evaluator:
                         effect = adapter.expected_effect(state, args, "success")
                         if effect.is_unknown or effect.state is None:
                             stats.unresolved[op] += 1
+                            stats.unresolved_reason.setdefault(
+                                op, effect.reason or "effect model unknown")
                             continue
                         after = effect.state
                         leaf = adapter.successor_limitation(state, args)
@@ -433,7 +437,12 @@ def stats_record(stats: SearchStats, goals: Goals, registry: Registry) -> dict:
                                 for cls in classes},
                    "not_applicable": stats.not_applicable.get(op, 0),
                    "not_applicable_reason": stats.not_applicable_reason.get(op, ""),
-                   "unresolved": stats.unresolved.get(op, 0)}
+                   "unresolved": stats.unresolved.get(op, 0),
+                   "unresolved_reason": stats.unresolved_reason.get(op, ""),
+                   # Nothing evaluated at all: its parameter domain was empty in every
+                   # state the search reached (e.g. it needs a column type no root has).
+                   "no_binding_in_any_evaluated_state": not (
+                       classes or stats.not_applicable.get(op) or stats.unresolved.get(op))}
     viable_not_chosen = sorted(set(stats.viable) - goals.operations)
     return {
         "stop_reason": stats.stop_reason,

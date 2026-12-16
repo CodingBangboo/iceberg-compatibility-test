@@ -68,13 +68,15 @@ class Policy:
     #: workload the plan will select (`generate(max_workloads=...)`), so the search
     #: is proportionate to what is selected. `max_histories` applies when no
     #: selection size is given.
-    histories_per_selected: int = 40
+    histories_per_selected: int = 130
     max_histories: int = 400
     #: D19 budget: candidate evaluations (precondition + contract + effect of one
     #: binding in one state) per root x format. Deterministic, unlike wall time;
-    #: calibrated from measured throughput (docs/phase4/STEP6_SEARCH.md) to about
-    #: 45 s per root x format on the reference machine.
-    max_evaluations: int = 1_100_000
+    #: calibrated from measured throughput (docs/phase4/STEP6_SEARCH.md: about 25k
+    #: evaluations/s from the base root) to stay under about 60 s per root x format
+    #: on the reference machine; at 50 selected workloads the history budget
+    #: (130 x 50) binds first, at about 45-55 s.
+    max_evaluations: int = 1_400_000
     #: D19: kept histories per pattern predicate (per root x format) the search tries
     #: to reach before the pattern stops steering it.
     pattern_target: int = 3
@@ -526,6 +528,27 @@ def load_curated(
                     "reason": f"step {operation_id} not applicable: {decision.reason}",
                     "validated_prefix": [a.describe() for a in actions],
                     "blockers": [{"class": "NOT_APPLICABLE", "detail": decision.reason}],
+                }
+                break
+            # D19: the same per-state model contract the search applies. A curated
+            # step outside it would be predicted wrongly, so the interaction is
+            # retained with the limitation rather than compiled.
+            violation = adapter.model_contract(state, args)
+            if violation:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id}: model contract: {violation}",
+                    "validated_prefix": [a.describe() for a in actions],
+                    "blockers": [{"class": "MODEL_CONTRACT", "detail": violation}],
+                }
+                break
+            limitation = adapter.successor_limitation(state, args)
+            if limitation and operation_id != declared[-1]:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id}: successor not modelled: {limitation}",
+                    "validated_prefix": [a.describe() for a in actions],
+                    "blockers": [{"class": "SUCCESSOR_NOT_MODELLED", "detail": limitation}],
                 }
                 break
             actions.append(bind(operation_id, args))

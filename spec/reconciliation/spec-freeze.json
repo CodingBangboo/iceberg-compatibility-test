@@ -67,9 +67,10 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "f4afe8053a194b0ee984b69a4496d2d3431af3632930bfac24a2f8af27cc3d56",
-    "spec/reconciliation/correction_ledger.json": "42605f21262168320f4e420a6b7ebf74d0f86956e61660d498ed57f87996c0b7",
+    "spec/reconciliation/correction_ledger.json": "d258911e61cfbb4d960d9a3a0b4528f99e72c0438f49ae25c851a15895f039db",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
-    "spec/reconciliation/curated_interactions_audit.json": "2a86fa6c2721ddd41b8e14079564905252000a12ff6f755d9c59aaa7480fe362",
+    "spec/reconciliation/curated_interactions_audit.json": "a7e253717704dddfb6e82813195aae8abee2d70b91cdaa88305139f5be08e498",
+    "spec/reconciliation/search_coverage.json": "77a8abf479ff1426f950a8874aa263affa7e64d58695670ea23bbb24e85fb21c",
     "spec/reconciliation/step4_accounting.json": "45ddb29a583dadaa3fb9d7067dd50c3ad71e815a180fc6f1905a33e1a0e7f9a7",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
@@ -179,10 +180,18 @@
       "note": "schema_merge adapters (NO_ADAPTER 3 -> 0), ER-SCHEMA-006",
       "revision": "phase4-r13",
       "spec_sha256": "4571aaf9a42bbbd1fd4e3c3c1e3bca2c9376c7af74eb2fa0b0c5e8746dd8ef7d"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 73,
+      "git_parent_commit": "cae8a7f02cae8ad14f32a9318f4e3d636a1daad7",
+      "note": "D19: every adapter eligible for the generated-history search; model contracts; coverage-guided search; correction ledger RL-0044..RL-0050; search_coverage.json; curated audit (INT.schema_rename_read retained, MODEL_CONTRACT)",
+      "revision": "phase4-r14",
+      "spec_sha256": "e3ac85d7bc1cba121f68d5000032a8d3f61b4c22d49812534f23b635f13c24a6"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r13",
+  "revision": "phase4-r14",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "4571aaf9a42bbbd1fd4e3c3c1e3bca2c9376c7af74eb2fa0b0c5e8746dd8ef7d"
+  "spec_sha256": "e3ac85d7bc1cba121f68d5000032a8d3f61b4c22d49812534f23b635f13c24a6"
 }

@@ -1055,6 +1055,164 @@
       ],
       "status": "RESOLVED",
       "verification_test": "tests/unit/test_reconciliation.py::test_step4_accounting_is_current_and_complete"
+    },
+    {
+      "id": "RL-0044",
+      "classification": "approved decision",
+      "record_ids": [
+        "D19",
+        "D17",
+        "D18",
+        "P4-05",
+        "RL-0033",
+        "RL-A-010",
+        "RL-E-003"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/coverage_search.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "D17/D18: 171 READY adapters (Batch A's new data-plane variants, Batch E's VIEW/STREAM/MIG/CAT), plus 3 schema_merge adapters added later (174 in all), are excluded from the generated-history search by a blanket `search_excluded` flag; maintenance and CDC are capped at one step per generated history; the search is exhaustive bounded DFS and the plan keeps the first max_workloads histories by identity hash.",
+      "current_evidence_or_decision": "User decision D19 (2026-12-16): limiting the number of generated histories is approved; excluding operation types is not. Every adapter with valid state semantics is eligible; growth is controlled by budgets, prioritisation and justified pruning; operation variants are not assumed equivalent; modelling limitations and unexplored coverage are recorded. Follow-up (same day): 30-60 s per root x format, a configurable 15-minute hard timeout, a deterministic budget calibrated from measured throughput, priority to operation diversity, the six patterns and meaningful interactions (adjacent pairs not required exhaustively), coverage reported separately for explored and selected histories, budget proportionate to max_workloads.",
+      "resolution": "The flag is removed from every adapter (318 eligible). Per-state model contracts (RL-0045) and successor limitations prune with a recorded class. The default search is coverage-guided (planner/coverage_search.py) under Policy budgets: histories_per_selected x max_workloads histories and 1.1M evaluations per root x format (about 44 s for the base root at about 25k evaluations/s), saturation_patience 60, hard_timeout_s 900. Selection picks the max_workloads histories that cover the most goals. The per-family cap default is removed (expire-then-rewrite is valid, RL-0034) and remains an explicit option. policy_version phase4-d17-1 -> phase4-d19-1. Coverage of explored and selected histories, every pruned step by class, and every unmet goal: spec/reconciliation/search_coverage.json and the coverage ledger's search_coverage.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/",
+        "src/iceberg_compat/planner/",
+        "spec/reconciliation/search_coverage.json",
+        "docs/phase4/STEP6_SEARCH.md"
+      ],
+      "verification_test": "tests/unit/test_search_bound.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0045",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "RL-0041",
+        "Batch A",
+        "Batch E"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "prior_claim": "Batch A's adapters were 'written for atomic probes rather than arbitrary search states' (RL-0041) and that was handled by excluding them.",
+      "current_evidence_or_decision": "MEASURED (model audit over 6,458 states reachable in two steps from both roots at V1-V3): 24 data-plane models raised (KeyError 'p'/'id' after a column rename), and the rest would silently mispredict where their SQL (positional four-column VALUES, BASE_SCHEMA DataFrames), fixture (ADD PARTITION FIELD on an already-partitioned table, fixed branch/tag names, base-root snapshot ids, a one-file layout with no rows) or physical oracle (a rewrite with no matching row) does not hold.",
+      "resolution": "Each adapter now states where its model holds (BaseAdapter.model_contract): the base-column binding, derived from its statements and fixture (SCHEMA_BINDING), a declared contract per fixture component (FIXTURE_COMPONENTS: PARTITION_LAYOUT, NAME_IN_USE, BASE_ROOT_ONLY, NEEDS_ROWS; an undeclared component fails at import), the row change a physical oracle needs (NO_PHYSICAL_CHANGE), and per-operation contracts. VIEW and STREAM.write_append carry the base-column binding; operations on their own objects are valid in any state with the table. The search records every pruned step by class (MODEL_ERROR if a model raises: zero in the calibration runs). No contract prunes any adapter at its atomic root (formats 1-4), so atomic probes are unchanged. The curated loader applies the same contracts: INT.schema_rename_read is no longer compiled (its target's fixture repeats the history's rename, a defect WORKLOG had recorded).",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/",
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0046",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "MERGE.insert",
+        "MERGE.combined",
+        "MERGE.conditional_insert",
+        "MERGE.existing_deletes"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/merge.py"
+      ],
+      "prior_claim": "The MERGE models append their insert rows unconditionally.",
+      "current_evidence_or_decision": "WHEN NOT MATCHED inserts a source row only when no target row has its id (ON t.id = s.id). The models held only at the base root (id 2 present, id 7 absent); after an earlier MERGE.insert or a delete of id 2 they mispredicted.",
+      "resolution": "The models compute the not-matched source rows from the target's keys. Base-root predictions are unchanged.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/merge.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_merge_not_matched_follows_the_key_not_the_root",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0047",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "WRITE.multi_spec_overwrite"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "prior_claim": "Dynamic overwrite after partition evolution removes every p='a' row with id >= 5.",
+      "current_evidence_or_decision": "It replaces the current-spec partition p='a', i.e. the fixture's own rows; spec-0 rows with p='a' and id >= 5 (from an earlier append in the history) stay. 'id >= 5' held only at the base root.",
+      "resolution": "The model selects the fixture's appended rows; the fixture requires an unpartitioned table, so every earlier row is in spec 0. Base-root prediction unchanged.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_multi_spec_overwrite_keeps_earlier_rows_of_the_same_value",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0048",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "fixture partitioned",
+        "fixture evolved_partition",
+        "fixture partitioned(bucket[2](id))",
+        "Batch B EvoTableState"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "The data-plane partition fixtures model ADD PARTITION FIELD by evolving the bare PartitionModel.",
+      "current_evidence_or_decision": "Batch B's evolution state (spec ids, partition field ids) was left stale, so a later PART/SCHEMA metadata oracle in the same history would have asserted default spec id 0 after the fixture partitioned the table.",
+      "resolution": "add_partition_field goes through _evolution.set_spec / new_partition_field with Iceberg's ADD PARTITION FIELD default name.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_data_plane_partition_fixtures_keep_the_evolution_state_consistent",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0049",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "READ.snapshot_id_sql",
+        "Phase 3"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "Phase 3 semantics: a ref read returns the current rows, 'the ref was created at the current state in the histories the search builds'.",
+      "current_evidence_or_decision": "Not true once main moves after the tag (tag -> insert -> read the tag), which the Phase 3 search could already build: the prediction was the post-insert rows.",
+      "resolution": "Contract ROWS_AT_SNAPSHOT: the ref read is generated only while the ref points at main's current snapshot; the first-snapshot binding only at the base root (BASE_ROOT_ONLY).",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_ref_read_is_predicted_only_while_the_ref_is_current",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0050",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "D19",
+        "P4-05",
+        "unexplored coverage"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "spec/reconciliation/search_coverage.json"
+      ],
+      "prior_claim": "(new) What the D19 search cannot explore, and why.",
+      "current_evidence_or_decision": "Genuine modelling limitations, each a contract or successor class with counts per operation in search_coverage.json: SCHEMA_BINDING (data-plane, VIEW and STREAM.write_append statements are bound to the base columns by name; re-binding through field ids is not implemented, so after any schema evolution these operations are not explored); BASE_ROOT_ONLY and ROWS_AT_SNAPSHOT (TableState keeps current rows, not rows per snapshot; Batch C's rows_at is the precedent to extend); PARTITION_LAYOUT (the partition and one-file fixtures need an unpartitioned table); STORAGE_PREFIX (after TABLE.rename/rename_cross_namespace/location, object-listing oracles look under the wrong prefix: these steps only end histories); REPLACE_RESETS (TABLE.rtas, create_or_replace_existing, WRITE.df_replace, df_create_or_replace reset nullability, spec and sort order, which the model does not track: they only end histories). Operations never viable in the search from either root (empty parameter domain in every reached state, e.g. TYPE.* and SCHEMA.promote_* need typed columns no root has) are listed with reasons. Single-step-only operations (a base-root-only safe negative) are atomic, not stateful.",
+      "resolution": "Recorded, not hidden: each is unexplored stateful coverage with its cause. Lifting them is model work (field-id re-binding, per-snapshot rows, location tracking, replace semantics, typed roots), owned by Step 6 alongside the fixture recipes.",
+      "affected_artifacts": [
+        "spec/reconciliation/search_coverage.json"
+      ],
+      "verification_test": "tests/unit/test_search_bound.py",
+      "status": "OPEN (Step 6 model work)"
     }
   ],
   "id_mapping": {

@@ -1,7 +1,7 @@
 {
   "after": {
-    "compiled": 6,
-    "retained": 38
+    "compiled": 5,
+    "retained": 39
   },
   "audit": "Phase 4 Step 1 curated interaction re-audit (gate P4-01 input to P4-04)",
   "before": {
@@ -12,22 +12,25 @@
   "blocker_classes": {
     "FIXTURE_NOT_MODELLED": 29,
     "LANE_REQUIRED": 8,
+    "MODEL_CONTRACT": 1,
     "NOT_APPLICABLE": 1,
     "NO_ADAPTER": 2
   },
   "dispositions": {
-    "COMPILED": 6,
-    "UNFINISHED_PHASE4_WORK": 38
+    "COMPILED": 5,
+    "UNFINISHED_PHASE4_WORK": 39
   },
   "generator": "scripts/curated_audit.py",
   "interactions": [
     {
-      "classification": "core_history",
-      "compiled_actions": [
-        "SCHEMA.rename_top(from=v,to=value)",
-        "READ.metadata_projection"
+      "blockers": [
+        {
+          "class": "MODEL_CONTRACT",
+          "detail": "SCHEMA_BINDING: bound to ['id', 'p', 'v', 'note'] (exact); current columns [('id', 'int', 'required'), ('p', 'string', 'optional'), ('value', 'int', 'optional'), ('note', 'string', 'optional')]"
+        }
       ],
-      "disposition": "COMPILED",
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
       "fixture_id": "base",
       "history": [
         "SCHEMA.rename_top"
@@ -36,10 +39,12 @@
         "assertion": "Original v values accessible under renamed field",
         "rationale": "Field ID mapping across old files and new names"
       },
-      "intent_review": "Declared parameters (v -> value) happen to equal the adapter's domain, but the binding must be explicit, not coincidental.",
+      "intent_review": "Declared parameters (v -> value) happen to equal the adapter's domain, but the binding must be explicit, not coincidental. D19: no longer compiled. The target READ.metadata_projection builds its own evolved_schema fixture, which renames v -> value again after the history did; its base-column contract (SCHEMA_BINDING) now catches that (WORKLOG, harness gaps after Step 4).",
       "interaction_id": "INT.schema_rename_read",
+      "owners": [
+        "Step 6: adapter model contract (D19; SCHEMA_BINDING)"
+      ],
       "phase3_compiled": false,
-      "root_fixture": "base",
       "target_operation_id": "READ.metadata_projection",
       "transition_family": "server_forward"
     },

@@ -117,9 +117,11 @@ RL-0038) and two `execute --operation` implementations into one.
 
 ## Open items carried into Step 5
 
-1. **Search budget (D17 → Step 6), a decision for the user.** 171 adapters are excluded
+1. ~~**Search budget (D17 → Step 6), a decision for the user.** 171 adapters are excluded
    from the generated-history search, and maintenance is capped at one step per
-   generated history. Both are declared bounds, not full coverage.
+   generated history. Both are declared bounds, not full coverage.~~ Decided by D19
+   (user, 2026-12-16): all 318 adapters eligible, per-state model contracts, a
+   coverage-guided search under a calibrated budget (`docs/phase4/STEP6_SEARCH.md`).
 2. **Measured-tier admission (D11).** Only 71 operations have measured evidence, so
    Stateful/Dynamic plans admitted under `--capability-policy measured` will be few
    until Step 5's representative atomic validation and Phase 5 measure more.
