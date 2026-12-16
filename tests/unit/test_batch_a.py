@@ -245,6 +245,7 @@ def test_rejection_checks_can_only_make_a_rejection_less_favourable(monkeypatch,
 
 
 
+@pytest.mark.slow
 def test_atomic_probe_selection_by_operation():
     inputs = planner.load_inputs(REPO)
     selected = planner.representative_plans(
@@ -265,6 +266,7 @@ def test_atomic_probe_selection_by_operation():
     assert default[0]["workload"].provenance == ("curated",)
 
 
+@pytest.mark.slow
 def test_format_floor_blocks_an_atomic_probe_below_it():
     inputs = planner.load_inputs(REPO)
     selected = planner.representative_plans(

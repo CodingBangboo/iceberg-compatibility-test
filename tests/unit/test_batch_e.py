@@ -535,6 +535,7 @@ class TestSessionCatalogIsAFixtureProducer:
             json.loads((REPO / "spec/expected_rejections/mig.json").read_text())).lower()
 
 
+@pytest.mark.slow
 def test_search_lane_is_unchanged_by_batch_e():
     """RL-E-003: Batch E adapters stay out of the bounded DFS (empty parameter domain),
     so the generated histories are exactly those of the other families."""
