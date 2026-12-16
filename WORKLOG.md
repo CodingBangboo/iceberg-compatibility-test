@@ -621,3 +621,16 @@ Iceberg verdict).
 
 Unchanged theme: every harness defect found was a check that passed without checking
 anything, and all were caught by assertions rather than review.
+
+---
+
+## Phase 3 closed — gate 10 scope narrowed (2026-12-15)
+
+User decision D8: gate 10's "clean machine" does not require varying the kernel, Docker
+daemon or physical hardware, which are not Iceberg or catalog-server variables. U3c is
+withdrawn as out of scope rather than left `BLOCKED_TECHNICAL`. Gate 10 and WG-14 move
+to met/PASS; STATUS.md now reads 10/10 gates, 16/16 WG, Phase 3 COMPLETE.
+
+**Not measured, and stated as such:** no new run. The failing-case replay still ran in
+an isolated Compose project on this host, not from a fresh clone on another machine.
+

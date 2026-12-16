@@ -85,6 +85,9 @@ question for `DECISIONS.md` — not a test to relax.
 
 ## Current position
 
-Phase 3, foundation complete. See `STATUS.md` for live gate status and `WORKLOG.md`
-for the next slice. Phase 4 (expansion to the 342 operation candidates) has not begun
+**Phase 3 complete** (2026-12-15): all ten gates met, 16/16 WG tests pass. Gate 10's
+"clean machine" was narrowed by user decision D8 — kernel, daemon and hardware are out
+of scope. Still open, not Phase 3 criteria: the four V4 features the Java fixture helper
+cannot reach (T3), and review sign-off on the "closed pending review" research gaps.
+See `STATUS.md` for live gate status. Phase 4 (expansion to the 342 operation candidates) has not begun
 and is not expected to.

@@ -309,6 +309,26 @@ representative vertical slice, not an expansion toward Phase 4.
 
 ---
 
+## D8 — Gate 10 "clean machine" excludes kernel, daemon and hardware
+
+| | |
+|---|---|
+| **State** | `APPROVED` |
+| **Decided by** | User, 2026-12-15 |
+
+Gate 10's "replay one failed case on clean machine" does not require varying the
+kernel, the Docker daemon or the physical hardware. None of them is an Iceberg or
+catalog-server variable. This withdraws U3c (PHASE3_ACCEPTANCE.md §7) as out of scope
+rather than blocked, so gate 10 and WG-14 are met and **Phase 3 is complete**.
+
+What still holds: the failing-case replay ran in an isolated Compose project on this
+host, not from a fresh clone on another machine. Reconstruction from committed state
+(U3a) and CPU-architecture independence (U3b) were demonstrated separately.
+
+Affects: gate 10, WG-14, U3c, the Phase 3 state in STATUS.md.
+
+---
+
 # Open user decisions
 
 **None.** Every question previously listed here has been answered.

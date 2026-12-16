@@ -11,12 +11,13 @@ Reports against the Phase 3 acceptance criteria. Written to the standing constra
 
 ## 1. Verdict
 
-**Phase 3 acceptance criteria are satisfied, with one disclosed exception.** Nine of
-the ten gates are met outright; gate 10 is met *except* for clean-machine replay (see
-§3). The four additional gates are met, 15 of 16 WG acceptance tests pass with one PARTIAL for a
-stated and unavoidable reason, and the five V4 experimental requirements are discharged.
+**Phase 3 is complete.** All ten gates are met. Gate 10's "clean machine" was narrowed
+by user decision D8 (DECISIONS.md, 2026-12-15): kernel, Docker daemon and physical
+hardware are not Iceberg or catalog-server variables and are out of scope (see §3). The
+additional gates are met, all 16 WG acceptance tests pass, and the five V4 experimental
+requirements are discharged.
 
-**Three mandatory requirements remain unresolved and are named in §7.** None of them is
+**Two mandatory requirements remain unresolved and are named in §7.** None of them is
 a Phase 3 acceptance criterion; each is recorded as a retained obligation with
 reproducible evidence rather than closed.
 
@@ -43,7 +44,7 @@ its proof.
 | 7 | Operation granularity | Eight representative behaviours with targeted assertions, each mapped to a real inventory `operation_id` and reserved `test_id`. Both mutation tests detect their **specific** assertion |
 | 8 | Physical state coverage | All three delete representations proven **from object storage**, which no client can misreport: V2 position delete (`-deletes.parquet`), V3 deletion vector (`-deletes.puffin`) and equality delete (manifest content `EQUALITY_DELETES`), the last written by the pinned Java fixture helper |
 | 9 | Failure semantics | Six cases including response loss after a server-observed commit reconciling COMMITTED with no duplicate and no blind retry |
-| 10 | Reproducibility | **Met except clean-machine replay.** Deterministic plan generation under reordered inputs, byte-identical lockfile, credential redaction, and a **failing** case replayed to the same FAIL_CORRECTNESS verdict — but in an isolated Compose project, not on a clean machine as the gate text requires |
+| 10 | Reproducibility | **Met** (scope per D8). Deterministic plan generation under reordered inputs, byte-identical lockfile, credential redaction, and a **failing** case replayed to the same FAIL_CORRECTNESS verdict — in an isolated Compose project on this host. Kernel, daemon and hardware are not varied, and by D8 need not be |
 
 ### Additional gates
 
@@ -63,21 +64,20 @@ the stale figure was discovered by accident rather than by a check.
 
 ## 3. Workload generation acceptance (WG-01 … WG-15)
 
-**15 PASS, 1 PARTIAL.**
+**16 PASS.**
 
-**WG-14 (replay and stable IDs) — PARTIAL, and it cannot honestly be more.** Shuffled
-adapter and inventory order yield identical output; placement, order and session each
-change the ID as required. What is not demonstrated is clean-**machine** replay: replay
-runs in an isolated Compose project with its own containers, network and named volumes,
-not on a different physical host. The limitation is recorded in every reproduction
-manifest rather than glossed. Calling this PASS would require a second host we do not
-have.
+**WG-14 (replay and stable IDs) — PASS, under the scope set by D8.** Shuffled adapter
+and inventory order yield identical output; placement, order and session each change
+the ID as required. Replay runs in an isolated Compose project with its own containers,
+network and named volumes, on this host; the limitation is recorded in every
+reproduction manifest. Reconstruction from committed state and CPU-architecture
+independence were demonstrated separately (U3a, U3b in §7).
 
-**Gate 10 carries the same limitation and is now labelled to match.** It had been
-recorded as plainly "met" while WG-14 was PARTIAL for the identical reason — our own
-records disagreeing with each other. Gate 10's criterion says "replay one failed case
-on clean machine", and an isolated Compose project is not a clean machine, so the gate
-now reads "met except clean-machine replay". Everything else in gate 10 passes.
+**Gate 10 and WG-14 were previously PARTIAL** because "clean machine" was read
+literally, as a different kernel, Docker daemon and hardware. The user ruled (D8) that
+none of those is an Iceberg or catalog variable, so neither is required. What was not
+done is also stated plainly: the failing-case replay was not run from a fresh clone on
+another machine.
 
 ---
 
@@ -147,7 +147,7 @@ Named explicitly, as required. **None is a Phase 3 acceptance criterion.**
 | U2 | **Four V4 features the Java fixture helper could not reach** (V4-F02 rejection path, F03, F07, F09) | The helper was built and closed G07, but not these: F02 needs `TableMetadata.addSnapshot`, which is not public API, and F03/F07/F09 have no public writer at any audited ref. Recorded as `BLOCKED_CAPABILITY_UNKNOWN` rather than proxied with a weak test | `BLOCKED_TECHNICAL` |
 | U3a | **Reconstruction from committed state** (WG-14) | Was bundled with U3b below, which overstated the blocker: this half needs no second machine. `iceberg-compat provenance` classifies all 20 dependencies into pinned reconstruction routes and fails if any has none. It **found a real defect** — the Dockerfiles that build our catalog server images used floating base-image tags, so the no-floating-tags rule was enforced on the lockfile but not where it most mattered. Pinned by index digest, with a guard test that now covers `FROM` lines. Proven empirically too: `scripts/verify_rebuild.sh 1.12.0` rebuilt the catalog server image from committed sources with `--no-cache` (165s, versus 18s when the first version of that script silently reused the layer cache and proved nothing), resolving the same upstream commit `212aa894` and serving `/v1/config`. Repeated with `COLD_DEPS=1` (174s), which gives the build a fresh, empty Gradle cache id rather than deleting the shared one — `docker buildx prune` and `docker system prune` are forbidden here because they destroy other projects' state. The cold mount re-downloaded to exactly the same 1.146 GB, and the script now fails if the Gradle distribution download is absent from the log, since a warm mount would not fetch it | **CLOSED** |
 | U3b | **CPU-architecture independence** (WG-14) | Was folded into "needs a second machine", which was wrong for the third time in this project: the host is arm64, so running the stack *natively* is a genuine second architecture. Every pinned image publishes arm64, and the catalog server builds pure bytecode on `$BUILDPLATFORM` with an arm64-capable runtime base. An isolated native-arm64 lane (`aarch64` containers, versus `x86_64` emulated in the attested lane) ran gate 8: **3 cases and 22 assertions identical**, all three delete representations proven on both | **CLOSED** |
-| U3c | **Kernel, Docker daemon and physical hardware** (WG-14) | The genuinely irreducible residual, and much narrower than "clean machine" implied: every container here shares one Docker Desktop Linux VM, so the kernel and daemon cannot be varied locally. Of the three things bundled into the original U3, this is the one least likely to change an Iceberg compatibility verdict — architecture, which is where reproducibility bugs actually live, is now covered | `BLOCKED_TECHNICAL` — needs a second machine |
+| U3c | **Kernel, Docker daemon and physical hardware** (WG-14) | The genuinely irreducible residual, and much narrower than "clean machine" implied: every container here shares one Docker Desktop Linux VM, so the kernel and daemon cannot be varied locally. None of the three is an Iceberg or catalog-server variable | **WITHDRAWN** — out of scope by user decision D8 |
 
 ### Closed since this report was first written
 
@@ -222,6 +222,7 @@ that passed without testing anything.** All were caught by assertions, not by re
   pass, and its results are never averaged into adopted figures.
 - Not that F-01 affects catalogs beyond the Apache REST test fixture. Unresolved, and
   the verdict is scoped to what was measured.
-- Not that replay works on a clean machine. It works in an isolated Compose project.
+- Not that replay was run on a second machine. It ran in an isolated Compose project
+  on this host; kernel, daemon and hardware were never varied (out of scope, D8).
 - Not that the static V4 feature audit is execution evidence. It says so itself, and
   execution has already corrected it once (F-V4-01).
