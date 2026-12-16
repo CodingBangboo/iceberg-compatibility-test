@@ -570,3 +570,54 @@ That is the stable-release V4 lane genuinely executed, reported separately from
 adopted V1-V3 acceptance. Still blocked and unchanged: the three main-only draft
 features and the V4-R01 audit, both of which need the pinned-main build that ADR-0004
 deliberately deferred.
+
+---
+
+## Slice: catalog controls, attribution, and reproducibility (2026-12-16)
+
+Prompted by one observation from the user: *"you could have open two containers and
+connect them to the same postgres."* That sentence invalidated three separate
+"blocked, needs hardware we don't have" records. All three were wrong in the same
+way — a missing *process* recorded as a missing *machine*.
+
+**T1a — a second REST catalog.** Lakekeeper (Rust/axum) now runs digest-pinned on the
+same Postgres under the `control` Compose profile, alongside a second Apache fixture
+release (`rest-b`) on the same database and warehouse. The second fixture removes the
+server-replacement confound that every sequential cross-version cell necessarily
+carries; the second *implementation* separates an Iceberg protocol defect from a
+property of the Apache test fixture, which the JDBC control structurally could not do.
+
+Result: F-01's verdict is unchanged (`FAIL_COMPATIBILITY` — the cell genuinely fails)
+but its **attribution** is now the fixture's embedded Jetty, not the REST protocol.
+Verdict and attribution are separate fields, with a guard asserting that blaming the
+fixture never yields a pass.
+
+**U3 — "clean-machine replay".** One label over three questions. Split into
+reconstruction from committed state (closed: audited by `iceberg-compat provenance`,
+then proved by a real `--no-cache` rebuild, repeated against a genuinely empty Gradle
+dependency cache), CPU-architecture independence (closed: a
+native arm64 lane reproduced gate 8 across 22 assertions), and kernel/daemon/hardware
+(genuinely needs a second machine, and the least likely of the three to change an
+Iceberg verdict).
+
+### Defects this slice found, mostly our own
+
+- **Floating base images in our own Dockerfiles.** The no-floating-tags rule was
+  enforced on the lockfile but not on the `FROM` lines that decide which JDK a catalog
+  server is built with and runs on. Now index-digest pinned, with a guard.
+- **The rebuild check was not rebuilding.** First version omitted `--no-cache`:
+  18 seconds, git fetch and Gradle both `CACHED`, reported PASS with an identical jar
+  digest. The identical digest looked like the strongest evidence and was the clearest
+  symptom.
+- **`resolve` silently produced a less-resolved lockfile** when `--v4-commit` was
+  omitted — pinned-main artifacts vanished and the V4 lane reverted to
+  `BLOCKED_ARTIFACT`. It now reads the frozen SHA back from `built-images.json`.
+- **`available_platforms` was truncated at the first match**, so multi-arch images
+  looked single-arch. A conclusion drawn from that bad data ("Lakekeeper is amd64
+  only") was repeated for two commits before being rechecked.
+- Two label/number mismatches: the status page printed "{met} largely met" while
+  counting strictly `"met"`, and a hand-maintained test count that has drifted three
+  times is now deleted rather than updated.
+
+Unchanged theme: every harness defect found was a check that passed without checking
+anything, and all were caught by assertions rather than review.

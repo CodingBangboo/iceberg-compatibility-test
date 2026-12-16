@@ -101,6 +101,17 @@ if ! grep -q "shadowJar" "$log"; then
   echo "FAIL: the Gradle build does not appear in the log; the build was not run" >&2
   exit 1
 fi
+if [ "${COLD_DEPS:-0}" = "1" ]; then
+  # Asking for a cold cache and not checking it landed would be the same defect as
+  # the missing --no-cache: an empty /root/.gradle has to fetch the Gradle
+  # distribution itself, so its absence means the mount was NOT cold.
+  if ! grep -q "Downloading https://services.gradle.org/distributions" "$log"; then
+    echo "FAIL: COLD_DEPS=1 but the Gradle distribution was not downloaded, so the" >&2
+    echo "      dependency cache was warm and the cold-start claim is unsupported." >&2
+    exit 1
+  fi
+  echo "    verified: dependency cache was genuinely cold"
+fi
 echo "    verified: upstream fetch and Gradle build actually executed"
 
 rebuilt_commit="$(docker run --rm --platform "$PLATFORM" --entrypoint cat "$verify" \

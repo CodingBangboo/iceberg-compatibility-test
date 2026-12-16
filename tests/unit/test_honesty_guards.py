@@ -706,6 +706,32 @@ class TestRebuildVerificationActuallyRebuilds:
             "would destroy it if the build failed"
         )
 
+    def test_cold_deps_mode_verifies_the_cache_was_actually_cold(self, repo_root):
+        """Asking for a cold cache without checking it landed is the same defect as
+        the missing --no-cache: the claim would rest on a flag, not on evidence."""
+        source = self._script(repo_root)
+        assert "COLD_DEPS" in source
+        assert "services.gradle.org/distributions" in source, (
+            "an empty /root/.gradle must fetch the Gradle distribution itself; its "
+            "absence proves the mount was warm"
+        )
+        assert "cold-start claim is unsupported" in source
+
+    def test_cold_deps_does_not_delete_the_shared_cache(self, repo_root):
+        """`docker buildx prune` and `docker system prune` would destroy other
+        projects' build state, which this repo forbids. A cold run must get a fresh
+        cache id instead."""
+        source = self._script(repo_root)
+        # Only EXECUTED lines matter; the script explains in comments why it does not
+        # prune, and an earlier version of this test wrongly matched that prose.
+        executed = [
+            line for line in source.splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        offenders = [l for l in executed if "prune" in l]
+        assert not offenders, f"script prunes shared build state: {offenders}"
+        assert "GRADLE_CACHE_ID" in source
+
     def test_it_does_not_assert_bit_identical_output(self, repo_root):
         """Docker builds here are not bit-reproducible. Asserting jar equality would
         make the check fail for a reason that is not a reproducibility defect."""
