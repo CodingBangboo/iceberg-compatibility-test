@@ -304,11 +304,24 @@ multi-level-namespace forms the client actually uses. The JDBC control failed in
 same run for a plainer reason — the Postgres driver is baked into the server image, not
 the Spark client — and now ships on the client classpath, checksum-pinned.
 
-## F-02 — V2 position deletes vs V3 deletion vectors are physically distinguishable
+## F-02 — All three delete representations are physically distinguishable
 
-At format 2 a merge-on-read delete writes `*-deletes.parquet`; at format 3 it writes a
-`*-deletes.puffin` deletion vector and **no** new position delete file, confirming
-`CAP-V3-POSITION`. Proven from object storage, which no client can misreport.
+Proven from object storage, which no client can misreport:
+
+| representation | format | artifact | data file rewritten? |
+|---|---|---|---|
+| position delete | 2 | `*-deletes.parquet` | no |
+| deletion vector | 3 | `*-deletes.puffin`, and **no** new position delete file (confirms `CAP-V3-POSITION`) | no |
+| equality delete | 2 | `eq-deletes-*.parquet`, manifest content `EQUALITY_DELETES` | no |
+
+**Spark SQL can write only the first two.** Asked to `DELETE FROM t WHERE id = 1` it
+plans a position delete or a copy-on-write rewrite, never an equality delete — measured
+on a separate table and kept as a standing control. The equality delete is written by
+the pinned Java fixture helper, which gate 8's own criterion contemplates.
+
+A detail worth recording: **Spark applies an equality delete correctly even though it
+cannot write one.** The read path and the write path have different capabilities, which
+is only visible because the writer and the reader were separated.
 
 ## F-03 — Metadata-delete vs merge-on-read delete depends on file layout, not syntax
 

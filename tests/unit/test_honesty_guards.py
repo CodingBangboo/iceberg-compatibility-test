@@ -276,3 +276,49 @@ class TestNullVsMissing:
         """No to_json in the fixture SQL may omit the options map."""
         sql = attest.base_fixture_sql("n", "t", 2)
         assert sql.count("to_json(") == sql.count("ignoreNullFields")
+
+
+class TestFixtureChecksCanActuallyFail:
+    """A setup check that cannot return False silently admits broken fixtures.
+
+    Caught in review, not by the suite: an edit left
+    `return self.sql([...])` in `single_file_fixture`, which returns a truthy
+    SqlResult whatever the exit code. Every gate-8 case then believed its fixture
+    had been built, and the real failure surfaced much later as a confusing 404
+    from the catalog oracle. The error-capture code below it was unreachable.
+    """
+
+    def test_single_file_fixture_returns_a_bool(self):
+        import inspect
+
+        from iceberg_compat.runner import physical
+
+        source = inspect.getsource(physical.Harness.single_file_fixture)
+        assert "return self.sql(" not in source, (
+            "single_file_fixture must not return the SqlResult object: it is always "
+            "truthy, so the fixture check could never fail"
+        )
+        assert source.rstrip().endswith("return result.ok")
+
+    def test_a_failing_fixture_is_reported_as_false(self, monkeypatch):
+        from iceberg_compat.adapters.spark import SqlResult
+        from iceberg_compat.runner import physical
+
+        harness = physical.Harness.__new__(physical.Harness)
+        harness.last_fixture_error = []
+        monkeypatch.setattr(
+            harness, "sql",
+            lambda _statements: SqlResult(
+                returncode=1, stdout="",
+                stderr="java.lang.UnsupportedOperationException: nope\n\tat x.y(Z.java:1)",
+                rows=[],
+            ),
+            raising=False,
+        )
+        assert physical.Harness.single_file_fixture(harness, "t", 2, "merge-on-read") is False
+        # And the reason must be captured, not discarded.
+        assert harness.last_fixture_error
+        assert any("UnsupportedOperationException" in line
+                   for line in harness.last_fixture_error)
+        assert not any(line.startswith("at ")
+                       for line in harness.last_fixture_error), "stack frames are noise"
