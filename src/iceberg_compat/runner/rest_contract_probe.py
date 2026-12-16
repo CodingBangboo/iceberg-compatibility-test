@@ -113,22 +113,31 @@ def _table_state(base: str, namespace: str, table: str) -> dict:
     }
 
 
-def probe(base_url: str, *, label: str, prefix: str = "") -> dict:
-    """Run every probe against one server. ``base_url`` is e.g. http://localhost:8381."""
-    base = f"{base_url.rstrip('/')}{prefix}/v1"
+def probe(
+    base_url: str, *, label: str, prefix: str = "", table_format: int = 4,
+) -> dict:
+    """Run every probe against one server.
+
+    ``base_url`` is the REST root (e.g. http://localhost:8381, or
+    http://localhost:8383/catalog for Lakekeeper); ``prefix`` is the catalog prefix
+    from ``/v1/config``, which the REST spec places after ``/v1``.
+    """
+    base = f"{base_url.rstrip('/')}/v1" + (f"/{prefix.strip('/')}" if prefix else "")
     namespace = f"restprobe_{int(time.time())}"
     table = "t"
     setup = {
         "namespace": _http(f"{base}/namespaces", "POST", {"namespace": [namespace]}),
         "table": _http(
             f"{base}/namespaces/{namespace}/tables", "POST",
-            {"name": table, "schema": SCHEMA, "properties": {"format-version": "4"}},
+            {"name": table, "schema": SCHEMA,
+             "properties": {"format-version": str(table_format)}},
         ),
     }
     record: dict = {
         "server": label,
         "base_url": base,
         "namespace": namespace,
+        "table_format": table_format,
         "setup_status": {k: v["status"] for k, v in setup.items()},
         "probes": {},
     }

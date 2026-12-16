@@ -235,8 +235,16 @@ def classify_rejection(messages: list[str]) -> str:
 
 
 def _first_cause(messages: list[str]) -> str:
-    for line in messages or []:
-        if "Exception" in line and "SparkSQLDriver" not in line:
+    """The line that says why. The client's own complaint about an unparseable
+    error body ("Cannot parse missing field: error") is a symptom, not the cause."""
+    messages = messages or []
+    for marker in ("CommitStateUnknownException", "UnsupportedOperationException"):
+        for line in messages:
+            if marker in line:
+                return line
+    for line in messages:
+        if ("Exception" in line and "SparkSQLDriver" not in line
+                and "missing field: error" not in line):
             return line
     return (messages or ["no message captured"])[0]
 

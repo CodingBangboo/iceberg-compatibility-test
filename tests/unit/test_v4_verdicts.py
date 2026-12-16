@@ -303,3 +303,63 @@ def test_failed_fixture_validity_is_blocked_fixture_not_a_finding():
 ])
 def test_delete_path_classification(new, summary, path):
     assert v4_slice.classify_delete_path({"new_objects_by_kind": new}, summary)["path"] == path
+
+
+# --- the committed ledger obeys the policy ---------------------------------------------
+
+def test_committed_v4_ledger_obeys_the_classification_policy(repo_root):
+    ledger = json.loads((repo_root / "v4" / "V4-R05-experimental-ledger.json").read_text())
+    assert ledger["is_pass"] is False
+    assert "verdict_policy" in ledger, "ledger predates D9; regenerate it"
+    registry_ids = {e.id for e in v.load_registry(repo_root).expectations}
+    for case in ledger["cases"]:
+        steps = case.get("steps") or {}
+        for name, step in steps.items():
+            where = f"{case['case_id']}::{name}"
+            if step.get("rejection_class") == v.REJECTION_COMMIT_STATE_UNKNOWN:
+                assert step["verdict"] == v.INCONCLUSIVE_COMMIT or step["verdict"].startswith(
+                    "FAIL"), where
+                assert step.get("reconciliation"), f"{where}: unknown commit not reconciled"
+            if step.get("verdict") == v.PASS_EXPECTED_REJECTION:
+                assert step.get("expectation_id") in registry_ids, where
+                assert (step.get("mutation") or {}).get("mutated") is False, where
+        if case["verdict"] == v.PASS_EXPECTED_REJECTION:
+            assert any(s.get("verdict") == v.PASS_EXPECTED_REJECTION for s in steps.values())
+        if case["verdict"].startswith("FAIL_COMPATIBILITY"):
+            assert any(s.get("contract_violations") or s.get("verdict") == v.FAIL_COMPATIBILITY
+                       for s in steps.values()), case["case_id"]
+
+
+def test_a_committed_write_whose_readback_fails_is_not_an_unsafe_rejection(monkeypatch):
+    """Regression: INSERT and SELECT used to run as ONE graded step, so client
+    1.10.1's committed INSERT followed by a refused SELECT was graded
+    FAIL_UNSAFE_REJECTION. The write is now graded alone and its rows verified by
+    a known-capable reader."""
+    from types import SimpleNamespace
+
+    states = iter([_state(), _state(), _state(pointer="m2.json", snaps=(1, 2))])
+    monkeypatch.setattr(v4_slice, "capture_commit_state", lambda ctx, t: next(states))
+    rows = v4_slice._dicts(v4_slice.BASE_A + v4_slice.BASE_B)
+
+    def fake_run_sql(container, sql, classpath, **kw):
+        if sql.startswith("INSERT"):
+            return SimpleNamespace(ok=True, returncode=0, rows=[], stderr="")
+        if classpath == "old":  # the writer cannot read the table
+            return SimpleNamespace(ok=False, returncode=1, rows=[],
+                                   stderr="java.lang.UnsupportedOperationException: "
+                                          "Custom types are not yet supported")
+        return SimpleNamespace(ok=True, returncode=0, rows=rows, stderr="")
+
+    monkeypatch.setattr(v4_slice.spark, "run_sql", fake_run_sql)
+    monkeypatch.setattr(v4_slice, "_grade_rejection",
+                        lambda record, *a, **k: record.steps.setdefault(
+                            k["step"], {"succeeded": False, "verdict": v.BLOCKED_CAPABILITY_UNKNOWN}))
+    record = v4_slice.SliceRecord(case_id="c", mode="m", cell="x", cell_kind="k")
+    ctx = SimpleNamespace(spark_container="s")
+    v4_slice._read_then_write(record, ctx, "t", classpath="old", client="1.10.1",
+                              server="1.12.0", registry=v.Registry(),
+                              verifier_classpath="new", verifier="1.12.0")
+    write = record.steps["write_after_transition"]
+    assert write["verdict"] == v.PASS_SUPPORTED
+    assert write["committed_rows_verified_by"] == "1.12.0"
+    assert write["writer_could_not_read_back"] is True

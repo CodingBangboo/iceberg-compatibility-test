@@ -1033,17 +1033,24 @@ def run_stateful(
 def _read_then_write(
     record: SliceRecord, ctx: StackContext, table: str, *, classpath: str,
     client: str, server: str, registry: verdicts.Registry,
+    verifier_classpath: str | None = None, verifier: str | None = None,
 ):
     """After a transition: verify BEFORE mutating, then mutate -- each step graded.
 
-    Returns ``(read_back, append)``.
+    The write and the read-back are SEPARATE invocations. The first version of this
+    ran ``INSERT ...; SELECT ...`` as one step, and when client 1.10.1's INSERT
+    committed but its SELECT was refused, the step was graded as a rejection that
+    mutated state -- FAIL_UNSAFE_REJECTION for a write that had in fact succeeded.
+
+    When the writing client cannot read its own result back, the committed rows are
+    checked by ``verifier`` (a client already shown able to read this table), which
+    is GLOBAL.NO_CORRUPTION's "known-capable independent verifier". Returns
+    ``(read_back, append_rows_result)``.
     """
     fq = f"{NAMESPACE}.{table}"
+    select = f"SELECT {spark.json_row('id', 'p', 'v', 'note')} FROM {fq};"
     before_read = capture_commit_state(ctx, table)
-    read_back = spark.run_sql(
-        ctx.spark_container,
-        f"SELECT {spark.json_row('id', 'p', 'v', 'note')} FROM {fq};", classpath,
-    )
+    read_back = spark.run_sql(ctx.spark_container, select, classpath)
     if read_back.ok:
         _grade_success(
             record, step="read_after_transition", operation="read", client=client,
@@ -1057,24 +1064,35 @@ def _read_then_write(
             registry=registry,
         )
     before_write = capture_commit_state(ctx, table)
-    append = spark.run_sql(
-        ctx.spark_container,
-        f"INSERT INTO {fq} VALUES {_values(BASE_B)}; "
-        f"SELECT {spark.json_row('id', 'p', 'v', 'note')} FROM {fq};", classpath,
+    insert = spark.run_sql(
+        ctx.spark_container, f"INSERT INTO {fq} VALUES {_values(BASE_B)};", classpath,
     )
-    if append.ok:
-        _grade_success(
-            record, step="write_after_transition", operation="append", client=client,
-            server=server, registry=registry,
-            data_correct=compare_rows(_dicts(BASE_A + BASE_B), append.rows)["match"],
-        )
-    else:
+    if not insert.ok:
         _grade_rejection(
             record, ctx, table, before_write, step="write_after_transition",
-            operation="append", client=client, server=server, result=append,
+            operation="append", client=client, server=server, result=insert,
             registry=registry,
         )
-    return read_back, append
+        return read_back, insert
+    after_write = capture_commit_state(ctx, table)
+    committed = reconcile(before_write, after_write)
+    rows = spark.run_sql(ctx.spark_container, select, classpath)
+    verified_by = client
+    if not rows.ok and verifier_classpath:
+        rows = spark.run_sql(ctx.spark_container, select, verifier_classpath)
+        verified_by = verifier
+    graded = _grade_success(
+        record, step="write_after_transition", operation="append", client=client,
+        server=server, registry=registry,
+        data_correct=rows.ok
+        and committed.get("outcome") == verdicts.COMMITTED
+        and compare_rows(_dicts(BASE_A + BASE_B), rows.rows)["match"],
+    )
+    graded["committed_rows_verified_by"] = verified_by if rows.ok else None
+    graded["reconciliation"] = committed
+    if verified_by != client:
+        graded["writer_could_not_read_back"] = True
+    return read_back, rows
 
 
 def _setup_failed(record: SliceRecord, what: str) -> SliceRecord:
@@ -1283,7 +1301,7 @@ def run_client_transition(
     durability = state_service.compare(before_state, after_state)
     read_back, append = _read_then_write(
         record, ctx, table, classpath=to_cp, client=to_client, server=server,
-        registry=registry,
+        registry=registry, verifier_classpath=from_cp, verifier=from_client,
     )
     after_probe = probe_physical(ctx, table)
 
