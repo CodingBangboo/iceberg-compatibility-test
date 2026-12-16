@@ -82,7 +82,9 @@ def test_every_batch_b_operation_is_an_adapter_or_has_one_disposition():
     for op, record in dispositions.items():
         assert record["disposition"] in allowed, op
         assert len(record["evidence"]) > 40, f"{op}: disposition without evidence"
-    assert len(adapters) == 60 and len(dispositions) == 21
+    # 60 + 3 after Step 4: SCHEMA.schema_merge_* moved from NO_ADAPTER to adapters on
+    # the DataFrame route (harness-gap work; tests/unit/test_schema_merge.py).
+    assert len(adapters) == 63 and len(dispositions) == 18
 
 
 def test_negative_adapters_have_no_success_model():
@@ -514,7 +516,10 @@ def test_batch_b_expected_rejections_load_and_match_the_compiled_variants():
         "schema.json", "part.json", "format.json", "type.json")}
     assert sorted(ours) == ["ER-FORMAT-001", "ER-FORMAT-002", "ER-PART-001", "ER-SCHEMA-001",
                             "ER-SCHEMA-002", "ER-SCHEMA-003", "ER-SCHEMA-004", "ER-SCHEMA-005",
-                            "ER-TYPE-001"]
+                            "ER-SCHEMA-006", "ER-TYPE-001"]
+    # ER-SCHEMA-006 (schema_merge_disabled) runs on the DataFrame route, not through the
+    # Batch B driver; its match is pinned in tests/unit/test_schema_merge.py.
+    ours.pop("ER-SCHEMA-006")
     sys.path.insert(0, str(REPO / "scripts"))
     import batch_b_execute as driver
     from iceberg_compat.planner import plan as plan_mod

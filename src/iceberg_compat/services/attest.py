@@ -45,11 +45,53 @@ def expected_base_rows() -> list[dict[str, object]]:
     ]
 
 
+def canonical_value(value: object) -> tuple:
+    """A hashable, typed rendering of one value, recursing into nested values.
+
+    Phase 4 harness gap RL-B-007: a struct, list or map read back through ``to_json``
+    is a dict or list, which the former multiset could not hash (TypeError), so no
+    nested value could be compared at all. The rules, each a correctness property:
+
+    * **null is a value, missing is not**: ``None`` is ``("null",)``; a key absent from
+      a struct or map is simply absent, at every depth, so ``{"a": None}`` and ``{}``
+      differ (SCENARIO_SPECIFICATION.md section 3, "null vs missing");
+    * **an empty container is not null**: ``[]``, ``{}`` and ``None`` are three values;
+    * **lists are ordered** (Iceberg list elements have positions), and duplicates count;
+    * **structs and maps compare by key, not by key order**: a struct's field order is the
+      schema's, which the projection already fixes, and a map is unordered. Both arrive
+      from ``to_json`` as JSON objects, so they are one kind here; map keys are compared
+      as JSON renders them (strings);
+    * **types are not conflated**: ``True`` is not ``1`` and ``"1"`` is not ``1``.
+      Numbers compare by value (``1 == 1.0``), because JSON does not keep the int/float
+      distinction a DECIMAL or DOUBLE column would need; NaN equals NaN.
+    """
+    if value is None:
+        return ("null",)
+    if isinstance(value, bool):
+        return ("bool", value)
+    if isinstance(value, (int, float)):
+        if isinstance(value, float) and value != value:  # NaN
+            return ("nan",)
+        return ("num", value)
+    if isinstance(value, str):
+        return ("str", value)
+    if isinstance(value, dict):
+        return ("object", tuple(sorted((str(k), canonical_value(v)) for k, v in value.items())))
+    if isinstance(value, (list, tuple)):
+        return ("list", tuple(canonical_value(v) for v in value))
+    if isinstance(value, (bytes, bytearray)):
+        return ("bytes", bytes(value))
+    return ("other", type(value).__name__, repr(value))
+
+
+def canonical_row(row: dict[str, object]) -> tuple:
+    """A row as a hashable key: (column, canonical value) pairs, sorted by column."""
+    return tuple(sorted((str(k), canonical_value(v)) for k, v in row.items()))
+
+
 def _multiset(rows: list[dict[str, object]]) -> Counter:
-    """Typed multiset with duplicate counts, null distinct from missing."""
-    return Counter(
-        tuple(sorted((k, (None if v is None else v)) for k, v in row.items())) for row in rows
-    )
+    """Typed multiset with duplicate counts, null distinct from missing, at any depth."""
+    return Counter(canonical_row(row) for row in rows)
 
 
 def compare_rows(
@@ -58,12 +100,16 @@ def compare_rows(
     expected_ms, actual_ms = _multiset(expected), _multiset(actual)
     missing = expected_ms - actual_ms
     unexpected = actual_ms - expected_ms
+    # Report the rows as they were given (nested values intact), not their keys.
+    originals: dict[tuple, dict] = {}
+    for row in list(expected) + list(actual):
+        originals.setdefault(canonical_row(row), row)
     return {
         "match": not missing and not unexpected,
         "expected_count": len(expected),
         "actual_count": len(actual),
-        "missing": [dict(k) for k in missing.elements()],
-        "unexpected": [dict(k) for k in unexpected.elements()],
+        "missing": [dict(originals[k]) for k in missing.elements()],
+        "unexpected": [dict(originals[k]) for k in unexpected.elements()],
     }
 
 

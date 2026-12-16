@@ -44,18 +44,6 @@
       "disposition": "BLOCKED_FIXTURE",
       "evidence": "Needs a REQUIRED float/double column: an OPTIONAL float would be refused by the earlier 'not a required field' check (Schema.validateIdentifierField, line 176 vs 180 at 1.12.0), which would not test the float guard. Fixture 'typed' needs columns the base fixture cannot be evolved into with Spark DDL: Iceberg refuses to add a REQUIRED column to an existing table without a default or allowIncompatibleChanges (SchemaUpdate.addColumn, Preconditions at line 161, apache-iceberg-1.12.0: 'defaultValue != null || isOptional || allowIncompatibleChanges'), and optional -> required is refused (Spark CheckAnalysis 1499-1504, _LEGACY_ERROR_TEMP_2330; Iceberg SchemaUpdate 253-254). The table must be created with that schema: owner Step 6 fixture recipe (or a CREATE-with-schema root in prepare_root)."
     },
-    "SCHEMA.schema_merge_add": {
-      "disposition": "NO_ADAPTER",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5)."
-    },
-    "SCHEMA.schema_merge_missing": {
-      "disposition": "NO_ADAPTER",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5)."
-    },
-    "SCHEMA.schema_merge_disabled": {
-      "disposition": "NO_ADAPTER",
-      "evidence": "Needs the DataFrame writer: schema merge is a DataFrameWriterV2/DataFrameWriter option (mergeSchema, with write.spark.accept-any-schema), not expressible in Spark SQL 3.5. The shared executor runs spark-sql only (adapters/spark.run_sql via runner/execute.py); a family module cannot add a second execution route. In scope and executable (the pinned image ships pyspark), so this is UNFINISHED work, not a blocker: owner a DataFrame route in the executor (coordinator / Step 5). A Spark SQL INSERT with an extra column is refused by Spark's arity check (INSERT_COLUMN_ARITY_MISMATCH), a different guard from schema merge; using it would test the wrong thing."
-    },
     "TYPE.uuid": {
       "disposition": "BLOCKED_FIXTURE",
       "evidence": "Spark SQL has no UUID type and Iceberg's Spark schema conversion never produces one (SparkTypeToType), so a uuid column cannot be created through the client under test; Iceberg reads UUID as Spark STRING (TypeToSparkType 'case UUID: return StringType', apache-iceberg-1.10.1 and 1.12.0). Reading one needs a table written by a non-Spark producer: owner Step 6 fixture recipe (infra/fixture-helper/ can write it with the public Java API)."

@@ -31,7 +31,7 @@
     "spec/expected_rejections/part.json": "16d5387c4ab0e5cddfdd4b487b4d6e98496ba55effc94f7beb0c5bee973a3666",
     "spec/expected_rejections/read.json": "ad520b341dd070fbb24993f49e48434d324a1b491eeb261cfaeb1662ce56b3eb",
     "spec/expected_rejections/ref.json": "0ab306af7a23e4a093356d8fc95d6425042f0b0f9c75dea9c844dcc7d82d22fe",
-    "spec/expected_rejections/schema.json": "736551ff9ef4f77b880541f53d7ef78ae8ea7e9754aca05573902514931b2c1c",
+    "spec/expected_rejections/schema.json": "d382e8bf032c7192d02ab67c3bb76369b7d9e447e829950141e0095fdaf13673",
     "spec/expected_rejections/snap.json": "128984bc538080459b527ee4c4a0c22f86def55f74ecb7e9d866d2f7decce49d",
     "spec/expected_rejections/stream.json": "6ecc13f22e3dbb5ff1dd1c2c513eddb38c84f8259377be504f1e5d1fb1ec1933",
     "spec/expected_rejections/table.json": "ab4b137246291b0ac66281f7026a52622ef488cc1011a6a0dfaba8a50931b4ab",
@@ -62,7 +62,7 @@
     "spec/phase2/v4_experimental_requirements.json": "216a704a653aa4a475d268571581f645e0fbdcbfc21d98c484aea8205b03986b",
     "spec/phase2/workload_transition_contract.json": "fa0c23852dc2a2be8185199f2b0a39c2ca1cae46deddcd81cfb446f502ff78b4",
     "spec/reconciliation/batches/batch-a-ledger.json": "5319764e2ef3e50109963af2333f194d506293feb887294784c3650e1be62f51",
-    "spec/reconciliation/batches/batch-b-dispositions.json": "413768fe3451c753691662eca3ad26fa9d61158bd89ab698b89c9bd6b894dbe7",
+    "spec/reconciliation/batches/batch-b-dispositions.json": "23796fd16b8f34fedac2ef8def9afbd2b36b97b432afd182063c9670ba39de81",
     "spec/reconciliation/batches/batch-b-ledger.json": "c9078ca76ac409eb80c5be540d9a3da1a8b3dfecea32ec4e546adf4d92fb8bc5",
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
@@ -70,7 +70,7 @@
     "spec/reconciliation/correction_ledger.json": "42605f21262168320f4e420a6b7ebf74d0f86956e61660d498ed57f87996c0b7",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "2a86fa6c2721ddd41b8e14079564905252000a12ff6f755d9c59aaa7480fe362",
-    "spec/reconciliation/step4_accounting.json": "dcdeacb63beccc8afd05174a00a249f33e264c147420ef58f172fe3dfaba93ac",
+    "spec/reconciliation/step4_accounting.json": "45ddb29a583dadaa3fb9d7067dd50c3ad71e815a180fc6f1905a33e1a0e7f9a7",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -171,10 +171,18 @@
       "note": "Step 4 accounting and summary (RL-0043)",
       "revision": "phase4-r12",
       "spec_sha256": "386b81e7a7970fd8ea0a6c1dc5f3d43c0f5684e9fb273b8060c6cbece29c1f6f"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 72,
+      "git_parent_commit": "f17e4543ef844f6abc84e9fb5a836663ac28a871",
+      "note": "schema_merge adapters (NO_ADAPTER 3 -> 0), ER-SCHEMA-006",
+      "revision": "phase4-r13",
+      "spec_sha256": "4571aaf9a42bbbd1fd4e3c3c1e3bca2c9376c7af74eb2fa0b0c5e8746dd8ef7d"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r12",
+  "revision": "phase4-r13",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "386b81e7a7970fd8ea0a6c1dc5f3d43c0f5684e9fb273b8060c6cbece29c1f6f"
+  "spec_sha256": "4571aaf9a42bbbd1fd4e3c3c1e3bca2c9376c7af74eb2fa0b0c5e8746dd8ef7d"
 }
