@@ -7,14 +7,14 @@
     "spec/capability/format.json": "732a1debae4cc1a0e5874bb9bfdfa6a1ee180e76ac57f35232c6f21b35729070",
     "spec/capability/maint.json": "7c15bce6ed79fb360d514a202c484fe7bb4ae3f7ce98373ff6f1a832d8674ea2",
     "spec/capability/merge.json": "86eabd1bb5841756e3727940d6230dfb39f96e4f96aafe6a61bc66dbb0439c3b",
-    "spec/capability/meta.json": "fd75aeb6e0043b76dccc864ac6d2673ef1380b91b9519935e8ebdabb773f272b",
+    "spec/capability/meta.json": "9d0f761d1a64ebd3115e38312b8d0d3a0224e8c6d57767988225f68fe7d7739a",
     "spec/capability/mig.json": "67ace4e337b75106c60a42db000e9e236f7a8f42fbd50a5274be7d9898be3ba8",
     "spec/capability/ns.json": "cc65f779bcdcd88a0cbd5b2d3a71ab2faba549016a74f0ffc6d02f5408822338",
     "spec/capability/part.json": "e4dff2692060b6c0acfd7b7e03ba0165dd34163bc892f4e1580cdc4435888683",
     "spec/capability/read.json": "039fa805a6c04dbba3a63ac8a5b1138eee446dfaac9b6b1f43029b84ecd8061d",
-    "spec/capability/ref.json": "4d0628b4b0d41c86a1dde4d776aa4d1f7eb3a378d39fc50f93875880791a6e13",
+    "spec/capability/ref.json": "b70f47e41865afd63b85f8dd6b7560b6583f7e3134a418b3d017bfb4e093f02c",
     "spec/capability/schema.json": "463e97da77b5ece277cfc4d0598aaa5c7db1b3fb3c21b2a4db78387072c55bb2",
-    "spec/capability/snap.json": "c128bc4fd9f4a56e1996d0368cd81670fdc682c73215c980bc06ac9ebf9aa700",
+    "spec/capability/snap.json": "378ec250e91bf5e2f90d882cbbb62b4bbc4923361e71eaf3f45786eb111acdbf",
     "spec/capability/sort.json": "c8641a880a6255c45df8ea8216f84be0810f51d6c3a2d8a1ab9fd539d10e89e2",
     "spec/capability/stream.json": "fb27d939d17834a9901d6dad6556ac8238f4cf65f230eb9857fa9363638e01a3",
     "spec/capability/table.json": "4395b6dee613c88c24abf26c9fda0176bd616049b653365287017bda45210463",
@@ -23,6 +23,8 @@
     "spec/capability/view.json": "ee345d11d29c4e40c6fa1f4650aba3f7ccbd2837e1d00a2974bbb5cb92e15ad5",
     "spec/capability/write.json": "c1442f6f68f068f4385a6efa9637b4563e973618d96efbfa3f971d5e76b5e5af",
     "spec/expected_rejections/merge.json": "63eedde2ac6a3b8e03a2586b3cef5541f79d378f75413a7c67bda320d3e1ba2f",
+    "spec/expected_rejections/ref.json": "0ab306af7a23e4a093356d8fc95d6425042f0b0f9c75dea9c844dcc7d82d22fe",
+    "spec/expected_rejections/snap.json": "128984bc538080459b527ee4c4a0c22f86def55f74ecb7e9d866d2f7decce49d",
     "spec/phase1/design_references.json": "27aef0a82fe1468203a91fe6e7ebe009af370880aa16b6ab553d1cb3550fe466",
     "spec/phase1/feature_evolution.csv": "fca1f2dab876587c25cd45f584b0c2a745c5a10a3360f30ab7440a6b554e52f8",
     "spec/phase1/fixtures.json": "b92ab7db09e90ec10329339eabf0352dca46353c4571b31fbd0683d87e517796",
@@ -45,9 +47,10 @@
     "spec/phase2/transition_format_matrix.csv": "228d0a454f98eef6d90d8ac91d24fb823e1cceb301fc7b71d0b1e0c5cc7bd37e",
     "spec/phase2/v4_experimental_requirements.json": "216a704a653aa4a475d268571581f645e0fbdcbfc21d98c484aea8205b03986b",
     "spec/phase2/workload_transition_contract.json": "fa0c23852dc2a2be8185199f2b0a39c2ca1cae46deddcd81cfb446f502ff78b4",
-    "spec/reconciliation/correction_ledger.json": "fcf1dfe7adb861bd3acadd55c82f76034bd3f1733fe934c2b296830b280db89b",
+    "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
+    "spec/reconciliation/correction_ledger.json": "ca779441d73cf88191ee86b1b102c177460e4de9c5e4f96c8348b5a4c0a0f852",
     "spec/reconciliation/crosswalk.json": "0a01602284bdaa7f5c1883ae2643deb26017e9d7eb00977c24c5245f8d9503ac",
-    "spec/reconciliation/curated_interactions_audit.json": "609dd8a787f9608e31d1311f9c2c59c17f01e4b23d226ecbb3562c9e3bcc9e00",
+    "spec/reconciliation/curated_interactions_audit.json": "2c90bfbb90ff2e452b5472d162522ba38c561e489d5efc4dcf02dc417a2af805",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -92,10 +95,18 @@
       "note": "RL-0027 (D13 atomic capability probes)",
       "revision": "phase4-r5",
       "spec_sha256": "fdb87df0320c64574321537027a6b2979c4483ad823269532e096f4b95e54c0f"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 52,
+      "git_parent_commit": "e19c028753715b4f35b0737a4a8f2c26d938d55d",
+      "note": "Batch C merge (RL-0028, RL-0029): spec/capability/{ref,snap,meta}, spec/expected_rejections/{ref,snap}, batch-c ledger, curated audit regenerated",
+      "revision": "phase4-r6",
+      "spec_sha256": "faa17db64cdb63700863a97e340eac5c3cd76ae623b3e9e73254212e111a98eb"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r5",
+  "revision": "phase4-r6",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "fdb87df0320c64574321537027a6b2979c4483ad823269532e096f4b95e54c0f"
+  "spec_sha256": "faa17db64cdb63700863a97e340eac5c3cd76ae623b3e9e73254212e111a98eb"
 }

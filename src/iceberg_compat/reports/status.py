@@ -123,7 +123,9 @@ GAP_MOVEMENT = {
 
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
-    ("Operation adapter coverage is 14 of 342", "the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). What is NOT built is an execution adapter for every inventory operation: 14 are READY, 328 are NO_ADAPTER and are registered as such rather than silently skipped. Building the remaining 328 is Phase 4, not Phase 3", "Phase 4 scope"),
+    # Counted at render time from the adapter registry (Phase 4: batches add adapters,
+    # so a hand-written count goes stale at every merge).
+    ("Operation adapter coverage is {ready} of {total}", "the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). Counted from the adapter registry: {ready} READY, {no_adapter} NO_ADAPTER, registered as such rather than silently skipped. Phase 3 ended at 14 READY; Phase 4 Step 4 batches add the rest. A READY adapter is not a compatibility result", "Phase 4 scope"),
     ("V4 features needing a Java fixture helper", "V4-F02 (rejection path), F03, F07 and F09 are not reachable through Spark SQL, which is this harness's only client surface. A genuine harness limitation, recorded as BLOCKED_CAPABILITY_UNKNOWN rather than proxied with a weak test. Distinct from V4-F10/F11, which are unimplemented upstream and therefore NOT a gap in our coverage", "V4 / G08"),
     ("Replay is host-simulated (accepted)", "replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest. Every dependency has an audited reconstruction route, one was rebuilt from source for real, and gate 8 reproduces identically on a native arm64 lane. Kernel, Docker daemon and hardware are not varied and are out of scope by user decision D8, so this no longer holds gate 10 open", "gate 10 (closed)"),
 )
@@ -407,8 +409,18 @@ def render_markdown(repo: Path, artifacts: Path | None = None) -> str:
     lines += ["", "Gaps not listed are untouched.", ""]
 
     lines += ["## Known gaps in what we built — DECLARED", "", "| Gap | Detail | Affects |", "|---|---|---|"]
+    from ..planner.operations import Registry
+
+    readiness = Registry(
+        [o["operation_id"] for o in json.loads((repo / "spec/phase1/operations.json").read_text())]
+    ).readiness()
+    counts = {
+        "ready": sum(1 for r in readiness.values() if r == "READY"),
+        "no_adapter": sum(1 for r in readiness.values() if r == "NO_ADAPTER"),
+        "total": len(readiness),
+    }
     for name, detail, affects in OWN_GAPS:
-        lines.append(f"| {name} | {detail} | {affects} |")
+        lines.append(f"| {name.format(**counts)} | {detail.format(**counts)} | {affects} |")
 
     lines += [
         "",

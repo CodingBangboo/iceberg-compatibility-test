@@ -644,6 +644,56 @@
       ],
       "status": "RESOLVED",
       "verification_test": "tests/unit/test_atomic_probe.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/reports/status.py",
+        "spec/capability/",
+        "spec/expected_rejections/"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch C merged under D14: 46/46 adapters; 44 with a passing live run on 1.12.0 x 1.12.0 V2; 7 registered expected rejections, all matched live; mutation 3/3 detected; cross-version smoke on 1.10.1 x 1.12.0: SNAP and REF pass, META reproduces F-01 as a control. Per-operation detail and RL-C-001..011 in the batch ledger.",
+      "id": "RL-0028",
+      "prior_claim": "SNAP 12 / REF 18 / META 16: 1 READY (REF.tag_create), 45 NO_ADAPTER.",
+      "record_ids": [
+        "Batch C",
+        "SNAP",
+        "REF",
+        "META",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. Shared changes reviewed: opt-in executor hooks prepare_runtime/run_statements/verify_runtime (can only make a verdict stricter; BLOCKED_FIXTURE on a fixture that does not validate) become the standard hook mechanism; `execute --operation` becomes the standard runner; read_only adapters count toward max_consecutive_reads. Shared-test edits checked: none weakens its property. Curated audit regenerated (NO_ADAPTER blockers 39 -> 37). STATUS adapter count now derived from the registry.",
+      "source_paths": [
+        "docs/phase4/batches/batch-c.md",
+        "spec/reconciliation/batches/batch-c-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_c_history.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED by Batch C: META.position_deletes hit spark-sql's 420 s timeout under VM load; subprocess.TimeoutExpired escaped execute_plan and aborted the whole run, so the next case (META.all_delete_files) never ran.",
+      "id": "RL-0029",
+      "prior_claim": "A spark-sql call that exceeds its timeout is graded like any other step.",
+      "record_ids": [
+        "execute",
+        "META.position_deletes"
+      ],
+      "resolution": "Open: a timeout should grade that step INCONCLUSIVE_INFRA (with the state captured) and let the run continue. Coordinator fix with a regression test, after the remaining batches merge.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/spark.py"
+      ],
+      "status": "OPEN",
+      "verification_test": "(pending)"
     }
   ],
   "id_mapping": {

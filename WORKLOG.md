@@ -1039,3 +1039,28 @@ updated to the D13 map. Spec re-frozen as `phase4-r5`.
 stopping its own reruns. That can kill other batches' runs, and A's earlier unexplained
 death at operation 9 may be this. A and B were asked to check for killed cases and
 rerun them, without counting a killed case as a verdict. C now stops only its own PIDs.
+
+---
+
+## Phase 4 Step 4 — Batch C merged: SNAP, REF, META (2026-12-16)
+
+Full write-up: `docs/phase4/batches/batch-c.md`. Ledger: `spec/reconciliation/batches/batch-c-ledger.json`
+(RL-C-001..011), summarised as RL-0028.
+
+**MEASURED, under D14:** 46/46 operations have adapters (was 1). 44 have a passing live run
+on 1.12.0 × 1.12.0 at V2; `META.position_deletes` and `META.all_delete_files` have
+unit-tested oracles only, after a spark-sql timeout aborted their run (RL-0029, open).
+7 expected rejections (ER-REF-001..004, ER-SNAP-001..003) were committed before any run
+and all 7 matched live with no forbidden mutation. `--mutate` detected 3/3. On client
+1.10.1 × server 1.12.0: SNAP and REF pass, and 12 META reads fail with `Suspicious Path
+Character`, so F-01 reproduces as a control. Measured capability entries: 8.
+
+**Merge review.** The shared-code changes are opt-in and can only make a verdict stricter.
+C's executor hooks (`prepare_runtime`, `run_statements`, `verify_runtime`) and
+`execute --operation` become the standard; A, D and E port onto them. Three shared-test
+edits were reviewed and none weakens its property. Curated audit regenerated
+(NO_ADAPTER blockers 39 → 37; still 2 compiled, 42 retained). The STATUS adapter count is
+now derived from the registry: 59 of 342. Spec re-frozen as `phase4-r6`.
+
+**Incident:** C's host-wide `pkill` killed one of A's runs (no verdict lost; see the
+D13 entry).

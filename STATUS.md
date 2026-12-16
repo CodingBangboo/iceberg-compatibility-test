@@ -53,7 +53,7 @@ Directed binary edges: **96** (24 per direction x 4 directions).
 | 1.12.0 | 1.10.1 | V2 | 1.12.0 | yes | 2/2 |
 | 1.12.0 | 1.10.2 | V2 | 1.12.0 | yes | 1/1 |
 | 1.12.0 | 1.11.0 | V2 | 1.12.0 | yes | 1/1 |
-| 1.12.0 | 1.12.0 | V2 | 1.12.0 | yes | 2/2 |
+| 1.12.0 | 1.12.0 | V2 | 1.12.0 | yes | 3/3 |
 
 ## Phase 3 acceptance gates — DECLARED (10 met, 0 partial, 0 not started)
 
@@ -128,7 +128,7 @@ Gaps not listed are untouched.
 
 | Gap | Detail | Affects |
 |---|---|---|
-| Operation adapter coverage is 14 of 342 | the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). What is NOT built is an execution adapter for every inventory operation: 14 are READY, 328 are NO_ADAPTER and are registered as such rather than silently skipped. Building the remaining 328 is Phase 4, not Phase 3 | Phase 4 scope |
+| Operation adapter coverage is 59 of 342 | the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). Counted from the adapter registry: 59 READY, 283 NO_ADAPTER, registered as such rather than silently skipped. Phase 3 ended at 14 READY; Phase 4 Step 4 batches add the rest. A READY adapter is not a compatibility result | Phase 4 scope |
 | V4 features needing a Java fixture helper | V4-F02 (rejection path), F03, F07 and F09 are not reachable through Spark SQL, which is this harness's only client surface. A genuine harness limitation, recorded as BLOCKED_CAPABILITY_UNKNOWN rather than proxied with a weak test. Distinct from V4-F10/F11, which are unimplemented upstream and therefore NOT a gap in our coverage | V4 / G08 |
 | Replay is host-simulated (accepted) | replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest. Every dependency has an audited reconstruction route, one was rebuilt from source for real, and gate 8 reproduces identically on a native arm64 lane. Kernel, Docker daemon and hardware are not varied and are out of scope by user decision D8, so this no longer holds gate 10 open | gate 10 (closed) |
 
