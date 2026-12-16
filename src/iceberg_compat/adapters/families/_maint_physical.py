@@ -18,21 +18,19 @@ the client under test cannot misreport:
 * the object listing, with each object's LastModified;
 * Puffin statistics footers, parsed here.
 
-Executor protocol (`runner/execute.py`, Batch D framework change). An adapter that
-defines ``physical_prepare`` is driven through five calls:
+Executor protocol. The adapters use the executor's opt-in hooks (Batch C, RL-C-001),
+implemented once in `_maint_fixtures.PhysicalMixin`:
 
-1. ``physical_prepare(ctx, state, args, jars_dir) -> dict`` builds the adapter's
-   declared fixture (if any), observes it, and validates it. ``fixture_valid`` False
-   means the step is NOT_RUN as BLOCKED_FIXTURE, never executed.
-2. ``physical_fixture_state(state, args) -> PlanningState`` is the modelled state
-   *after* the fixture and before the target operation. The executor grades a
-   rejection against it.
-3. ``physical_bind(statements, prepared) -> list[str]`` resolves runtime identities
-   the planner cannot know (snapshot ids, commit timestamps) from the observation.
-4. ``physical_observe(ctx, state, args) -> dict`` observes again after success.
-5. ``physical_verify(before_state, success_state, args, prepared, after, stdout)``
-   returns ``{"passed": bool, "assertions": {...}}``. It is pure, so it is unit
-   tested and mutation tested on recorded observations.
+1. ``prepare_runtime(ctx, state, args, classpath)`` builds the adapter's declared
+   fixture (if any), observes it and validates it, before the commit-state capture.
+   ``ok`` False means the step is BLOCKED_FIXTURE and is never attempted. It returns
+   the modelled post-fixture state, against which a rejection is graded.
+2. ``compile`` resolves runtime identities the planner cannot know (snapshot ids,
+   commit timestamps) from ``args["_runtime"]`` (``physical_bind``).
+3. ``verify_runtime`` observes again after success and runs the pure
+   ``physical_verify(before_state, success_state, args, prepared, after, stdout)``.
+   A failure makes the data oracle disagree (FAIL_CORRECTNESS); it can never make a
+   step pass. The pure part is unit and mutation tested on observations.
 """
 
 from __future__ import annotations
@@ -255,7 +253,9 @@ def put_object(ctx, key: str, data: bytes, *, backdate_to: str | None = None) ->
     refuses to proceed if the timestamp did not take. It is fixture production, never
     the operation under test.
     """
-    args = ["-T", "-", "-o", "/dev/null", "-w", "%{http_code}"]
+    # --data-binary, not ``-T -``: MEASURED (run-p4d-smoke-1120, MAINT.orphan_delete
+    # BLOCKED_FIXTURE), ``-T -`` streams chunked and MinIO answers 411 Length Required.
+    args = ["-X", "PUT", "--data-binary", "@-", "-o", "/dev/null", "-w", "%{http_code}"]
     if backdate_to:
         args = ["-H", "X-Minio-Source-Replication-Request: true",
                 "-H", f"X-Minio-Source-Mtime: {backdate_to}", *args]

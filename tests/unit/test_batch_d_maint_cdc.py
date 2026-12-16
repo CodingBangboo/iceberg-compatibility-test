@@ -13,8 +13,8 @@ Table-driven over all 30 operations:
 Observations are synthetic but have the exact shape `_maint_physical.observe` records
 (the Avro decoder and the shape were checked against live storage; the live smoke runs
 are under artifacts/run-p4d-smoke-*). Plus: the Avro and Puffin decoders, and the
-executor's physical hook (fixture invalid -> NOT_RUN; physical failure ->
-FAIL_CORRECTNESS) against the real `execute_plan` with I/O faked.
+executor hooks (fixture invalid -> BLOCKED_FIXTURE; physical failure ->
+FAIL_CORRECTNESS) through Batch C's standard hooks, against the real `execute_plan` with I/O faked.
 """
 
 from __future__ import annotations
@@ -498,14 +498,15 @@ def test_puffin_footer():
 # ---------------------------------------------------------------------------
 
 class _Hooked(maint.ExpireByTime):
+    """Real PhysicalMixin hooks; only the I/O-bound pieces are replaced."""
+
     def __init__(self, valid, passed):
         self.valid, self.passed = valid, passed
 
-    def physical_prepare(self, ctx, state, args, jars_dir):
-        return {"fixture_valid": self.valid, "token_map": {}, "observation": {}}
-
-    def physical_bind(self, statements, prepared):
-        return statements
+    def physical_prepare(self, ctx, state, args, classpath):
+        check = mp.check(self.valid, True, self.valid)
+        return {"fixture_valid": self.valid, "token_map": {"s1": 1, "s2": 2},
+                "observation": build(base_chain(2)), "fixture": {}, "checks": {"c": check}}
 
     def physical_observe(self, ctx, state, args):
         return {}
@@ -515,7 +516,7 @@ class _Hooked(maint.ExpireByTime):
 
 
 @pytest.mark.parametrize("valid, passed, expected", [
-    (False, True, "NOT_RUN"),
+    (False, True, "BLOCKED_FIXTURE"),
     (True, False, "FAIL_CORRECTNESS"),
     (True, True, "PASS_SUPPORTED"),
 ])
@@ -544,5 +545,26 @@ def test_executor_physical_hook(monkeypatch, valid, passed, expected):
         schedule=(("operation", bind("MAINT.expire_time")),), root=root,
         registry=Registry(inventory, [hooked]), evidence=CapabilityEvidence(),
         jars_dir=Path("/x"), repo=REPO, initial_format=2)
-    assert result.steps[0].verdict == expected
-    assert result.steps[0].physical is not None
+    step = result.steps[0]
+    assert step.verdict == expected
+    assert step.grading["runtime_preparation"]["checks"]["c"]["passed"] is valid
+    if valid:
+        # the runtime id reached compile through args["_runtime"]
+        assert "TIMESTAMP '2023-11-14 22:13:20.002Z'" in step.sql[0], step.sql
+        assert step.grading["state_oracle"]["passed"] is passed
+
+
+def test_orphan_put_sends_a_content_length(monkeypatch):
+    """Regression (run-p4d-smoke-1120): chunked ``-T -`` got HTTP 411 from MinIO, so the
+    orphan fixture never planted and MAINT.orphan_delete was BLOCKED_FIXTURE."""
+    seen = {}
+
+    def fake(ctx, *args, binary=False, stdin=None):
+        seen["args"], seen["stdin"] = args, stdin
+        return "200"
+
+    monkeypatch.setattr(mp, "_curl", fake)
+    from iceberg_compat.services.state import StackContext
+    assert mp.put_object(StackContext(), "k", b"x", backdate_to="2020-01-01T00:00:00Z") == 200
+    assert "-T" not in seen["args"] and "--data-binary" in seen["args"]
+    assert "X-Minio-Source-Mtime: 2020-01-01T00:00:00Z" in seen["args"]

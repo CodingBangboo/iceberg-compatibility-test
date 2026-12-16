@@ -13,7 +13,7 @@ Oracle: the exact multiset of change rows, predicted here from the fixture alone
 compared with the rows the view returns. The view is printed with a ``CDC|`` prefix so
 the executor's row reader does not mistake change rows for table rows; the executor
 still checks the table's rows (unchanged) separately. Snapshot ids for the range
-variant are bound at run time from metadata.json (`physical_bind`).
+variant are bound at run time from metadata.json (`physical_bind`, via args['_runtime']).
 """
 
 from __future__ import annotations
@@ -118,7 +118,7 @@ class Changelog(PhysicalMixin, BaseAdapter):
         # Reading a changelog commits nothing; the marker only bounds the search.
         return Effect(mark(fixture, "changelog_view", self.operation_id))
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         extra = VARIANTS[self.operation_id][0]
         cols = ", ".join(COLUMNS)
         return [

@@ -196,7 +196,7 @@ class ExpireByTime(_Expire):
 
     operation_id = "MAINT.expire_time"
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.expire_snapshots(table => '{_fq(state)}', "
                 f"older_than => TIMESTAMP '{{{{ts:current}}}}', retain_last => 1)"]
 
@@ -215,7 +215,7 @@ class ExpireRetainLast(_Expire):
         kept = set(live[-self.retain_last:]) | ref_tokens(state.table)
         return {t for t in live if t not in kept}
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.expire_snapshots(table => '{_fq(state)}', "
                 f"older_than => TIMESTAMP '{{{{ts_after:current}}}}', "
                 f"retain_last => {self.retain_last})"]
@@ -234,7 +234,7 @@ class ExpireIds(_Expire):
         token = args.get("token")
         return {token} if token in _expirable(state) else set()
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.expire_snapshots(table => '{_fq(state)}', "
                 f"snapshot_ids => array({{{{sid:{args['token']}}}}}))"]
 
@@ -281,7 +281,7 @@ class ExpireWithBranchRetention(_Expire):
         branch_kept = set(live[: live.index(head) + 1][-self.branch_min_snapshots:])
         return {t for t in _expirable(state) if t not in branch_kept}
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.expire_snapshots(table => '{_fq(state)}', "
                 f"older_than => TIMESTAMP '{{{{ts:current}}}}', retain_last => 1)"]
 
@@ -311,7 +311,7 @@ class ExpireCurrentRejected(_Maint):
         return Effect(None, unknown=True,
                       reason="expiring the current snapshot has no success model")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.expire_snapshots(table => '{_fq(state)}', "
                 f"snapshot_ids => array({{{{sid:current}}}}))"]
 
@@ -342,7 +342,7 @@ class _Orphan(_Maint):
     location: str | None = None
     explicit_cutoff = True
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         parts = [f"table => '{_fq(state)}'", "prefix_listing => true"]
         if self.explicit_cutoff:
             parts.append(f"older_than => TIMESTAMP '{ORPHAN_CUTOFF}'")
@@ -517,7 +517,7 @@ class RewriteDataFiles(_Rewrite):
         # BLOCKED_CAPABILITY_UNKNOWN until a measured entry exists.
         return evidence.lookup(self.operation_id, state)
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [
             f"CALL system.rewrite_data_files(table => '{_fq(state)}', "
             f"options => map('min-input-files','2'))"
@@ -528,7 +528,7 @@ class RewriteSort(_Rewrite):
     operation_id = "MAINT.rewrite_sort"
     sort_order = "id DESC NULLS LAST"
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', strategy => 'sort', "
                 f"sort_order => '{self.sort_order}', options => map('min-input-files','2'))"]
 
@@ -588,7 +588,7 @@ class RewriteHilbertRejected(_Maint):
             return Effect(state, outcome="expected_rejection")
         return Effect(None, unknown=True, reason="no Hilbert rewrite success model")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', "
                 f"strategy => 'hilbert', options => map('min-input-files','2'))"]
 
@@ -603,7 +603,7 @@ class RewriteFiltered(_Rewrite):
     operation_id = "MAINT.rewrite_filter"
     value_hex = "a".encode().hex()
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', where => \"p = 'a'\", "
                 f"options => map('min-input-files','2'))"]
 
@@ -624,7 +624,7 @@ class RewriteFiltered(_Rewrite):
 class RewritePartialProgress(_Rewrite):
     operation_id = "MAINT.rewrite_partial"
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', options => map("
                 f"'min-input-files','2','partial-progress.enabled','true',"
                 f"'partial-progress.max-commits','10'))"]
@@ -641,7 +641,7 @@ class RewriteMergeOnRead(_Rewrite):
     recipe = "mixed_deleted"
     min_live_data_files = 1
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', "
                 f"options => map('rewrite-all','true'))"]
 
@@ -690,7 +690,7 @@ class RewriteManifests(_Maint):
         count = len(mp.manifests_of(obs, content=self.content))
         return {"at_least_two_manifests": mp.check(count >= 2, ">= 2", count)}
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_manifests(table => '{_fq(state)}')"]
 
     def oracle(self, before_state, success_state, args, prepared, after, stdout) -> dict:
@@ -751,7 +751,7 @@ class RewritePositionDeletes(_Maint):
         count = len(self.targeted(obs))
         return {"position_delete_files_to_rewrite": mp.check(count >= 1, ">= 1", count)}
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         where = f", where => \"{self.where}\"" if self.where else ""
         return [f"CALL system.rewrite_position_delete_files(table => '{_fq(state)}', "
                 f"options => map('rewrite-all','true'){where})"]
@@ -839,7 +839,7 @@ class RemoveDanglingDeletes(_Rewrite):
     recipe = "dangling_deleted"
     min_live_data_files = 1
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', "
                 f"options => map('rewrite-all','true','remove-dangling-deletes','true'))"]
 
@@ -894,7 +894,7 @@ class ComputeTableStats(_Maint):
     def effect(self, state, args):
         return mark(state, "table_statistics", state.table.current_snapshot.token)
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.compute_table_stats(table => '{_fq(state)}')"]
 
     def physical_observe(self, ctx, state, args) -> dict:
@@ -953,7 +953,7 @@ class ComputePartitionStats(_Maint):
     def effect(self, state, args):
         return mark(state, "partition_statistics", state.table.current_snapshot.token)
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.compute_partition_stats(table => '{_fq(state)}')"]
 
     def oracle(self, before_state, success_state, args, prepared, after, stdout) -> dict:
@@ -1007,7 +1007,7 @@ class MetadataRetention(_Maint):
         count = len(obs["metadata"]["metadata_log"])
         return {"metadata_log_longer_than_retention": mp.check(count >= 2, ">= 2", count)}
 
-    def compile(self, state, args, actor) -> list[str]:
+    def sql(self, state, args, actor) -> list[str]:
         return [f"ALTER TABLE {_fq(state)} SET TBLPROPERTIES ("
                 f"'write.metadata.delete-after-commit.enabled'='true', "
                 f"'write.metadata.previous-versions-max'='1')"]

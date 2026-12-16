@@ -7,7 +7,7 @@ inventory record (``spec/phase1/operations.json`` ``preconditions.fixture_id``) 
 seeded ``base`` root, and the state model records exactly what it did (rows, snapshot
 tokens, refs, partition spec), so the planner's expected state and the real table stay
 in step. Every recipe is validated against object storage before the target operation
-is attempted (`PhysicalMixin.physical_prepare`); an invalid fixture is BLOCKED_FIXTURE.
+is attempted (`PhysicalMixin.prepare_runtime`); an invalid fixture is BLOCKED_FIXTURE.
 
 Snapshot tokens a recipe adds are tagged ``fixture:<recipe>:<kind>``. One recipe per
 history: an adapter with a recipe is not applicable once any recipe has run, which
@@ -22,7 +22,6 @@ from pathlib import Path
 
 from ...adapters import spark
 from ...services import fixture_helper
-from ...services import jars as jars_service
 from ..base import Applicability, Decision
 from . import _maint_physical as mp
 
@@ -175,6 +174,10 @@ def expire_tokens(state, tokens: set[str]):
 
 def apply_recipe(state, recipe: Recipe):
     table = state.table
+    # Idempotent: the executor computes the effect from the post-fixture state
+    # (Batch C's prepare_runtime returns it), the planner from the pre-fixture state.
+    if any(t.kind.startswith(f"fixture:{recipe.name}:") for t in table.snapshot_history):
+        return state
     for effect in recipe.effects:
         kind = effect[0]
         if kind == "append":
@@ -305,13 +308,39 @@ class PhysicalMixin:
         return apply_recipe(state, recipe) if recipe is not None else state
 
     # -- executor side -----------------------------------------------------
-    def physical_prepare(self, ctx, state, args, jars_dir) -> dict:
+    # Executor hooks (Batch C's standard, RL-C-001): prepare_runtime runs before the
+    # commit-state capture and may stop the step as BLOCKED_FIXTURE; compile sees the
+    # runtime ids as args["_runtime"]; verify_runtime can only make the step stricter.
+    def prepare_runtime(self, ctx, state, args, classpath) -> dict:
+        prepared = self.physical_prepare(ctx, state, args, classpath)
+        failed = sorted(k for k, c in prepared["checks"].items() if not c["passed"])
+        evidence = {k: prepared[k] for k in ("fixture", "checks", "token_map", "observation")}
+        return {
+            "ok": bool(prepared["fixture_valid"]),
+            "reason": "fixture validation failed before use: " + ", ".join(failed),
+            "state": self.physical_fixture_state(state, args),
+            "runtime": prepared,
+            "evidence": evidence,
+        }
+
+    def compile(self, state, args, actor) -> list[str]:
+        statements = self.sql(state, args, actor)
+        runtime = args.get("_runtime")
+        return self.physical_bind(statements, runtime) if runtime else statements
+
+    def verify_runtime(self, ctx, state, success_state, args, run, prepared) -> dict:
+        after = self.physical_observe(ctx, state, args)
+        result = self.physical_verify(state, success_state, args, prepared["runtime"], after,
+                                      getattr(run, "stdout", "") or "")
+        return {**result, "observed_after": after}
+
+    def physical_prepare(self, ctx, state, args, classpath) -> dict:
         recipe = self._recipe(state, args)
         record: dict = {"recipe": recipe.name if recipe else None, "steps": []}
         commands_ok = True
         planted: list[dict] = []
         if recipe is not None:
-            jars = jars_service.classpath(Path(jars_dir), ctx.client_release or "")
+            jars = classpath
             if recipe.sql:
                 statements = list(recipe.sql)
                 run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
