@@ -1032,6 +1032,29 @@
       ],
       "status": "RESOLVED (partly; generate-based tests open)",
       "verification_test": "tests/unit/test_wg_generation.py"
+    },
+    {
+      "affected_artifacts": [
+        "spec/reconciliation/step4_accounting.json",
+        "docs/phase4/STEP4_SUMMARY.md",
+        "scripts/step4_accounting.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Step 4 complete under D14: 315 ADAPTER, 12 BLOCKED_FIXTURE, 5 NOT_APPLICABLE, 4 UNKNOWN, 3 KNOWN_UNSUPPORTED, 3 NO_ADAPTER; every operation has exactly one adapter or evidence-backed disposition. ~141 adapters run live at least once; 79 measured SUPPORTED cells over 71 operations; 34 registered expected rejections.",
+      "id": "RL-0043",
+      "prior_claim": "End of Step 3: 14 ADAPTER, 328 NO_ADAPTER.",
+      "record_ids": [
+        "Step 4",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Accounting generated from the registry, code-declared dispositions, batch disposition files, capability and expected-rejection files (scripts/step4_accounting.py), kept current by a test. Gate summary and open items in docs/phase4/STEP4_SUMMARY.md.",
+      "source_paths": [
+        "docs/phase4/STEP4_SUMMARY.md",
+        "spec/reconciliation/step4_accounting.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_reconciliation.py::test_step4_accounting_is_current_and_complete"
     }
   ],
   "id_mapping": {

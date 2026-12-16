@@ -67,9 +67,10 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "f4afe8053a194b0ee984b69a4496d2d3431af3632930bfac24a2f8af27cc3d56",
-    "spec/reconciliation/correction_ledger.json": "12869eb13e7ba9d401256a004336866de06170738dee140d5787e6e4802d560b",
-    "spec/reconciliation/crosswalk.json": "0a01602284bdaa7f5c1883ae2643deb26017e9d7eb00977c24c5245f8d9503ac",
+    "spec/reconciliation/correction_ledger.json": "42605f21262168320f4e420a6b7ebf74d0f86956e61660d498ed57f87996c0b7",
+    "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "2a86fa6c2721ddd41b8e14079564905252000a12ff6f755d9c59aaa7480fe362",
+    "spec/reconciliation/step4_accounting.json": "dcdeacb63beccc8afd05174a00a249f33e264c147420ef58f172fe3dfaba93ac",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -162,10 +163,18 @@
       "note": "RL-0029, RL-0036 resolved",
       "revision": "phase4-r11",
       "spec_sha256": "458836191675c379f6e4df25dca8d1ee070e44d2037334ff2c7588a3c6d75cdb"
+    },
+    {
+      "date": "2026-12-16",
+      "file_count": 72,
+      "git_parent_commit": "8b65d4767ef9d9e1edd98b8ecacb7d27a465e153",
+      "note": "Step 4 accounting and summary (RL-0043)",
+      "revision": "phase4-r12",
+      "spec_sha256": "386b81e7a7970fd8ea0a6c1dc5f3d43c0f5684e9fb273b8060c6cbece29c1f6f"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r11",
+  "revision": "phase4-r12",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "458836191675c379f6e4df25dca8d1ee070e44d2037334ff2c7588a3c6d75cdb"
+  "spec_sha256": "386b81e7a7970fd8ea0a6c1dc5f3d43c0f5684e9fb273b8060c6cbece29c1f6f"
 }

@@ -94,11 +94,15 @@
       ],
       "deck_slides": "05",
       "evidence": [
-        "spec/reconciliation/correction_ledger.json"
+        "docs/phase4/STEP4_SUMMARY.md",
+        "spec/reconciliation/correction_ledger.json",
+        "spec/reconciliation/step4_accounting.json"
       ],
       "id": "DECK-05",
-      "ledger_refs": [],
-      "note": "All 342 registered (WG-01); 14 READY, 328 NO_ADAPTER. Adapters are Step 4 (P4-02).",
+      "ledger_refs": [
+        "RL-0043"
+      ],
+      "note": "All 342 registered (WG-01). End of Step 4: 315 ADAPTER, 12 BLOCKED_FIXTURE, 5 NOT_APPLICABLE, 4 UNKNOWN, 3 KNOWN_UNSUPPORTED, 3 NO_ADAPTER (spec/reconciliation/step4_accounting.json). An adapter is not a compatibility result.",
       "phase4_status": "partial",
       "requirement": "Operation discovery: 342 candidates across 21 categories",
       "spec": [

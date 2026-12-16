@@ -91,3 +91,18 @@ def test_spec_matches_the_frozen_revision():
     assert not problems, problems
     revisions = [h["revision"] for h in record["history"]]
     assert len(revisions) == len(set(revisions)) and record["revision"] == revisions[-1]
+
+
+def test_step4_accounting_is_current_and_complete():
+    """P4-02: every inventory operation has exactly one of: an adapter, a disposition."""
+    result = subprocess.run([sys.executable, str(REPO / "scripts/step4_accounting.py"), "--check"],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    accounting = _load("step4_accounting.json")
+    inventory = json.loads((REPO / "spec/phase1/operations.json").read_text())
+    assert [r["operation_id"] for r in accounting["operations"]] == sorted(
+        o["operation_id"] for o in inventory)
+    assert sum(accounting["after"].values()) == accounting["total"] == 342
+    for row in accounting["operations"]:
+        if row["status"] != "ADAPTER":
+            assert row["evidence"], row["operation_id"]
