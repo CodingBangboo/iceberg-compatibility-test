@@ -15,5 +15,24 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 12,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "STREAM.write_append",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe STREAM.write_append on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-c1101/execution/atomic_AT.b1d1616ced691dba0fe6.json",
+        "result_sha256": "c32eff875eb5d61b0b7c1586de1a5881ceb483058484473cf5093c38742dedb9",
+        "candidate_id": "AT.b1d1616ced691dba0fe6",
+        "case_id": "CASE.AT.b1d1616ced691dba0fe6.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }

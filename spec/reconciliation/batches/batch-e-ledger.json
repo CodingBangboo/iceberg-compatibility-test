@@ -236,6 +236,61 @@
       ],
       "verification_test": "tests/unit/test_adapter_families.py, tests/unit/test_wg_generation.py::TestWG01InventoryAndReadiness",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-E-012",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG fixture validation"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "MIG fixture validation reads the producer's files with parquet.`file:...` in the default catalog.",
+      "current_evidence_or_decision": "MEASURED (run-p4e-smoke-c112, MIG.snapshot): the default catalog is the REST catalog, so the path was sent to the server as a namespace; the read failed and validation correctly blocked the fixture (BLOCKED_FIXTURE, operation not attempted).",
+      "resolution": "USE spark_catalog before the direct file query (commit e32ac83). Defective-run evidence kept, not relabelled.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "verification_test": "live re-run run-p4e-smoke-mig (docs/phase4/batches/batch-e.md)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-E-013",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG check_rejection"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "MIG.check_rejection compared the target's rows with the imported rows for every import kind.",
+      "current_evidence_or_decision": "MEASURED (run-p4e-smoke-blocked): for MIG.add_files_filter the target starts empty, so this check alone read as a mutation.",
+      "resolution": "Non-duplicate imports are checked on pointer and snapshots only (commit with test). The defective run is kept; its verdict also rested on a real pointer move (RL-E-014) and was reproduced after the fix.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_non_duplicate_import_rejection_checks_pointer_not_imported_rows",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-E-014",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "MIG.add_files_filter",
+        "GLOBAL.NO_COMMIT_ON_REJECTION"
+      ],
+      "source_paths": [
+        "artifacts/run-p4e-smoke-blocked2"
+      ],
+      "prior_claim": "A refused add_files leaves the target unchanged.",
+      "current_evidence_or_decision": "MEASURED twice (run-p4e-smoke-blocked, run-p4e-smoke-blocked2; client 1.12.0 x server 1.12.0, V2): the import failed ('No FileSystem for scheme \"s3\"'), no snapshot was added, but the catalog pointer moved 00000 -> 00001 and the new metadata adds schema.name-mapping.default. Source: AddFilesProcedure.java (apache-iceberg-1.10.1 and 1.12.0) line 159 calls ensureNameMappingPresent(table), lines 176-181, which commits the property BEFORE the import runs. Graded FAIL_UNSAFE_REJECTION by the adopted rule (pointer moved on a rejection).",
+      "resolution": "Recorded, not escalated: the trigger here is an environment gap (BLOCKED_ARTIFACT), the change is an additive name-mapping property, and the behaviour is client-side Iceberg ordering present at both pinned ends, not version skew. Whether an additive property commit before a failed import is a forbidden mutation is a review question for the user; proposed finding text in docs/phase4/batches/batch-e.md.",
+      "affected_artifacts": [
+        "spec/capability/mig.json"
+      ],
+      "verification_test": "live runs run-p4e-smoke-blocked, run-p4e-smoke-blocked2",
+      "status": "FLAGGED"
     }
   ],
   "operations": [
