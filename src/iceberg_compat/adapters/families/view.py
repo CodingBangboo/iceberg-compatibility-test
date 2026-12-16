@@ -117,6 +117,9 @@ def _props_sql(properties) -> str:
 class ViewOp(SurfaceAdapter):
     doc_evidence = DOC
     tags = ("view",)
+    #: D19: every view here is defined over the table under test by column name
+    #: (id, p, v, note), and VIEW.query appends to it.
+    schema_bound = True
 
     def __init__(self, operation_id: str) -> None:
         self.operation_id = operation_id

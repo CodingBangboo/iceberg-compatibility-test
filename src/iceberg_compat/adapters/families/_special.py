@@ -50,7 +50,7 @@ from dataclasses import dataclass, field
 
 from ...oracles import storage as storage_oracle
 from ...services.attest import compare_rows
-from .. import spark
+from .. import contracts, spark
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect
 
 #: Where fixture producers and the streaming driver keep local state inside the
@@ -315,14 +315,21 @@ class SurfaceAdapter(BaseAdapter):
     needs_table: bool = True
     tags: tuple[str, ...] = ()
 
-    #: Search-lane opt-out (RL-E-003), now the explicit D17 flag; see the docstring.
-    search_excluded = True
+    #: D19: True when the operation's statements or oracle read or write the table
+    #: under test by its base column names (a view over it, a stream into it); the
+    #: base-column binding (contracts.SCHEMA_BINDING) then applies. Operations on
+    #: their own objects (own tables, namespaces, views), which every fixture here
+    #: drops and recreates, are valid in any state that has the namespace and table.
+    schema_bound: bool = False
 
     def parameter_domain(self, state, policy):
-        # Default arguments only. Exclusion from the search is `search_excluded` (D17),
-        # no longer an empty domain, so atomic generation and `execute --operation`
-        # can bind these operations.
+        # Default arguments only.
         return [{}]
+
+    def model_contract(self, state, args) -> str | None:
+        if self.schema_bound:
+            return contracts.base_schema_violation(state)
+        return None
 
     def structural_precondition(self, state, args) -> Decision:
         if self.needs_table and not state.table.exists:

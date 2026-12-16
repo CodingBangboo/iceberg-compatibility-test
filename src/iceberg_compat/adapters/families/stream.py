@@ -120,6 +120,9 @@ class StreamOp(SurfaceAdapter):
         self.operation_id = operation_id
         self.spec = SPECS[operation_id]
         self.negative = operation_id in NEGATIVE
+        #: D19: only write_append touches the table under test (into_base); every
+        #: other stream reads or writes its own table, recreated by its fixture.
+        self.schema_bound = self.spec.into_base
         # Inventory format_constraint.minimum_candidate (position_deleted fixture).
         self.minimum_format = 2 if operation_id in FORMAT_FLOOR_2 else 1
 

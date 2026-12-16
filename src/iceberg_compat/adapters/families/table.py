@@ -17,6 +17,7 @@ from dataclasses import replace
 from typing import Iterable
 
 from ...planner.state import SchemaModel, TableState, TypedMultiset
+from .. import contracts
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq
 from ._dataplane import (
     AUX_OTHER,
@@ -304,6 +305,19 @@ def _fmt(state) -> str:
     return f"'format-version'='{state.table.format_version or state.initial_format or 2}'"
 
 
+#: D19 successor limitations (contracts.SUCCESSOR_CLASSES). Each step is itself
+#: modelled and checked; only what comes after it is not.
+_REPLACE_LIMIT = contracts.reason(
+    "REPLACE_RESETS", "REPLACE TABLE AS SELECT takes the schema of its query (id becomes "
+    "nullable) and resets the partition spec and sort order; the model keeps only rows")
+_PREFIX_LIMIT = contracts.reason(
+    "STORAGE_PREFIX", "the table keeps its old location under its new name, and the "
+    "object-listing oracles of later steps look under <namespace>/<new name>/")
+_LOCATION_LIMIT = contracts.reason(
+    "STORAGE_PREFIX", "new files go to the new location, outside <namespace>/<table>/ "
+    "where the object-listing oracles of later steps look")
+
+
 def _model_rename(namespace: str | None, name: str):
     def effect(state, args):
         return replace(state, namespace=namespace or state.namespace, table_name=name)
@@ -353,13 +367,13 @@ SPECS = (
     OpSpec(
         "TABLE.create_if_not_exists",
         lambda s, a: [f"CREATE TABLE IF NOT EXISTS {fq(s)} (x INT) USING iceberg"],
-        lambda s, a: s, (main_rows(), _unchanged_target), minimum_format=1,
+        lambda s, a: s, (main_rows(), _unchanged_target), minimum_format=1, schema_agnostic=True,
         claim="CREATE TABLE IF NOT EXISTS leaves an existing table alone", evidence=DOC,
     ),
     OpSpec(
         "TABLE.create_duplicate",
         lambda s, a: [f"CREATE TABLE {fq(s)} (x INT) USING iceberg"],
-        None, (), outcome="reject", minimum_format=1,
+        None, (), outcome="reject", minimum_format=1, schema_agnostic=True,
         evidence="spec/phase1/operations.json: 'Already-exists rejection; original table unchanged'",
     ),
     OpSpec(
@@ -384,6 +398,7 @@ SPECS = (
         lambda s, a: [f"REPLACE TABLE {fq(s)} USING iceberg TBLPROPERTIES ({_fmt(s)}) AS {SRC}"],
         lambda s, a: with_rows(s, [dict(r) for r in REPLACEMENT], "overwrite"),
         (main_rows(), _replace_facts), fixture=Fixture("history", fx_history),
+        successor_limitation=_REPLACE_LIMIT,
         minimum_format=1, claim="REPLACE TABLE AS SELECT keeps identity and history",
         evidence=DOC + "#replace-table--as-select",
     ),
@@ -409,6 +424,7 @@ SPECS = (
                       f"AS {SRC}"],
         lambda s, a: with_rows(s, [dict(r) for r in REPLACEMENT], "overwrite"),
         (main_rows(), _replace_facts), fixture=Fixture("history", fx_history),
+        successor_limitation=_REPLACE_LIMIT,
         minimum_format=1, claim="CREATE OR REPLACE TABLE (existing) keeps identity and history",
         evidence=DOC + "#replace-table--as-select",
     ),
@@ -417,6 +433,7 @@ SPECS = (
         lambda s, a: [f"ALTER TABLE {fq(s)} RENAME TO {s.namespace}.ba_renamed"],
         _model_rename(None, "ba_renamed"), (main_rows(), _renamed),
         fixture=_absent("ba_renamed"), minimum_format=1, claim="ALTER TABLE ... RENAME TO",
+        successor_limitation=_PREFIX_LIMIT,
         evidence=DOC + "#alter-table--rename-to",
     ),
     OpSpec(
@@ -424,6 +441,7 @@ SPECS = (
         lambda s, a: [f"ALTER TABLE {fq(s)} RENAME TO {NS2}.ba_moved"],
         _model_rename(NS2, "ba_moved"), (main_rows(), _renamed),
         fixture=Fixture("namespace ba_ns2", _ns2_fixture), minimum_format=1,
+        successor_limitation=_PREFIX_LIMIT,
         claim="the JDBC-backed REST catalog renames across namespaces",
         evidence=DOC + "#alter-table--rename-to",
     ),
@@ -438,7 +456,7 @@ SPECS = (
     OpSpec(
         "TABLE.drop",
         lambda s, a: [f"DROP TABLE {fq(s)}"], _model_drop, (_dropped(False),),
-        minimum_format=1, claim="DROP TABLE without PURGE keeps files", evidence=DOC + "#drop-table",
+        minimum_format=1, schema_agnostic=True, claim="DROP TABLE without PURGE keeps files", evidence=DOC + "#drop-table",
     ),
     OpSpec(
         "TABLE.purge",
@@ -458,6 +476,7 @@ SPECS = (
         "TABLE.set_property",
         lambda s, a: [f"ALTER TABLE {fq(s)} SET TBLPROPERTIES ('ba.k'='v1')"],
         lambda s, a: s, (main_rows(), _prop_fact("ba.k", "v1")), minimum_format=1,
+        schema_agnostic=True,
         claim="ALTER TABLE ... SET TBLPROPERTIES", evidence=DOC + "#alter-table--set-tblproperties",
     ),
     OpSpec(
@@ -465,12 +484,14 @@ SPECS = (
         lambda s, a: [f"ALTER TABLE {fq(s)} UNSET TBLPROPERTIES ('ba.k')"],
         lambda s, a: s, (main_rows(), _prop_fact("ba.k", None)),
         fixture=Fixture("property ba.k", _set_prop_fixture), minimum_format=1,
+        schema_agnostic=True,
         claim="ALTER TABLE ... UNSET TBLPROPERTIES", evidence=DOC + "#alter-table--unset-tblproperties",
     ),
     OpSpec(
         "TABLE.location",
         lambda s, a: [f"ALTER TABLE {fq(s)} SET LOCATION '{_location_for(s, 'newloc')}'"],
         lambda s, a: s, (main_rows(), _new_location), minimum_format=1,
+        successor_limitation=_LOCATION_LIMIT,
         claim="ALTER TABLE ... SET LOCATION; old files stay readable", evidence=DOC,
     ),
     OpSpec(

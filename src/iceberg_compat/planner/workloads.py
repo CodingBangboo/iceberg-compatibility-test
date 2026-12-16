@@ -55,15 +55,37 @@ class Policy:
     #: Bound repeated read-only operations rather than declaring them equivalent:
     #: cache and session effects can matter.
     max_consecutive_reads: int = 1
-    #: Search-only budget (D17 stopgap, Phase 4 Batch D): at most N steps of an
-    #: inventory category per GENERATED history. Applied by the bounded search only,
-    #: never as an applicability rule, so curated and dynamic histories may still
-    #: contain several maintenance steps. Measured: without it, D's 24 MAINT
-    #: adapters took the depth-4 seeded search from 7,017 to 534,187 histories.
-    max_steps_per_family: tuple[tuple[str, int], ...] = (("CDC", 1), ("MAINT", 1))
-    #: Bumped from "phase3-default-1" with the per-family budget: a generation-policy
-    #: change must be visible in candidate identities.
-    policy_version: str = "phase4-d17-1"
+    #: Optional search-only cap: at most N steps of an inventory category per
+    #: GENERATED history, never an applicability rule. D17 set MAINT 1 / CDC 1 as a
+    #: stopgap for exhaustive DFS; D19 removed it from the default (expire-then-rewrite
+    #: is valid, RL-0034), since the coverage-guided budget bounds growth instead.
+    max_steps_per_family: tuple[tuple[str, int], ...] = ()
+    #: D19: "coverage" (default) = coverage-guided search under the budgets below
+    #: (planner/coverage_search.py); "exhaustive" = the bounded DFS of `explore`, kept
+    #: for small explicit bounds (unit tests, investigations).
+    search_mode: str = "coverage"
+    #: D19 budget, per root x initial format. Histories kept by the search for each
+    #: workload the plan will select (`generate(max_workloads=...)`), so the search
+    #: is proportionate to what is selected. `max_histories` applies when no
+    #: selection size is given.
+    histories_per_selected: int = 40
+    max_histories: int = 400
+    #: D19 budget: candidate evaluations (precondition + contract + effect of one
+    #: binding in one state) per root x format. Deterministic, unlike wall time;
+    #: calibrated from measured throughput (docs/phase4/STEP6_SEARCH.md) to about
+    #: 45 s per root x format on the reference machine.
+    max_evaluations: int = 1_100_000
+    #: D19: kept histories per pattern predicate (per root x format) the search tries
+    #: to reach before the pattern stops steering it.
+    pattern_target: int = 3
+    #: D19: stop after this many consecutive histories that cover no new goal.
+    saturation_patience: int = 60
+    #: D19 safety net for one whole plan (every root and format), in seconds. A run
+    #: that hits it says so in the ledger; None disables it.
+    hard_timeout_s: float | None = 900.0
+    #: "phase4-d17-1" -> "phase4-d19-1": the generation policy changed (D19), which
+    #: must be visible in candidate identities.
+    policy_version: str = "phase4-d19-1"
 
 
 @dataclass(frozen=True)
@@ -81,6 +103,16 @@ class Workload:
     tags: tuple[str, ...] = ()
     #: Predicted state after each action, for stepwise checks and oracles.
     predicted_rows: tuple[int, ...] = ()
+    # -- D19 coverage annotations: derived from the model, NOT part of the identity --
+    #: Step classes per action (planner/patterns.py), from predicted before/after.
+    step_classes: tuple[frozenset, ...] = ()
+    #: Pattern predicates this history satisfies (planner/patterns.py).
+    patterns: tuple[str, ...] = ()
+    #: Meaningful interactions: (family, family) where the first step changed state.
+    family_pairs: tuple[tuple[str, str], ...] = ()
+    op_pairs: tuple[tuple[str, str], ...] = ()
+    #: Generation order (lower = generated earlier); a selection tie-breaker only.
+    rank: int = 0
 
     @property
     def semantic_identity(self) -> str:
@@ -120,6 +152,14 @@ class GenerationLedger:
     unresolved: list[dict] = field(default_factory=list)
     frontier: list[dict] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)
+    #: D19 coverage-guided search: counted, not listed (a large run stays bounded).
+    totals: dict = field(default_factory=dict)
+    #: D19: one record per root searched (coverage_search.stats_record).
+    searches: list[dict] = field(default_factory=list)
+
+    def add_totals(self, counts: dict) -> None:
+        for key, value in counts.items():
+            self.totals[key] = self.totals.get(key, 0) + value
 
     def record_expansion(self, history, action, decision) -> None:
         self.expansions.append(
@@ -152,12 +192,15 @@ class GenerationLedger:
         )
 
     def counts(self) -> dict[str, int]:
-        return {
+        out = {
             "expansions_evaluated": len(self.expansions),
             "structurally_rejected": len(self.rejected),
             "unresolved": len(self.unresolved),
             "frontier_nodes": len(self.frontier),
         }
+        for key, value in self.totals.items():
+            out[key] = out.get(key, 0) + value
+        return out
 
 
 #: The `base` fixture from spec/phase1/fixtures.json, whose oracle rows are fixed by
@@ -276,8 +319,6 @@ def explore(
             return
 
         for adapter in registry.ready_adapters():
-            if getattr(adapter, "search_excluded", False):
-                continue  # D17 stopgap bound; reported in the coverage ledger
             family = adapter.operation_id.split(".", 1)[0]
             limit = dict(policy.max_steps_per_family).get(family)
             if limit is not None and sum(
@@ -306,6 +347,14 @@ def explore(
                 if not decision.is_applicable:
                     continue
 
+                # D19: the adapter's model must hold in this state (justified,
+                # recorded pruning; the same contract the coverage search applies).
+                violation = adapter.model_contract(state, args)
+                if violation:
+                    ledger.record_frontier(history + (action,),
+                                           reason=f"model_contract: {violation}")
+                    continue
+
                 predicted = adapter.expected_effect(state, args, "success")
                 if predicted.is_unknown:
                     # Never invent a successor state.
@@ -320,6 +369,12 @@ def explore(
 
                 if len(child_history) >= policy.min_emit_depth:
                     record(child_history, child_state)
+
+                limitation = adapter.successor_limitation(state, args)
+                if limitation:
+                    ledger.record_frontier(child_history,
+                                           reason=f"successor_limitation: {limitation}")
+                    continue
 
                 if consecutive_reads(child_history) > policy.max_consecutive_reads:
                     ledger.record_frontier(child_history, reason="consecutive_read_bound")
@@ -522,5 +577,11 @@ def union(*pools: Iterable[Workload]) -> list[Workload]:
                 provenance=tuple(sorted(set(existing.provenance) | set(workload.provenance))),
                 origin_ids=tuple(sorted(set(existing.origin_ids) | set(workload.origin_ids))),
                 tags=tuple(sorted(set(existing.tags) | set(workload.tags))),
+                # D19 annotations come from the generated lane; keep them either way.
+                step_classes=existing.step_classes or workload.step_classes,
+                patterns=existing.patterns or workload.patterns,
+                family_pairs=existing.family_pairs or workload.family_pairs,
+                op_pairs=existing.op_pairs or workload.op_pairs,
+                rank=min(existing.rank, workload.rank),
             )
     return [merged[k] for k in sorted(merged)]

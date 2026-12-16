@@ -266,9 +266,8 @@ class CreateNamespace(DataPlaneAdapter):
     atomic binding ``{"namespace": "ba_ns_create"}`` creates a dedicated namespace that
     the fixture has made absent (no IF NOT EXISTS: a real create)."""
 
-    #: Phase 3 operation, re-implemented by Batch A: stays in the bounded search, as
-    #: in Phase 3 (D17 exclusion applies to Batch A's NEW adapters only; RL-0041).
-    search_excluded = False
+    #: Phase 3 operation, re-implemented by Batch A (RL-0041). Since D19 every adapter
+    #: is in the search; this class only keeps the Phase 3 parameter binding.
 
     def __init__(self) -> None:
         super().__init__(_CREATE.spec)

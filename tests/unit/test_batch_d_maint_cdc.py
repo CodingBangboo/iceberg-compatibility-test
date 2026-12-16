@@ -444,20 +444,31 @@ def test_a_second_maintenance_step_is_still_applicable():
     assert "one maintenance step" not in (decision.reason or "")
 
 
-def test_the_bounded_search_takes_at_most_one_maintenance_step(repo_root):
-    """The budget lives in Policy.max_steps_per_family and only the search applies it."""
+def test_the_default_search_has_no_per_family_cap_and_an_explicit_one_still_works(repo_root):
+    """D19: the D17 stopgap (one MAINT and one CDC step per generated history) is no
+    longer the default; the coverage budget bounds growth. The cap stays available
+    as an explicit, search-only budget."""
     import json
 
     from iceberg_compat.planner.operations import CapabilityEvidence, Registry
     from iceberg_compat.planner.workloads import explore
 
+    assert Policy().max_steps_per_family == ()
     inventory = [o["operation_id"] for o in json.loads(
         (repo_root / "spec/phase1/operations.json").read_text())]
-    emitted, _ = explore(initial_state(2, seeded=True), Registry(inventory),
-                         Policy(max_semantic_operations=2), CapabilityEvidence())
+    registry = Registry(inventory, adapters=ALL)
+    capped = Policy(max_semantic_operations=2, search_mode="exhaustive",
+                    max_steps_per_family=(("MAINT", 1), ("CDC", 1)))
+    emitted, _ = explore(initial_state(2, seeded=True), registry, capped,
+                         CapabilityEvidence())
     for workload in emitted:
         families = [a.operation_id.split(".", 1)[0] for a in workload.actions]
         assert families.count("MAINT") <= 1 and families.count("CDC") <= 1
+    uncapped, _ = explore(initial_state(2, seeded=True), registry,
+                          Policy(max_semantic_operations=2, search_mode="exhaustive"),
+                          CapabilityEvidence())
+    assert any([a.operation_id.split(".", 1)[0] for a in w.actions].count("MAINT") == 2
+               for w in uncapped)
 
 
 def test_rewrite_binpack_keeps_its_evidence_only_capability():

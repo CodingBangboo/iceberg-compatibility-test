@@ -127,9 +127,11 @@ class CoverageLedger:
     #: Which capability evidence planned this ledger: ``spec/capability/`` per-file
     #: sha256 and entry counts, the admission policy and its tiers (D11).
     capability_evidence: dict | None = None
-    #: D17: READY operations excluded from the generated-history search (a declared
-    #: coverage bound, reported, never presented as full stateful coverage).
-    search_excluded: list[str] = field(default_factory=list)
+    #: D19 (replaces D17's `search_excluded` list): the generated-history search's
+    #: policy and budget, and per initial format its per-root search records and the
+    #: coverage of the EXPLORED histories and of the SELECTED ones, with every unmet
+    #: goal. A declared bound, never presented as full stateful coverage.
+    search_coverage: dict = field(default_factory=dict)
 
     def add(self, obligation: Obligation) -> None:
         self.obligations.append(obligation)
@@ -207,7 +209,7 @@ class CoverageLedger:
             "obligations": [o.as_dict() for o in self.obligations],
             "curated_rejections": self.curated_rejections,
             "capability_evidence": self.capability_evidence,
-            "search_excluded": self.search_excluded,
+            "search_coverage": self.search_coverage,
             "notes": self.notes
             + [
                 "Counts are registered obligations, not executed tests and not results.",

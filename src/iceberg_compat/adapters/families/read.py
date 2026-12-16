@@ -162,9 +162,8 @@ def _bucket_partitioned(fr) -> bool:
 
 
 def _model_bucket(state, args):
-    from dataclasses import replace
-    table = replace(state.table, partition_spec=state.table.partition_spec.evolve("id", "bucket[2]"))
-    return with_snapshot(state.with_table(table), "overwrite")
+    from ._dataplane import add_partition_field
+    return with_snapshot(add_partition_field(state, "id", "bucket[2]"), "overwrite")
 
 
 BUCKETED = Fixture("partitioned(bucket[2](id))", _bucket_partitioned, _model_bucket)
@@ -297,9 +296,8 @@ def _df_read(option: str | None, value: str | None, target: str = "") -> callabl
 class ReadTaggedSnapshot(DataPlaneAdapter):
     """READ.snapshot_id_sql: time travel by snapshot ID (see module docstring)."""
 
-    #: Phase 3 operation, re-implemented by Batch A: stays in the bounded search, as
-    #: in Phase 3 (D17 exclusion applies to Batch A's NEW adapters only; RL-0041).
-    search_excluded = False
+    #: Phase 3 operation, re-implemented by Batch A (RL-0041). Since D19 every adapter
+    #: is in the search; this class only keeps the Phase 3 parameter binding.
 
     def __init__(self) -> None:
         super().__init__(OpSpec(
@@ -310,6 +308,8 @@ class ReadTaggedSnapshot(DataPlaneAdapter):
             (own_rows(self._expected), no_commit),
             fixture=Fixture("snapshot id of a ref, or the first snapshot", self._resolve),
             minimum_format=1, tags=("historical_state",),
+            # D19: the SQL and the expectation use the current column names.
+            schema_agnostic=True, contract=self._rows_known,
             claim="time travel by snapshot id (VERSION AS OF <id>)", evidence=DOC,
         ))
 
@@ -339,6 +339,25 @@ class ReadTaggedSnapshot(DataPlaneAdapter):
             return False
         fr.bindings["snapshot_id"] = fr.bindings["snap1"]
         return True
+
+    @staticmethod
+    def _rows_known(state, args) -> str | None:
+        """D19: `_expected` returns the current rows for a ref, and FIRST_BATCH for the
+        first snapshot. Both hold only where the model knows them."""
+        from .. import contracts
+        from ._history import is_base_root
+        if "ref" in args:
+            token = dict(state.table.refs).get(args["ref"])
+            current = state.table.current_snapshot
+            if current is not None and token == current.token:
+                return None
+            return contracts.reason(
+                "ROWS_AT_SNAPSHOT", f"ref {args['ref']!r} points at {token}, main at "
+                f"{current.token if current else None}; rows at {token} are not modelled")
+        if is_base_root(state):
+            return None
+        return contracts.reason("BASE_ROOT_ONLY", "the first snapshot's rows are known "
+                                "only at the seeded base root")
 
     @staticmethod
     def _expected(op) -> list[dict]:

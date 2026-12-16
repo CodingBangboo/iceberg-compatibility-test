@@ -174,16 +174,38 @@ class BaseAdapter:
     evidenced_formats: tuple[int, ...] | None = (1, 2, 3, 4)
     #: Pattern tags this operation contributes to (addendum section 5.1).
     tags: tuple[str, ...] = ()
-    #: D17 (user, 2026-12-16): keep this adapter out of the generated-history search
-    #: (bounded DFS) as an explicit, reported coverage bound, while it keeps its
-    #: atomic and curated obligations. Replaces the earlier workaround of returning an
-    #: empty `parameter_domain`, which also starved atomic generation and
-    #: `execute --operation`. Coverage-guided search with a budget replaces this in
-    #: Step 6.
-    search_excluded: bool = False
+    # D17's blanket `search_excluded` flag was removed by D19 (user, 2026-12-16):
+    # every adapter is eligible for the generated-history search. What replaces it is
+    # per-state and justified: `model_contract` (where this adapter's model and
+    # bindings are valid) and `successor_limitation` (where the state after it is not
+    # modelled). Both are recorded in the generation ledger, never silently skipped.
 
     def parameter_domain(self, state: PlanningState, policy) -> Iterable[dict]:
         return [{}]
+
+    def model_contract(self, state: PlanningState, args: dict) -> str | None:
+        """Why this adapter's model does NOT hold in ``state``, or None when it does.
+
+        Distinct from `structural_precondition`, which is about Iceberg semantics
+        ("INSERT needs a table"). A contract violation is a limitation of this
+        harness: the adapter's statements, fixture or oracle were written for states
+        of a certain shape (base column names, an unpartitioned table, a free branch
+        name), and outside it the predicted effect would be wrong or the fixture
+        would fail. The search prunes such a step and records the reason as
+        unexplored coverage; it is never reported as an Iceberg result. The
+        default is "valid everywhere the structural precondition admits".
+        """
+        return None
+
+    def successor_limitation(self, state: PlanningState, args: dict) -> str | None:
+        """Why the state AFTER this step is not modelled faithfully, or None.
+
+        The step itself is predicted correctly, so a history may END with it, but
+        nothing may be built on its predicted successor (for example REPLACE TABLE
+        resets the schema's required flags and the partition spec, which the model
+        does not track). The search records each such leaf.
+        """
+        return None
 
     def structural_precondition(self, state: PlanningState, args: dict) -> Decision:
         if not state.table.exists:
