@@ -89,6 +89,7 @@ class TestAdaptersCannotVouchForUnseenFormats:
         assert InsertValues().capability(at_v99, {}, evidence).capability is Capability.SUPPORTED
 
 
+@pytest.mark.slow  # every test here uses evidence_report: 3 generate() calls
 class TestExtensibilityContract:
     def test_all_checks_pass(self, evidence_report):
         assert evidence_report["passed"] is True

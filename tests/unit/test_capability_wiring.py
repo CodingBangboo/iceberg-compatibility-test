@@ -106,6 +106,7 @@ def test_load_inputs_loads_the_evidence_files_and_their_provenance():
     assert record["entries_total"] == sum(f["entries"] for f in record["files"].values())
 
 
+@pytest.mark.slow
 def test_the_ledger_records_which_evidence_and_policy_planned_it():
     ledger, _ = planner.generate(planner.load_inputs(REPO), **SMALL)
     record = ledger.as_dict()["capability_evidence"]
@@ -156,6 +157,7 @@ def test_hand_built_inputs_without_evidence_are_refused():
         planner.representative_plans(inputs, client="1.12.0", server="1.12.0")
 
 
+@pytest.mark.slow
 def test_planning_uses_the_file_evidence(repo):
     """A recorded KNOWN_UNSUPPORTED changes admission: the files really are wired."""
     path = repo / "spec/capability/read.json"
@@ -177,6 +179,7 @@ def test_planning_uses_the_file_evidence(repo):
         if d["status"] not in ("NOT_RUN_BLOCKED_PREFIX",))
 
 
+@pytest.mark.slow
 def test_representative_entries_carry_their_tier_and_evidence_record():
     entries = planner.representative_plans(
         planner.load_inputs(REPO), client="1.10.1", server="1.10.1",
@@ -332,11 +335,13 @@ def plans():
     return implicit, observe, strict
 
 
+@pytest.mark.slow
 def test_default_policy_equals_explicit_observe(plans):
     implicit, observe, _ = plans
     assert [o.as_dict() for o in implicit] == [o.as_dict() for o in observe]
 
 
+@pytest.mark.slow
 def test_measured_policy_registers_the_same_obligations_and_admits_a_subset(plans):
     _, observe, strict = plans
     assert [o.candidate_id for o in observe] == [o.candidate_id for o in strict]
@@ -349,6 +354,7 @@ def test_measured_policy_registers_the_same_obligations_and_admits_a_subset(plan
     assert dropped and {o.mode for o in dropped} <= {"stateful", "dynamic"}
 
 
+@pytest.mark.slow
 def test_with_empty_files_measured_admits_only_floor_negative_sequences(plans):
     """Nothing is measured yet: a stateful/dynamic plan survives only when every
     operation step is a format-floor safe negative (rule 1, spec not evidence)."""

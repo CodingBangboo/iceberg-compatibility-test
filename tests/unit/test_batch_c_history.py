@@ -450,6 +450,7 @@ def test_fixture_validation_refuses_a_fixture_that_did_not_take():
 
 # ---------------------------------------------------------------- framework changes
 
+@pytest.mark.slow
 def test_representative_plans_without_operations_is_unchanged():
     inputs = planner.load_inputs(REPO)
     default = planner.representative_plans(inputs, client="1.12.0", server="1.12.0")
@@ -462,6 +463,7 @@ def test_representative_plans_without_operations_is_unchanged():
         "MERGE.duplicate_source"
 
 
+@pytest.mark.slow
 def test_representative_plans_with_operations_gives_one_probe_per_binding():
     inputs = planner.load_inputs(REPO)
     ops = ("SNAP.rollback_id", "REF.main_drop", "META.position_deletes")
@@ -472,6 +474,7 @@ def test_representative_plans_with_operations_gives_one_probe_per_binding():
     assert atomic == ["SNAP.rollback_id", "REF.main_drop"]
 
 
+@pytest.mark.slow
 def test_read_only_adapters_count_as_reads_in_the_search():
     inv = [o["operation_id"] for o in inventory()]
     reg = Registry(inv)
