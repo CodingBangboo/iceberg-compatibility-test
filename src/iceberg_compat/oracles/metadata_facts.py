@@ -61,8 +61,17 @@ class MetadataOracleError(Exception):
 # ---------------------------------------------------------------------------
 
 def _type_string(value: Any) -> str:
-    """Primitive types are strings in the metadata JSON; nested ones are objects."""
+    """Primitive types are strings in the metadata JSON; nested ones are objects.
+
+    Decimal is canonicalised to ``decimal(P,S)``: Iceberg writes Types.DecimalType's
+    toString, ``decimal(9, 2)`` with a space (MEASURED, run-p4b-smoke-c1120-s1120-v2,
+    RL-B-010), while the spec text spells it ``decimal(P,S)``. Precision and scale are
+    still compared exactly; only the separator whitespace is dropped.
+    """
     if isinstance(value, str):
+        if value.startswith("decimal(") and value.endswith(")"):
+            precision, scale = (part.strip() for part in value[len("decimal("):-1].split(","))
+            return f"decimal({int(precision)},{int(scale)})"
         return value
     return json.dumps(value, sort_keys=True)
 

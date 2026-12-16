@@ -572,3 +572,12 @@ def test_every_driver_case_admits(fmt):
         assert entry["obligation"].status.startswith("ADMITTED")
         assert entry["obligation"].case_id, "a case id needs resolved pins"
 
+def test_decimal_type_spelling_from_real_metadata_is_canonicalised():
+    """RL-B-010: Iceberg writes 'decimal(9, 2)' (MEASURED in run-p4b-smoke-c1120-s1120-v2);
+    the model says 'decimal(9,2)'. Same type must match; a different scale must not."""
+    meta = {"format-version": 2, "current-schema-id": 0, "schemas": [{"schema-id": 0, "fields": [
+        {"id": 5, "name": "c_dec", "required": False, "type": "decimal(9, 2)"}]}]}
+    observed = mf.observe(meta)
+    assert mf.check({"fields": [{"id": 5, "name": "c_dec", "type": "decimal(9,2)"}]}, observed)["passed"]
+    assert not mf.check({"fields": [{"id": 5, "name": "c_dec", "type": "decimal(9,3)"}]},
+                        observed)["passed"]
