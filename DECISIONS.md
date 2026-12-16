@@ -378,6 +378,49 @@ executor (`runner/execute.py`) did not share the root cause and is untouched.
 
 ---
 
+## D10 — One verdict classifier for every suite (Phase 4 O1)
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented |
+| **Decided by** | User, 2026-12-16: approved `docs/phase4/PLAN.md` Step 1, which assigns O1 ("make `execute.py` use the D9 classifier (or one shared module)") |
+| **Amends** | D9 "Not changed" (gate-level `execute.py` untouched); ADR-0007 Consequences. Neither is edited |
+
+`runner/execute.py`, and with it every Phase 4 suite, grades each operation with
+`v4_verdicts.classify_step` and each case with `fold`. The planner's capability claim is
+an input (`claimed=supported|rejection`), never a verdict. `PASS_EXPECTED_REJECTION` for
+adopted formats comes only from `spec/expected_rejections/<family>.json`, committed at
+HEAD when the run starts, under the D9 rules. Rejections are graded from the catalog DB
+row, metadata.json and an object listing. A partial case never folds to a pass. Full
+rationale: ADR-0008. Ledger: RL-0001, RL-0004, RL-0006, RL-0017.
+
+Affects: `execute.py` verdicts from now on (Phase 3 artifacts are not relabelled), and
+gate 7's MERGE evidence (RL-0005, recorded and not reopened).
+
+---
+
+# Phase 4 labelled assumptions
+
+Applied by the agent under guide section 1 ("choose the most defensible reversible
+assumption, label it prominently"). A-P4-1..4 are the proposed defaults of
+`docs/phase4/PLAN.md` §1. The user has not overridden them, and nothing found in Steps
+1–3 makes any of them unworkable. Each is reversible, and none can justify
+`PASS_SUPPORTED` without version-specific evidence.
+
+| # | Assumption | Source | Affects | Reversal cost |
+|---|---|---|---|---|
+| A-P4-1 | **Capability evidence (D-P4-1), two tiers.** Atomic cases double as capability probes under an "observe" admission; their measured outcome becomes keyed `CapabilityEvidence` in `spec/capability/<family>.json` (Step 3 format). Stateful/Dynamic admission uses only that measured evidence. Source citations justify an expected rejection only through `spec/expected_rejections/`. UNKNOWN never becomes an expected rejection | PLAN.md D-P4-1 default | G02; admission in Steps 5–7 | low: evidence files are per family |
+| A-P4-2 | **Special surfaces (D-P4-2).** VIEW and CAT are in scope (REST endpoints, Spark SQL). STREAM is in scope through a small Structured Streaming driver on the same Spark client. MIG uses a Spark session-catalog parquet table as a **fixture producer**, never a system under test. Flagged in the ledger as a scope question (RL-0019) | PLAN.md D-P4-2 default | Batch E | medium: MIG adapters would be dispositioned instead |
+| A-P4-3 | **Live execution depth (D-P4-3).** Each adapter runs on the 4 corner pairs (1.10.1/1.12.0 diagonals and both mismatch directions) × its applicable formats, plus one mutation test per family. The other 12 pairs are planned and attested (now all 16 attested), not executed. Full execution is Phase 5 | PLAN.md D-P4-3 default | Steps 4–7 | low: more pairs can be run later |
+| A-P4-4 | **Java fixture helper for V4 (D-P4-4).** Extend `infra/fixture-helper/` where only a public Java API call is needed (V4-F02 rejection path, F03, F07, F09 candidates). Anything that would need new Iceberg code stays BLOCKED with evidence | PLAN.md D-P4-4 default | Step 8, T3 | low |
+| A-P4-5 | **Handover mirror of Phase 4 files.** The v0.6 package stays read-never-edit (PACKAGE_CORRECTIONS.md), and its 23 mirrors are verified unchanged. New Phase 4 canonical files under `spec/` (`expected_rejections/`, `reconciliation/`, `capability/`) are indexed with SHA-256 by `spec/reconciliation/spec-freeze.json` instead of being written into the package's handover. RL-0015 | guide §2 vs. repo convention | P4-01, P4-10 | low: copy them into the package handover if the user authorises a package edit |
+| A-P4-6 | **REST 400 conformance verdict.** A server that answers a deliberately invalid request with 400 and an `IcebergErrorResponse` is graded `PASS_SUPPORTED` (the server supports the adopted error contract), not `PASS_EXPECTED_REJECTION`: the case tests the server's error semantics, not a table feature, and the request is invalid by construction. Never observed on the Apache fixture, which always answers 500 | agent, O2 | `rest-contract` cases | low |
+
+D-P45-1 (evaluation platform) belongs to Phase 4.5. Its default is recorded in PLAN.md
+§1 and was not applied here.
+
+---
+
 # Open user decisions
 
 **None.** Every question previously listed here has been answered.

@@ -41,6 +41,43 @@ corrected both.)
 
 ---
 
+# Phase 4 findings
+
+## F-P4-01 — The REST fixture's 500-for-bad-request, graded on adopted formats V1–V3
+
+**Verdict:** `FAIL_COMPATIBILITY`, contract `REST.BAD_REQUEST_IS_400`, on **36 of 36**
+adopted-format cases: 4 stable fixture releases (1.10.1, 1.10.2, 1.11.0, 1.12.0) × V1,
+V2, V3 × 3 cases. **Attribution:** the Apache REST fixture's request handling
+(`RESTCatalogServlet` parses the body outside the exception mapping), as in F-V4-03.
+It is a server conformance defect of the fixture, not an Iceberg table-format result
+and not version skew. Phase 4 open item O2; ledger RL-0002, RL-0003.
+
+**Measured** with `iceberg-compat rest-contract` (run `run-p4-rest400`, isolated
+project `icebergcompat-p4`, one fresh stack per server, client = server release):
+
+| case (per server × format) | request | answer, all 12 | committed |
+|---|---|---|---|
+| `client_free.unknown_update` | `updateTable` with action `no-such-update` | 500 `text/html`, title `UnsupportedOperationException: Cannot convert metadata update action to json: no-such-update` | ABORTED, 0 orphans |
+| `client_free.wrong_field_type` | `add-snapshot` with `snapshot-id: "x"` | 500 `text/html`, title `IllegalArgumentException: Cannot parse to a long value: snapshot-id` | ABORTED, 0 orphans |
+| `spark_anchored.unknown_update` | the same `unknown_update`, against a table Spark created and populated (3 rows, 2 commits) | 500 `text/html` | ABORTED, 0 orphans; Spark reads the same 3 rows afterwards |
+
+Every answer violates two clauses of the adopted OpenAPI: the status is not 400 ("required
+to fail with a 400 ... if any unknown updates or requirements are received"), and the body
+is not an `IcebergErrorResponse`. "No commit" is decided from the catalog DB row,
+metadata.json and an object listing, never from the server under test.
+
+**What is not claimed.** The Spark-anchored case's invalid request is sent client-free.
+No stable Spark client sends a body another stable server cannot parse: the request
+wire format (update, requirement, snapshot, statistics, spec, sort-order and ref parsers)
+is identical across 1.10.1–1.12.0 apart from compiler-level changes, measured with
+`javap` on the pinned jars (RL-0003). So no Spark-SQL operation reaches this defect on the
+stable pins. A real client reaches it only through pinned main at format 4 (F-V4-03).
+The verdict describes the fixture's error semantics on V1–V3 tables, and a client that
+did send such a request would be told "commit state unknown" for a commit that cannot
+have happened.
+
+---
+
 # V4 experimental lane
 
 Source: `v4/V4-R05-experimental-ledger.json`. Frozen main commit

@@ -1,4 +1,7 @@
 gate,name,client,server,table_format,operation_id,lane,mode,canonical_verdict,bucket,source
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,PASS_SUPPORTED,PASS,artifacts/arch-control-arm64/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,PASS_SUPPORTED,PASS,artifacts/arch-control-arm64/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,PASS_SUPPORTED,PASS,artifacts/arch-control-arm64/gates/gate8-physical-state-coverage.json
 gate3,seed,1.10.1,1.10.1,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/gates/gate3-persistence_client-1.10.1_server-1.10.1.json
 gate3,precondition_two_snapshots,1.10.1,1.10.1,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/gates/gate3-persistence_client-1.10.1_server-1.10.1.json
 gate3,precondition_namespace_properties,1.10.1,1.10.1,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/gates/gate3-persistence_client-1.10.1_server-1.10.1.json
@@ -61,6 +64,72 @@ gate7,partition_evolution,,,4,PART.add_identity,experimental_v4,,PASS_SUPPORTED,
 gate7,branch_tag_time_travel,,,4,REF.tag_create,experimental_v4,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z-v4/gates/gate7-operation-granularity.json
 gate7,delete_semantics,,,4,DELETE.row_mor,experimental_v4,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z-v4/gates/gate7-operation-granularity.json
 gate7,maintenance,,,4,MAINT.rewrite_binpack,experimental_v4,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z-v4/gates/gate7-operation-granularity.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final1/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final1/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final1/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final2/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final2/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-final2/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-helper/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-helper/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-gate8-helper/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,FAIL_CORRECTNESS,CORRECTNESS_FAILURE,artifacts/run-gate8-helper2/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,FAIL_CORRECTNESS,CORRECTNESS_FAILURE,artifacts/run-gate8-helper2/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-helper2/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso1/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso1/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso1/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso2/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso2/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso2/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso3/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso3/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso3/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso4/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso4/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,BLOCKED_FIXTURE,BLOCKED,artifacts/run-gate8-iso4/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok1/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok1/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok1/gates/gate8-physical-state-coverage.json
+gate8,position_delete_v2,1.12.0,1.12.0,,DELETE.row_mor,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok2/gates/gate8-physical-state-coverage.json
+gate8,deletion_vector_v3,1.12.0,1.12.0,,FORMAT.v3_dv,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok2/gates/gate8-physical-state-coverage.json
+gate8,equality_delete,1.12.0,1.12.0,,DELETE.equality_read,adopted,,PASS_SUPPORTED,PASS,artifacts/run-gate8-ok2/gates/gate8-physical-state-coverage.json
+rest400,client_free.unknown_update.v1,,1.10.1,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.wrong_field_type.v1,,1.10.1,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,spark_anchored.unknown_update.v1,1.10.1,1.10.1,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.unknown_update.v2,,1.10.1,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.wrong_field_type.v2,,1.10.1,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,spark_anchored.unknown_update.v2,1.10.1,1.10.1,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.unknown_update.v3,,1.10.1,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.wrong_field_type.v3,,1.10.1,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,spark_anchored.unknown_update.v3,1.10.1,1.10.1,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.1.json
+rest400,client_free.unknown_update.v1,,1.10.2,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.wrong_field_type.v1,,1.10.2,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,spark_anchored.unknown_update.v1,1.10.2,1.10.2,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.unknown_update.v2,,1.10.2,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.wrong_field_type.v2,,1.10.2,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,spark_anchored.unknown_update.v2,1.10.2,1.10.2,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.unknown_update.v3,,1.10.2,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.wrong_field_type.v3,,1.10.2,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,spark_anchored.unknown_update.v3,1.10.2,1.10.2,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.10.2.json
+rest400,client_free.unknown_update.v1,,1.11.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.wrong_field_type.v1,,1.11.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,spark_anchored.unknown_update.v1,1.11.0,1.11.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.unknown_update.v2,,1.11.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.wrong_field_type.v2,,1.11.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,spark_anchored.unknown_update.v2,1.11.0,1.11.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.unknown_update.v3,,1.11.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.wrong_field_type.v3,,1.11.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,spark_anchored.unknown_update.v3,1.11.0,1.11.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.11.0.json
+rest400,client_free.unknown_update.v1,,1.12.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,client_free.wrong_field_type.v1,,1.12.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,spark_anchored.unknown_update.v1,1.12.0,1.12.0,1,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,client_free.unknown_update.v2,,1.12.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,client_free.wrong_field_type.v2,,1.12.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,spark_anchored.unknown_update.v2,1.12.0,1.12.0,2,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,client_free.unknown_update.v3,,1.12.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,client_free.wrong_field_type.v3,,1.12.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
+rest400,spark_anchored.unknown_update.v3,1.12.0,1.12.0,3,,adopted,,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,artifacts/run-p4-rest400/gates/rest-contract-adopted_server-1.12.0.json
 execute,atomic,1.10.1,1.10.1,2,,adopted,atomic,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/execution/atomic_AT.6fa0294c0f893fda723d.json
 execute,atomic,1.10.1,1.10.1,2,,adopted,atomic,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/execution/atomic_AT.73c8ed1dcbc78206b1d5.json
 execute,dynamic_server_upgrade,1.10.1,1.10.1,2,,adopted,dynamic,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/execution/dynamic_server_upgrade_DY.e3d938726d254316e9b9.json
@@ -68,7 +137,25 @@ execute,stateful_curated,1.10.1,1.10.1,2,,adopted,stateful,PASS_SUPPORTED,PASS,a
 execute,stateful_curated,1.10.1,1.10.1,2,,adopted,stateful,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/execution/stateful_curated_ST.bbdd150f9c070ccd765c.json
 execute,stateful_search,1.10.1,1.10.1,2,,adopted,stateful,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/execution/stateful_search_ST.39ff030cb33116dd7c57.json
 execute,stateful_search,1.10.1,1.10.1,2,,adopted,stateful,FAIL_CORRECTNESS,CORRECTNESS_FAILURE,artifacts/run-20261215T040552Z-mutation/execution/stateful_search_ST.39ff030cb33116dd7c57.json
-gate2,pin_attestation,1.10.1,1.10.1,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/attestation/client-1.10.1_server-1.10.1_v2.json
-gate2,pin_attestation,1.10.1,1.12.0,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/attestation/client-1.10.1_server-1.12.0_v2.json
-gate2,pin_attestation,1.12.0,1.10.1,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/attestation/client-1.12.0_server-1.10.1_v2.json
-gate2,pin_attestation,1.12.0,1.12.0,2,,adopted,,PASS_SUPPORTED,PASS,artifacts/run-20261215T040552Z/attestation/client-1.12.0_server-1.12.0_v2.json
+v4-ledger,V4.ATOMIC.c1.12.0__s1.12.0,1.12.0,1.12.0,4,,experimental_v4,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.ATOMIC.c1.10.1__s1.12.0,1.10.1,1.12.0,4,,experimental_v4,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.ATOMIC.cmain-3c9c63e64aea__smain-3c9c63e64aea,main-3c9c63e64aea,main-3c9c63e64aea,4,,experimental_v4_main,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.ATOMIC.cmain-3c9c63e64aea__s1.12.0,main-3c9c63e64aea,1.12.0,4,,experimental_v4_main,atomic,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.ATOMIC.c1.12.0__smain-3c9c63e64aea,1.12.0,main-3c9c63e64aea,4,,experimental_v4_main,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.STATEFUL.c1.12.0__s1.12.0,1.12.0,1.12.0,4,,experimental_v4,stateful,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_COPY_ON_WRITE.c1.12.0__s1.12.0,1.12.0,1.12.0,4,,experimental_v4,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_MERGE_ON_READ.c1.12.0__s1.12.0,1.12.0,1.12.0,4,,experimental_v4,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_METADATA_ONLY.c1.12.0__s1.12.0,1.12.0,1.12.0,4,,experimental_v4,atomic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.STATEFUL.cmain-3c9c63e64aea__smain-3c9c63e64aea,main-3c9c63e64aea,main-3c9c63e64aea,4,,experimental_v4_main,stateful,BLOCKED_CAPABILITY_UNKNOWN,BLOCKED,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_COPY_ON_WRITE.cmain-3c9c63e64aea__smain-3c9c63e64aea,main-3c9c63e64aea,main-3c9c63e64aea,4,,experimental_v4_main,atomic,PASS_EXPECTED_REJECTION,EXPECTED_REJECTION,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_MERGE_ON_READ.cmain-3c9c63e64aea__smain-3c9c63e64aea,main-3c9c63e64aea,main-3c9c63e64aea,4,,experimental_v4_main,atomic,PASS_EXPECTED_REJECTION,EXPECTED_REJECTION,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DELETE_METADATA_ONLY.cmain-3c9c63e64aea__smain-3c9c63e64aea,main-3c9c63e64aea,main-3c9c63e64aea,4,,experimental_v4_main,atomic,PASS_EXPECTED_REJECTION,EXPECTED_REJECTION,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.DYNAMIC.c1.12.0__s1.10.1__to_1.12.0,1.12.0,1.10.1 -> 1.12.0,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.SERVER_UPGRADE.c1.12.0.1.10.1_to_1.12.0,client 1.12.0; server 1.10.1 -> 1.12.0,,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.SERVER_ROLLBACK.c1.12.0.1.12.0_to_1.10.1,client 1.12.0; server 1.12.0 -> 1.10.1,,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.SERVER_UPGRADE.c1.12.0.1.12.0_to_main-3c9c63e64aea,client 1.12.0; server 1.12.0 -> main-3c9c63e64aea,,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.SERVER_ROLLBACK.c1.12.0.main-3c9c63e64aea_to_1.12.0,client 1.12.0; server main-3c9c63e64aea -> 1.12.0,,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.CLIENT_UPGRADE.s1.12.0.1.10.1_to_1.12.0,server 1.12.0; client 1.10.1 -> 1.12.0,,4,,experimental_v4,dynamic,PASS_SUPPORTED,PASS,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.CLIENT_ROLLBACK.s1.12.0.1.12.0_to_1.10.1,server 1.12.0; client 1.12.0 -> 1.10.1,,4,,experimental_v4,dynamic,BLOCKED_CAPABILITY_UNKNOWN,BLOCKED,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.CLIENT_UPGRADE.s1.12.0.1.12.0_to_main-3c9c63e64aea,server 1.12.0; client 1.12.0 -> main-3c9c63e64aea,,4,,experimental_v4,dynamic,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,v4/V4-R05-experimental-ledger.json
+v4-ledger,V4.CLIENT_ROLLBACK.s1.12.0.main-3c9c63e64aea_to_1.12.0,server 1.12.0; client main-3c9c63e64aea -> 1.12.0,,4,,experimental_v4,dynamic,FAIL_COMPATIBILITY,COMPATIBILITY_FAILURE,v4/V4-R05-experimental-ledger.json

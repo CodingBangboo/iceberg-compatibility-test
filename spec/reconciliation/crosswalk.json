@@ -1,0 +1,530 @@
+{
+  "baseline": {
+    "commit_at_phase4_start": "1d803a0",
+    "package": "docs/iceberg_compatibility_research_v0.6 (immutable v0.6 baseline; read, never edited -- PACKAGE_CORRECTIONS.md)"
+  },
+  "crosswalk": "Phase 4 Step 1: deck -> spec -> code -> test -> evidence (gate P4-01)",
+  "deck": {
+    "pdf": "docs/iceberg_compatibility_framework_plan_v0.6.pdf",
+    "pdf_sha256": "372ae5924ee4adf076a93c39dc7f6302d7e0f6f10798b83729ca0e80c0f8a721",
+    "pptx": "docs/iceberg_compatibility_research_v0.6/deck/iceberg_compatibility_framework_plan_v0.6.pptx",
+    "pptx_sha256": "34148516ade173f0d27f552596a5f4f1e47ca90eac0867803ad630264ca0b7fa",
+    "slide_numbering": "deck_slides gives the slide's displayed page number; where the PPTX order differs it is noted as 'N (display M)'. The package's DECK_PACKAGE_AUDIT.md uses display numbers."
+  },
+  "evidence_note": "Paths under artifacts/ are gitignored run evidence; their tracked summary is named alongside.",
+  "requirements": [
+    {
+      "code": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/runner/server_upgrade.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "deck_slides": "02",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-02",
+      "ledger_refs": [],
+      "note": "Both missions exercised in Phase 3 (gates 2, 4); Phase 4 expands coverage only.",
+      "phase4_status": "inherited",
+      "requirement": "Two missions: cross-version compatibility and stateful server-upgrade compatibility; Spark + versioned REST catalog + persistent storage",
+      "spec": [
+        "spec/scope.json",
+        "spec/phase2/scenario_type_mapping.json"
+      ],
+      "tests": [
+        "tests/unit/test_spec_alignment.py",
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/runner/interactions.py"
+      ],
+      "deck_slides": "03",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-03",
+      "ledger_refs": [],
+      "note": "All seven lanes executed representatively in Phase 3 (gates 2, 4, 5, 6); full suites are Steps 5-7.",
+      "phase4_status": "inherited",
+      "requirement": "Seven scenario classifications, all mandatory, reported separately",
+      "spec": [
+        "spec/scope.json",
+        "spec/phase2/scenario_type_mapping.json",
+        "spec/phase2/scenario_templates.json"
+      ],
+      "tests": [
+        "tests/unit/test_spec_alignment.py",
+        "tests/unit/test_extensions.py",
+        "tests/unit/test_interactions.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/services/resolve.py",
+        "src/iceberg_compat/planner/releases.py"
+      ],
+      "deck_slides": "04",
+      "evidence": [
+        "resolved-lock.json"
+      ],
+      "id": "DECK-04",
+      "ledger_refs": [
+        "RL-0011"
+      ],
+      "note": "Census recomputed from the lock (16/64/96/384); controls (rest-b, Lakekeeper, arm64) proven not to inflate it.",
+      "phase4_status": "met",
+      "requirement": "Only two independent release axes; everything else controlled infrastructure",
+      "spec": [
+        "spec/phase1/version_manifest.json",
+        "spec/scope.json"
+      ],
+      "tests": [
+        "tests/unit/test_honesty_guards.py",
+        "tests/unit/test_census.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/operations.py"
+      ],
+      "deck_slides": "05",
+      "evidence": [
+        "spec/reconciliation/correction_ledger.json"
+      ],
+      "id": "DECK-05",
+      "ledger_refs": [],
+      "note": "All 342 registered (WG-01); 14 READY, 328 NO_ADAPTER. Adapters are Step 4 (P4-02).",
+      "phase4_status": "partial",
+      "requirement": "Operation discovery: 342 candidates across 21 categories",
+      "spec": [
+        "spec/phase1/operations.json",
+        "spec/phase1/operations.csv"
+      ],
+      "tests": [
+        "tests/unit/test_wg_generation.py",
+        "tests/unit/test_status.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/operations.py",
+        "src/iceberg_compat/runner/expected_rejections.py"
+      ],
+      "deck_slides": "06",
+      "evidence": [
+        "spec/expected_rejections/merge.json"
+      ],
+      "id": "DECK-06",
+      "ledger_refs": [
+        "RL-0005",
+        "RL-0006"
+      ],
+      "note": "MERGE duplicate source now has a source-grounded registry entry (ER-MERGE-001); the rest of the decomposition is Batch A.",
+      "phase4_status": "partial",
+      "requirement": "Operation decomposition: behaviours, edge cases, CoW/MoR modes; duplicate match is an expected safe rejection",
+      "spec": [
+        "spec/phase1/operation_decomposition_example.json",
+        "spec/phase1/operations.json"
+      ],
+      "tests": [
+        "tests/unit/test_expected_rejections.py",
+        "tests/unit/test_execute_grading.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/ledger.py"
+      ],
+      "deck_slides": "07",
+      "evidence": [
+        "artifacts (coverage-ledger.json, gitignored)"
+      ],
+      "id": "DECK-07",
+      "ledger_refs": [],
+      "note": "Obligations are generated before admission (WG-02); full manifests are Steps 5-7.",
+      "phase4_status": "partial",
+      "requirement": "Apply the seven types to every applicable variant; C/S >= 1.10.1 x V1-V4; atomic/stateful/dynamic; 1,412 unbound candidates",
+      "spec": [
+        "spec/phase2/scenario_catalog.json",
+        "spec/phase2/scenario_templates.json",
+        "spec/phase2/traceability.csv"
+      ],
+      "tests": [
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/releases.py",
+        "src/iceberg_compat/planner/admission.py"
+      ],
+      "deck_slides": "08",
+      "evidence": [
+        "docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md"
+      ],
+      "id": "DECK-08",
+      "ledger_refs": [
+        "RL-0009"
+      ],
+      "note": "Implemented and WG-tested in Phase 3; curated loader fidelity corrected (RL-0009).",
+      "phase4_status": "partial",
+      "requirement": "Generation algorithm: manifest -> inventory -> directed paths -> bounded workloads -> register every obligation before evidence check",
+      "spec": [
+        "spec/phase2/workload_transition_contract.json"
+      ],
+      "tests": [
+        "tests/unit/test_wg_generation.py",
+        "tests/unit/test_curated_fidelity.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/server_upgrade.py",
+        "src/iceberg_compat/runner/persistence.py"
+      ],
+      "deck_slides": "09-10",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-09/10",
+      "ledger_refs": [],
+      "note": "Executed as gates 3 and 4.",
+      "phase4_status": "inherited",
+      "requirement": "EX.002 worked server-upgrade trace",
+      "spec": [
+        "spec/phase2/generation_trace_EX002.json",
+        "spec/phase2/example_scenarios.json"
+      ],
+      "tests": [
+        "tests/unit/test_durability.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/releases.py",
+        "src/iceberg_compat/reports/status.py",
+        "src/iceberg_compat/services/attest.py"
+      ],
+      "deck_slides": "11",
+      "evidence": [
+        "artifacts/run-p4-attest16 (gitignored; summarised in WORKLOG.md)",
+        "resolved-lock.json"
+      ],
+      "id": "DECK-11",
+      "ledger_refs": [
+        "RL-0012",
+        "RL-0013"
+      ],
+      "note": "All 16 pairs now attested at V2 (Step 2). Attestation is not a compatibility result; cell execution is Steps 5-7.",
+      "phase4_status": "partial",
+      "requirement": "Every client/server pair x V1-V4: 16 pairs, 64 cells; V1-V3 adopted, V4 draft experimental; pinned main adds bindings",
+      "spec": [
+        "spec/phase2/release_format_matrix.csv",
+        "spec/phase1/format_registry.json",
+        "spec/phase2/v4_experimental_requirements.json"
+      ],
+      "tests": [
+        "tests/unit/test_census.py",
+        "tests/unit/test_status.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "deck_slides": "19 (display 12)",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-12",
+      "ledger_refs": [
+        "RL-0001"
+      ],
+      "note": "One executor for all three; since O1 it grades through the D9 classifier.",
+      "phase4_status": "inherited",
+      "requirement": "Three execution modes: atomic, stateful, dynamic",
+      "spec": [
+        "spec/phase2/workload_transition_contract.json",
+        "spec/phase1/fixtures.json"
+      ],
+      "tests": [
+        "tests/unit/test_execute_grading.py",
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/releases.py"
+      ],
+      "deck_slides": "20 (display 13)",
+      "evidence": [
+        "resolved-lock.json"
+      ],
+      "id": "DECK-13",
+      "ledger_refs": [
+        "RL-0011"
+      ],
+      "note": "Recomputed from the lock with per-direction counts measured, not derived.",
+      "phase4_status": "met",
+      "requirement": "Four directed transition types; 24 edges per direction, 96 total, x4 formats = 384",
+      "spec": [
+        "spec/phase2/transition_format_matrix.csv"
+      ],
+      "tests": [
+        "tests/unit/test_census.py",
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/extensions.py"
+      ],
+      "deck_slides": "21 (display 14)",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-14",
+      "ledger_refs": [],
+      "note": "Gate 5 executed the four directions; the full dynamic suite is Step 7.",
+      "phase4_status": "inherited",
+      "requirement": "EX.012 dynamic trace: one workload, four binary transitions",
+      "spec": [
+        "spec/phase2/generation_trace_EX012_dynamic.json"
+      ],
+      "tests": [
+        "tests/unit/test_extensions.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "deck_slides": "22 (display 15)",
+      "evidence": [
+        "spec/expected_rejections/merge.json"
+      ],
+      "id": "DECK-15",
+      "ledger_refs": [
+        "RL-0001",
+        "RL-0005"
+      ],
+      "note": "execute.py labels client-local rejections; ER-MERGE-001 records its guard as client-local.",
+      "phase4_status": "met",
+      "requirement": "A client rejection is not a server result: trace each operation to the request boundary",
+      "spec": [
+        "spec/phase2/correctness_verdicts.json",
+        "spec/phase2/workload_transition_contract.json"
+      ],
+      "tests": [
+        "tests/unit/test_execute_grading.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/server_upgrade.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "deck_slides": "12 (display 16)",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-16",
+      "ledger_refs": [],
+      "note": "",
+      "phase4_status": "inherited",
+      "requirement": "Three core scenarios: old client/new server, new client/old server, server-only upgrade",
+      "spec": [
+        "spec/phase2/scenario_type_mapping.json"
+      ],
+      "tests": [
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/runner/interactions.py"
+      ],
+      "deck_slides": "13 (display 17)",
+      "evidence": [
+        "PHASE3_ACCEPTANCE.md"
+      ],
+      "id": "DECK-17",
+      "ledger_refs": [],
+      "note": "",
+      "phase4_status": "inherited",
+      "requirement": "Four derived scenarios: client upgrade/rollback, mixed transitions, multiple Spark clients, server rollback",
+      "spec": [
+        "spec/phase2/scenario_type_mapping.json",
+        "spec/phase2/scenario_templates.json"
+      ],
+      "tests": [
+        "tests/unit/test_extensions.py",
+        "tests/unit/test_interactions.py"
+      ]
+    },
+    {
+      "code": [
+        "infra/compose/docker-compose.yml",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "deck_slides": "14 (display 18)",
+      "evidence": [
+        "infra/quickstart"
+      ],
+      "id": "DECK-18",
+      "ledger_refs": [],
+      "note": "Phase 4 Step 3 splits adapters into families without changing behaviour.",
+      "phase4_status": "inherited",
+      "requirement": "Data-driven planner + stateful executor; Docker Compose delivery from the Spark quickstart",
+      "spec": [
+        "spec/scope.json"
+      ],
+      "tests": [
+        "tests/unit/test_honesty_guards.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/reconciliation.py"
+      ],
+      "deck_slides": "15 (display 19)",
+      "evidence": [
+        "adr/0007-v4-verdict-classification.md",
+        "adr/0008-one-classifier-for-every-suite.md"
+      ],
+      "id": "DECK-19",
+      "ledger_refs": [
+        "RL-0001",
+        "RL-0004",
+        "RL-0006",
+        "RL-0017"
+      ],
+      "note": "One classifier for every suite (O1); expected rejections only from a committed registry.",
+      "phase4_status": "met",
+      "requirement": "Correctness: data, metadata, transactions, durability; PASS/FAIL/INCONCLUSIVE; expected rejection never establishes support",
+      "spec": [
+        "spec/phase2/correctness_verdicts.json"
+      ],
+      "tests": [
+        "tests/unit/test_v4_verdicts.py",
+        "tests/unit/test_execute_grading.py",
+        "tests/unit/test_expected_rejections.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/reports/matrix.py",
+        "src/iceberg_compat/reports/status.py",
+        "src/iceberg_compat/runner/replay.py"
+      ],
+      "deck_slides": "16 (display 20)",
+      "evidence": [
+        "reports/report.md",
+        "STATUS.md"
+      ],
+      "id": "DECK-20",
+      "ledger_refs": [
+        "RL-0007",
+        "RL-0008",
+        "RL-0010"
+      ],
+      "note": "Report now reads the V4 ledger separately and no longer counts attestations as results; status refuses incomplete evidence.",
+      "phase4_status": "partial",
+      "requirement": "Evidence and coverage: traceability backbone, replay, report eligible/excluded/blocked/executed/passed separately",
+      "spec": [
+        "spec/phase2/traceability.csv"
+      ],
+      "tests": [
+        "tests/unit/test_report.py",
+        "tests/unit/test_status.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "deck_slides": "17 (display 21)",
+      "evidence": [
+        "STATUS.md",
+        "WORKLOG.md"
+      ],
+      "id": "DECK-21",
+      "ledger_refs": [],
+      "note": "Phase 4 in progress: Steps 1-3 of PLAN.md.",
+      "phase4_status": "partial",
+      "requirement": "Delivery plan: Phase 4 = full in-scope coverage: all release/format cells, four transition types, persistent state, real V4",
+      "spec": [
+        "docs/phase4/PLAN.md",
+        "docs/phase4/PHASE4_IMPLEMENTATION_GUIDE.md"
+      ],
+      "tests": [
+        "tests/unit/test_status.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/planner/releases.py",
+        "src/iceberg_compat/runner/server_upgrade.py"
+      ],
+      "deck_slides": "18 (display 22)",
+      "evidence": [
+        "spec/phase1/design_references.json"
+      ],
+      "id": "DECK-22",
+      "ledger_refs": [],
+      "note": "",
+      "phase4_status": "inherited",
+      "requirement": "Design references: borrow mechanisms (Doris, Cassandra, Cockroach, Kafka)",
+      "spec": [
+        "spec/phase1/design_references.json"
+      ],
+      "tests": [
+        "tests/unit/test_wg_generation.py"
+      ]
+    },
+    {
+      "code": [
+        "src/iceberg_compat/runner/rest_contract_adopted.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/rest_contract_probe.py"
+      ],
+      "deck_slides": "15, 19 (display)",
+      "evidence": [
+        "artifacts/run-p4-rest400 (gitignored; summarised in WORKLOG.md and findings/README.md)"
+      ],
+      "id": "CONTRACT-REST-400",
+      "ledger_refs": [
+        "RL-0002",
+        "RL-0003"
+      ],
+      "note": "Graded on V1-V3 since O2: every stable fixture release answers 500 HTML; attributed to the fixture.",
+      "phase4_status": "met",
+      "requirement": "Adopted REST OpenAPI: request-validation failures are 400 with an IcebergErrorResponse (REST.BAD_REQUEST_IS_400)",
+      "spec": [
+        "v4/V4-R05-experimental-ledger.json"
+      ],
+      "tests": [
+        "tests/unit/test_rest_contract_adopted.py",
+        "tests/unit/test_v4_verdicts.py"
+      ]
+    }
+  ],
+  "status_vocabulary": {
+    "inherited": "satisfied by Phase 3 evidence (PHASE3_ACCEPTANCE.md); Phase 4 expands coverage without reopening it",
+    "met": "satisfied with evidence at the end of Step 1-3",
+    "not_started": "no Phase 4 evidence yet",
+    "partial": "some evidence; remaining work assigned in docs/phase4/PLAN.md"
+  }
+}

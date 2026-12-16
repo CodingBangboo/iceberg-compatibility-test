@@ -1,0 +1,497 @@
+{
+  "classifications": [
+    "stale documentation",
+    "factual correction",
+    "harness defect",
+    "fixture limitation",
+    "known unsupported",
+    "unresolved capability",
+    "scope conflict",
+    "approved decision"
+  ],
+  "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (guide section 2)",
+  "counts_before_after": {
+    "adapter_readiness": {
+      "after": {
+        "NO_ADAPTER": 328,
+        "READY": 14
+      },
+      "before": {
+        "NO_ADAPTER": 328,
+        "READY": 14
+      }
+    },
+    "attested_pairs_v2": {
+      "after": 16,
+      "before": 4,
+      "census": 16
+    },
+    "census": {
+      "configuration_format_cells": 64,
+      "directed_edges": 96,
+      "edge_format_cells": 384,
+      "pairs": 16,
+      "unchanged": true
+    },
+    "curated_interactions": {
+      "after": {
+        "compiled": 2,
+        "retained": 42
+      },
+      "before": {
+        "compiled": 5,
+        "retained": 39
+      }
+    },
+    "expected_rejection_entries": {
+      "after": {
+        "adopted": 1,
+        "v4": 3
+      },
+      "before": {
+        "adopted": 0,
+        "v4": 3
+      }
+    },
+    "graded_adopted_rest_contract_cases": {
+      "after": "36 (4 servers x 3 formats x 3 cases)",
+      "before": 0
+    },
+    "inventory_operations": {
+      "after": 342,
+      "before": 342
+    },
+    "suites_grading_through_the_d9_classifier": {
+      "after": "V4 slice + execute.py (atomic/stateful/dynamic, gate 5 extensions)",
+      "before": "V4 slice only"
+    }
+  },
+  "entries": [
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/cli.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Every Phase 4 suite runs through execute.py, so two grading rules would put two meanings on one verdict (PLAN.md O1). execute.py also issued PASS_EXPECTED_REJECTION for any rejection of an expected-negative step without a registered type/message.",
+      "id": "RL-0001",
+      "prior_claim": "ADR-0007 Consequences: execute.py 'did not share this root cause and is unchanged'; it folded supported+expected-rejection steps to PASS_SUPPORTED and graded an expected rejection that succeeded as FAIL_COMPATIBILITY.",
+      "record_ids": [
+        "O1",
+        "gate:P4-01"
+      ],
+      "resolution": "execute.py now calls v4_verdicts.classify_step/fold with claimed=supported|rejection; expectations come only from spec/expected_rejections/ committed at HEAD. Decision D10, ADR-0008.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "adr/0007-v4-verdict-classification.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/rest_contract_adopted.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/reports/matrix.py",
+        "findings/README.md"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED (run-p4-rest400, isolated project icebergcompat-p4): fixtures 1.10.1, 1.10.2, 1.11.0 and 1.12.0 answer unknown_update and wrong_field_type with HTTP 500 HTML on V1, V2 and V3 tables; reconciliation from the catalog DB, metadata.json and object listing shows nothing committed. Spark-anchored cases: a Spark-written V1/V2/V3 table reads back identically afterwards.",
+      "id": "RL-0002",
+      "prior_claim": "The fixture's 500-for-bad-request was graded only on V4 cells (F-V4-03); 'no adopted-lane (V1-V3) case is graded on it'.",
+      "record_ids": [
+        "O2",
+        "CONTRACT-REST-400"
+      ],
+      "resolution": "New command `iceberg-compat rest-contract` grades REST.BAD_REQUEST_IS_400 on V1-V3; FAIL_COMPATIBILITY attributed to the fixture's request handling, recorded in findings/README.md (F-P4-01).",
+      "source_paths": [
+        "v4/V4-R05-experimental-ledger.json",
+        "WORKLOG.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_rest_contract_adopted.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/rest_contract_adopted.py"
+      ],
+      "classification": "factual correction",
+      "current_evidence_or_decision": "MEASURED from the pinned client jars (javap over MetadataUpdateParser, UpdateRequirementParser, SnapshotParser, StatisticsFileParser, PartitionStatisticsFileParser, PartitionSpecParser, SortOrderParser, SnapshotRefParser, SchemaParser): the request wire format is identical across 1.10.1-1.12.0 apart from compiler-level changes (string concatenation, Locale.ROOT). No stable Spark client sends a body another stable server cannot parse, so there is no Spark-SQL route to the defect on the stable pins. Version skew reaches it only with pinned main at format 4.",
+      "id": "RL-0003",
+      "prior_claim": "ADR-0007/CONTRACTS attribution: 'version skew is only what makes a real client send an unparseable body'; PLAN.md O2 asks for 'one Spark-level case'.",
+      "record_ids": [
+        "O2",
+        "F-V4-03"
+      ],
+      "resolution": "The Spark-level O2 case is Spark-anchored: Spark creates, populates and re-reads a real V1/V2/V3 table; the invalid commit itself is sent client-free and labelled so. Not presented as a Spark-generated request.",
+      "source_paths": [
+        "adr/0007-v4-verdict-classification.md",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "status": "RESOLVED (scope of the Spark-level case narrowed, disclosed)",
+      "verification_test": "tests/unit/test_rest_contract_adopted.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Latent: no committed V4 case changes verdict under the corrected fold (checked against all 22 ledger cases); execute.py's own fold treated NOT_RUN correctly.",
+      "id": "RL-0004",
+      "prior_claim": "fold() ignored NOT_RUN, so a case with a passing prefix and an unexecuted suffix folded to PASS; execute.py recorded a no-adapter step as NOT_APPLICABLE, which a final-position no-adapter step would also have folded to PASS.",
+      "record_ids": [
+        "O1"
+      ],
+      "resolution": "NOT_RUN outranks every pass in fold; a no-adapter step is NOT_RUN with reason NO_ADAPTER.",
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_fold_not_run_outranks_passes"
+    },
+    {
+      "affected_artifacts": [
+        "PHASE3_ACCEPTANCE.md (gate 7)"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "It graded on the exit code alone and captured neither the exception type nor the message, which D9 requires for PASS_EXPECTED_REJECTION. Phase 3 evidence, not reopened (guide sections 1, 7).",
+      "id": "RL-0005",
+      "prior_claim": "Gate 7 graded merge_duplicate_rejection PASS_EXPECTED_REJECTION.",
+      "record_ids": [
+        "gate 7",
+        "MERGE.duplicate_source"
+      ],
+      "resolution": "Not relabelled. Phase 4 suites grade MERGE.duplicate_source through execute.py against ER-MERGE-001; Batch A's representative run re-measures it. gate7 itself is a Phase 3 gate harness and is left as-is.",
+      "source_paths": [
+        "src/iceberg_compat/runner/granularity.py",
+        "artifacts/run-20261215T040552Z/gates/gate7-operation-granularity.json"
+      ],
+      "status": "RECORDED; re-measure in Batch A",
+      "verification_test": "tests/unit/test_execute_grading.py::test_rejection_without_registry_entry_is_not_expected"
+    },
+    {
+      "affected_artifacts": [
+        "spec/expected_rejections/merge.json",
+        "src/iceberg_compat/runner/expected_rejections.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "PLAN.md Step 1: generalise to spec/expected_rejections/<family>.json, same rules.",
+      "id": "RL-0006",
+      "prior_claim": "PASS_EXPECTED_REJECTION had a registry only for the V4 lane.",
+      "record_ids": [
+        "D9",
+        "spec/expected_rejections"
+      ],
+      "resolution": "runner/expected_rejections.py loads one file per inventory category with the V4 rules plus inventory/family checks; first entry ER-MERGE-001 grounded in Spark v3.5.10 MergeRowsExec.scala 157-164. The V4 file is not moved (its path and sha256 are bound into the V4 ledger).",
+      "source_paths": [
+        "v4/V4-expected-rejections.json",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_expected_rejections.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/matrix.py",
+        "reports/report.md",
+        "reports/report.json",
+        "reports/results.csv"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "The aggregate report undercounted the experimental lane by 22 cases.",
+      "id": "RL-0007",
+      "prior_claim": "`iceberg-compat report` aggregated artifacts/ only; the committed V4 ledger was not read.",
+      "record_ids": [
+        "O3",
+        "P4-09"
+      ],
+      "resolution": "report reads v4/V4-R05-experimental-ledger.json into its own section, never folded into populations, buckets or the adopted matrix.",
+      "source_paths": [
+        "src/iceberg_compat/reports/matrix.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_report.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/status.py",
+        "src/iceberg_compat/cli.py",
+        "scripts/check.sh"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Every parallel Phase 4 agent regenerates STATUS.md; a silent drop corrupts it on merge.",
+      "id": "RL-0008",
+      "prior_claim": "`iceberg-compat status` rendered whatever artifacts/ held; in a fresh worktree it silently dropped the attested-combination table (WORKLOG F-01 entry).",
+      "record_ids": [
+        "O4"
+      ],
+      "resolution": "status refuses (exit 2, nothing written) without attestations or a coverage ledger; --artifacts / $ICEBERG_COMPAT_ARTIFACTS points a worktree at the primary checkout's evidence.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py",
+        "scripts/check.sh"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/workloads.py",
+        "spec/reconciliation/curated_interactions_audit.json",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Three of the five did not express their intent: compiled from the base root although they declare position_deleted / imported fixtures, or as one actor although the family is concurrent. The loader also ignored declared history_steps parameters.",
+      "id": "RL-0009",
+      "prior_claim": "WG-05: '5 of 44 interactions compile, 39 retained with reasons'.",
+      "record_ids": [
+        "WG-05",
+        "WG-12",
+        "INT.delete_append",
+        "INT.import_rename",
+        "INT.append_nonconflicting",
+        "INT.partition_rename"
+      ],
+      "resolution": "load_curated rejects FIXTURE_NOT_MODELLED, LANE_REQUIRED and PARAMETERS_NOT_BINDABLE and lists every blocker: 2 compile, 42 retained. The WG-12 curated execution of SCHEMA.rename_top->READ.scan is not relabelled (valid stateful run, also search provenance) but does not cover INT.import_rename.",
+      "source_paths": [
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_curated_fidelity.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/matrix.py",
+        "reports/report.md"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "An attestation is a precondition for execution, not a compatibility result; with 16 attested pairs every cell would have read as a pass.",
+      "id": "RL-0010",
+      "prior_claim": "report counted each pin attestation as an executed PASS_SUPPORTED case in the adopted compatibility matrix.",
+      "record_ids": [
+        "report",
+        "P4-09"
+      ],
+      "resolution": "Attestations are their own population (pin_attestations), excluded from executed cases, buckets and the matrix.",
+      "source_paths": [
+        "src/iceberg_compat/reports/matrix.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_report.py::test_attestation_is_not_a_compatibility_result"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/releases.py",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Correct only while the client and server axes have equal length (they do today: 4 and 4), so no published number was wrong.",
+      "id": "RL-0011",
+      "prior_claim": "status derived edges per direction as n_c * C(n_s, 2) for all four directions.",
+      "record_ids": [
+        "census"
+      ],
+      "resolution": "planner/releases.census_from_lock counts the enumerated edges per direction from the locked axes; status uses it.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_census.py"
+    },
+    {
+      "affected_artifacts": [
+        "STATUS.md",
+        "WORKLOG.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "MEASURED (run-p4-attest16, isolated project icebergcompat-p4, 2026-12-16): all 16 client x server pairs attested at V2; every record has matching jar checksums, /v1/config 200, effective runtime = pin, base smoke 4/4 rows, metadata oracle pass, and the running server image id equals infra/server/built-images.json.",
+      "id": "RL-0012",
+      "prior_claim": "PLAN.md section 0: 'Attested combinations: 4 of 16'.",
+      "record_ids": [
+        "Step 2",
+        "DECK-11"
+      ],
+      "resolution": "16/16 attested. Recorded in STATUS.md (regenerated) and WORKLOG.md. Attestation is not a compatibility result.",
+      "source_paths": [
+        "docs/phase4/PLAN.md",
+        "STATUS.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_census.py, tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "STATUS.md",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "4 records of 16 pairs read as 4/4.",
+      "id": "RL-0013",
+      "prior_claim": "STATUS.md 'Attested combinations: 4/4' -- the denominator was the number of records, not the census.",
+      "record_ids": [
+        "STATUS"
+      ],
+      "resolution": "STATUS shows attested pairs against the 16-pair census and one row per (client, server, format) with record counts.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "spec/expected_rejections/"
+      ],
+      "classification": "unresolved capability",
+      "current_evidence_or_decision": "No registered type/message exists. The source has 'Cannot write delete files in a v1 table' (ManifestFiles), but whether Spark reaches it or falls back to copy-on-write is not established, so registering it would grade an unknown as expected.",
+      "id": "RL-0014",
+      "prior_claim": "execute.py treated a planner KNOWN_UNSUPPORTED (format floor) rejection as PASS_EXPECTED_REJECTION.",
+      "record_ids": [
+        "format floor",
+        "DELETE.row_mor on V1"
+      ],
+      "resolution": "Under the unified classifier such a rejection is BLOCKED_CAPABILITY_UNKNOWN (EXPLICIT_UNSUPPORTED_NOT_PREDECLARED) until Batch A registers a source-grounded expectation for the path Spark actually takes.",
+      "source_paths": [
+        "src/iceberg_compat/planner/operations.py"
+      ],
+      "status": "OPEN (Batch A)",
+      "verification_test": "tests/unit/test_execute_grading.py::test_unregistered_expected_negative_success_is_drift"
+    },
+    {
+      "affected_artifacts": [
+        "spec/reconciliation/spec-freeze.json"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "validate_package.py PASS: 23 active JSON/CSV handover mirrors byte-equal; spec/PROVENANCE.json verified by validate-spec. The v0.6 package is read-never-edit (PACKAGE_CORRECTIONS.md).",
+      "id": "RL-0015",
+      "prior_claim": "Guide P4-01: all canonical JSON/CSV copied into handover paths; index and hashes regenerated.",
+      "record_ids": [
+        "handover mirrors"
+      ],
+      "resolution": "Package mirrors unchanged and verified. New Phase 4 canonical files under spec/ (expected_rejections, reconciliation, capability) are indexed with SHA-256 by spec/reconciliation/spec-freeze.json instead of being written into the v0.6 package (assumption A-P4-5, DECISIONS.md).",
+      "source_paths": [
+        "docs/iceberg_compatibility_research_v0.6/validate_package.py",
+        "docs/iceberg_compatibility_research_v0.6/handover/MACHINE_READABLE_INDEX.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_reconciliation.py"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md",
+        "adr/0008-one-classifier-for-every-suite.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "Superseded by O1.",
+      "id": "RL-0016",
+      "prior_claim": "D9 'Not changed': 'The gate-level executor (runner/execute.py) did not share the root cause and is untouched.'",
+      "record_ids": [
+        "D9",
+        "ADR-0007"
+      ],
+      "resolution": "New decision D10 and ADR-0008; D9 and ADR-0007 are not edited (working agreement: add a new dated entry).",
+      "source_paths": [
+        "DECISIONS.md",
+        "adr/0007-v4-verdict-classification.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/reconciliation.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A rejection that committed a snapshot without changing visible rows would have passed.",
+      "id": "RL-0017",
+      "prior_claim": "execute.py checked 'no forbidden mutation' after a rejection by comparing rows only.",
+      "record_ids": [
+        "O1",
+        "GLOBAL.NO_COMMIT_ON_REJECTION"
+      ],
+      "resolution": "Rejections are graded with the authoritative catalog row, metadata.json and an object listing (runner/reconciliation.py), as in the V4 lane.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_rejection_that_only_moved_the_pointer_is_unsafe"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/status.py",
+        "STATUS.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "Phase 4 Steps 1-3 executed.",
+      "id": "RL-0018",
+      "prior_claim": "STATUS.md: '04 Test suite | not started'.",
+      "record_ids": [
+        "Phase table"
+      ],
+      "resolution": "Phase 4 marked IN PROGRESS in the declared phase table.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md"
+      ],
+      "classification": "scope conflict",
+      "current_evidence_or_decision": "That table lives in a second catalog (the Spark session catalog). The deck excludes another catalog product as an axis; as a fixture producer it is not an axis, but the reading must stay visible.",
+      "id": "RL-0019",
+      "prior_claim": "PLAN.md D-P4-2 default: MIG uses a Spark session-catalog parquet table as a fixture producer.",
+      "record_ids": [
+        "D-P4-2",
+        "MIG"
+      ],
+      "resolution": "Flagged, not resolved: applied as labelled assumption A-P4-2; Batch E must keep the session catalog out of every census and record it as a fixture producer.",
+      "source_paths": [
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "FLAGGED",
+      "verification_test": "tests/unit/test_honesty_guards.py (census guards)"
+    },
+    {
+      "affected_artifacts": [
+        "findings/README.md"
+      ],
+      "classification": "fixture limitation",
+      "current_evidence_or_decision": "They are the fixture's, not Iceberg's (F-01, F-V4-03, RL-0002); Lakekeeper controls exist for attribution.",
+      "id": "RL-0020",
+      "prior_claim": "The fixture's 500-for-bad-request and Jetty path rejection are known fixture behaviours.",
+      "record_ids": [
+        "F-01",
+        "REST fixture"
+      ],
+      "resolution": "No change; restated so Phase 4 batches attribute new REST failures through the control catalog before calling them Iceberg results.",
+      "source_paths": [
+        "findings/README.md"
+      ],
+      "status": "RECORDED",
+      "verification_test": "tests/unit/test_f01_scope.py"
+    }
+  ],
+  "id_mapping": {
+    "new": [
+      "ER-MERGE-001 (spec/expected_rejections/merge.json)",
+      "CONTRACT-REST-400 (crosswalk row)"
+    ],
+    "note": "No operation, fixture, template, interaction or scenario id was added, split or retired.",
+    "retired": [],
+    "split": []
+  },
+  "ledger": "Phase 4 Step 1 correction ledger (gate P4-01)",
+  "rules": [
+    "History and original identifiers are preserved; no obligation or ID is discarded.",
+    "Historical results are never relabelled; corrections apply to later runs.",
+    "Each RESOLVED entry names the test that verifies it."
+  ]
+}

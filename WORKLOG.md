@@ -764,3 +764,77 @@ no adopted-lane (V1-V3) case is graded on it here. The gate-level `execute.py` f
 supported + expected-rejection steps into PASS_SUPPORTED. That is a different choice
 from V4's, but a different code path with a different root cause, so it was left
 unchanged and is noted in ADR-0007.
+
+---
+
+## Phase 4 Step 1 — Reconciliation, gate P4-01 (2026-12-16)
+
+Branch `phase4/step1-3`. Plan: `docs/phase4/PLAN.md` Step 1. Artifacts:
+`spec/reconciliation/` (crosswalk, correction ledger RL-0001..RL-0020, curated audit,
+spec freeze). Decision D10, ADR-0008, labelled assumptions A-P4-1..6 in DECISIONS.md.
+
+**O1 — one classifier.** `execute.py` grades every operation with
+`v4_verdicts.classify_step` and every case with `fold`, with the planner's claim as an
+input (`claimed=`). Auditing it found five divergences, not the two ADR-0007 disclosed.
+(1) A mix of supported and expected-rejection steps folded to PASS_SUPPORTED. (2) An
+expected rejection that succeeded was FAIL_COMPATIBILITY. (3) **Any** rejection of a
+negative step was PASS_EXPECTED_REJECTION, with no registered type or message. (4)
+No-mutation was checked on rows only. (5) A partial case could fold to a pass. Each is
+pinned by a test against the real `execute_plan` (I/O faked). No committed V4 case
+changes verdict under the new fold (checked all 22).
+
+**Registry generalised.** `spec/expected_rejections/<family>.json` follows the V4 rules,
+and the loader also rejects operations not in the inventory or in the wrong family.
+First entry ER-MERGE-001 (MERGE duplicate source). Its type and message come from the
+pinned Spark runtime, not from an observation: Spark v3.5.10 `MergeRowsExec.scala` 157-164
+→ `QueryExecutionErrors.mergeCardinalityViolationError` (2701-2705) →
+`SparkRuntimeException [MERGE_CARDINALITY_VIOLATION]`, confirmed by `javap` on the
+jars in the pinned image. The guard is client-local and says nothing about the server.
+**Not registered:** MoR DELETE on V1. The string "Cannot write delete files in a v1 table"
+exists in `ManifestFiles`, but whether Spark reaches it or falls back to copy-on-write is
+unknown (RL-0014, Batch A).
+
+**O2 — REST 400 on V1–V3. MEASURED** (run `run-p4-rest400`, isolated project
+`icebergcompat-p4`, ports 8481-8483, `down -v` after): 36/36 cases FAIL_COMPATIBILITY.
+That is 4 stable fixtures × V1/V2/V3 × {client-free unknown update, client-free wrong
+field type, Spark-anchored}. Every case is HTTP 500 `text/html`, the commit reconciled
+ABORTED from the catalog DB + metadata.json + listing, with 0 orphans. All 12
+Spark-written tables read back their 3 rows unchanged. Finding F-P4-01.
+**Corrected premise (RL-0003):** "version skew is what makes a client send an unparseable
+body" does not hold among the stable pins. `javap` over the pinned jars shows the request
+wire format (update/requirement/snapshot/statistics/spec/sort/ref parsers) identical
+across 1.10.1–1.12.0 apart from compiler-level changes. So the Spark-level case is
+Spark-anchored, and its invalid request is labelled client-free. No Spark-SQL route to
+the defect exists on the stable pins.
+
+**O3 — report reads the V4 ledger** into its own section (22 cases, never a pass, never in
+the adopted matrix). Regenerating the report exposed **RL-0010**: pin attestations were
+counted as executed PASS cases in the adopted compatibility matrix. They are now their
+own population. The committed `reports/` predates several later runs, so the regenerated
+populations differ for that reason too.
+
+**O4 — status refuses incomplete evidence** (exit 2, nothing written) and takes
+`--artifacts` / `$ICEBERG_COMPAT_ARTIFACTS`. In a worktree without the env var, 7 status
+tests now fail loudly. Before, they passed while the page silently lost rows.
+
+**Curated re-audit (RL-0009).** All 44 were re-checked against their intent. Three of
+Phase 3's five "compiled" interactions did not express it: `delete_append` and
+`import_rename` were compiled from the base root although they declare
+position_deleted/imported fixtures, and `append_nonconflicting` (family `concurrent`)
+was compiled as one insert. The loader also ignored declared parameters. Now 2 compile
+faithfully and 42 are retained with every blocker listed (39 missing adapter, 29
+unmodelled fixture, 8 need another lane, 2 unbindable parameters), each with an owner.
+Nothing was dropped. The WG-12 curated execution `SCHEMA.rename_top → READ.scan` is not
+relabelled (it is a valid stateful run with search provenance), but it never covered
+imported files.
+
+**Handover.** `validate_package.py` PASS: 23 mirrors byte-equal, package unedited. Phase 4
+canonical files are indexed by the spec freeze (A-P4-5).
+
+**Counts before → after:** curated compiled 5 → 2 (retained 39 → 42); adopted expected
+rejections 0 → 1 (V4 unchanged at 3); graded adopted REST-contract cases 0 → 36;
+inventory 342 / READY 14 / NO_ADAPTER 328 unchanged; census unchanged.
+
+**Not done, stated as such:** gate 7's MERGE evidence is not relabelled (RL-0005).
+RL-0014 (format-floor expectations) is open for Batch A. RL-0019 (MIG's session-catalog
+fixture producer) is flagged, not resolved.
