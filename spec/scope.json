@@ -1,0 +1,164 @@
+{
+  "revision": "0.6",
+  "mission_approved": true,
+  "target_engine": "spark",
+  "independent_version_axes": [
+    "iceberg_client_release",
+    "iceberg_catalog_server_release"
+  ],
+  "missions": {
+    "cross_version": "Can Spark clients and catalog servers running different Iceberg releases successfully and correctly execute each supported operation?",
+    "server_upgrade": "After upgrading the catalog server, can existing clients continue performing operations correctly against existing tables?"
+  },
+  "classification": {
+    "old_client_new_server": "cross_version",
+    "new_client_old_server": "cross_version",
+    "server_only_upgrade": "server_upgrade",
+    "client_only_upgrade": "upgrade_extension",
+    "server_first_vs_client_first": "upgrade_extension",
+    "multiple_spark_versions_same_table": "cross_version_interaction",
+    "server_rollback": "upgrade_extension"
+  },
+  "core_templates": [
+    "TPL.STATIC",
+    "TPL.SERVER"
+  ],
+  "required_controls": [
+    "TPL.SERVER-RESTART",
+    "TPL.CLIENT-RESTART"
+  ],
+  "cross_version_interaction_templates": [
+    "TPL.STATIC-HISTORY",
+    "TPL.COEXIST"
+  ],
+  "upgrade_extension_templates": [
+    "TPL.CLIENT",
+    "TPL.BOTH-SERVER-FIRST",
+    "TPL.BOTH-CLIENT-FIRST",
+    "TPL.ROLLBACK-NOWRITE",
+    "TPL.ROLLBACK-WRITE",
+    "TPL.CLIENT-ROLLBACK",
+    "TPL.MIXED-TRANSITIONS"
+  ],
+  "supporting_templates": [
+    "TPL.FORMAT",
+    "TPL.CONCURRENT",
+    "TPL.FAULT",
+    "TPL.INTERACTION"
+  ],
+  "out_of_scope": [
+    "Flink or other independent engine targets",
+    "cross-engine compatibility matrix",
+    "other engine adapter acceptance gates",
+    "standalone REST protocol conformance",
+    "independent compatibility/version matrices for Spark, FileIO, storage, catalog DB, JVM or other supporting infrastructure"
+  ],
+  "fixture_policy": "Spark target operations only. Explicit pinned Java helper may construct otherwise inaccessible physical fixtures or inspect artifacts; helper is not an additional target engine. If unavailable, mark blocked and retain obligation.",
+  "proposed_not_approved": [
+    "Spark runtime patch and JVM",
+    "catalog implementation and durable backend",
+    "storage provider",
+    "history bounds and secondary coverage",
+    "exact artifact pins and finite workload domain/bounds (release census and all four directions already mandatory)",
+    "implementation language; Docker Compose delivery required"
+  ],
+  "system_under_test": {
+    "independent_version_axes": [
+      "iceberg_client_release",
+      "iceberg_catalog_server_release"
+    ],
+    "controlled_supporting_infrastructure": [
+      "Spark runtime",
+      "FileIO and its SDK/dependencies",
+      "object storage",
+      "catalog database",
+      "JVM and Scala runtime",
+      "deployment configuration"
+    ],
+    "policy": "Pin supporting infrastructure and hold its configuration constant across matched cases wherever feasible. Resolve release-coupled dependencies to their owning component; record unavoidable changes or required backend migrations and use matched controls or mark blocked if no valid comparison exists. Never enumerate supporting infrastructure releases as independent compatibility axes. Preserve catalog database and warehouse identity/state across server upgrades."
+  },
+  "format_coverage_policy": {
+    "primary_coverage": "client_release × server_release × initial_table_format × operation/workload",
+    "required_adopted_formats": [
+      1,
+      2,
+      3
+    ],
+    "future_format_tracking": [
+      4
+    ],
+    "future_format_policy": "V4 is a mandatory experimental research and testing target now; implementation is incomplete. Audit draft spec and pinned main implementation; execute every admitted obligation and track missing/partial/unknown capabilities explicitly. Real V4 results remain separate from adopted-format acceptance. Other future formats remain extensible.",
+    "source": "https://iceberg.apache.org/spec/#format-versioning",
+    "release_selection": "All official stable releases at or above floor on both axes; future releases added; pinned development builds for mandatory V4, with source ancestry at or above floor. No below-floor runtime actor, producer, verifier or rollback endpoint. Historical sources may predate floor. Missing artifacts remain blocked.",
+    "coverage_units": [
+      "operation_variant",
+      "applicable_table_format_or_not_applicable",
+      "approved_scenario_type",
+      "directed_client_server_binding_or_transition",
+      "historical_state"
+    ],
+    "binding_policy": "Register full C×S×F grid before capability gating, including diagonals; every transition path and workload family also binds all four initial formats. N/A only for genuinely non-table operations; never count N/A as format coverage. All ordered distinct release pairs per changed component, fixed other component for single edges; forward/reverse distinguished by reviewed release order. Enumerate adjacent and skipped edges; reverse edges include direct downgrade challenges and upgrade-then-rollback histories. Mixed paths include both orders, repeated changes and all four directions. Never restore earlier database/warehouse or implicitly downgrade table format. Guard unsafe rollback in isolated environment; blocked or documented safe rejection retained. Correlate actual REST requests and responses to operation and trace; a client-local rejection or no REST request never establishes server support. Direct pinned helper/REST probe can isolate server behavior but is supplemental, never substitutes for end-to-end Spark success. Distinguish data-plane operations requiring no catalog request; mark server-request observation not applicable with evidence.",
+    "candidate_artifact_pool": "All official stable releases >=1.10.1, plus pinned eligible development builds; candidate availability is unverified. Controlled dependencies.",
+    "acceptance": "Each required format has reviewed operation/variant, positive or justified negative applicability, release-selection and scenario coverage ledgers. Missing capabilities/artifacts are explicit gaps. Report format coverage separately from release-pair coverage. Do not claim completeness before evidence and execution. V4 audit and real experimental test lane are mandatory, with separate acceptance and blocked obligations in phase2/v4_experimental_requirements.json. All four transition types and all three workload modes mandatory in separate classification lanes.",
+    "extensibility_contract": {
+      "required_now": true,
+      "registry": "phase1/format_registry.json",
+      "format_id": "positive integer or not_applicable for non-table operations; no fixed enum [1,2,3] in framework schemas or planner",
+      "planning": "Drive format IDs and transitions from registry and capability evidence. V4 experimental execution is required and already authorized; other draft formats need reviewed scope. Unknown/unavailable capabilities remain explicit gaps. Never infer a format transition from a software upgrade.",
+      "extension_points": [
+        "format-specific operation capability rules",
+        "format-specific fixture builders",
+        "format-specific metadata/data validators",
+        "format evolution and inherited-state rules"
+      ],
+      "acceptance": "Synthetic future-format registry entry can be parsed, planned with mock capability and fixture/validator adapters, and reported in an experimental lane using unchanged core planner, executor, and reporter. Unknown capability stays blocked or unresolved; V1–V3 denominators remain unchanged. This is a framework extensibility test, not proof of V4 Iceberg support.",
+      "promotion": "After V4 adoption, review final specification and implementation evidence, update fixture/validator and artifact pins, approve stable coverage policy, then regenerate obligations; no framework core redesign. Experimental testing is required now and does not await adoption."
+    },
+    "required_experimental_formats": [
+      4
+    ],
+    "experimental_requirements": "phase2/v4_experimental_requirements.json"
+  },
+  "correctness_verdict_policy": "phase2/correctness_verdicts.json",
+  "generation_algorithm": "phase2/GENERATION_ALGORITHM.md",
+  "generation_trace": "phase2/generation_trace_EX002.json",
+  "design_provenance": "phase1/design_references.json",
+  "workload_transition_contract": "phase2/workload_transition_contract.json",
+  "release_floor": "1.10.1",
+  "mandatory_execution_modes": [
+    "atomic",
+    "stateful",
+    "dynamic"
+  ],
+  "mandatory_transition_types": [
+    "server_upgrade",
+    "server_rollback",
+    "client_upgrade",
+    "client_rollback"
+  ],
+  "authority": {
+    "source": "deck/iceberg_compatibility_framework_plan_v0.6.pptx",
+    "pdf": "deck/iceberg_compatibility_framework_plan_v0.6.pdf",
+    "deck_sha256": "34148516ade173f0d27f552596a5f4f1e47ca90eac0867803ad630264ca0b7fa",
+    "rule": "Deck governs approved project scope. This package elaborates implementation and research; any discrepancy must be resolved in favor of the deck and reported, not silently interpreted as scope change. Machine-readable specifications must be synchronized to the deck."
+  },
+  "delivery_required_classifications": [
+    "old_client_new_server",
+    "new_client_old_server",
+    "server_only_upgrade",
+    "client_only_upgrade",
+    "server_first_vs_client_first",
+    "multiple_spark_versions_same_table",
+    "server_rollback"
+  ],
+  "scenario_display_names": {
+    "old_client_new_server": "Old client + new server",
+    "new_client_old_server": "New client + old server",
+    "server_only_upgrade": "Server-only upgrade",
+    "client_only_upgrade": "Client-only upgrade / rollback",
+    "server_first_vs_client_first": "Mixed client/server transitions",
+    "multiple_spark_versions_same_table": "Multiple Spark client versions operating on the same table",
+    "server_rollback": "Server rollback"
+  },
+  "handover_snapshot": "handover/MACHINE_READABLE_INDEX.json"
+}

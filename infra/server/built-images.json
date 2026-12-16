@@ -1,0 +1,51 @@
+{
+  "images": {
+    "1.10.1": {
+      "build_seconds": 148,
+      "image": "iceberg-compat/iceberg-rest-fixture:1.10.1",
+      "image_id": "sha256:bf4edfb9597cef0ae1702dde21fcbf3072a6470bcf36a3d73cc3b99cf569a6a7",
+      "source_commit": "ccb8bc435062171e64bc8b7e5f56e6aed9c5b934",
+      "source_tag": "apache-iceberg-1.10.1",
+      "status": "RESOLVED"
+    },
+    "1.10.2": {
+      "build_seconds": 182,
+      "image": "iceberg-compat/iceberg-rest-fixture:1.10.2",
+      "image_id": "sha256:420b8d94bd5a8356e1f10681b4ac36ca5435357bfc3930d027176680d1887ec8",
+      "source_commit": "57396d628cb9f92e121f9c2919398475393f0a3a",
+      "source_tag": "apache-iceberg-1.10.2",
+      "status": "RESOLVED"
+    },
+    "1.11.0": {
+      "build_seconds": 153,
+      "image": "iceberg-compat/iceberg-rest-fixture:1.11.0",
+      "image_id": "sha256:408b3c20daa78384290a5f9eb84cea567cf40067a171a8b7be833022dd256503",
+      "source_commit": "6976e020b894f6a6777704df2b8c4458cb291ae9",
+      "source_tag": "apache-iceberg-1.11.0",
+      "status": "RESOLVED"
+    },
+    "1.12.0": {
+      "build_seconds": 187,
+      "image": "iceberg-compat/iceberg-rest-fixture:1.12.0",
+      "image_id": "sha256:b437ba3abf7a100de0b931d9701cb70a8d88d817d147a137d6bac360469b0cb3",
+      "source_commit": "212aa894e919ff9fdf89160da4aadcbe6858ac01",
+      "source_tag": "apache-iceberg-1.12.0",
+      "status": "RESOLVED"
+    },
+    "main-3c9c63e64aea": {
+      "build_seconds": 38,
+      "client_jars": [
+        "iceberg-aws-bundle-3c9c63e.dirty.jar",
+        "iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar"
+      ],
+      "image": "iceberg-compat/iceberg-rest-fixture:main-3c9c63e64aea",
+      "image_id": "sha256:60f544c21e8eb029a826be9f8656ef05c1b53abec95a1fc62b3e6c066cff75a3",
+      "lane": "experimental-v4-main",
+      "source_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+      "source_tag": null,
+      "status": "RESOLVED"
+    }
+  },
+  "note": "Locally built catalog server images. Not pushed to any registry. image_id is the local content identity; it is not a registry digest.",
+  "platform": "linux/amd64"
+}

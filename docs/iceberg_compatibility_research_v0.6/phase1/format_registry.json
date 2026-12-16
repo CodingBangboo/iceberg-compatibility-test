@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "source": "https://iceberg.apache.org/spec/#format-versioning",
+  "format_id_contract": "positive integer; non-table operations use not_applicable outside the format registry",
+  "entries": [
+    {
+      "format_id": 1,
+      "status": "adopted",
+      "coverage": "required",
+      "activation": "verified per binding"
+    },
+    {
+      "format_id": 2,
+      "status": "adopted",
+      "coverage": "required",
+      "activation": "verified per binding"
+    },
+    {
+      "format_id": 3,
+      "status": "adopted",
+      "coverage": "required",
+      "activation": "verified per binding"
+    },
+    {
+      "format_id": 4,
+      "status": "draft",
+      "coverage": "required_experimental",
+      "activation": "user-approved mandatory experimental testing; pin source/spec commits and verify capability evidence before execution; blocked gaps retained",
+      "candidate_areas": [
+        "adaptive metadata tree",
+        "relative metadata paths",
+        "combined data-file/deletion-vector entry",
+        "inherited equality deletes versus prohibition on new writes",
+        "new data types and constraints",
+        "default value expressions"
+      ],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "note": "Initial draft research leads only; mandatory audit expands these into operation-level variants and executable tests, with explicit gaps.",
+      "requirements": "phase2/v4_experimental_requirements.json"
+    }
+  ]
+}

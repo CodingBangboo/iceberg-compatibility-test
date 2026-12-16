@@ -1,0 +1,54 @@
+{
+  "description": "Presentation-level verdict groups for executed cases; canonical detailed status is authoritative.",
+  "example": {
+    "scenario": "old_client_new_server",
+    "operation": "INSERT INTO",
+    "expected_outcome": "supported success when capability evidence establishes support",
+    "checks": [
+      "data",
+      "metadata",
+      "transactions",
+      "durability"
+    ]
+  },
+  "assertion_categories": {
+    "data": "Expected typed rows and logical results",
+    "metadata": "Expected committed snapshot, schema and other applicable metadata",
+    "transactions": "Expected complete commit or safe rejection; reconcile ambiguous commit",
+    "durability": "Preserve required catalog/table state and object reachability; verify before mutation after upgrade"
+  },
+  "executed_verdict_groups": {
+    "PASS": [
+      "PASS_SUPPORTED",
+      "PASS_EXPECTED_REJECTION"
+    ],
+    "FAIL": [
+      "FAIL_COMPATIBILITY",
+      "FAIL_CORRECTNESS",
+      "FAIL_UNSAFE_REJECTION"
+    ],
+    "INCONCLUSIVE": [
+      "INCONCLUSIVE_INFRA",
+      "INCONCLUSIVE_COMMIT"
+    ]
+  },
+  "separate_ledger_statuses": [
+    "BLOCKED_ARTIFACT",
+    "BLOCKED_CAPABILITY_UNKNOWN",
+    "BLOCKED_FIXTURE",
+    "NOT_APPLICABLE",
+    "NOT_RUN"
+  ],
+  "support_rule": "PASS_EXPECTED_REJECTION never establishes feature support. Unknown support is not a pass. Client-local rejection is not server coverage. Distinguish operation-level E2E verdict, observed server request/response and state oracle; direct probes are supplemental. Blocked dependent suffix is not executed.",
+  "applicability_rule": "Evaluate only operation-specific required assertions; report non-applicable checks explicitly. No runtime results are implied.",
+  "request_observation_policy": {
+    "stages": [
+      "client_attempt",
+      "client_local_rejection",
+      "request_observed_at_server",
+      "server_response",
+      "commit_and_independent_oracle"
+    ],
+    "rule": "Correlate actual REST requests and responses to operation and trace; a client-local rejection or no REST request never establishes server support. Direct pinned helper/REST probe can isolate server behavior but is supplemental, never substitutes for end-to-end Spark success. Distinguish data-plane operations requiring no catalog request; mark server-request observation not applicable with evidence."
+  }
+}

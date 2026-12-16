@@ -1,0 +1,332 @@
+[
+  {
+    "template_id": "TPL.STATIC",
+    "family": "static",
+    "bindings": "Full C×S×V1–V4×operation/workload before gating; atomic and persistent fixed-release workloads",
+    "ordered_steps": "Prepare isolated fixture or persistent workload; execute ordered operations at fixed C/S; verify after every operation",
+    "required_observations": "same-version control and both mismatch directions",
+    "enumeration": "all ordered C,S pairs; fixture producer same actor unless target requires specialized producer",
+    "classification": "core",
+    "mission": "cross_version",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "atomic",
+      "stateful"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.STATIC-HISTORY",
+    "family": "cross_version_interaction",
+    "bindings": "Every admitted Spark client C/server S pair with a fixture created by independently pinned Spark producer P",
+    "ordered_steps": "Prepare using P; stop P if needed; target using C/S; verify",
+    "required_observations": "fresh vs historical state",
+    "enumeration": "directed Spark producer/target versions; preserve producer evidence; secondary dimension subject to reviewed bounds",
+    "classification": "cross_version_interaction",
+    "mission": "cross_version",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "stateful"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.SERVER",
+    "family": "upgrade",
+    "bindings": "Fixed client C; server S0 < S1",
+    "ordered_steps": "Generate before/after and continuous workload variants; insert server upgrade at every meaningful boundary; preserve state, verify and resume suffix",
+    "required_observations": "same client release before/after; live old session and separate fresh session; catalog database and warehouse preserved; matched restart control",
+    "enumeration": "all forward server pairs with every fixed C; adjacent and skip distinguish",
+    "classification": "core",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.CLIENT",
+    "family": "upgrade_extension",
+    "bindings": "Fixed server S; client C0 < C1",
+    "ordered_steps": "Insert forward client replacement at meaningful workload boundaries; restart into exact new pin, verify preserved state, resume suffix",
+    "required_observations": "old writes/new reads and new writes/old reads separately",
+    "enumeration": "all forward client pairs with every fixed S",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.BOTH-SERVER-FIRST",
+    "family": "upgrade_extension",
+    "bindings": "C0<C1 and S0<S1",
+    "ordered_steps": "Prepare; upgrade server; validate mixed state; upgrade client; validate; target; verify",
+    "required_observations": "intermediate state and order matters",
+    "enumeration": "All forward both-order paths; place transitions across workload boundaries; verify intermediate state; mixed directions also TPL.MIXED-TRANSITIONS",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.BOTH-CLIENT-FIRST",
+    "family": "upgrade_extension",
+    "bindings": "C0<C1 and S0<S1",
+    "ordered_steps": "Prepare; upgrade client; validate mixed state; upgrade server; validate; target; verify",
+    "required_observations": "reverse transition order",
+    "enumeration": "All forward both-order paths; place transitions across workload boundaries; verify intermediate state; mixed directions also TPL.MIXED-TRANSITIONS",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.SERVER-RESTART",
+    "family": "control",
+    "bindings": "Fixed C,S",
+    "ordered_steps": "Prepare; stop/recreate same server image with durable backend; verify; target",
+    "required_observations": "separates persistence failure from version incompatibility",
+    "enumeration": "each admitted server and representative client; every fixture class",
+    "classification": "required_control",
+    "mission": "support_both",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "control"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.CLIENT-RESTART",
+    "family": "control",
+    "bindings": "Fixed C,S",
+    "ordered_steps": "Prepare; restart same client; verify; target",
+    "required_observations": "cache/session control",
+    "enumeration": "each admitted client with representative server; every fixture class",
+    "classification": "required_control",
+    "mission": "support_both",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "control"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.ROLLBACK-NOWRITE",
+    "family": "upgrade_extension",
+    "bindings": "Fixed C; direct reverse server edge or upgrade-then-rollback with no intervening write",
+    "ordered_steps": "Direct reverse: prepare at newer S, capture, replace with older S, verify, resume. Loop: prepare at old S, upgrade, verify without intervening write, rollback, verify, resume. Preserve table/DB/warehouse; guard unsupported edges.",
+    "required_observations": "backend rollback may be unsupported; preserve state",
+    "enumeration": "All candidate reverse server edges, direct and upgrade-then-rollback as applicable; every initial format; retain unsafe/unknown blocked obligations; meaningful boundaries; no state restore",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.ROLLBACK-WRITE",
+    "family": "upgrade_extension",
+    "bindings": "Fixed C; direct reverse server edge after committed workload prefix or upgrade-then-rollback with intervening write",
+    "ordered_steps": "Execute prefix on newer server (with earlier upgrade if loop); capture committed state; replace server with older pin, verify prior state and resume suffix. No DB restore.",
+    "required_observations": "new metadata/features survive or safe rejection",
+    "enumeration": "All candidate reverse server edges, direct and upgrade-then-rollback as applicable; every initial format; retain unsafe/unknown blocked obligations; meaningful boundaries; no state restore",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.FORMAT",
+    "family": "interaction",
+    "bindings": "Explicit V1→V2, V2→V3, V3→V4 draft and evidence-backed skips; no implicit binary-format coupling",
+    "ordered_steps": "Generate explicit format evolution plus newer-feature attempts without upgrade; expected auto-upgrade only with evidence, else safe rejection/blocked; preserve history",
+    "required_observations": "data and metadata compatibility, no format downgrade",
+    "enumeration": "Register all initial formats before gating; explicit forward format edges and evidence-backed skips plus newer-feature attempts without requested upgrade. Combine with fixed-release workloads and every applicable client/server upgrade, rollback and mixed path; preserve state, never downgrade format.",
+    "classification": "supporting_interaction",
+    "mission": "context_dependent",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "stateful",
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_format_and_history_support"
+  },
+  {
+    "template_id": "TPL.COEXIST",
+    "family": "cross_version_interaction",
+    "bindings": "Two active independently versioned Spark clients on same catalog server",
+    "ordered_steps": "A prepare; B modify; A refresh/read; A modify; B verify",
+    "required_observations": "alternating writes, refresh, cache behavior and preserved rows",
+    "enumeration": "all directed Spark client pairs within declared interaction lane; same-version controls",
+    "classification": "cross_version_interaction",
+    "mission": "cross_version",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "stateful"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.CONCURRENT",
+    "family": "interaction",
+    "bindings": "Two Spark clients with independent Iceberg releases and deterministic barrier",
+    "ordered_steps": "Both load same base; release commits in controlled order or concurrent; reconcile outcomes",
+    "required_observations": "no lost updates and serializable outcome where required",
+    "enumeration": "targeted conflicting/nonconflicting pairs, both release orders",
+    "classification": "supporting_interaction",
+    "mission": "context_dependent",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": false,
+    "workload_modes": [
+      "stateful",
+      "dynamic"
+    ],
+    "coverage_role": "bounded_supporting_not_independent_gate",
+    "delivery_required_note": "Supporting mechanism within reviewed finite risk bounds; not an independent mandatory delivery classification."
+  },
+  {
+    "template_id": "TPL.FAULT",
+    "family": "interaction",
+    "bindings": "Fault boundary on catalog request or storage I/O",
+    "ordered_steps": "Inject fault at specified commit boundary; collect trace; reconcile state; recover; verify",
+    "required_observations": "known rejected vs committed vs unknown",
+    "enumeration": "targeted commit/retry/cleanup operations; safe isolated proxy",
+    "classification": "supporting_interaction",
+    "mission": "context_dependent",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": false,
+    "workload_modes": [
+      "stateful",
+      "dynamic"
+    ],
+    "coverage_role": "bounded_supporting_not_independent_gate",
+    "delivery_required_note": "Supporting mechanism within reviewed finite risk bounds; not an independent mandatory delivery classification."
+  },
+  {
+    "template_id": "TPL.INTERACTION",
+    "family": "interaction",
+    "bindings": "Curated history-target interaction or generated ordered pair",
+    "ordered_steps": "Build fixture; execute history; transition at selected boundary; execute target; verify",
+    "required_observations": "operation interactions and upgrade placement",
+    "enumeration": "all curated interactions plus constrained feasible pair coverage, see coverage spec",
+    "classification": "supporting_interaction",
+    "mission": "context_dependent",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "stateful",
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_format_and_history_support"
+  },
+  {
+    "template_id": "TPL.CLIENT-ROLLBACK",
+    "family": "upgrade_extension",
+    "bindings": "Fixed S, every reverse C edge; direct and upgrade-then-rollback; no-write and intervening-write variants",
+    "ordered_steps": "Run prefix, replace client with older exact pin, start fresh process, validate existing table, resume suffix; never restore state",
+    "required_observations": "Exact pins and request attribution, state preservation, operation/transition oracles",
+    "enumeration": "All admitted paths within explicit finite bounds; all initial formats; unknown/unsafe retained",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  },
+  {
+    "template_id": "TPL.MIXED-TRANSITIONS",
+    "family": "upgrade_extension",
+    "bindings": "All bounded paths containing both client and server changes, in any upgrade/rollback direction, both component orders and repeated edges; not every path must contain all four directions.",
+    "ordered_steps": "Interleave transitions and workload operations; verify same table after every edge; resume suffix; maintain exact actor pins and state",
+    "required_observations": "Exact pins and request attribution, state preservation, operation/transition oracles",
+    "enumeration": "All admitted paths within explicit finite bounds; all initial formats; unknown/unsafe retained",
+    "classification": "upgrade_extension",
+    "mission": "server_upgrade",
+    "format_binding_policy": "scope.json#/format_coverage_policy",
+    "decomposition_source": "phase1/operations.json (variant + admissible parameters)",
+    "workload_transition_contract": "phase2/workload_transition_contract.json",
+    "initial_format_policy": "register V1,V2,V3,V4 before capability gates; N/A only non-table",
+    "delivery_required": true,
+    "workload_modes": [
+      "dynamic"
+    ],
+    "coverage_role": "mandatory_delivery"
+  }
+]

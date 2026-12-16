@@ -1,0 +1,51 @@
+{
+  "feature": "MERGE INTO",
+  "source": "https://iceberg.apache.org/docs/latest/spark-writes/#merge-into",
+  "dimensions": {
+    "behaviors": [
+      "MERGE.insert",
+      "MERGE.update",
+      "MERGE.delete",
+      "MERGE.combined"
+    ],
+    "edge_cases": [
+      "MERGE.duplicate_source",
+      "MERGE.null_keys"
+    ],
+    "execution_modes": [
+      "MERGE.cow",
+      "MERGE.mor"
+    ]
+  },
+  "parameter_candidates": [
+    {
+      "name": "Empty source",
+      "status": "requires_parameter_audit",
+      "note": "Bind to applicable MERGE clauses; no unconditional no-op claim."
+    },
+    {
+      "name": "No matching rows",
+      "status": "requires_parameter_audit",
+      "note": "Expected result depends on unmatched clauses; bind to MERGE.insert or other applicable behavior."
+    }
+  ],
+  "examples": [
+    {
+      "operation_id": "MERGE.insert",
+      "expected": "Expected new rows"
+    },
+    {
+      "operation_id": "MERGE.update",
+      "expected": "Expected changed rows"
+    },
+    {
+      "operation_id": "MERGE.duplicate_source",
+      "expected": "Expected safe rejection for ambiguous multiple source matches updating a target; verify no partial commit."
+    },
+    {
+      "operation_id": "MERGE.mor",
+      "expected": "Expected rows and applicable delete artifacts (format-dependent)."
+    }
+  ],
+  "composition_rule": "Behavior × edge condition × execution mode only where meaningful and supported. Do not blindly cross-product incompatible clauses. For each admissible combination record fixture, capability evidence, expected row result and metadata/atomicity oracle. Existing records are candidates, not verified tests."
+}

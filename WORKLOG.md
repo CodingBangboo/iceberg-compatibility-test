@@ -1,0 +1,636 @@
+# Worklog
+
+Append-only. One entry per slice, newest last. Written so that work can resume from
+these files alone if conversational context is lost.
+
+Conventions: **ASSUMED** marks a documented assumption made to keep moving; every one
+is also listed in `DECISIONS_NEEDED.md` for review. **MEASURED** marks something
+verified by running it.
+
+---
+
+## 2026-12-15 — Slice 0: Quickstart gate, pin resolution, runnable stack
+
+**Done.** Commits `b7bf279`, `2da2325` on `ai_main`.
+
+- Ran and inspected the official Spark Quickstart (the mandated Phase 3 first action).
+- Resolved all 8 release pins; built 4 catalog servers from release tags.
+- Attested 4 client x server combinations (both diagonals, both mismatch directions).
+- Added the derived status page.
+
+**MEASURED, load-bearing for later work:**
+- `databricks/docker-spark-iceberg` compose is stale; `minio/minio` and `minio/mc` are
+  gone from Docker Hub. Authority is `apache/iceberg @ site/docs/spark-quickstart.md`,
+  which uses RustFS.
+- `tabulario/spark-iceberg` bakes in Iceberg 1.8.1 (below the 1.10.1 floor) — unusable
+  as the client actor.
+- Fixture default backend is sqlite in `/tmp` with no volume; recreating the container
+  loses all catalog state while leaving warehouse files orphaned.
+- `apache/iceberg-rest-fixture` publishes tags only up to 1.10.1, and ships only
+  sqlite-jdbc, so Postgres required images we build ourselves.
+- All four stable releases declare `SUPPORTED_TABLE_FORMAT_VERSION = 4` and really do
+  create format-version=4 tables. V4 is not main-gated.
+- Spark's `to_json` omits null fields unless `ignoreNullFields=false`; a missing key is
+  not a null value. Caught by the oracle on the first attestation run.
+
+**Corrected during review:** gate 7 is a Phase 3 gate covering eight representative
+behaviours, not the 342-operation inventory (that expansion is Phase 4). An earlier
+claim of mine said otherwise and was wrong.
+
+**Next:** gate 3 (persistence, in full).
+
+---
+
+## 2026-12-15 — Slice 1: gate 3 (persistence) + independent oracles
+
+**Done.** Gates 2 and 3 now met.
+
+- `oracles/catalog.py` — catalog read over REST (namespace properties, table pointer,
+  snapshot ids and parent chain), independent of Spark.
+- `oracles/storage.py` — warehouse listing with pagination, and table metadata JSON
+  parsed straight from object storage. Independent of both Spark and Iceberg.
+- `services/state.py` — `capture` reads three independent sources (catalog DB, catalog
+  REST, object storage); `compare` runs 16 identity / history / reachability checks.
+- `services/redact.py` — credential redaction, applied at capture time.
+- `services/compose.py` — project-scoped lifecycle; `remove_volume` refuses any volume
+  not prefixed with the project name.
+- `runner/persistence.py` + `iceberg-compat gate3`.
+- `runner/transitions.py` + `infra/compose/spark/retained_session.py` — transition
+  machinery and the retained-session driver (written, NOT yet exercised).
+
+**MEASURED:**
+- Gate 3 passes on client/server 1.10.1 and 1.12.0: 16 checks before mutation, rows
+  intact, post-restart write appends exactly one snapshot, history preserved.
+- Negative control works for the right reason: Postgres `system_identifier` changes
+  (7719398317517500452 -> 7719399907474595877) and the catalog 404s. 13 checks fail.
+  Warehouse objects survive, so the failure mode is precisely orphaning.
+- Gate 2 re-run on all 4 combinations WITH the metadata oracle; `format-version` and
+  table UUID agree between catalog REST and the storage-parsed metadata file.
+- Spark reserves `owner` as a namespace property and refuses to set it, so
+  `fixtures.json`'s "namespace" recipe is not executable as written (Q1 / A2).
+- A redaction ordering bug was caught by its own test: with the generic `key: value`
+  pattern first, "Authorization: Bearer <token>" masked only the word "Bearer" and left
+  the token in plain text. Specific patterns must precede generic ones.
+
+**Next:** the Phase 3 workload-generation addendum (`docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md`).
+Gap analysis: the planner it specifies does not exist at all.
+
+---
+
+## 2026-12-15 — Slice 2: the planner (workload-generation addendum)
+
+**Done.** `docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md` required a planner that
+did not exist. Built it; WG-01..WG-11, WG-14, WG-15 pass (64 tests). WG-12/WG-13 need
+the executor wiring and are NOT yet claimed.
+
+New `planner/` package:
+- `state.py` — frozen copy-on-write abstract state. Symbolic snapshot tokens and a
+  logical table id; runtime UUIDs/ids are never guessed.
+- `operations.py` — adapter protocol with the three concepts kept separate
+  (structural applicability / version capability / expected effect). 14 adapters
+  covering all eight Gate 7 behaviours, mapped to REAL inventory IDs.
+- `workloads.py` — policy, bounded DFS from both empty and seeded roots, curated
+  loader, union on exact semantic identity.
+- `releases.py` — configuration grid, four-direction edge graph, bounded walks with
+  NO visited set, placement vectors, schedule compilation.
+- `admission.py` — stepwise revalidation after binding; blocked prefix propagates.
+- `ledger.py` — candidate vs case identity, coverage counters.
+- `plan.py` + `iceberg-compat plan`.
+
+**MEASURED (plan run, 2x2 execution subset, 3 ops / 1 transition):**
+- 342 inventory operations visible: 14 READY, 328 NO_ADAPTER.
+- Census registered before gating: 64 configuration cells, 96 directed edges.
+- 1,104 obligations: 256 atomic, 80 stateful, 768 dynamic.
+- All four formats bound evenly (276 each); all four directions present (192 each).
+- Provenance: 224 atomic, 256 curated, 848 search.
+- 604 admitted with case IDs, 16 admitted-with-expected-negative, 260 blocked.
+- Blocked reasons are honest: unknown capability for `WRITE.conditional_overwrite`
+  and `MAINT.rewrite_binpack` (gap G02), and V4 draft feature support unaudited.
+- Curated lane: 5 of 44 declared interactions compile; 39 retained with explicit
+  NO_ADAPTER reasons.
+- executed = 0.
+
+**Bugs caught by the WG tests themselves:**
+- Workloads lost which root they were generated from, so seeded-root sequences were
+  replayed from an empty catalog ("table does not exist" x364). Root is now part of
+  the workload identity.
+- `DeleteRowsCow` overrode `capability()` wholesale, so `DeleteRowsMor` inherited an
+  unconditional SUPPORTED and bypassed the V2 format floor. `capability()` is now a
+  template method enforcing the floor; subclasses override `declare_capability`.
+- `union()` sorted by hash and truncation dropped every curated workload.
+
+**Next:** WG-12 / WG-13 — execute generated plans through the Compose executor.
+
+---
+
+## 2026-12-15 — Slice 3: WG-12 / WG-13, generated plans executed for real
+
+**Done.** `runner/execute.py` runs generated plans against the live stack using the
+same adapters that generated them, so there is no second hand-written path.
+
+**MEASURED — all four modes executed (client 1.10.1 / server 1.10.1, V2):**
+
+| Plan | Provenance | Result |
+|---|---|---|
+| atomic `WRITE.insert_values` | curated | PASS_SUPPORTED, rows 5/5 |
+| stateful `SCHEMA.rename_top -> READ.scan` | curated | PASS_SUPPORTED, rows 4/4 |
+| stateful `DELETE.row_mor -> FORMAT.upgrade_2_3 -> READ.scan` | search | PASS_SUPPORTED, rows 2/2 |
+| dynamic, same workload + server upgrade at boundary 1 | search | PASS_SUPPORTED |
+
+The dynamic plan performed a real `server_upgrade[1.10.1^1.12.0]` mid-workload:
+container replaced, both named volumes preserved, client process unchanged, **16/16
+durability checks passed before the suffix ran**, and the subsequent format upgrade
+and read both succeeded on the retained table. State was retained, not recreated.
+
+**WG-13 mutation test:** injecting `v=11` where the table holds `v=10` produced
+`FAIL_CORRECTNESS` and the two following steps were correctly marked `NOT_RUN` — the
+blocked-prefix rule working on a real run, not just in a unit test.
+
+**Bug caught while verifying, worth recording:** the first WG-12 run reported
+`rows 0/0 match=True` for every post-delete step. The seeded fixture inserted a single
+`p='b'` row, which `DELETE.row_mor` removed, so the whole suffix asserted an empty
+table against an empty table — green and meaningless. The seeded root now uses the
+real `base` fixture (four rows, two commits, two partition values, one NULL), so a
+delete leaves rows behind. Three guard tests added so this cannot regress.
+
+**Next:** gate 5 (execute the extension lanes), gate 6 (two live Spark actors),
+gates 7-9, clean-machine replay for WG-14.
+
+---
+
+## 2026-12-15 — Slice 4: gate 5 (upgrade extensions) MET
+
+`runner/extensions.py` + `iceberg-compat gate5`. Ten generated paths executed on the
+real stack, reported as a separate lane that does not feed core acceptance.
+
+| Path | Directions | Placement | Result |
+|---|---|---|---|
+| client_upgrade_b1 | client_upgrade | (1,) | PASS |
+| client_upgrade_b2 | client_upgrade | (2,) | PASS |
+| client_rollback_b1 | client_rollback | (1,) | PASS |
+| server_rollback_b1 | server_rollback | (1,) | PASS |
+| server_roundtrip_write | SU then SR | (1,2) | PASS |
+| server_roundtrip_nowrite | SU then SR | (1,1) same-boundary control | PASS |
+| mixed_server_first | SU then CU | (1,2) | PASS |
+| mixed_client_first | CU then SU | (1,2) | PASS |
+| format_upgrade_then_server_rollback | server_rollback | (2,) | PASS |
+| format_upgrade_then_client_rollback | client_rollback | (2,) | PASS |
+
+**MEASURED:** all four directions executed; volumes preserved and intermediate state
+validated (durability compare) at every one of the 14 transitions; no rollback used a
+database restore.
+
+**Two weaknesses found while verifying the first run, both fixed:**
+1. Client transitions recorded the pin change but never attested the *effective*
+   runtime, so a client "upgrade" that silently reused the old jars would have passed.
+   Now the reported runtime is checked against the requested pin and a mismatch is
+   FAIL_CORRECTNESS. Observed: 1.10.1->1.12.0 reports 1.12.0, 1.12.0->1.10.1 reports
+   1.10.1, in all six client transitions.
+2. The original workload never changed format, so "a rollback must preserve the current
+   format" was only unit-tested. Added two format-evolving paths with the transition
+   placed AFTER the explicit V2->V3 upgrade. Observed: metadata still reports
+   `format-version: 3` after rolling the server back to 1.10.1 and after rolling the
+   client back to 1.10.1, and the older binary read all 5 rows.
+
+**Not a general compatibility claim.** These are single executed cases on the oldest
+and newest pins at V2/V3, not the full matrix.
+
+**Next:** gate 6 (two live Spark actors on one table), then gates 7-9.
+
+---
+
+## 2026-12-15 — Slice 5: gate 6 (Spark cross-version interactions) MET
+
+`runner/interactions.py` + `iceberg-compat gate6`. Three lanes, all passing.
+
+| Lane | Detail | Result |
+|---|---|---|
+| static_history old->new | producer 1.10.1, target 1.12.0 | PASS, rows 2/2, 3/3, 3/3 |
+| static_history new->old | producer 1.12.0, target 1.10.1 | PASS, rows 2/2, 3/3, 3/3 |
+| coexistence | two SIMULTANEOUSLY live sessions, 1.10.1 and 1.12.0 | PASS |
+
+**MEASURED coexistence — this is the part that needed the retained-session driver:**
+- Two distinct Spark applications: `local-1797318848553` (1.10.1) and
+  `local-1797318848841` (1.12.0), started ~288ms apart and both alive together.
+- Actor A parked at a named barrier while actor B read A's rows and appended its own;
+  A's process stayed alive throughout (`a_alive_while_b_acts`,
+  `a_still_alive_after_b_finished` both true).
+- A then refreshed and saw B's row: 3/3 match. That could only happen with B's write
+  landing while A was live.
+- Actor provenance (`actor`, `actor_release`) recorded on every observation.
+- **0 transitions recorded.** Alternation is not a binary replacement: the server pin
+  and all stored state were untouched, and `server_container_unchanged` is true in the
+  sequential lanes.
+- No second engine: both actors are Spark.
+
+`retained_session.py` is now exercised for the first time, with named barriers added so
+two sessions can interleave. A single shared barrier could not have sequenced them.
+
+**Test hygiene fix:** my first interaction tests hard-coded a run-id path, which would
+have broken on the next run. They now locate the newest matching artifact and skip when
+no run exists, and assert that no comparison is a vacuous 0/0.
+
+**Next:** gates 7-9.
+
+---
+
+## 2026-12-15 — Slice 6: gate 4 (server-only upgrade) MET
+
+`runner/server_upgrade.py` + `iceberg-compat gate4`. Both session lanes pass with the
+client pin held constant throughout.
+
+**Retained lane — this is the one that answers mission 2:**
+- `same_session_spanned_upgrade: True`. The same Spark application (id ...364366188)
+  was alive before the server was replaced and continued afterwards; the Spark
+  container was never touched.
+- 16/16 durability checks passed BEFORE the session mutated anything.
+- Historical snapshot read through a tag created pre-upgrade: 2/2 rows, i.e. the
+  tagged state still shows what it showed when tagged.
+- Uniquely marked append after the upgrade: 4/4 rows.
+- The tag still shows 2 rows after that append, so the new write did not disturb
+  history.
+
+**Fresh lane** passes separately as the linked control, as the gate requires.
+
+**MEASURED finding, recorded as Q2 — the REST fixture rejects metadata-table and
+ref-suffix identifiers.** My first attempt read the tag as `table.tag_<name>` and got
+0 rows. Investigating:
+
+```
+SELECT ... FROM gate4.t VERSION AS OF 'pre_upgrade'   -> 2 rows (works)
+SELECT ... FROM gate4.t.tag_pre_upgrade               -> BadRequestException
+SELECT ... FROM gate4.t.refs                          -> BadRequestException
+     Malformed request: {"message":"Suspicious Path Character"}
+```
+
+Jetty inside the Apache REST fixture rejects the identifier at the HTTP layer before
+Iceberg parses it, and the client then cannot parse the error body either ("Cannot
+parse missing field: error"). This plausibly blocks the whole `META.*` family (16
+inventory operations) and all `tag_`/`branch_` suffix addressing against this catalog.
+
+Not worked around: gate 4 and the planner's `READ.snapshot_id_sql` adapter now use
+`VERSION AS OF`, which is the documented form. Whether this is a fixture limitation or
+a broader one is exactly what Q2 asks to decide -- the handover already warns the
+Apache fixture "is a test implementation, not a proxy for all commercial catalogs".
+
+**Next:** gate 7 (eight representative behaviours + mutation test).
+
+---
+
+## 2026-12-15 — Slice 7: gate 7 (operation granularity) MET
+
+`runner/granularity.py` + `iceberg-compat gate7`. All eight representative behaviours
+pass with assertions targeted at what is specific to each, not a generic row count.
+
+| Behaviour | Operation ID | Targeted assertion |
+|---|---|---|
+| append | WRITE.insert_values | exactly one new snapshot, operation=append, parent = previous current |
+| conditional overwrite | WRITE.conditional_overwrite | only predicate-matching rows replaced |
+| MERGE duplicate rejection | MERGE.duplicate_source | rejected, NO new snapshot, metadata pointer unchanged |
+| nested schema rename | SCHEMA.rename_nested | nested field **id** preserved, read from storage |
+| partition evolution | PART.add_identity | new spec id, old spec retained, transform not a column |
+| branch/tag time travel | REF.tag_create | tagged state unchanged by a later write |
+| delete semantics | DELETE.row_mor | rows gone AND a real position delete written |
+| maintenance | MAINT.rewrite_binpack | exact row multiset preserved, UUID preserved |
+
+All eight map to real inventory `operation_id`s and their reserved `test_id`s, verified
+against `spec/phase1/operations.json`.
+
+**Mutation tests both detect their specific assertion:**
+- wrong expected row -> FAIL_CORRECTNESS via `exact_rows`
+- mutated field-ID expectation -> FAIL_CORRECTNESS via `nested_field_id_preserved`
+
+**Three bugs of mine, found by running it:**
+
+1. **Nested rename syntax.** `RENAME COLUMN s.b TO s.label` is a PARSE_SYNTAX_ERROR;
+   the target must be the bare new name, `TO label`.
+2. **A false positive in my own mutation test.** It counted *any* failure as detection,
+   so the field-ID mutation "passed" purely because the rename statement was broken by
+   bug 1. A mutation now counts as detected only when exactly the targeted assertion
+   fails and the others still pass.
+3. **A wrong assertion about deletes, not an Iceberg defect.** MEASURED: a plain
+   `INSERT ... VALUES` with four rows writes **four data files**, one per row. So
+   `DELETE WHERE id = 1` matched a whole file and Iceberg satisfied it by dropping the
+   file -- `deleted-data-files=1`, `total-position-deletes=0` -- regardless of
+   `write.delete.mode=merge-on-read`. That is correct and more efficient behaviour, and
+   it is a different operation (`DELETE.metadata_partition`). Forcing one data file
+   with a `COALESCE(1)` hint makes the same delete produce a genuine merge-on-read
+   delete: `added-position-deletes=1`, no data files removed.
+
+Finding 3 generalises: **whether a DELETE becomes a metadata delete or a merge-on-read
+delete depends on data-file layout, not only on the write mode property.** Gate 8 will
+need the same control.
+
+Gate 8 moved to partial: V2 position deletes are now proven. Equality deletes and V3
+deletion vectors remain unproven.
+
+**Next:** gate 8 (equality deletes, V3 deletion vectors), then gate 9.
+
+---
+
+## 2026-12-15 — Slice 8: gate 8 (physical state coverage) MET
+
+`runner/physical.py` + `iceberg-compat gate8`. Representation is proven from **object
+storage**, which is client-independent, rather than from metadata tables -- see the Q2
+correction below for why that choice matters.
+
+| Case | Representation | Evidence | Result |
+|---|---|---|---|
+| position_delete_v2 | position delete | `...-deletes.parquet`, data file not rewritten, summary counts > 0 | PASS |
+| deletion_vector_v3 | deletion vector | `...-deletes.puffin`, NO new position delete parquet | PASS |
+| equality_delete | equality delete | Spark produced position deletes instead | BLOCKED_FIXTURE |
+
+**MEASURED, the clean V2-vs-V3 contrast:**
+```
+V2 merge-on-read delete -> 00000-2-...-00001-deletes.parquet
+V3 merge-on-read delete -> 00000-5-...-00001-deletes.puffin
+```
+That is CAP-V3-POSITION observed directly: V3 prohibits new position delete files and
+uses Puffin deletion vectors instead. The file extension is the proof, and no client
+sits between us and it.
+
+Equality deletes are blocked individually with evidence, which the gate explicitly
+permits ("Block unresolved fixture capabilities, not the entire core prototype").
+Gap G07 moves to partially closed: the absence of a Spark equality-delete producer is
+now confirmed rather than assumed.
+
+## CORRECTION — Q2 was too broad, and the real finding is bigger
+
+Yesterday I recorded Q2 as "the REST fixture rejects metadata-table identifiers". That
+framing is **withdrawn**. Re-testing across the matrix shows it is a client x server
+interaction, not a fixture property:
+
+| server | client 1.10.1 | client 1.12.0 |
+|---|---|---|
+| 1.10.1 | OK | OK |
+| 1.12.0 | **REJECTED** | OK |
+
+Rejection is `Malformed request: {"message":"Suspicious Path Character"}`, returned **by
+the server**, so it is server-observed evidence rather than a client-local rejection.
+Verified on the failing cell that ordinary operations are unaffected: client 1.10.1
+against server 1.12.0 created a table, inserted two rows and read back `count(*) = 2`.
+Only metadata-table access fails.
+
+This is an **old client + new server** incompatibility -- deck scenario 1, mission 1 --
+scoped to metadata-table addressing, and it is the first genuine compatibility finding
+of the project. It is NOT yet classified as FAIL_COMPATIBILITY: the mechanism is
+unconfirmed (likely path encoding meeting a newer bundled Jetty) and it has not been
+reproduced against a non-fixture catalog. Both are recorded in Q2 as what must be
+decided.
+
+Process note: I nearly shipped the wrong finding. It only surfaced because gate 8 needed
+metadata tables and I re-tested on a different client.
+
+**Next:** gate 9 (failure semantics), then gate 10 / clean-machine replay.
+
+---
+
+## 2026-12-15 — Slice 9: gate 9 (failure semantics) MET
+
+`runner/failures.py` + `iceberg-compat gate9`. Six cases, every write carrying a
+deterministic unique marker.
+
+| Case | Result | Key evidence |
+|---|---|---|
+| non-conflicting concurrent appends | PASS | both markers retained, exact final rows |
+| conflicting concurrent writes | PASS | allowed serial outcome, no lost update, no snapshot cascade |
+| known pre-commit failure | PASS_EXPECTED_REJECTION | no new snapshot, pointer unchanged, reconciled **ABORTED** |
+| response loss after commit | PASS | reconciled **COMMITTED**, no duplicate marker |
+| infrastructure failure | INCONCLUSIVE_INFRA | classified as infra, NOT as FAIL_COMPATIBILITY |
+| intentionally wrong data | PASS | wrong value, null-vs-string, missing and duplicate rows all detected |
+
+`reconcile_commit` decides COMMITTED / ABORTED / UNKNOWN from the catalog and committed
+state, never from the client's report -- that report is precisely what is missing when
+a response is lost. No retry or cleanup is attempted before reconciling.
+
+**Three bugs of mine, each instructive:**
+
+1. **`Popen.wait()` deadlock.** With `stdout=PIPE, stderr=PIPE`, Spark fills the 64 KiB
+   pipe buffer, the child blocks writing, and `wait()` never returns. Two runs sat at
+   600s and 900s before I diagnosed it. The manual probe used a shell redirect, which is
+   why it finished in 30s and misled me. Output now goes to a file.
+2. **Concurrent spark-sql corrupts a shared Derby metastore.** `spark-sql` enables Hive
+   support by default and creates `metastore_db` in the container working directory. Two
+   CONCURRENT sessions collided and left a stale lock that broke *every* subsequent
+   session in the container, with Derby stack traces that point nowhere near the cause.
+   Fixed globally by adding `spark.sql.catalogImplementation=in-memory` to
+   `catalog_conf()` -- nothing here needs a Hive metastore, the REST catalog is the
+   catalog. This affects every runner, not just gate 9.
+3. **A timer was the wrong mechanism for "response loss".** With Derby gone the insert
+   finished before the 15s sleep, so the client *did* observe its outcome and the
+   scenario silently never happened. My own assertion caught it. The kill is now
+   event-driven: poll the catalog until the commit is observed **server-side**, then kill
+   the client -- and also `pkill` inside the container, because killing the local
+   `docker exec` leaves the in-container JVM running and the response would not be lost
+   at all.
+
+Finding 2 is worth remembering: a stale Derby lock presents as unrelated catalog errors.
+
+**Next:** gate 10 -- clean-machine replay is the last outstanding item.
+
+---
+
+## 2026-12-15 — Slice 10: gate 10 (reproducibility) MET — all ten Phase 3 gates now pass
+
+`runner/replay.py` + `iceberg-compat gate10` / `iceberg-compat replay`.
+
+A reproduction manifest captures exact pins (client jars with sha512, server image and
+**source commit**, all supporting infrastructure), the deterministic fixture, the
+ordered plan, the oracle, and a case-level replay command. Replay rebuilds the case in
+an **isolated Compose project** -- its own containers, network and named volumes -- and
+must reach the same verdict.
+
+**A deliberately FAILING case was replayed**, not a passing one. Reproducing a pass is
+weak evidence; a case that passes for the wrong reason still passes. The manifest
+records `v=11` where the table holds `v=10`.
+
+```
+ok  lockfile_unchanged        ok  fixture_reproduced
+ok  client_jars_verified      ok  oracle_comparison
+ok  isolated_stack_healthy    ok  verdict_reproduced
+original verdict : FAIL_CORRECTNESS
+replayed verdict : FAIL_CORRECTNESS   => REPRODUCED
+```
+
+Replay refuses to run if the lockfile hash has drifted or a client jar fails its
+checksum -- replaying against different pins would not be a reproduction. The manifest
+contains no credentials (verified) and the isolated project is torn down afterwards.
+
+**Honest caveat, recorded in every manifest rather than glossed:** "clean machine" here
+means an isolated project with nothing inherited, not a different physical host. That
+part of the gate remains simulated.
+
+## Phase 3 acceptance gates: 10 / 10
+
+| Gate | Status |
+|---|---|
+| 1 Spec validation | met |
+| 2 Version independence | met |
+| 3 Persistence | met |
+| 4 Server-only upgrade | met |
+| 5 Upgrade extensions | met |
+| 6 Cross-version interactions | met |
+| 7 Operation granularity | met |
+| 8 Physical state coverage | met |
+| 9 Failure semantics | met |
+| 10 Reproducibility | met |
+
+Still open and NOT part of the ten: the real V4 experimental lane (partially
+executable; main-only features blocked) and the synthetic extensibility test.
+
+**Next:** the synthetic future-format extensibility test, which is the last separately
+mandatory Phase 3 item.
+
+---
+
+## 2026-12-15 — Slice 11: synthetic future-format extensibility MET
+
+`runner/extensibility.py` + `iceberg-compat extensibility`. Pure planner test, no
+containers. All seven checks pass.
+
+| Check | Result |
+|---|---|
+| registry entry parsed | PASS |
+| unknown capability stays blocked | PASS |
+| planned with mock capability | PASS |
+| fixture builder + validator seams | PASS |
+| adopted denominators unchanged | PASS (1/2/3/4 all 224 -> 224) |
+| reported in its own experimental lane | PASS (adopted 672, v4 224, synthetic 224) |
+| core unmodified | PASS (no core module mentions format 99) |
+
+The structural claim is narrow and that is deliberate: **adding a format is data plus
+adapters, never a core edit.** It is explicitly not evidence that Iceberg supports any
+future format, and it does not substitute for the real V4 lane.
+
+**Two real design gaps this test exposed and fixed:**
+
+1. **`CapabilityEvidence` was keyed only by `operation_id`.** The handover specifies
+   `CapabilityKey = {operation_id, actor_pin, server_pin, format, ...}`. It is now a
+   proper key with "any" wildcards and most-specific-wins, which is what lets a new
+   format supply mock capability without touching the planner -- and also lets a real
+   finding be scoped to one client x server cell, which Q2 will need.
+2. **Adapters were claiming `SUPPORTED` unconditionally.** `InsertValues` said "append
+   is supported on all in-scope formats" and therefore vouched for format 99, which
+   nobody has ever tested. Adapters now declare `evidenced_formats`; outside that range
+   the claim does not apply and the decision falls back to the ledger, i.e. UNKNOWN.
+   An adapter can no longer vouch for a format it has never seen.
+
+Gap 2 is the more serious one: without it, every future format would have been born
+"supported" by default. The synthetic test existing is what caught it.
+
+**Follow-up, same slice — two self-inflicted problems:**
+
+1. The `core_unmodified` check was a bare substring match for `"99"` across core
+   modules *including* `reports/status.py`. It failed on a prose status label that
+   merely described this test. A reporter describing a test in English is not
+   format-awareness. The check now scopes to planning and execution **logic**
+   (`planner/*`, `runner/execute.py`) and additionally asserts the synthetic id is
+   absent from the shipped registry, proving it arrived from outside.
+
+2. **I pushed a commit with two failing tests.** I piped `scripts/check.sh` into
+   `tail -3`, which discards the script's exit code -- the pipeline reports tail's
+   status -- and then ran `git commit` on the next line regardless. The gate was
+   decorative. Fixed forward rather than rewritten, and a note in `check.sh` records
+   that it must be invoked as `scripts/check.sh && git commit ...`.
+
+---
+
+## 2026-12-15 — Slice 12: status audit after review questions
+
+Three questions were put to the status page. Answering them honestly split into
+bookkeeping, one real gap, and one substantive item.
+
+**Stale labels (my fault, now corrected):**
+- **Gate 1** was "largely met". The requirement that a duplicate id, unknown fixture
+  or missing source must FAIL validation is in fact enforced -- verified by corrupting
+  a temp copy of the package: all three exit non-zero. What was missing was only a
+  regression test proving it. Added (`tests/unit/test_spec_validation_negative.py`,
+  5 tests). Gate 1 is **met**.
+- **WG-13** said unknown-commit reconciliation was unexercised. Gate 9 exercises
+  exactly that. Now PASS.
+- **WG-14** said clean-machine replay was not demonstrated. Gate 10 does it. Now PASS,
+  with the host caveat retained.
+- **G01 / G09** were "largely closed" with no actual outstanding work; both are now
+  "closed pending review".
+
+**One real gap, found by the question and fixed:** catalog DB schema was *captured*
+since slice 1 but never *compared*. `public_schema_tables` was absent from the identity
+checks, so a schema migration across a server upgrade would have passed unnoticed. It
+is now a durability check, which is what G03 actually asked for.
+
+**One substantive item, now partly closed:** the V4 lane was reachable but essentially
+unexercised -- no gate had run a single format-4 case. Gate 7 now runs at V4:
+
+```
+all eight representative behaviours PASS on a real format-version=4 table
+(client 1.12.0 / server 1.12.0), delete writing ...-deletes.puffin
+```
+
+That is the stable-release V4 lane genuinely executed, reported separately from
+adopted V1-V3 acceptance. Still blocked and unchanged: the three main-only draft
+features and the V4-R01 audit, both of which need the pinned-main build that ADR-0004
+deliberately deferred.
+
+---
+
+## Slice: catalog controls, attribution, and reproducibility (2026-12-16)
+
+Prompted by one observation from the user: *"you could have open two containers and
+connect them to the same postgres."* That sentence invalidated three separate
+"blocked, needs hardware we don't have" records. All three were wrong in the same
+way — a missing *process* recorded as a missing *machine*.
+
+**T1a — a second REST catalog.** Lakekeeper (Rust/axum) now runs digest-pinned on the
+same Postgres under the `control` Compose profile, alongside a second Apache fixture
+release (`rest-b`) on the same database and warehouse. The second fixture removes the
+server-replacement confound that every sequential cross-version cell necessarily
+carries; the second *implementation* separates an Iceberg protocol defect from a
+property of the Apache test fixture, which the JDBC control structurally could not do.
+
+Result: F-01's verdict is unchanged (`FAIL_COMPATIBILITY` — the cell genuinely fails)
+but its **attribution** is now the fixture's embedded Jetty, not the REST protocol.
+Verdict and attribution are separate fields, with a guard asserting that blaming the
+fixture never yields a pass.
+
+**U3 — "clean-machine replay".** One label over three questions. Split into
+reconstruction from committed state (closed: audited by `iceberg-compat provenance`,
+then proved by a real `--no-cache` rebuild, repeated against a genuinely empty Gradle
+dependency cache), CPU-architecture independence (closed: a
+native arm64 lane reproduced gate 8 across 22 assertions), and kernel/daemon/hardware
+(genuinely needs a second machine, and the least likely of the three to change an
+Iceberg verdict).
+
+### Defects this slice found, mostly our own
+
+- **Floating base images in our own Dockerfiles.** The no-floating-tags rule was
+  enforced on the lockfile but not on the `FROM` lines that decide which JDK a catalog
+  server is built with and runs on. Now index-digest pinned, with a guard.
+- **The rebuild check was not rebuilding.** First version omitted `--no-cache`:
+  18 seconds, git fetch and Gradle both `CACHED`, reported PASS with an identical jar
+  digest. The identical digest looked like the strongest evidence and was the clearest
+  symptom.
+- **`resolve` silently produced a less-resolved lockfile** when `--v4-commit` was
+  omitted — pinned-main artifacts vanished and the V4 lane reverted to
+  `BLOCKED_ARTIFACT`. It now reads the frozen SHA back from `built-images.json`.
+- **`available_platforms` was truncated at the first match**, so multi-arch images
+  looked single-arch. A conclusion drawn from that bad data ("Lakekeeper is amd64
+  only") was repeated for two commits before being rechecked.
+- Two label/number mismatches: the status page printed "{met} largely met" while
+  counting strictly `"met"`, and a hand-maintained test count that has drifted three
+  times is now deleted rather than updated.
+
+Unchanged theme: every harness defect found was a check that passed without checking
+anything, and all were caught by assertions rather than review.
+
+---
+
+## Phase 3 closed — gate 10 scope narrowed (2026-12-15)
+
+User decision D8: gate 10's "clean machine" does not require varying the kernel, Docker
+daemon or physical hardware, which are not Iceberg or catalog-server variables. U3c is
+withdrawn as out of scope rather than left `BLOCKED_TECHNICAL`. Gate 10 and WG-14 move
+to met/PASS; STATUS.md now reads 10/10 gates, 16/16 WG, Phase 3 COMPLETE.
+
+**Not measured, and stated as such:** no new run. The failing-case replay still ran in
+an isolated Compose project on this host, not from a fresh clone on another machine.
+

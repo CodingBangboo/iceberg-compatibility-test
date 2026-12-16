@@ -1,0 +1,16 @@
+capability_id,behavior,evidence_release_or_bound,last_engine_release,source,interpretation
+CAP-SPARK35,Spark 3.5 runtime artifact range,1.4.0,1.12.0,https://iceberg.apache.org/multi-engine-support/,Engine-level support only; individual patch artifacts and Scala ABI unresolved
+CAP-REST-VIEWS,REST and JDBC view support; Spark 3.4/3.5 SQL views,1.5.0,,https://iceberg.apache.org/releases/,Release-note introduction; exact view operations and catalog implementation need probes
+CAP-MERGE-SOURCE,Spark 3.5 WHEN NOT MATCHED BY SOURCE,1.4.0,,https://iceberg.apache.org/releases/,Spark-specific clause; not universal across engine versions
+CAP-FAST-FORWARD,Spark fast_forward procedure,1.4.0,,https://iceberg.apache.org/releases/,Release-note introduction; procedure parameters may evolve
+CAP-REST-RETRY,REST retry handling for 502 and 504,1.5.1,,https://iceberg.apache.org/releases/,"Regression boundary, not first general retry implementation"
+CAP-JDBC-MIGRATION,JDBC V0 to V1 schema commit fix,1.5.1,,https://iceberg.apache.org/releases/,High-risk catalog persistence migration boundary
+CAP-V3,V3 table capabilities,unknown,,https://iceberg.apache.org/spec/,Spec adoption does not establish per-engine support or first release
+CAP-V4,V4 under development,excluded,,https://iceberg.apache.org/spec/,Track separately; no production support claim
+CAP-PURGE,Lakekeeper server-side purge setting for Iceberg 1.12+,1.12.0,,https://docs.lakekeeper.io/docs/latest/engines/,"Catalog-specific guidance, not universal purge behavior"
+CAP-DV,Core DV read/write and Spark V3 DV writes,1.8.0,,https://iceberg.apache.org/releases/,Release-note evidence; format and individual engine/catalog capability probes still required
+CAP-RETRY-REVERSAL,Stop retrying 502/504 due to self-conflict/corruption risk,1.9.2,,https://iceberg.apache.org/releases/,Regression against 1.5.1 behavior; targeted unknown-commit tests
+CAP-VERSION-REPORT,1.9.0 reports unknown through version API,1.9.0,1.9.0,https://iceberg.apache.org/releases/,Fixed 1.9.1; artifact hash is required evidence
+CAP-JAVA,Java 11 support removed,1.11.0,,https://iceberg.apache.org/releases/,Pin Java runtime separately
+CAP-SPARK34,Spark 3.4 removed,1.12.0,,https://iceberg.apache.org/releases/,Reason to hold Spark 3.5 constant
+CAP-V3-POSITION,V3 prohibits new position delete files,format 3,,https://iceberg.apache.org/spec/,Inherited position deletes remain readable; new position deletes use DVs

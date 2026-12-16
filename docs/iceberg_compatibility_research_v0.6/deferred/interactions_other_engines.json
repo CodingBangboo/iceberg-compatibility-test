@@ -1,0 +1,38 @@
+[
+  {
+    "interaction_id": "INT.flink_equality_spark",
+    "fixture_id": "equality_deleted",
+    "history": [],
+    "target_operation_id": "DELETE.equality_read",
+    "transition_family": "interoperability",
+    "rationale": "Cross-engine physical delete encoding",
+    "additional_assertion": "Spark sees exact rows",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters"
+  },
+  {
+    "interaction_id": "INT.spark_position_flink",
+    "fixture_id": "position_deleted",
+    "history": [],
+    "target_operation_id": "FLINK.read_deletes",
+    "transition_family": "interoperability",
+    "rationale": "Reverse direction position delete interoperability",
+    "additional_assertion": "Flink sees exact rows",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters"
+  },
+  {
+    "interaction_id": "INT.flink_upsert_spark",
+    "fixture_id": "identifier",
+    "history": [],
+    "target_operation_id": "FLINK.upsert",
+    "transition_family": "interoperability",
+    "rationale": "Equality field handling",
+    "additional_assertion": "Spark independently verifies upsert result",
+    "history_steps": [],
+    "target_actor": "consumer",
+    "status": "candidate_requires_concrete_parameters"
+  }
+]

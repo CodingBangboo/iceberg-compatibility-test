@@ -1,0 +1,152 @@
+{
+  "format_id": 4,
+  "lane": "experimental",
+  "priority": "P0",
+  "required": true,
+  "authorization": "user_approved_no_additional_scope_approval_required",
+  "status": "implementation_and_feature_audit_open",
+  "source_baseline": {
+    "repository": "https://github.com/apache/iceberg",
+    "ref_for_discovery": "main",
+    "resolved_commit": null,
+    "specification": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+    "specification_commit": null,
+    "status": "unresolved; freeze exact code and draft specification revisions before execution"
+  },
+  "required_work": [
+    {
+      "id": "V4-R01",
+      "owner": "A",
+      "requirement": "Audit draft specification and pinned main code/tests, enumerate implemented, partial, absent and unknown features at operation/parameter granularity; retain source permalinks and evidence per feature."
+    },
+    {
+      "id": "V4-R02",
+      "owner": "B",
+      "requirement": "Build and attest real client/server artifacts from exact main commit(s), record JAR hashes, image digests, dependency lock, Spark runtime and persistent backend; no floating main or latest tags in executions."
+    },
+    {
+      "id": "V4-R03",
+      "owner": "A,C,D,E",
+      "requirement": "Extend active operation/fixture/oracle registries with V4-specific variants and stable IDs. Reuse seven approved scenario classifications and existing templates, bind concrete client/server capabilities and historical state; include safe-negative older actor cases only with evidence."
+    },
+    {
+      "id": "V4-R04",
+      "owner": "B,C,D,E,F",
+      "requirement": "Execute every admissible reviewed V4 Spark/catalog obligation across all seven mandatory classifications, all release pairs (including stable-to-stable V4 obligations), atomic/stateful/dynamic workloads, all four directed binary transitions and mixed paths; observe actual request boundary, preserve persistent state and apply independent oracles. Retain unavailable/unsafe/unknown paths with explicit blockers. Separate results from adopted formats."
+    },
+    {
+      "id": "V4-R05",
+      "owner": "G,H",
+      "requirement": "Publish independent experimental coverage ledger with feature evidence, planned/admitted/blocked/executed counts, canonical verdicts, replay artifacts and explicit gaps. Never treat blocked, absent, partial or unknown as passed or supported."
+    },
+    {
+      "id": "V4-R06",
+      "owner": "A,C,G",
+      "requirement": "For each new reviewed main commit, re-audit capability deltas, update registry, regenerate affected obligations through shared planner, preserve prior run provenance and rerun affected tests. No core framework redesign."
+    }
+  ],
+  "ledger_contract": {
+    "required_fields": [
+      "feature_id",
+      "draft_spec_source_and_revision",
+      "implementation_source_and_commit",
+      "operation_ids",
+      "client_capability_evidence",
+      "server_capability_evidence",
+      "implementation_status",
+      "required_scenario_types",
+      "fixture_ids",
+      "expected_outcome_and_oracle",
+      "binding_status",
+      "blocker_reason_if_any",
+      "case_ids",
+      "result_artifact_refs"
+    ],
+    "implementation_statuses": [
+      "implemented",
+      "partial",
+      "not_implemented",
+      "unknown"
+    ],
+    "rules": [
+      "Retain every draft feature obligation, including absent and unknown.",
+      "Partially implemented features split into executable variants and explicit gaps.",
+      "Evidence-backed unsupported behavior may produce a negative case; unknown capability is not expected rejection.",
+      "Use the canonical verdict taxonomy; execution status is independent of feature support."
+    ]
+  },
+  "acceptance": {
+    "phase3": "Mandatory real V4 vertical slice with pinned artifacts on actual format-version=4 tables, independent oracle and baseline controls; demonstrate atomic, stateful and dynamic modes and each of the four transition directions wherever executable. Unavailable required paths remain BLOCKED, not passed; synthetic test is separate.",
+    "phase4": "Every reviewed draft feature has a ledger entry and mapped operation variants or explicit blockers; implement all executable V4 cases, including core directed pairs and fixed-client upgrades, and retain seven-scenario applicability. Include all four transition directions and mixed paths, stateful and dynamic V4 obligations.",
+    "phase5": "Run all admitted required V4 obligations and publish separate results, unresolved gaps and exact source/artifact pins; no claim of stable V4 support. Actual failed tests are valid research outcomes, not implementation omissions.",
+    "synthetic_extensibility": "Still mandatory independently; does not substitute for real V4 testing."
+  },
+  "stable_acceptance_isolation": true,
+  "future_formats": "Keep extensible registry for future format IDs; V4 is already authorized; other draft formats require reviewed scope and capability evidence.",
+  "initial_audit_leads": [
+    {
+      "feature_id": "V4-LEAD-01",
+      "feature": "adaptive metadata tree",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    },
+    {
+      "feature_id": "V4-LEAD-02",
+      "feature": "relative metadata paths",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    },
+    {
+      "feature_id": "V4-LEAD-03",
+      "feature": "combined data-file/deletion-vector entry",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    },
+    {
+      "feature_id": "V4-LEAD-04",
+      "feature": "inherited equality deletes versus prohibition on new writes",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    },
+    {
+      "feature_id": "V4-LEAD-05",
+      "feature": "new data types and constraints",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    },
+    {
+      "feature_id": "V4-LEAD-06",
+      "feature": "default value expressions",
+      "implementation_status": "unknown",
+      "operation_ids": [],
+      "source": "https://iceberg.apache.org/spec/#version-4-metadata-structure-and-representation",
+      "status": "research_lead_not_exhaustive_not_verified"
+    }
+  ],
+  "mandatory_matrix_and_workloads": {
+    "all_release_pairs_initial_format_4": true,
+    "modes": [
+      "atomic",
+      "stateful",
+      "dynamic"
+    ],
+    "transition_types": [
+      "server_upgrade",
+      "server_rollback",
+      "client_upgrade",
+      "client_rollback"
+    ],
+    "contract": "phase2/workload_transition_contract.json",
+    "rule": "Stable releases also register V4 obligations. Main builds add bindings, not replace stable pair ledger. Real supported V4 workload and transition paths mandatory wherever executable; blocked stays blocked."
+  }
+}

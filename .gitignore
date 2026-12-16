@@ -1,0 +1,30 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Verified client jars (~430 MB). Reproduced by `iceberg-compat fetch-jars`, which
+# re-verifies every checksum against the lockfile. MANIFEST.json IS tracked, so the
+# expected hashes stay in version control.
+infra/jars/*/*.jar
+
+# Generated per-run evidence. Each run writes a fresh directory; nothing here is
+# edited back into spec/. Bulk logs and captures stay out of git, but the two
+# narrative records are the Phase 3 gate evidence and are tracked.
+artifacts/**
+!artifacts/**/
+!artifacts/*/STATUS.md
+!artifacts/*/quickstart/INSPECTION.md
+artifacts/build-logs/
+
+# Rendered from resolved-lock.json by `iceberg-compat render-env`; never hand-edited.
+# .env.* covers control lanes (e.g. .env.arm64 for the architecture control), which
+# are generated the same way and are equally not a source of truth.
+infra/compose/.env
+infra/compose/.env.*
+
+# Scratch state for the current session's run id.
+.current_run_id
+.v4_commit
+.v4_spec_commit

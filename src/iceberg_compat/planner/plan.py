@@ -1,0 +1,490 @@
+"""Top-level planning: registration, binding, interleaving and admission.
+
+Registration order is the point of this module. The full census -- every
+``C x S x format`` configuration cell and all four directed edge families -- is
+registered **before** any capability gating, because
+`workload_transition_contract.json#/generation_rule` forbids pruning the raw grid.
+Only afterwards is a bounded execution subset expanded into detailed workload and
+placement obligations.
+
+The small Phase 3 execution subset never redefines the census: the two are reported
+separately, and the ledger carries both.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from .admission import validate_stepwise
+from .ledger import (
+    ATOMIC,
+    DYNAMIC,
+    STATEFUL,
+    CoverageLedger,
+    Obligation,
+    candidate_identity,
+    case_identity,
+)
+from .operations import CapabilityEvidence, Registry, bind
+from .releases import (
+    Node,
+    bounded_walks,
+    compile_schedule,
+    configuration_grid,
+    directed_edges,
+    placement_vectors,
+)
+from .state import PlanningState
+from .workloads import (
+    GenerationLedger,
+    Policy,
+    Workload,
+    explore,
+    initial_state,
+    load_curated,
+    union,
+)
+
+
+@dataclass
+class PlanInputs:
+    clients: tuple[str, ...]
+    servers: tuple[str, ...]
+    formats: tuple[int, ...]
+    inventory_ids: tuple[str, ...]
+    interactions: list[dict]
+    resolved_pins: dict
+    #: Release pairs actually expanded into detailed obligations in Phase 3.
+    execution_clients: tuple[str, ...] = ()
+    execution_servers: tuple[str, ...] = ()
+
+
+def load_inputs(repo: Path, *, execution_subset: int = 2) -> PlanInputs:
+    """Read the census from the spec and the lockfile. Nothing hard-coded."""
+    spec = repo / "spec"
+    manifest = json.loads((spec / "phase1" / "version_manifest.json").read_text())
+    registry_file = json.loads((spec / "phase1" / "format_registry.json").read_text())
+    inventory = json.loads((spec / "phase1" / "operations.json").read_text())
+    interactions = json.loads((spec / "phase2" / "interactions.json").read_text())
+
+    clients = tuple(c["iceberg_release"] for c in manifest["client_candidates"])
+    servers = tuple(s["iceberg_release"] for s in manifest["catalog_candidates"])
+    formats = tuple(int(e["format_id"]) for e in registry_file["entries"])
+
+    lock_path = repo / "resolved-lock.json"
+    resolved = json.loads(lock_path.read_text()) if lock_path.exists() else {}
+
+    # Oldest and newest, which is what the handover's initial acceptance lane asks for.
+    subset_clients = (clients[0], clients[-1])[:execution_subset] if clients else ()
+    subset_servers = (servers[0], servers[-1])[:execution_subset] if servers else ()
+
+    return PlanInputs(
+        clients=clients,
+        servers=servers,
+        formats=formats,
+        inventory_ids=tuple(o["operation_id"] for o in inventory),
+        interactions=interactions,
+        resolved_pins=_pin_digests(resolved),
+        execution_clients=subset_clients,
+        execution_servers=subset_servers,
+    )
+
+
+def _pin_digests(lockfile: dict) -> dict:
+    """Exact artifact identities that a case ID binds to."""
+    pins: dict = {"client": {}, "server": {}}
+    for pin in (lockfile.get("axes") or {}).get("iceberg_client_release", []):
+        if pin.get("status") == "RESOLVED":
+            pins["client"][pin["iceberg_version"]] = [
+                a.get("sha512") or a.get("sha256") or a.get("sha1")
+                for a in pin.get("artifacts") or []
+            ]
+    for pin in (lockfile.get("axes") or {}).get("iceberg_catalog_server_release", []):
+        if pin.get("status") == "RESOLVED":
+            pins["server"][pin["iceberg_version"]] = pin.get("source_commit") or pin.get(
+                "image_digest"
+            )
+    return pins
+
+
+def build_workload_pool(
+    registry: Registry,
+    policy: Policy,
+    evidence: CapabilityEvidence,
+    inputs: PlanInputs,
+    *,
+    table_format: int,
+    curated_limit: int | None = None,
+) -> tuple[list[Workload], GenerationLedger, list[dict]]:
+    """Curated seeds plus bounded search, merged on exact semantic identity."""
+    generated, generation_ledger = explore(
+        initial_state(table_format, seeded=False),
+        registry,
+        policy,
+        evidence,
+        table_format=table_format,
+        root_fixture="empty",
+    )
+    seeded, seeded_ledger = explore(
+        initial_state(table_format, seeded=True),
+        registry,
+        policy,
+        evidence,
+        table_format=table_format,
+        root_fixture="base",
+    )
+    generation_ledger.expansions.extend(seeded_ledger.expansions)
+    generation_ledger.unresolved.extend(seeded_ledger.unresolved)
+    generation_ledger.frontier.extend(seeded_ledger.frontier)
+    generation_ledger.rejected.extend(seeded_ledger.rejected)
+
+    curated, rejections = load_curated(
+        inputs.interactions, registry, policy, table_format=table_format, limit=curated_limit
+    )
+    return union(generated, seeded, curated), generation_ledger, rejections
+
+
+def _resolved_for(inputs: PlanInputs, client: str, server: str) -> dict:
+    return {
+        "client": {client: inputs.resolved_pins.get("client", {}).get(client)},
+        "server": {server: inputs.resolved_pins.get("server", {}).get(server)},
+    }
+
+
+def generate(
+    inputs: PlanInputs,
+    *,
+    policy: Policy | None = None,
+    evidence: CapabilityEvidence | None = None,
+    max_workloads: int = 6,
+    max_transitions_for_paths: int = 2,
+    full_atomic: bool = False,
+) -> tuple[CoverageLedger, list[Obligation]]:
+    policy = policy or Policy()
+    evidence = evidence or CapabilityEvidence()
+    registry = Registry(inputs.inventory_ids)
+    ledger = CoverageLedger()
+
+    # --- 1. register the FULL census, before any gating -------------------------
+    ledger.operation_readiness = registry.readiness()
+    ledger.configurations = configuration_grid(inputs.clients, inputs.servers, inputs.formats)
+    ledger.edges = directed_edges(inputs.clients, inputs.servers)
+    ledger.notes.append(
+        f"Census registered before capability gating: "
+        f"{len(ledger.configurations)} configuration cells, {len(ledger.edges)} directed edges "
+        f"across {len(inputs.clients)} client x {len(inputs.servers)} server releases "
+        f"x formats {list(inputs.formats)}."
+    )
+
+    execution_clients = inputs.execution_clients or inputs.clients
+    execution_servers = inputs.execution_servers or inputs.servers
+    ledger.notes.append(
+        f"Phase 3 execution subset expanded into detailed obligations: "
+        f"clients {list(execution_clients)} x servers {list(execution_servers)}. "
+        "This subset does not redefine the census above."
+    )
+
+    obligations: list[Obligation] = []
+
+    # --- 2. atomic obligations --------------------------------------------------
+    # Every inventory operation stays visible through operation_readiness. Atomic
+    # obligations are materialised for adapter-ready operations unless full_atomic
+    # is requested, which expands the entire inventory (Phase 4 scale).
+    atomic_operations = (
+        inputs.inventory_ids if full_atomic else tuple(sorted(registry.adapters))
+    )
+    for client in execution_clients:
+        for server in execution_servers:
+            for table_format in inputs.formats:
+                for operation_id in atomic_operations:
+                    workload = Workload(
+                        actions=(bind(operation_id),),
+                        initial_format=table_format,
+                        provenance=("atomic",),
+                    )
+                    candidate = candidate_identity(
+                        mode=ATOMIC, client=client, server=server,
+                        initial_format=table_format,
+                        workload_identity=workload.semantic_identity,
+                        path=(), placements=(), session_mode="fresh",
+                        policy_version=policy.policy_version,
+                    )
+                    adapter = registry.get(operation_id)
+                    status = "REGISTERED" if adapter else "NO_ADAPTER"
+                    obligations.append(
+                        Obligation(
+                            candidate_id=candidate, mode=ATOMIC, client=client,
+                            server=server, initial_format=table_format,
+                            workload_identity=workload.semantic_identity,
+                            operations=(operation_id,), provenance=("atomic",),
+                            status=status,
+                            reasons=()
+                            if adapter
+                            else ("adapter not implemented in Phase 3; Phase 4 gap",),
+                        )
+                    )
+
+    # --- 3. stateful and dynamic obligations ------------------------------------
+    edges = ledger.edges
+    for table_format in inputs.formats:
+        pool, generation_ledger, rejections = build_workload_pool(
+            registry, policy, evidence, inputs, table_format=table_format
+        )
+        if table_format == inputs.formats[0]:
+            ledger.generation_counts = generation_ledger.counts()
+            ledger.curated_rejections = rejections
+            curated_loaded = [w for w in pool if "curated" in w.provenance]
+            ledger.generation_counts["curated_declared"] = len(inputs.interactions)
+            ledger.generation_counts["curated_compiled"] = len(curated_loaded)
+            ledger.generation_counts["curated_rejected"] = len(rejections)
+            ledger.notes.append(
+                f"Curated lane: {len(curated_loaded)} of {len(inputs.interactions)} declared "
+                f"interactions compiled into workloads; {len(rejections)} retained with "
+                "explicit reasons (mostly NO_ADAPTER, a Phase 4 gap). Single-operation "
+                "curated records are atomic rather than stateful and are bound as such."
+            )
+
+        # Curated histories are mandatory and must never be truncated away; the
+        # search lane is what gets bounded. ("Emit all mandatory curated histories",
+        # addendum section 5.2.)
+        curated_all = [w for w in pool if "curated" in w.provenance]
+        eligible = [w for w in pool if len(w) >= 2]
+        curated_pool = [w for w in eligible if "curated" in w.provenance]
+        search_pool = [w for w in eligible if "curated" not in w.provenance]
+        # Curated histories are mandatory and are never truncated away; only the
+        # search lane is bounded. Single-action curated records still appear, bound
+        # as atomic obligations below.
+        pool = curated_pool + search_pool[:max_workloads]
+        curated_atomic = [w for w in curated_all if len(w) == 1]
+
+        for client in execution_clients:
+            for server in execution_servers:
+                for workload in curated_atomic:
+                    root = initial_state(
+                        table_format, seeded=workload.root_fixture != "empty"
+                    )
+                    schedule = compile_schedule(workload.actions, (), ())
+                    admission = validate_stepwise(
+                        schedule, root, registry, evidence, client=client, server=server
+                    )
+                    candidate = candidate_identity(
+                        mode=ATOMIC, client=client, server=server,
+                        initial_format=table_format,
+                        workload_identity=workload.semantic_identity,
+                        path=(), placements=(), session_mode="fresh",
+                        policy_version=policy.policy_version,
+                    )
+                    obligations.append(
+                        _obligation(
+                            candidate, ATOMIC, client, server, table_format, workload,
+                            (), (), admission, inputs,
+                        )
+                    )
+                for workload in pool:
+                    # Replay from the workload's OWN root: a sequence generated from a
+                    # seeded fixture is not valid from an empty catalog.
+                    root = initial_state(
+                        table_format, seeded=workload.root_fixture != "empty"
+                    )
+                    # Stateful: fixed pins, ordered operations on one evolving table.
+                    schedule = compile_schedule(workload.actions, (), ())
+                    admission = validate_stepwise(
+                        schedule, root, registry, evidence, client=client, server=server
+                    )
+                    candidate = candidate_identity(
+                        mode=STATEFUL, client=client, server=server,
+                        initial_format=table_format,
+                        workload_identity=workload.semantic_identity,
+                        path=(), placements=(), session_mode="fresh",
+                        policy_version=policy.policy_version,
+                    )
+                    obligations.append(
+                        _obligation(
+                            candidate, STATEFUL, client, server, table_format, workload,
+                            (), (), admission, inputs,
+                        )
+                    )
+
+                    # Dynamic: interleave bounded walks at every meaningful boundary.
+                    start = Node(client, server)
+                    for path in bounded_walks(start, edges, max_transitions_for_paths):
+                        from .releases import placement_vectors
+
+                        for placements in placement_vectors(
+                            len(workload), len(path),
+                            allow_same_boundary=policy.allow_same_boundary,
+                        ):
+                            schedule = compile_schedule(workload.actions, path, placements)
+                            admission = validate_stepwise(
+                                schedule, root, registry, evidence,
+                                client=client, server=server,
+                            )
+                            path_labels = tuple(t.describe() for t in path)
+                            candidate = candidate_identity(
+                                mode=DYNAMIC, client=client, server=server,
+                                initial_format=table_format,
+                                workload_identity=workload.semantic_identity,
+                                path=path_labels, placements=placements,
+                                session_mode="fresh",
+                                policy_version=policy.policy_version,
+                            )
+                            obligations.append(
+                                _obligation(
+                                    candidate, DYNAMIC, client, server, table_format,
+                                    workload, path_labels, placements, admission, inputs,
+                                )
+                            )
+
+    for obligation in obligations:
+        ledger.add(obligation)
+    return ledger, obligations
+
+
+def _obligation(
+    candidate_id: str,
+    mode: str,
+    client: str,
+    server: str,
+    table_format: int,
+    workload: Workload,
+    path: tuple[str, ...],
+    placements: tuple[int, ...],
+    admission,
+    inputs: PlanInputs,
+) -> Obligation:
+    status = "ADMITTED" if admission.admitted else "BLOCKED"
+    if admission.admitted and any(
+        s.status == "EXPECTED_NEGATIVE" for s in admission.steps
+    ):
+        status = "ADMITTED_WITH_EXPECTED_NEGATIVE"
+    # A case ID is minted only for admitted plans with resolved pins.
+    resolved = _resolved_for(inputs, client, server)
+    has_pins = bool(resolved["client"].get(client)) and bool(resolved["server"].get(server))
+    case_id = case_identity(candidate_id, resolved) if admission.admitted and has_pins else None
+    return Obligation(
+        candidate_id=candidate_id,
+        mode=mode,
+        client=client,
+        server=server,
+        initial_format=table_format,
+        workload_identity=workload.semantic_identity,
+        operations=tuple(a.operation_id for a in workload.actions),
+        path=path,
+        placements=placements,
+        provenance=workload.provenance,
+        origin_ids=workload.origin_ids,
+        tags=workload.tags,
+        status=status,
+        reasons=tuple(admission.reasons),
+        case_id=case_id,
+        step_decisions=tuple(s.as_dict() for s in admission.steps),
+        verification_points=tuple(admission.verification_points),
+    )
+
+
+def representative_plans(
+    inputs: PlanInputs,
+    *,
+    client: str,
+    server: str,
+    upgrade_to_server: str | None = None,
+    table_format: int = 2,
+    policy: Policy | None = None,
+    evidence: CapabilityEvidence | None = None,
+) -> list[dict]:
+    """A small, deterministic set of executable plans covering every mode.
+
+    Returns atomic, curated-stateful, search-stateful and dynamic plans so WG-12 can
+    exercise one of each through the real executor rather than only the planner.
+    Each entry carries the compiled schedule and the root it must be replayed from.
+    """
+    policy = policy or Policy(max_semantic_operations=3, max_binary_transitions=1)
+    evidence = evidence or CapabilityEvidence()
+    registry = Registry(inputs.inventory_ids)
+    pool, _, _ = build_workload_pool(
+        registry, policy, evidence, inputs, table_format=table_format
+    )
+
+    def admitted(workload: Workload, path, placements):
+        root = initial_state(table_format, seeded=workload.root_fixture != "empty")
+        schedule = compile_schedule(workload.actions, path, placements)
+        decision = validate_stepwise(
+            schedule, root, registry, evidence, client=client, server=server
+        )
+        return root, schedule, decision
+
+    selected: list[dict] = []
+
+    def add(kind: str, mode: str, workload: Workload, path=(), placements=()):
+        root, schedule, decision = admitted(workload, path, placements)
+        if not decision.admitted:
+            return False
+        path_labels = tuple(t.describe() for t in path)
+        candidate = candidate_identity(
+            mode=mode, client=client, server=server, initial_format=table_format,
+            workload_identity=workload.semantic_identity, path=path_labels,
+            placements=placements, session_mode="fresh",
+            policy_version=policy.policy_version,
+        )
+        obligation = _obligation(
+            candidate, mode, client, server, table_format, workload,
+            path_labels, placements, decision, inputs,
+        )
+        selected.append(
+            {
+                "kind": kind,
+                "obligation": obligation,
+                "schedule": schedule,
+                "root": root,
+                "workload": workload,
+                "registry": registry,
+                "evidence": evidence,
+            }
+        )
+        return True
+
+    # Atomic: one target operation from a seeded fixture.
+    for workload in pool:
+        if len(workload) == 1 and workload.root_fixture != "empty":
+            if add("atomic", ATOMIC, workload):
+                break
+
+    # Stateful, curated provenance.
+    for workload in pool:
+        if "curated" in workload.provenance and len(workload) >= 2:
+            if add("stateful_curated", STATEFUL, workload):
+                break
+
+    # Stateful, search provenance.
+    for workload in pool:
+        if "curated" not in workload.provenance and len(workload) >= 2:
+            if add("stateful_search", STATEFUL, workload):
+                break
+
+    # Dynamic: a real server upgrade placed mid-workload.
+    if upgrade_to_server and upgrade_to_server != server:
+        edges = directed_edges(inputs.clients, inputs.servers)
+        upgrade = next(
+            (
+                e for e in edges
+                if e.direction == "server_upgrade"
+                and e.source == Node(client, server)
+                and e.target == Node(client, upgrade_to_server)
+            ),
+            None,
+        )
+        if upgrade is not None:
+            for workload in pool:
+                if len(workload) < 2:
+                    continue
+                placements = placement_vectors(len(workload), 1)
+                placed = False
+                for placement in placements:
+                    if add("dynamic_server_upgrade", DYNAMIC, workload, (upgrade,), placement):
+                        placed = True
+                        break
+                if placed:
+                    break
+    return selected

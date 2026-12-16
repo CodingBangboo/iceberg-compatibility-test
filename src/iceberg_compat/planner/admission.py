@@ -1,0 +1,249 @@
+"""Stepwise revalidation after version binding and interleaving.
+
+A workload that was valid under its original fixed pins is **not** assumed valid
+after a transition. The schedule is replayed from the initial state, and at each step
+the operation is checked against the state it actually reaches and the pins effective
+at that moment (addendum section 6.3).
+
+Suffix handling is the part that protects the findings: a blocked, unknown or
+rejected step makes the remaining operations unexecuted, never silently successful.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+
+from .operations import Capability, CapabilityEvidence, Registry
+from .releases import Transition
+from .state import PlanningState
+
+
+@dataclass
+class StepDecision:
+    index: int
+    kind: str  # operation | transition
+    label: str
+    status: str
+    reason: str = ""
+    capability: str | None = None
+    #: Snapshot of the two format fields, which must never be conflated.
+    initial_format: int | None = None
+    current_format: int | None = None
+    client_pin: str | None = None
+    server_pin: str | None = None
+
+    def as_dict(self) -> dict:
+        return dict(self.__dict__)
+
+
+# Step statuses. Distinct from runtime verdicts, which stay in correctness_verdicts.json.
+ADMITTED = "ADMITTED"
+EXPECTED_NEGATIVE = "EXPECTED_NEGATIVE"
+BLOCKED_CAPABILITY_UNKNOWN = "BLOCKED_CAPABILITY_UNKNOWN"
+KNOWN_UNSUPPORTED = "KNOWN_UNSUPPORTED"
+NOT_APPLICABLE = "NOT_APPLICABLE"
+NO_ADAPTER = "NO_ADAPTER"
+NOT_RUN_BLOCKED_PREFIX = "NOT_RUN_BLOCKED_PREFIX"
+TRANSITION_APPLIED = "TRANSITION_APPLIED"
+TRANSITION_GUARDED = "TRANSITION_GUARDED"
+
+
+@dataclass
+class AdmissionResult:
+    admitted: bool
+    steps: list[StepDecision] = field(default_factory=list)
+    reasons: list[str] = field(default_factory=list)
+    final_state: PlanningState | None = None
+    #: Verification obligations the executor must satisfy, in order.
+    verification_points: list[dict] = field(default_factory=list)
+
+    @property
+    def blocked_at(self) -> int | None:
+        for step in self.steps:
+            if step.status in {
+                BLOCKED_CAPABILITY_UNKNOWN,
+                KNOWN_UNSUPPORTED,
+                NOT_APPLICABLE,
+                NO_ADAPTER,
+            }:
+                return step.index
+        return None
+
+    def as_dict(self) -> dict:
+        return {
+            "admitted": self.admitted,
+            "steps": [s.as_dict() for s in self.steps],
+            "reasons": self.reasons,
+            "blocked_at_step": self.blocked_at,
+            "verification_points": self.verification_points,
+        }
+
+
+def validate_stepwise(
+    schedule: tuple[tuple[str, object], ...],
+    root: PlanningState,
+    registry: Registry,
+    evidence: CapabilityEvidence,
+    *,
+    client: str,
+    server: str,
+    session_mode: str = "fresh",
+) -> AdmissionResult:
+    """Replay a compiled schedule and classify every step."""
+    state = replace(root, client_pin=client, server_pin=server, session_mode=session_mode)
+    result = AdmissionResult(admitted=True)
+    suffix_blocked = False
+
+    for index, (kind, item) in enumerate(schedule, start=1):
+        if kind == "transition":
+            transition: Transition = item  # type: ignore[assignment]
+            if suffix_blocked:
+                result.steps.append(
+                    StepDecision(index, "transition", transition.describe(),
+                                 NOT_RUN_BLOCKED_PREFIX,
+                                 "a blocked prefix cannot be followed by an executed transition")
+                )
+                continue
+
+            # The binary changes; the table format does NOT, in either direction.
+            format_before = state.table.format_version
+            if transition.component == "client":
+                state = replace(state, client_pin=transition.to_pin,
+                                # A client binary replacement is a new process/session.
+                                session_mode="fresh")
+            else:
+                state = replace(state, server_pin=transition.to_pin)
+            assert state.table.format_version == format_before, (
+                "a binary transition must never change the table format"
+            )
+
+            guarded = transition.direction.endswith("rollback")
+            result.steps.append(
+                StepDecision(
+                    index, "transition", transition.describe(),
+                    TRANSITION_GUARDED if guarded else TRANSITION_APPLIED,
+                    reason=(
+                        "rollback requires an isolated guard and must not restore an "
+                        "older database or warehouse"
+                        if guarded else ""
+                    ),
+                    initial_format=state.initial_format,
+                    current_format=state.table.format_version,
+                    client_pin=state.client_pin,
+                    server_pin=state.server_pin,
+                )
+            )
+            # Persistence must be proven before the next mutation, not after.
+            result.verification_points.append(
+                {
+                    "after_step": index,
+                    "requirement": "verify state before next mutation",
+                    "checks": [
+                        "catalog db identity", "warehouse identity", "table uuid",
+                        "namespace properties", "snapshot history", "current format",
+                    ],
+                }
+            )
+            continue
+
+        action = item
+        label = action.describe()  # type: ignore[union-attr]
+        if suffix_blocked:
+            result.steps.append(
+                StepDecision(index, "operation", label, NOT_RUN_BLOCKED_PREFIX,
+                             "dependent suffix of a blocked step")
+            )
+            continue
+
+        adapter = registry.get(action.operation_id)  # type: ignore[union-attr]
+        if adapter is None:
+            result.steps.append(
+                StepDecision(index, "operation", label, NO_ADAPTER,
+                             "adapter not implemented in Phase 3 (Phase 4 gap, "
+                             "not an unsupported Iceberg feature)")
+            )
+            result.admitted = False
+            result.reasons.append(f"step {index}: no adapter for {action.operation_id}")
+            suffix_blocked = True
+            continue
+
+        args = action.arg_dict  # type: ignore[union-attr]
+        structural = adapter.structural_precondition(state, args)
+        if structural.applicability.value == "NOT_APPLICABLE":
+            result.steps.append(
+                StepDecision(index, "operation", label, NOT_APPLICABLE, structural.reason)
+            )
+            result.admitted = False
+            result.reasons.append(f"step {index}: {structural.reason}")
+            suffix_blocked = True
+            continue
+        if structural.is_unknown:
+            result.steps.append(
+                StepDecision(index, "operation", label, BLOCKED_CAPABILITY_UNKNOWN,
+                             structural.reason)
+            )
+            result.admitted = False
+            result.reasons.append(f"step {index}: unknown applicability")
+            suffix_blocked = True
+            continue
+
+        capability = adapter.capability(state, args, evidence)
+        outcome = "expected_rejection" if structural.is_expected_negative else "success"
+
+        if capability.capability is Capability.KNOWN_UNSUPPORTED:
+            # Evidence-backed unsupported becomes a safe-negative obligation, which is
+            # a legitimate test. Unknown never does.
+            effect = adapter.expected_effect(state, args, "expected_rejection")
+            result.steps.append(
+                StepDecision(index, "operation", label, EXPECTED_NEGATIVE,
+                             f"known unsupported: {capability.reason}",
+                             capability=capability.capability.value,
+                             initial_format=state.initial_format,
+                             current_format=state.table.format_version,
+                             client_pin=state.client_pin, server_pin=state.server_pin)
+            )
+            if effect.state is not None:
+                state = effect.state
+            continue
+
+        if capability.is_blocking:
+            result.steps.append(
+                StepDecision(index, "operation", label, BLOCKED_CAPABILITY_UNKNOWN,
+                             capability.reason, capability=capability.capability.value,
+                             initial_format=state.initial_format,
+                             current_format=state.table.format_version,
+                             client_pin=state.client_pin, server_pin=state.server_pin)
+            )
+            result.admitted = False
+            result.reasons.append(f"step {index}: {capability.reason}")
+            suffix_blocked = True
+            continue
+
+        effect = adapter.expected_effect(state, args, outcome)
+        if effect.is_unknown or effect.state is None:
+            result.steps.append(
+                StepDecision(index, "operation", label, BLOCKED_CAPABILITY_UNKNOWN,
+                             effect.reason or "effect unknown")
+            )
+            result.admitted = False
+            result.reasons.append(f"step {index}: effect unknown")
+            suffix_blocked = True
+            continue
+
+        state = effect.state
+        result.steps.append(
+            StepDecision(
+                index, "operation", label,
+                EXPECTED_NEGATIVE if outcome == "expected_rejection" else ADMITTED,
+                reason=capability.reason,
+                capability=capability.capability.value,
+                initial_format=state.initial_format,
+                current_format=state.table.format_version,
+                client_pin=state.client_pin, server_pin=state.server_pin,
+            )
+        )
+
+    result.final_state = state
+    if suffix_blocked:
+        result.admitted = False
+    return result

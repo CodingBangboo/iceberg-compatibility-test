@@ -1,0 +1,247 @@
+# Iceberg compatibility test stack.
+#
+# Same shape as the official Spark Quickstart -- a Spark client, a REST catalog and
+# an S3-compatible warehouse -- with three changes it cannot provide:
+#   1. the Iceberg CLIENT release is a parameter (ICEBERG_CLIENT_VERSION);
+#   2. the Iceberg SERVER release is a parameter (ICEBERG_SERVER_IMAGE), digest-pinned;
+#   3. catalog state lives in Postgres on a NAMED volume, not /tmp SQLite.
+#
+# Every image is pinned by digest and to linux/amd64. Set both version axes in .env.
+---
+services:
+  catalog-db:
+    image: ${CATALOG_DB_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-catalog-db
+    networks: [iceberg_net]
+    environment:
+      POSTGRES_USER: iceberg
+      POSTGRES_PASSWORD: iceberg
+      POSTGRES_DB: iceberg_catalog
+      # Keep the data directory on the volume root's subdirectory so the named
+      # volume is the single durable artifact we can prove identity for.
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - catalog_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iceberg -d iceberg_catalog"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  object-store:
+    image: ${OBJECT_STORE_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-object-store
+    networks:
+      iceberg_net:
+        aliases: [warehouse.object-store]
+    environment:
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+      RUSTFS_OBS_LOG_STDOUT_ENABLED: "true"
+    volumes:
+      - warehouse_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:9000/health/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  create-bucket:
+    image: ${OBJECT_STORE_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-create-bucket
+    depends_on:
+      object-store:
+        condition: service_healthy
+    networks: [iceberg_net]
+    entrypoint: /bin/sh
+    # Idempotent: HEAD the bucket, create it only if absent. Same approach the
+    # upstream quickstart uses, so re-running `up` never destroys warehouse state.
+    command:
+      - -c
+      - >-
+        curl -sf -o /dev/null --aws-sigv4 aws:amz:${AWS_REGION}:s3
+        --user ${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}
+        --head http://object-store:9000/warehouse ||
+        curl -sSf --aws-sigv4 aws:amz:${AWS_REGION}:s3
+        --user ${AWS_ACCESS_KEY_ID}:${AWS_SECRET_ACCESS_KEY}
+        -X PUT http://object-store:9000/warehouse
+
+  rest:
+    image: ${ICEBERG_SERVER_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-rest
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+      create-bucket:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    ports:
+      - "${REST_PORT:-8181}:8181"
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://object-store:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      # The durable backend. Replaces the upstream default
+      # jdbc:sqlite:/tmp/iceberg_catalog.db, which has no volume and loses all
+      # catalog state when the container is recreated.
+      CATALOG_URI: jdbc:postgresql://catalog-db:5432/iceberg_catalog
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: iceberg
+      CATALOG_JDBC_STRICT__MODE: "true"
+
+  spark:
+    image: ${SPARK_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-spark
+    depends_on:
+      rest:
+        condition: service_started
+    networks: [iceberg_net]
+    user: root
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      ICEBERG_CLIENT_VERSION: ${ICEBERG_CLIENT_VERSION}
+    volumes:
+      # Verified, checksum-pinned Iceberg client jars, one directory per release.
+      # Mounting them instead of resolving --packages at run time keeps the client
+      # axis attestable and the stack runnable without Maven access.
+      - ../jars:/opt/iceberg-jars:ro
+      - ./spark:/opt/stack:ro
+    # Long-lived client we exec into, like the quickstart's spark-iceberg service.
+    # No baked-in spark-defaults.conf: catalog config is passed per invocation so a
+    # stale default can never silently define the actor under test.
+    command: ["sleep", "infinity"]
+
+  # ================================================================================
+  # CONTROLS. Not version axes, and not started by `docker compose up`.
+  #
+  #   docker compose --profile control up -d
+  #
+  # scope.json#/system_under_test declares exactly two axes: Iceberg client release
+  # and Iceberg catalog server release. Neither service below adds a third. They
+  # exist to answer questions the single-server stack structurally cannot:
+  #
+  #   rest-b          a SECOND Apache fixture release serving the SAME Postgres and
+  #                   the SAME warehouse at the same time. Lets one client read one
+  #                   table through two server releases with nothing changing in
+  #                   between -- no container replacement, no state migration, so a
+  #                   difference in the answer can only be the server binary.
+  #
+  #   control-catalog a second, INDEPENDENT REST implementation (Lakekeeper: Rust +
+  #                   axum, sharing no HTTP stack with the fixture's Jetty). Required
+  #                   to tell "Iceberg's REST protocol is incompatible" apart from
+  #                   "the Apache test fixture's embedded HTTP server rejects this
+  #                   request". The JDBC control removes REST entirely and so cannot
+  #                   answer that question.
+  # ================================================================================
+
+  rest-b:
+    profiles: [control]
+    image: ${ICEBERG_SERVER_IMAGE_B:-${ICEBERG_SERVER_IMAGE}}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-rest-b
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+      create-bucket:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    ports:
+      - "${REST_B_PORT:-8182}:8181"
+    environment:
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      AWS_REGION: ${AWS_REGION}
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://object-store:9000
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      # Deliberately the SAME database as `rest`. Two Iceberg releases sharing one
+      # JdbcCatalog schema is itself part of what this control establishes.
+      CATALOG_URI: jdbc:postgresql://catalog-db:5432/iceberg_catalog
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: iceberg
+      CATALOG_JDBC_STRICT__MODE: "true"
+
+  control-catalog-initdb:
+    profiles: [control]
+    image: ${CATALOG_DB_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog-initdb
+    depends_on:
+      catalog-db:
+        condition: service_healthy
+    networks: [iceberg_net]
+    environment:
+      PGPASSWORD: iceberg
+    # Its own database on the shared server: Lakekeeper owns a different schema and
+    # must not be pointed at the Iceberg JdbcCatalog tables. Idempotent, so repeated
+    # `up` runs neither fail nor destroy an existing control catalog.
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - >-
+        psql -h catalog-db -U iceberg -d postgres -tAc
+        "SELECT 1 FROM pg_database WHERE datname='lakekeeper'" | grep -q 1 ||
+        psql -h catalog-db -U iceberg -d postgres -c "CREATE DATABASE lakekeeper"
+
+  control-catalog-migrate:
+    profiles: [control]
+    image: ${CONTROL_CATALOG_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog-migrate
+    depends_on:
+      control-catalog-initdb:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    environment: &control_catalog_env
+      LAKEKEEPER__PG_DATABASE_URL_READ: postgresql://iceberg:iceberg@catalog-db:5432/lakekeeper
+      LAKEKEEPER__PG_DATABASE_URL_WRITE: postgresql://iceberg:iceberg@catalog-db:5432/lakekeeper
+      # Not a secret: this stack ships fixed throwaway credentials so the Compose file
+      # is runnable as handed over. Nothing here is reachable off the compose network.
+      LAKEKEEPER__PG_ENCRYPTION_KEY: compat-test-not-a-secret
+      LAKEKEEPER__AUTHZ_BACKEND: allowall
+    command: ["migrate"]
+
+  control-catalog:
+    profiles: [control]
+    image: ${CONTROL_CATALOG_IMAGE}
+    platform: ${PLATFORM}
+    container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-control-catalog
+    depends_on:
+      control-catalog-migrate:
+        condition: service_completed_successfully
+    networks: [iceberg_net]
+    ports:
+      - "${CONTROL_CATALOG_PORT:-8183}:8181"
+    environment: *control_catalog_env
+    command: ["serve"]
+    healthcheck:
+      test: ["CMD", "/home/nonroot/lakekeeper", "healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+
+networks:
+  iceberg_net:
+
+volumes:
+  # NAMED, so they survive container replacement and can be referred to by name in
+  # persistence checks. The quickstart's anonymous volume cannot be.
+  catalog_db_data:
+    name: ${COMPOSE_PROJECT_NAME:-icebergcompat}_catalog_db_data
+  warehouse_data:
+    name: ${COMPOSE_PROJECT_NAME:-icebergcompat}_warehouse_data

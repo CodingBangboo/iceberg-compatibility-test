@@ -1,0 +1,98 @@
+"""Fetch and verify Iceberg client jars from the lockfile.
+
+Jars are downloaded once into ``infra/jars/<release>/`` and verified against the
+checksum Maven Central publishes. The Compose stack mounts that directory, so the
+client version axis is attestable and the stack runs without Maven access at test
+time -- a run cannot silently pick up a different jar than the one in the lockfile.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from ..model.pins import Artifact, Status
+from . import maven
+
+
+def _artifacts_for(lockfile: dict, release: str) -> list[Artifact]:
+    for pin in lockfile["axes"]["iceberg_client_release"]:
+        if pin["iceberg_version"] != release:
+            continue
+        if pin["status"] != Status.RESOLVED.value:
+            raise maven.ArtifactUnavailable(
+                release, f"client pin is {pin['status']}, not RESOLVED"
+            )
+        return [
+            Artifact(
+                coordinate=a["coordinate"],
+                url=a["url"],
+                sha512=a.get("sha512"),
+                sha256=a.get("sha256"),
+                sha1=a.get("sha1"),
+                bytes=a.get("bytes"),
+                verified_with=a.get("verified_with"),
+            )
+            for a in pin["artifacts"]
+        ]
+    raise maven.ArtifactUnavailable(release, "release not present in lockfile")
+
+
+def fetch(lockfile: dict, release: str, jars_dir: Path) -> dict[str, object]:
+    """Download every jar for one client release, verifying each checksum."""
+    target = jars_dir / release
+    target.mkdir(parents=True, exist_ok=True)
+    fetched = []
+    for artifact in _artifacts_for(lockfile, release):
+        filename = artifact.url.rsplit("/", 1)[-1]
+        path = maven.download_verified(artifact, target / filename)
+        algorithm, expected = artifact.strongest()  # type: ignore[misc]
+        fetched.append(
+            {
+                "coordinate": artifact.coordinate,
+                "file": filename,
+                "bytes": path.stat().st_size,
+                "verified_with": algorithm,
+                "checksum": expected,
+            }
+        )
+
+    manifest = {
+        "iceberg_client_release": release,
+        "jars": sorted(fetched, key=lambda j: j["file"]),
+        "note": (
+            "Checksums verified against Maven Central at fetch time. "
+            "Re-verified by `iceberg-compat doctor` before use."
+        ),
+    }
+    (target / "MANIFEST.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+    return manifest
+
+
+def verify(jars_dir: Path, release: str) -> list[str]:
+    """Re-verify on-disk jars against their fetch manifest. Returns failures."""
+    manifest_path = jars_dir / release / "MANIFEST.json"
+    if not manifest_path.exists():
+        return [f"{release}: MANIFEST.json missing; run fetch-jars"]
+    manifest = json.loads(manifest_path.read_text())
+    failures = []
+    for entry in manifest["jars"]:
+        path = jars_dir / release / entry["file"]
+        if not path.exists():
+            failures.append(f"{release}: {entry['file']} missing")
+            continue
+        actual = maven.file_digest(path, entry["verified_with"])
+        if actual != entry["checksum"]:
+            failures.append(
+                f"{release}: {entry['file']} {entry['verified_with']} mismatch "
+                f"(expected {entry['checksum']}, got {actual})"
+            )
+    return failures
+
+
+def classpath(jars_dir: Path, release: str, container_dir: str = "/opt/iceberg-jars") -> str:
+    """Comma-separated --jars argument for the given release, in container paths."""
+    manifest = json.loads((jars_dir / release / "MANIFEST.json").read_text())
+    return ",".join(
+        f"{container_dir}/{release}/{entry['file']}" for entry in manifest["jars"]
+    )

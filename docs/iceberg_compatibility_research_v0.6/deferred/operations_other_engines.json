@@ -1,0 +1,997 @@
+[
+  {
+    "operation_id": "VIEW.cross_dialect",
+    "category": "VIEW",
+    "behavior": "Resolve view in another engine with compatible representation",
+    "actors": [
+      "spark"
+    ],
+    "priority": "core",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/spark-ddl/",
+      "https://iceberg.apache.org/releases/",
+      "https://iceberg.apache.org/docs/latest/rest-catalog/"
+    ],
+    "source_section": "Search source for Resolve view in another engine with compatible representation",
+    "version_evidence": {
+      "status": "unresolved",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/spark-ddl/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "view",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "cross_dialect",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Correct query or documented dialect rejection",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "both_orders",
+      "rollback_guarded",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::VIEW.cross_dialect",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.batch_append",
+    "category": "FLINK",
+    "behavior": "Flink batch INSERT INTO",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink batch INSERT INTO",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "batch_append",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Exact appended rows visible to independent Spark reader",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.batch_append",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.batch_overwrite",
+    "category": "FLINK",
+    "behavior": "Flink batch INSERT OVERWRITE",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink batch INSERT OVERWRITE",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "partitioned",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "batch_overwrite",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Expected partition replacement visible to Spark",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.batch_overwrite",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.stream_append",
+    "category": "FLINK",
+    "behavior": "Flink streaming append",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink streaming append",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "stream_append",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Committed checkpoint records appear exactly once",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.stream_append",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.upsert",
+    "category": "FLINK",
+    "behavior": "Flink upsert with equality fields",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink upsert with equality fields",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 2,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "identifier",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "upsert",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Spark reader observes expected current values",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [
+      "INT.flink_upsert_spark"
+    ],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.upsert",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.upsert_partition",
+    "category": "FLINK",
+    "behavior": "Flink upsert on partitioned table with equality/partition constraints",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink upsert on partitioned table with equality/partition constraints",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 2,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "partitioned",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "upsert_partition",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Expected updates and deletes; no incorrect partition results",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.upsert_partition",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.checkpoint_restart",
+    "category": "FLINK",
+    "behavior": "Resume Flink sink from checkpoint",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Resume Flink sink from checkpoint",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "stream_checkpoint",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "checkpoint_restart",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Committed rows neither duplicated nor lost",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.checkpoint_restart",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.branch_write",
+    "category": "FLINK",
+    "behavior": "Flink write to branch where supported",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink write to branch where supported",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "branched",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "branch_write",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Main unchanged; branch head correct",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.branch_write",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.batch_read",
+    "category": "FLINK",
+    "behavior": "Flink batch scan of Spark-written table",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink batch scan of Spark-written table",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "batch_read",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Exact expected typed rows",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.batch_read",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.incremental_read",
+    "category": "FLINK",
+    "behavior": "Flink incremental read of append history",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink incremental read of append history",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "append_history",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "incremental_read",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Expected appended rows in bounds",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.incremental_read",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.read_deletes",
+    "category": "FLINK",
+    "behavior": "Flink read Spark merge-on-read table",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink read Spark merge-on-read table",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 2,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "position_deleted",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "read_deletes",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Deleted rows absent",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [
+      "INT.spark_position_flink"
+    ],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.read_deletes",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.create",
+    "category": "FLINK",
+    "behavior": "Flink CREATE Iceberg table",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink CREATE Iceberg table",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "namespace",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "create",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Spark reads expected schema/spec and rows",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.create",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.alter",
+    "category": "FLINK",
+    "behavior": "Flink supported schema/property alteration",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink supported schema/property alteration",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "alter",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Spark sees expected metadata and data",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.alter",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.rename",
+    "category": "FLINK",
+    "behavior": "Flink rename where supported",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink rename where supported",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "rename",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Spark sees same table UUID at new name",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.rename",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  },
+  {
+    "operation_id": "FLINK.drop",
+    "category": "FLINK",
+    "behavior": "Flink drop where supported",
+    "actors": [
+      "flink"
+    ],
+    "priority": "extension",
+    "source_urls": [
+      "https://iceberg.apache.org/docs/latest/flink-writes/",
+      "https://iceberg.apache.org/docs/latest/flink-ddl/",
+      "https://iceberg.apache.org/docs/latest/flink-queries/",
+      "https://iceberg.apache.org/spec/"
+    ],
+    "source_section": "Search source for Flink drop where supported",
+    "version_evidence": {
+      "status": "engine_specific_capability_unverified",
+      "first_supported_release": null,
+      "documented_at": [],
+      "evidence": [
+        "https://iceberg.apache.org/docs/latest/flink-writes/"
+      ],
+      "note": "Exact actor, syntax, format, server capabilities, and patch boundaries still need verification."
+    },
+    "format_constraint": {
+      "minimum_candidate": 1,
+      "allowed_confirmed": null,
+      "note": "Minimum candidate for target or prerequisite, not proof of engine/server support; validate effective fixture and target format separately."
+    },
+    "preconditions": {
+      "fixture_id": "base",
+      "runtime_capability": "probe_required"
+    },
+    "behavioral_variant": "drop",
+    "expected": {
+      "when_supported": "success",
+      "assertions": [
+        "Catalog and file behavior according to requested semantics",
+        "GLOBAL.REACHABILITY",
+        "GLOBAL.IDENTITY"
+      ],
+      "on_unknown_support": "discover; never infer pass or expected rejection"
+    },
+    "scenario_families": [
+      "static",
+      "upgrade",
+      "interoperability"
+    ],
+    "interaction_ids": [],
+    "applicable_upgrade_transitions": [
+      "server_forward",
+      "client_forward",
+      "server_restart_control",
+      "client_restart_control"
+    ],
+    "test_id": "test::FLINK.drop",
+    "implementation_status": "not_implemented",
+    "evidence_grade": "candidate_derived_from_documented_surface",
+    "test_id_status": "reserved_not_executable",
+    "applicability": {
+      "engine_adapter_mapping_required": true,
+      "historical_feature_evidence_required": true,
+      "same_version_baseline_required": true,
+      "unsupported_or_unknown_not_silently_skipped": true
+    }
+  }
+]
