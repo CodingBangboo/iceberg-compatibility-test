@@ -686,3 +686,74 @@ engines, other format versions, `tag_`/`branch_` suffix identifiers (not `META.*
 **Not changed:** STATUS.md. Nothing it derives from moved. (Regenerated inside a fresh
 worktree it loses the attested-combination table, because `artifacts/` is gitignored.
 That copy was discarded, not committed.)
+
+---
+
+## V4 verdict classification, reconciliation and DELETE (2026-12-16) — D9
+
+Prompted by four review issues, all confirmed. One root cause behind three of them:
+`v4_slice` turned every rejection into `BLOCKED_CAPABILITY_UNKNOWN`, and
+`findings/README.md` had written that rule down. The Phase 2 spec defines
+`PASS_EXPECTED_REJECTION`, `FAIL_UNSAFE_REJECTION` and `INCONCLUSIVE_COMMIT` for exactly
+these cases. Policy: `DECISIONS.md` D9 and `adr/0007-v4-verdict-classification.md`.
+Code: `runner/v4_verdicts.py`, `v4/V4-expected-rejections.json`,
+`runner/rest_contract_probe.py`.
+
+**MEASURED**, full slice run `run-v4slice-d9d`. Isolated project `icebergcompat-v4`,
+registry committed at HEAD before the run, sha256 recorded in the ledger:
+
+| case | old | new |
+|---|---|---|
+| `V4.ATOMIC.cmain…__s1.12.0` | BLOCKED | `FAIL_COMPATIBILITY`: commit reconciled ABORTED; REST.BAD_REQUEST_IS_400 |
+| `V4.CLIENT_UPGRADE.s1.12.0.1.12.0_to_main…` | BLOCKED | `FAIL_COMPATIBILITY`: same, on the write step |
+| `V4.CLIENT_ROLLBACK.s1.12.0.main…_to_1.12.0` | BLOCKED | `FAIL_COMPATIBILITY`: same, on the named setup step; transition NOT_RUN |
+| `V4.CLIENT_ROLLBACK.s1.12.0.1.12.0_to_1.10.1` | BLOCKED | BLOCKED, now tagged `EXPLICIT_UNSUPPORTED_NOT_PREDECLARED`; no contract violated (spec.md lines 29, 31, 1544) |
+| `V4.STATEFUL.cmain…__smain…` | BLOCKED, DELETE NOT_RUN | BLOCKED: UPDATE is `PASS_EXPECTED_REJECTION` (V4-X01); DELETE now runs and is rejected, unpredicted so BLOCKED |
+| `V4.DELETE_{COPY_ON_WRITE,MERGE_ON_READ,METADATA_ONLY}` main/main | did not exist | `PASS_EXPECTED_REJECTION` ×3 (V4-X02/X03), nothing committed |
+| same three, stable 1.12.0 | did not exist | `PASS_SUPPORTED` ×3; paths verified from storage |
+
+- **Reconciliation** of the three unknown commits: catalog DB row, REST view,
+  metadata.json and object listing all agree. Nothing committed. Each left 2 data files
+  + 1 `root-*.parquet` as orphans.
+- **The 500 is the fixture's, and it predates V4.** The client-free probe gets **500
+  HTML** for an *unknown update action* from fixtures 1.10.1, 1.12.0 and main. The
+  OpenAPI says servers "are required to fail with a 400". Mechanism from source:
+  `RESTCatalogServlet` parses the body outside the exception mapping. Lakekeeper
+  answers 422 (also not 400, but a clean 4xx).
+- **MoR DELETE on main is refused too**, contradicting the working hypothesis. The
+  source said so (`addDeleteFile` throws), the prediction was registered first, and the
+  run confirmed it. The Puffin DV is written to storage before the refusal and stays
+  behind as an orphan.
+- **1.10.1 writes to a table it cannot read; the write is safe.** Its INSERT commits
+  an Avro leaf manifest beside 1.12.0's Parquet one. Both the creator (1.12.0) and
+  pinned main read back all 4 rows exactly, and every snapshot pointer file exists.
+  The write step is `PASS_SUPPORTED`. A damaging write would have been
+  `FAIL_CORRECTNESS`.
+- **V4-R01 correction:** V4-F12's guard exists only in `spark/v4.2`, not in the Spark
+  3.5 runtime this harness runs, so it is not an expected rejection here.
+
+**Harness defects found in this slice, all in my own new code.** The two defective runs
+are kept in their run dirs as evidence:
+
+1. A post-transition `INSERT` and its `SELECT` were graded as one step. 1.10.1's
+   *committed* write therefore read as `FAIL_UNSAFE_REJECTION`. Caught from the
+   reconciliation evidence (a new snapshot), not from review.
+2. The DELETE layout check counted the whole table prefix. `DROP TABLE` without PURGE
+   leaves earlier files there, so a second run on the same warehouse gave six
+   `BLOCKED_FIXTURE`s.
+3. The client's own "Cannot parse missing field: error" (about the server's HTML body)
+   nearly matched the server-parse-failure pattern. The matcher is anchored to the
+   server's quoted message, with a negative test.
+
+A third full run (`run-v4slice-d9c`) was stopped partway, not because it was defective,
+but to add three checks a review asked for before the final run: (a) the creator and
+pinned main read back every row after 1.10.1's write, and snapshot pointer files must
+exist, or the step is FAIL_CORRECTNESS; (b) each no-mutation verdict lists its orphans
+with the clause permitting them; (c) the REST contract records why its verdict is
+FAIL_COMPATIBILITY and not FAIL_UNSAFE_REJECTION.
+
+**Not done, stated as such:** the fixture's 500-for-bad-request is broader than V4, but
+no adopted-lane (V1-V3) case is graded on it here. The gate-level `execute.py` folds
+supported + expected-rejection steps into PASS_SUPPORTED. That is a different choice
+from V4's, but a different code path with a different root cause, so it was left
+unchanged and is noted in ADR-0007.

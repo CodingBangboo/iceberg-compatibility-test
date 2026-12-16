@@ -344,6 +344,40 @@ Affects: gate 10, WG-14, U3c, the Phase 3 state in STATUS.md.
 
 ---
 
+## D9 — V4 verdict classification: draft status no longer excuses every failure
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented |
+| **Decided by** | User, 2026-12-16 (approved the review issues and this fix) |
+| **Amends** | `findings/README.md` "Classification discipline"; ADR-0007 |
+
+**What changed.** The V4 slice previously turned every rejection into
+`BLOCKED_CAPABILITY_UNKNOWN`, and `findings/README.md` mapped "expected unsupported
+behaviour" to that status. Both contradicted the Phase 2 verdict definitions. The
+policy now follows `SCENARIO_SPECIFICATION.md` §3 (full rationale in ADR-0007):
+
+- `PASS_EXPECTED_REJECTION` requires an entry in `v4/V4-expected-rejections.json`. It
+  must have an independent basis and be committed before the run, the precise
+  exception type and message must match, and no forbidden mutation may occur.
+- An observed explicit "unsupported" that nobody predicted stays
+  `BLOCKED_CAPABILITY_UNKNOWN`, tagged `EXPLICIT_UNSUPPORTED_NOT_PREDECLARED`. It is
+  never retroactively expected.
+- A rejection that mutated committed state is `FAIL_UNSAFE_REJECTION`.
+- A `CommitStateUnknownException` is `INCONCLUSIVE_COMMIT` until it is reconciled from
+  the catalog DB, metadata.json and object storage.
+- A violated adopted contract (the REST OpenAPI) is `FAIL_COMPATIBILITY`, even at
+  format 4.
+
+**Not changed.** The V4 ledger stays separate and is never a pass. The gate-level
+executor (`runner/execute.py`) did not share the root cause and is untouched.
+
+**Affects.** F-V4-02, F-V4-03 and F-V4-04 in `findings/README.md`, and
+`v4/V4-R05-experimental-ledger.json`. It also adds a correction to the V4-F12 entry of
+`v4/V4-R01-feature-audit.json`.
+
+---
+
 # Open user decisions
 
 **None.** Every question previously listed here has been answered.

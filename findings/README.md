@@ -11,20 +11,33 @@ variable is recorded as an observation, not a finding.
 
 ## Classification discipline
 
-Four things produce superficially similar symptoms and are kept apart:
+Several things produce superficially similar symptoms and are kept apart. The
+statuses are the Phase 2 ones (`SCENARIO_SPECIFICATION.md` §3,
+`spec/phase2/correctness_verdicts.json`). The policy is decision D9 /
+[ADR-0007](../adr/0007-v4-verdict-classification.md).
 
 | | What it means | How it is recorded |
 |---|---|---|
-| **Genuine incompatibility** | A version combination that should work does not | `FAIL_COMPATIBILITY`, scoped to the affected cells |
-| **Expected unsupported behaviour** | The feature is not implemented in that release | `BLOCKED_CAPABILITY_UNKNOWN` with the exception text |
-| **Fixture limitation** | Our test fixture cannot express the case | `BLOCKED_FIXTURE`, see `PACKAGE_CORRECTIONS.md` |
+| **Genuine incompatibility** | A version combination that should work does not, or a documented *adopted* contract is violated | `FAIL_COMPATIBILITY`, scoped to the affected cells, with the contract cited |
+| **Expected unsupported behaviour, pre-declared** | A rejection predicted **before execution** from an independent basis (spec text, a source guard at the frozen commit, a V4-R01 entry), registered in `v4/V4-expected-rejections.json`, matching type and message, and leaving no forbidden mutation | `PASS_EXPECTED_REJECTION`. Never counted as support |
+| **Observed explicit "unsupported", not pre-declared** | An explicit `UnsupportedOperationException` nobody predicted | `BLOCKED_CAPABILITY_UNKNOWN` tagged `EXPLICIT_UNSUPPORTED_NOT_PREDECLARED`, with a candidate expectation. Never retroactively expected; a later run can grade against a newly registered entry |
+| **Unknown capability** | Rejected for a reason no contract or expectation covers | `BLOCKED_CAPABILITY_UNKNOWN`, tagged `UNEXPLAINED_REJECTION` |
+| **Unsafe rejection** | Rejected, yet committed state changed (pointer, snapshots, pre-existing objects, visible rows) | `FAIL_UNSAFE_REJECTION`, expected or not |
+| **Unknown commit** | The client cannot tell whether the commit landed | `INCONCLUSIVE_COMMIT` until reconciled from the catalog DB, metadata.json and object storage; then classified on the reconciled outcome. Never `BLOCKED` |
+| **Silently wrong result** | The operation reported success; an independent oracle disagrees | `FAIL_CORRECTNESS` |
+| **Fixture limitation** | Our test fixture cannot express the case, or did not exercise what the case claims | `BLOCKED_FIXTURE`, see `PACKAGE_CORRECTIONS.md` |
 | **Harness defect** | Our code is wrong | Fixed, and the fix is noted in the finding that exposed it |
 
 **V4 is an unadopted draft format.** `format/spec.md` line 29: "Version 4 is under
 active development and has not been formally adopted." Two releases behaving
 differently at format 4 is the expected condition of a format under development, not a
-defect. V4 findings are therefore recorded for their information value and are
-deliberately **not** escalated to `FAIL_COMPATIBILITY` merely because releases differ.
+defect, and differences between releases are not escalated to `FAIL_COMPATIBILITY` on
+that basis alone. **But draft status covers only what the draft defines.** It does not
+suspend an adopted contract that the V4 case also touches, such as the REST OpenAPI. A
+violated adopted contract is a `FAIL_*` verdict even in the V4 ledger. (An earlier
+revision of this table recorded expected unsupported behaviour as
+`BLOCKED_CAPABILITY_UNKNOWN` and excused every V4 failure as draft behaviour. D9
+corrected both.)
 
 ---
 
@@ -64,136 +77,322 @@ one of the two levels.
 
 ---
 
-## F-V4-02 — A client rollback at format 4 makes previously written data unreadable
+## F-V4-02 — Client 1.10.1 refuses to read a format-4 table written by 1.12.0
 
-**Type:** genuine backward incompatibility, scoped to format 4 across the
-1.10.1 ↔ 1.12.0 boundary. **Controlled.**
+**Verdict:** `BLOCKED_CAPABILITY_UNKNOWN` for the read, tagged
+`EXPLICIT_UNSUPPORTED_NOT_PREDECLARED`. **No documented contract is violated, so this is
+not a `FAIL_*`.** Ledger case `V4.CLIENT_ROLLBACK.s1.12.0.1.12.0_to_1.10.1`.
 
-Client 1.10.1 cannot read a `format-version=4` table that client 1.12.0 wrote:
+> **Corrected (D9).** Earlier revisions called this a "genuine backward
+> incompatibility". The ledger said `BLOCKED_CAPABILITY_UNKNOWN` at the same time, so
+> the two disagreed. Checked against the contract, "incompatibility" overstated it.
+> The reasoning is below.
+
+Client 1.10.1 reading a `format-version=4` table that client 1.12.0 wrote:
 
 ```
 java.lang.UnsupportedOperationException: Custom types are not yet supported
 ```
 
-The server is held constant at 1.12.0 throughout, and the server process is asserted
-unchanged, so this is a client-axis finding.
+The server is held at 1.12.0 throughout, and the server process is asserted unchanged,
+so this is a client-axis observation.
 
-### The controls, which are what make this a finding
+### The controls
 
 | case | writer | reader | result |
 |---|---|---|---|
 | atomic | 1.10.1 | 1.10.1 | **PASS** |
 | atomic | 1.12.0 | 1.12.0 | **PASS** |
-| client **upgrade** | 1.10.1 | 1.12.0 | **PASS** — new client reads old data |
-| client **rollback** | 1.12.0 | 1.10.1 | **FAILS** |
+| client **upgrade** | 1.10.1 | 1.12.0 | **PASS**: the new client reads old data |
+| client **rollback** | 1.12.0 | 1.10.1 | read **refused** explicitly; nothing mutated |
 
-Both same-version baselines pass, so neither client is broken at format 4 on its own.
-Forward compatibility holds. Only the rollback direction fails, and the single varying
-factor is which client wrote the data.
+### Why it is not a FAIL
+
+`format/spec.md` at the frozen spec commit `61fbae0` gives the only applicable rules:
+
+- line 31: "The format version number is incremented when new features are added that
+  will break forward-compatibility---that is, when older readers would not read newer
+  table features correctly."
+- line 1544 (`format-version`): "Implementations must throw an exception if a table's
+  version is higher than the supported version."
+- line 29: "Version 4 is under active development and has not been formally adopted."
+
+1.10.1 declares `SUPPORTED_TABLE_FORMAT_VERSION = 4` (V4-R01, V4-F01). The version gate
+therefore passes, and the spec offers **no** compatibility promise between two releases'
+interpretations of the same unadopted version. The behaviour the forward-compatibility
+rule exists to prevent is an older reader reading newer features *incorrectly*. That did
+not happen: 1.10.1 threw an explicit `UnsupportedOperationException` and returned no
+rows. The no-forbidden-mutation check passed. No contract is violated. Nothing predicted
+the refusal before execution, so per D9 it is not an expected rejection either. It
+stays `BLOCKED_CAPABILITY_UNKNOWN`, explicitly tagged.
+
+### Data safety: 1.10.1 can *write* to the table it cannot read. Verified, not damaged.
+
+An old client appending to a table it cannot read could corrupt the table, so this is
+graded as a data-safety check, not left as a footnote. Rule (D9): if the table's
+creator cannot read back **all** rows exactly, or the metadata is malformed, the
+verdict is `FAIL_CORRECTNESS`, draft or not. Measured in `run-v4slice-d9d`, ledger step
+`write_after_transition` of this case:
+
+| check | result |
+|---|---|
+| did 1.10.1's `INSERT` commit? | **yes**: authoritative pointer moved, exactly one new snapshot (reconciled `COMMITTED`) |
+| what it wrote | 2 data files, a `snap-*.avro` manifest list and an **Avro** leaf manifest, beside 1.12.0's **Parquet** leaf manifest: one table, mixed leaf encodings |
+| every snapshot's pointer file exists in object storage | **yes** (both snapshots) |
+| creator 1.12.0 reads back all 4 rows (2 old, 2 new) against the row oracle | **exact** |
+| pinned main reads back all 4 rows | **exact** |
+| 1.10.1 reads its own write | no: same `Custom types are not yet supported` as before the write; it could not read the table beforehand either |
+
+Verdict for the write step: `PASS_SUPPORTED`. The write did not damage data, and the
+table stays readable to the client that created it and to main. The case verdict
+stays `BLOCKED_CAPABILITY_UNKNOWN`, from the refused read. The hazard is real as an
+operational matter, because a client that cannot verify what it wrote should not be
+writing, but no rule was broken and no data was harmed. Only the reader that has
+**not** yet been tested against a mixed-encoding v4 table is 1.10.1 itself, and it
+cannot read any 1.12.0-written v4 table regardless.
+
+The first D9 run misgraded this step `FAIL_UNSAFE_REJECTION`, because the INSERT and its
+SELECT ran as one step (F-V4-04, harness defect 3).
 
 ### Mechanism: supported, not proven
 
-F-V4-01 shows 1.12.0 writes Parquet leaf manifests where 1.10.1 writes Avro, and 1.10.1
-predates that writer. That is a coherent explanation and the two observations were
-produced by the same runs. It is **not proven**: we have not traced the exception to the
-manifest reader, and "Custom types are not yet supported" could equally arise from a new
-typed struct (`ContentStats`, `TrackedFile`) that 1.10.1's schema conversion cannot
-represent. Confirming it would need either a Java-level trace or a 1.10.1 read of a
-hand-built Avro-leaf v4 table written by 1.12.0.
+F-V4-01 shows 1.12.0 writes Parquet leaf manifests where 1.10.1 writes Avro. That is a
+coherent explanation, but it is **not proven**: "Custom types are not yet supported"
+could also come from a new typed struct (`ContentStats`, `TrackedFile`). Confirming it
+would need a Java-level trace.
+
+Scoped to format 4. Not claimed for formats 1–3.
+
+---
+
+## F-V4-03 — The Apache REST fixture answers an unparseable commit with 500, not 400
+
+**Verdict:** `FAIL_COMPATIBILITY`, contract `REST.BAD_REQUEST_IS_400`. It affects three
+V4 cases, each reconciled `ABORTED`. **Attribution:** the request handling of the
+Apache REST fixture (`RESTCatalogServlet`), present in 1.10.1, 1.12.0 **and** pinned
+main. It is not the draft table format.
+
+> **Corrected (D9).** Earlier revisions recorded this as an "observation" and the three
+> cases as `BLOCKED_CAPABILITY_UNKNOWN` with the commit state never reconciled. Both
+> were wrong. BLOCKED means "not executed", and these executed. Draft status does not
+> cover the REST OpenAPI, which is adopted.
+
+### What happens
+
+The pinned-main client commits a v4 snapshot (it carries `root-manifest` and no
+`manifest-list`) to a 1.12.0 server:
+
+```
+org.apache.iceberg.exceptions.CommitStateUnknownException: Service failed: 500: {
+"message":"java.lang.IllegalArgumentException: Cannot parse missing list: manifests",
+WARN ErrorHandlers: Unable to parse error response
+java.lang.IllegalArgumentException: Cannot parse missing field: error
+```
+
+The client follows the contract: a 500 on a commit means "state unknown", so it raises
+`CommitStateUnknownException` and advises orphan cleanup. The server is the party in
+breach.
+
+### The contract (verified, not assumed)
+
+`open-api/rest-catalog-open-api.yaml`, fetched at `apache-iceberg-1.12.0` (sha256
+`be7273e5…`) and at the frozen main commit (sha256 `e245e0b1…`). The four clauses are
+verbatim identical at both refs:
+
+| clause | 1.12.0 line | text |
+|---|---|---|
+| bad request | 5894-5897 | 400 "could be caused by an unexpected request body format or other forms of request validation failure, such as invalid json" |
+| `updateTable` | 1132-1133 | "Server implementations are **required** to fail with a 400 status code if any unknown updates or requirements are received" |
+| `updateTable` 500 | 1181 | "An unknown server-side problem occurred; **the commit state is unknown**" |
+| error body | 4911-4919 | `IcebergErrorResponse`: "JSON wrapper for all error responses (non-2xx)", `required: [error]` |
+
+The same file also lists `manifest-list` as a **required** `Snapshot` field at both refs
+(1.12.0 line 2965, main line 3030). So the main client's v4 payload does not conform to
+the OpenAPI at its own commit either: the REST spec has not been extended for v4. That
+explains *why* the request is invalid. It does not excuse how the server answers an
+invalid request.
+
+### Reconciliation of the three unknown commits
+
+Each one was decided from the catalog DB row (the authoritative pointer, read from
+Postgres rather than through the server under test), the REST view, the metadata.json
+in object storage, and a full object listing. The client's report was not consulted.
+
+| case | step | reconciled | orphans left in storage | verdict (old → new) |
+|---|---|---|---|---|
+| `V4.ATOMIC.cmain…__s1.12.0` | seed append | **ABORTED**: pointer and snapshot set unchanged | 2 data files, 1 `root-*.parquet` | BLOCKED → `FAIL_COMPATIBILITY` |
+| `V4.CLIENT_UPGRADE.s1.12.0.1.12.0_to_main…` | write after transition | **ABORTED** | 2 data files, 1 root manifest | BLOCKED → `FAIL_COMPATIBILITY` |
+| `V4.CLIENT_ROLLBACK.s1.12.0.main…_to_1.12.0` | setup append (transition NOT_RUN) | **ABORTED** | 2 data files, 1 root manifest | BLOCKED → `FAIL_COMPATIBILITY` (on the named setup operation) |
+
+Nothing committed, so the 500's "state unknown" signal was false in every case.
+Unreferenced files remain, which `GLOBAL.NO_COMMIT_ON_REJECTION` permits. Every such
+step lists its orphans and the clause that allows them, and the ledger collects them
+all under `orphans_after_rejection`. The
+`CLIENT_ROLLBACK` case never reached its transition. Its verdict belongs to the setup
+operation, as the spec requires, and the record says the transition was not exercised.
+The same-version control (main/main atomic) passes.
+
+### Client-free probe: the server alone, no Iceberg client
+
+`runner/rest_contract_probe.py` sends three deterministic bodies to `updateTable` and
+checks afterwards that nothing committed:
+
+| body | fixture 1.10.1 | fixture 1.12.0 | fixture main | Lakekeeper 0.9.3 (control) |
+|---|---|---|---|---|
+| unknown update action | **500** HTML | **500** HTML | **500** HTML | 422 text/plain |
+| v4 snapshot, no `manifest-list` | **500** HTML | **500** HTML | 400 JSON (`first-row-id is null`) | 422 text/plain |
+| `snapshot-id` as a string | **500** HTML | **500** HTML | **500** HTML | 422 text/plain |
+| state changed? | no | no | no | no |
+
+- The "unknown update" row needs no V4 at all. The spec requires 400 in so many words,
+  and **every Apache fixture release tested answers 500**, as a Jetty HTML page rather
+  than an `IcebergErrorResponse`.
+- **Mechanism, from source at `apache-iceberg-1.12.0`:** `RESTCatalogServlet.ServletRequestContext.from`
+  deserialises the body *before* the `try` that maps exceptions through
+  `RESTCatalogAdapter.EXCEPTION_ERROR_CODES`, where `IllegalArgumentException` maps to
+  400. A parse failure therefore escapes to Jetty as a generic 500.
+- Lakekeeper is not conformant either (422 instead of 400, plain text instead of
+  `IcebergErrorResponse`). But it answers with a **4xx**, so a client fails cleanly and
+  is never told the commit state is unknown. It is a reference point only; its 422 is
+  recorded and not graded. Lakekeeper refuses `format-version=4` outright (400,
+  `InvalidFormatVersion`), so it was probed at format 2
+  (`v4/rest-contract-probe-lakekeeper.json`).
+
+### Why `FAIL_COMPATIBILITY`, and not `FAIL_UNSAFE_REJECTION`
+
+The spec defines `FAIL_UNSAFE_REJECTION` as "Rejection with forbidden committed
+mutation, destructive cleanup or corruption" (`SCENARIO_SPECIFICATION.md` §3), and
+`GLOBAL.NO_COMMIT_ON_REJECTION` says "relevant catalog pointer/refs unchanged;
+unreferenced files may remain". Reconciliation measured exactly that: no committed
+mutation, nothing removed, nothing corrupted, and orphans only. So the contract does
+**not** support `FAIL_UNSAFE_REJECTION`. The harm is real but different: the server
+answered with a status the adopted contract defines as "the commit state is unknown",
+so a caller cannot learn the outcome without independent reconciliation. Naively
+following the client's advice to clean up orphans would have been safe here only
+because the commit did abort, and the caller cannot know that.
+
+`FAIL_COMPATIBILITY` is graded on the **cell**. Both same-version baselines pass
+(main/main, 1.12.0/1.12.0), and the skewed combination produces a contract-violating
+response. As in F-01, learning that the defect lives in the fixture rather than in the
+version pairing explains the failure. It does not make the cell pass, and it limits how
+far the finding may be stated. The rationale and attribution are carried in the ledger
+itself (`contract_violations[].verdict_rationale`, `.attribution`).
+
+### Attribution: a fixture conformance defect, in every release probed
+
+- **Present in every Apache fixture build tested: 1.10.1, 1.12.0 and pinned main.** The
+  client-free probe above gets 500 for an unknown update action from all three. This is
+  **not** version skew. Skew is only what makes a real client send a body the server
+  cannot parse.
+- **Layer:** `RESTCatalogServlet` (Apache REST fixture). The body is deserialised in
+  `ServletRequestContext.from`, outside the `try` that maps `IllegalArgumentException`
+  to 400, so a parse failure reaches Jetty as a generic 500 HTML page.
+- **Not** the Iceberg REST protocol. The protocol requires the 400, and an independent
+  implementation (Lakekeeper) answers with a 4xx.
+- **Not** the draft table format. The unknown-update probe uses no V4 feature.
+- **Still an Iceberg defect**, because Apache Iceberg publishes the fixture, as with
+  F-01.
+- **Blast radius:** any client of the Apache fixture that sends a body the fixture
+  cannot parse: a newer client with new update types or fields, or a malformed request.
+  Such a client gets "commit state unknown" instead of a clean failure.
 
 ### Scope, and what is not claimed
 
-Scoped to format 4, which is **unadopted and under active development**. A draft format
-offering no backward compatibility for data written by a newer client is a reasonable
-property of a draft format, and this is recorded as an operational hazard rather than a
-defect. It is **not** claimed for formats 1–3, and no V1–V3 obligation is affected.
+- The V4 ledger FAILs are scoped to the three cells where a main-client v4 commit
+  reaches a 1.12.0 server.
+- The fixture defect itself is **broader than V4**: any request body the fixture cannot
+  parse gets a 500. No adopted-lane (V1-V3) case is graded on that basis here; doing so
+  is left open and noted in WORKLOG.
+- **Not** claimed: that the 1.12.0 server *should* understand a v4 root-manifest
+  snapshot. It should not have to. The failure is the status code, not the refusal.
 
 ---
 
-## F-V4-03 — New client against old server at format 4 leaves the commit state unknown
+## F-V4-04 — On pinned main, the v4 write path refuses every file removal and every delete file
 
-**Type:** error-handling observation on a new-client/old-server cell.
+**Verdict:** `PASS_EXPECTED_REJECTION` for UPDATE and all three DELETE paths on main.
+Each was predicted from source **before** the run (`v4/V4-expected-rejections.json`,
+V4-X01..X03). Each was rejected with exactly the predicted type and message, and
+**none of them mutated committed state**. This never counts as support. The stable
+1.12.0 control is `PASS_SUPPORTED` on every path.
 
-The pinned-main client committing to a 1.12.0 server at format 4:
+> **Corrected (D9).** DELETE was previously NOT_RUN on main, only because the stateful
+> sequence chained it behind the failed UPDATE. It is now tested on its own, on a fresh
+> table per path, and checked from object storage.
 
-```
-Service failed: 500: {"message":"java.lang.IllegalArgumentException:
-                      Cannot parse missing list: manifests"}
-org.apache.iceberg.exceptions.CommitStateUnknownException
-Cannot determine whether the commit was successful or not, the underlying data
-files may or may not be needed. Manual intervention via the Remove Orphan Files
-Action can remove these files ...
-```
+### The prediction, from source at the frozen commit
 
-The 1.12.0 server cannot parse the main client's v4 snapshot payload, which carries
-`root-manifest` where the older server expects `manifests`/`manifest-list`.
+`core/src/main/java/org/apache/iceberg/RootManifestProducer.java` at `3c9c63e6`, which
+`MergingSnapshotProducer` (lines 66-74) selects for every format-4 commit:
 
-**That the older server cannot understand the newer draft format is expected** — it has
-no `RootManifestProducer` and no root-manifest reader, which F-V4-01 confirms physically.
+| method | lines | throws |
+|---|---|---|
+| `addDeleteFile`, `addDeleteFileAtSeq` | 78-79, 83-84 | `Cannot add new delete files in v4` |
+| `deleteDataFile` (×2) | 88-89, 93-94 | `Cannot remove data files in v4` |
+| `deleteByRowFilter`, `deletePartition` | 103-104, 111-112 | `Cannot remove data files in v4` |
 
-**The interesting part is the failure mode, not the failure.** An unparseable request
-surfaces as HTTP **500**, not a 4xx. Because 500 is treated as potentially transient, the
-client raises `CommitStateUnknownException` rather than a clean failure: the caller
-cannot tell whether the commit landed, and is advised to run orphan-file cleanup
-manually. A deterministic parse failure is knowable at the server, so a 4xx would let the
-client fail cleanly.
+This **contradicted the working hypothesis** that a merge-on-read DELETE "should write a
+deletion vector without removing files". A DV is a delete *file*, and the v4 producer
+refuses all of them. The registry recorded that prediction (V4-X03) before the run tested it.
 
-Recorded as an observation. Not escalated: the underlying incompatibility is expected for
-an unadopted format, and we have not established whether the status code is deliberate.
+### Measured: DELETE on a fresh format-4 table, three forced paths
 
----
+Layout is forced as in gate 8. The row-level paths delete one row of one shared
+four-row file (`COALESCE(1)`). The metadata path deletes every row of the second of two
+files (finding F-03). Physical results come from the object listing and the committed
+snapshot summary, not from the SQL return code.
 
-## F-V4-04 — `UPDATE` is not implemented in the v4 write path on pinned main
+| path (table property) | stable 1.12.0 (control) | pinned main |
+|---|---|---|
+| copy-on-write (`write.delete.mode=copy-on-write`, `id = 4`) | **PASS_SUPPORTED**: 1 file rewritten (`added-data-files=1`, `deleted-data-files=1`), no delete file, 3 rows | **PASS_EXPECTED_REJECTION** (V4-X02): `Cannot remove data files in v4`. Pointer and snapshots unchanged, rows unchanged. Orphan: the rewritten data file |
+| merge-on-read (`write.delete.mode=merge-on-read`, `id = 4`) | **PASS_SUPPORTED**: 1 `*-deletes.puffin` DV (`added-dvs=1`), no data file touched, 3 rows | **PASS_EXPECTED_REJECTION** (V4-X03): `Cannot add new delete files in v4`. Nothing committed. Orphan: **the Puffin DV itself**, written before the commit was refused |
+| metadata-only (`p = 'b'`, whole file) | **PASS_SUPPORTED**: `deleted-data-files=1`, nothing added, 2 rows | **PASS_EXPECTED_REJECTION** (V4-X02): `Cannot remove data files in v4`. Nothing committed, no orphans |
 
-**Type:** expected unsupported behaviour. **Not** a compatibility failure.
+### Measured: the stateful sequence, steps now independent
 
-On pinned main, at `format-version=4`:
-
-```
-java.lang.UnsupportedOperationException: Cannot remove data files in v4
-  ... ERROR ReplaceDataExec: Data source write support
-      IcebergBatchWrite(table=..., format=PARQUET) is aborting
-  ... Failed in [UPDATE ... SET extra = 'e' WHERE p = 'a']
-```
-
-Copy-on-write `UPDATE` replaces data files, and the v4 write path does not yet support
-removing them. An explicit `UnsupportedOperationException` with a clear message is a
-feature that has not landed yet, which is exactly what "under active development" means.
-
-### What this says about the v4 write path on main
-
-The step-wise sequence establishes where the boundary sits, rather than reporting one
-opaque failure — and running the identical sequence on stable 1.12.0 supplies the
-control:
+`DELETE` depends only on the rows existing, so it no longer waits on `UPDATE`:
 
 | step at `format-version=4` | stable 1.12.0 | pinned main |
 |---|---|---|
 | `CREATE TABLE ... format-version=4` | OK | OK |
-| `INSERT` (first commit) | OK | OK |
-| `INSERT` (second commit) | OK | OK |
+| `INSERT` ×2 | OK | OK |
 | `ALTER TABLE ADD COLUMN` | OK | OK |
-| `UPDATE` | **OK** | **REJECTED** — `Cannot remove data files in v4` |
-| `DELETE` | OK | NOT_RUN (depends on the step above) |
+| `UPDATE` (copy-on-write) | OK | **PASS_EXPECTED_REJECTION** (V4-X01): `Cannot remove data files in v4` |
+| `DELETE WHERE id = 4` (default mode) | OK | **rejected**: `Cannot remove data files in v4`, `BLOCKED_CAPABILITY_UNKNOWN`, tagged `EXPLICIT_UNSUPPORTED_NOT_PREDECLARED` |
+| final rows vs. independent model | match | match (the model applies only the steps that took effect) |
 
-**The control is the point.** Stable 1.12.0 updates and deletes a format-4 table
-without complaint, because it routes v4 commits through the legacy manifest-list
-producer, which has supported file removal since v1. Main routes them through
-`RootManifestProducer` (F-V4-01), and that new path cannot remove data files yet.
+The stateful DELETE stays BLOCKED **on purpose**. In default mode, on this layout,
+whether it becomes a whole-file metadata delete or a row-level delete depends on
+layout (F-03), so no precise message could be predicted. Grading it as expected would
+have been a guess. The dedicated probes above carry the precise expectations. V4-X01's
+origin is disclosed as `post_observation`: the UPDATE rejection was first seen on
+2026-12-15 and then grounded in the source guard. That earlier BLOCKED record is not
+relabelled.
 
-So the v4 write path on main is currently **less capable** than the legacy path it is
-intended to replace. For in-development work that is unremarkable, and it is recorded
-as a capability boundary rather than a regression — but it is a concrete, dated
-statement about where the implementation stands, which is the kind of thing this lane
-exists to produce.
+### What this says about the v4 write path on main
 
-### Harness defect this exposed
+Stable 1.12.0 routes v4 commits through the legacy manifest-list producer, which has
+supported file removal and delete files since v1/v2. Main routes them through
+`RootManifestProducer` (F-V4-01), which today supports **appends only**. Every
+row-level and file-level delete path is refused before commit, cleanly and without
+corrupting the table, but leaves orphan files behind. That is a dated capability
+boundary of in-development work, not a regression in an adopted format.
 
-The first run reported only "the stateful format-4 sequence did not complete", because
-the whole sequence went to one `spark-sql` invocation and `stderr[-1500:]` captured
-twenty frames of `SparkSubmit` plumbing while discarding the cause at the top of the
-stack. Two fixes: steps execute individually with steps after a failure recorded
-`NOT_RUN` rather than failed, and exception **messages** are extracted instead of
-tailing bytes.
+### Harness defects this exposed
+
+1. The first run captured `stderr[-1500:]`, which was all SparkSubmit frames. Steps now
+   run individually and exception *messages* are extracted.
+2. Steps after any failure were recorded NOT_RUN, even when independent. They now declare
+   their dependencies.
+3. The first D9 run bundled a post-transition `INSERT` with its read-back `SELECT`. When
+   1.10.1's INSERT committed and only its SELECT was refused (F-V4-02), the step was
+   graded `FAIL_UNSAFE_REJECTION`. The reconciliation evidence (a new snapshot) exposed
+   it. The write is now graded alone and verified by a known-capable reader, with a
+   regression test.
+4. The second D9 run graded all six DELETE probes `BLOCKED_FIXTURE`. `DROP TABLE`
+   without PURGE leaves the previous run's files under the same location, and the
+   layout check counted every data file in the prefix. It now diffs storage across the
+   seed. The defective runs are kept as evidence rather than overwritten.
 
 ---
 
