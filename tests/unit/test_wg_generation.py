@@ -92,8 +92,10 @@ class TestWG01InventoryAndReadiness:
         readiness = registry.readiness()
         assert set(readiness.values()) <= {"READY", "NO_ADAPTER"}
         assert readiness["WRITE.insert_values"] == "READY"
-        # Something real but unimplemented stays visible as a gap, not as unsupported.
-        assert readiness["STREAM.read_start"] == "NO_ADAPTER"
+        # An operation without an adapter stays visible as NO_ADAPTER, not as
+        # unsupported. (STREAM.read_start was the example until Phase 4 Batch E gave it
+        # an adapter; MIG.migrate has none, by an evidence-backed disposition.)
+        assert readiness["MIG.migrate"] == "NO_ADAPTER"
 
     def test_no_adapter_is_not_a_runtime_verdict(self, registry, evidence, inventory):
         """A missing adapter must never look like a compatibility result."""

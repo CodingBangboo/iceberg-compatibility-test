@@ -1,0 +1,658 @@
+{
+  "ledger": "Phase 4 Step 4 Batch E (VIEW, STREAM, MIG, CAT) correction ledger",
+  "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (guide section 2)",
+  "rules": [
+    "History and original identifiers are preserved; no obligation or ID is discarded.",
+    "Historical results are never relabelled; corrections apply to later runs.",
+    "Each RESOLVED entry names the test that verifies it."
+  ],
+  "scope": "A-P4-2 (D-P4-2 default; confirmed by the user for this batch). The Spark session catalog is a FIXTURE PRODUCER for MIG only, never a system under test, never in a census, denominator or matrix.",
+  "counts_before_after": {},
+  "entries": [
+    {
+      "id": "RL-E-001",
+      "classification": "approved decision",
+      "record_ids": [
+        "A-P4-2",
+        "STREAM",
+        "VIEW",
+        "MIG",
+        "CAT",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "execute.py runs every operation as one spark-sql invocation and checks only the base table's rows read back through Spark.",
+      "current_evidence_or_decision": "STREAM has no SQL surface (A-P4-2: a Structured Streaming driver on the same client); VIEW/MIG/CAT effects live outside the base table, so the row read-back alone would grade them on exit code plus an unchanged table. A framework change is unavoidable; it is kept to four OPTIONAL adapter hooks, consulted with getattr: prepare_surface (fixture production + validation, run BEFORE the commit-state capture and the request-boundary baseline), run_surface (the operation only), verify_success (independent oracle, AND-ed into the data oracle: it can only make a verdict less favourable), verify_rejection (extra no-mutation evidence: can only add mutation or make it unestablished). Adapters without the hooks take the original path byte for byte (all 422 pre-existing tests pass unchanged in assertion).",
+      "resolution": "Implemented with regression tests. FLAGGED for review because execute.py is a shared file.",
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_fixture_is_prepared_before_capture_and_log_baseline, ::test_family_oracle_mismatch_fails_although_table_rows_match, ::test_rejection_hook_mutation_is_unsafe_even_if_table_unchanged, ::test_rejection_hook_unknown_makes_no_mutation_unestablished",
+      "status": "RESOLVED (FLAGGED: shared-file change)"
+    },
+    {
+      "id": "RL-E-002",
+      "classification": "harness defect",
+      "record_ids": [
+        "execute.py request boundary",
+        "capability-record"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "_observe_request_boundary decides whether the catalog saw a request from the growth of `docker logs --tail 400`.",
+      "current_evidence_or_decision": "MEASURED on the Batch E stack: the REST server log held 2096 lines; with both counts capped at 400 the delta is always 0, so every step was recorded request_observed_at_server=false. Consequences: a server-side rejection is labelled client-local, and capability-record refuses every result ('no catalog request observed'). Any long-lived stack (Phase 4.5 P03 reuse) hits it once a few server stack traces are logged.",
+      "resolution": "Count the whole log (_LOG_WINDOW = 'all'). Historical results are not relabelled.",
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_request_boundary_sees_requests_beyond_400_log_lines",
+      "status": "RESOLVED (FLAGGED: shared-file change)"
+    },
+    {
+      "id": "RL-E-003",
+      "classification": "scope conflict",
+      "record_ids": [
+        "P4-05",
+        "VIEW",
+        "STREAM",
+        "MIG",
+        "CAT",
+        "workloads.explore"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_special.py"
+      ],
+      "prior_claim": "Every READY adapter is expanded by the bounded DFS (workloads.explore).",
+      "current_evidence_or_decision": "The state model (planner/state.py) has no view, stream, imported-table or second-table state, so Batch E operations are effect-free edges on the modelled table: every ordering would be a distinct but indistinguishable history, and 41 more always-applicable edges multiply the search ~41^depth (MEASURED baseline: depth 5 = 99,052 workloads / 5.1 s, depth 6 = 894,109 / 54 s with the 14 Phase 3 adapters). Batch E adapters therefore return an empty parameter_domain: they stay in atomic obligations and in curated histories (both bind default arguments), not in the search lane.",
+      "resolution": "Labelled, reversible agent assumption. Stateful/dynamic generation for these families needs a state-model extension (view/stream/import state) owned by Step 6; obligations are not removed, they are not generated by search yet.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/_special.py"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_search_lane_is_unchanged_by_batch_e",
+      "status": "FLAGGED"
+    },
+    {
+      "id": "RL-E-004",
+      "classification": "harness defect",
+      "record_ids": [
+        "v4_verdicts.exception_summary",
+        "ER-VIEW-001"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "exception_summary keeps lines containing Exception/Caused by/ERROR/Cannot /... markers.",
+      "current_evidence_or_decision": "MEASURED: spark-sql (pinned Spark 3.5.10) prints an analysis-time SparkThrowable as one line '[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column or function parameter with name `no_such_column` cannot be resolved. ...' with none of those markers and no JVM class, so the summary was empty and no analysis-time rejection could ever match a registered expectation.",
+      "resolution": "Also keep lines that start with a Spark error class '[A_B.C] '. Purely additive; no existing summary loses a line.",
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_spark_error_class_line_is_kept_in_the_summary",
+      "status": "RESOLVED (FLAGGED: shared-file change)"
+    },
+    {
+      "id": "RL-E-005",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "MIG.snapshot",
+        "MIG.add_files_table",
+        "MIG.add_files_path",
+        "MIG.add_files_filter",
+        "MIG.add_files_duplicate",
+        "RL-0019"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "PLAN D-P4-2: MIG uses a Spark session-catalog parquet table as a fixture producer.",
+      "current_evidence_or_decision": "MEASURED: the pinned Spark image (/opt/spark/jars) has no hadoop-aws, so the session table cannot be written to the warehouse bucket. The fixture producer writes parquet under file:/tmp/p4e/mig/... in the client container and the Iceberg tables reference those files in place; MIG statements and reads run with spark.sql.catalog.ic.io-impl=org.apache.iceberg.io.ResolvingFileIO (client conf only; the server still writes metadata to S3). A partitioned import (MIG.add_files_filter) writes staging manifests through the Hadoop FileSystem API and fails 'No FileSystem for scheme \"s3\"' (MEASURED): BLOCKED_ARTIFACT.",
+      "resolution": "Session catalog kept out of every census/axis/matrix, labelled fixture producer in the adapter, registry and this ledger, guarded by tests. add_files_filter recorded BLOCKED_ARTIFACT in spec/capability/mig.json from the live runs.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/mig.py",
+        "spec/capability/mig.json"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::TestSessionCatalogIsAFixtureProducer",
+      "status": "RECORDED"
+    },
+    {
+      "id": "RL-E-006",
+      "classification": "scope conflict",
+      "record_ids": [
+        "MIG.migrate",
+        "MIG.migrate_backup",
+        "RL-0019",
+        "A-P4-2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "A-P4-2 (D-P4-2 default): MIG is in scope with the session catalog as fixture producer.",
+      "current_evidence_or_decision": "javap on both pinned runtimes: MigrateTableSparkAction sets destCatalog = checkDestinationCatalog(sourceCatalog), which requires an Iceberg SparkSessionCatalog. The migrated table therefore lives in the source catalog, and the operations' assertions (backup naming and retention, the replaced original) are about that catalog.",
+      "resolution": "NOT_APPLICABLE without an adapter: migrate/migrate_backup cannot be done without making the source catalog a tested system (the A-P4-2 exit clause). The other 6 MIG operations are adapters. RL-0019 stays FLAGGED for the user; this entry narrows it.",
+      "affected_artifacts": [
+        "spec/reconciliation/batches/batch-e-ledger.json"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_every_batch_e_operation_has_an_adapter_or_a_disposition",
+      "status": "RECORDED"
+    },
+    {
+      "id": "RL-E-007",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "CAT.credentials",
+        "CAT.credential_expiry",
+        "INT.credential_refresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/cat.py"
+      ],
+      "prior_claim": "curated audit: 'the fixture serves static credentials, so this may become BLOCKED_FIXTURE after Batch E checks'.",
+      "current_evidence_or_decision": "Proved, not assumed: CAT.credentials validates its fixture on every run; the Apache fixture answers a load with X-Iceberg-Access-Delegation: vended-credentials with neither config nor storage-credentials, and does not advertise GET /v1/{prefix}/namespaces/{namespace}/tables/{table}/credentials (answers 400). Per-server results in the batch worklog.",
+      "resolution": "CAT.credentials: adapter, BLOCKED_FIXTURE measured; CAT.credential_expiry: BLOCKED_FIXTURE disposition on the same evidence. Both recorded in spec/capability/cat.json.",
+      "affected_artifacts": [
+        "spec/capability/cat.json"
+      ],
+      "verification_test": "live runs (docs/phase4/batches/batch-e.md)",
+      "status": "RECORDED"
+    },
+    {
+      "id": "RL-E-008",
+      "classification": "factual correction",
+      "record_ids": [
+        "CAT.multi_commit"
+      ],
+      "source_paths": [
+        "spec/phase1/operations.json"
+      ],
+      "prior_claim": "Inventory: CAT.multi_commit, actors ['spark'], 'Commit multi-table transaction where advertised'.",
+      "current_evidence_or_decision": "No Spark surface exists: no class in either pinned Spark runtime references commitTransaction (MEASURED grep over extracted jars). Only the Iceberg Java API reaches it, which scope.json keeps out of the target operations.",
+      "resolution": "NOT_APPLICABLE (no adapter). The original operation id is kept.",
+      "affected_artifacts": [
+        "spec/reconciliation/batches/batch-e-ledger.json"
+      ],
+      "verification_test": "tests/unit/test_batch_e.py::test_every_batch_e_operation_has_an_adapter_or_a_disposition",
+      "status": "RECORDED"
+    },
+    {
+      "id": "RL-E-009",
+      "classification": "harness defect",
+      "record_ids": [
+        "STREAM.write_append",
+        "infra/compose/spark/stream_driver.py"
+      ],
+      "source_paths": [
+        "infra/compose/spark/stream_driver.py"
+      ],
+      "prior_claim": "First driver version fed the JSON file source straight to the sink.",
+      "current_evidence_or_decision": "MEASURED (dev run dev-stream1, kept): the file source reads every column nullable; the base table's id is required, Iceberg refused 'id should be required, but is optional', and the executor graded STREAM.write_append FAIL_COMPATIBILITY. That verdict describes our driver, not Iceberg.",
+      "resolution": "The driver projects coalesce(id, -1): non-nullable without weakening any check (no input id is null; a -1 would fail the exact-rows oracle). The defective run's evidence is kept and not relabelled.",
+      "affected_artifacts": [
+        "infra/compose/spark/stream_driver.py"
+      ],
+      "verification_test": "live re-run (docs/phase4/batches/batch-e.md)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-E-010",
+      "classification": "stale documentation",
+      "record_ids": [
+        "INT.view_source",
+        "INT.view_replace",
+        "INT.checkpoint_server",
+        "INT.checkpoint_client",
+        "INT.stale_commit",
+        "INT.unknown_commit"
+      ],
+      "source_paths": [
+        "spec/reconciliation/curated_interactions_audit.json",
+        "scripts/curated_audit.py"
+      ],
+      "prior_claim": "The curated audit lists NO_ADAPTER among the blockers of these six interactions.",
+      "current_evidence_or_decision": "Batch E adds the adapters, so scripts/curated_audit.py --check reports the file STALE: exactly these six lose their NO_ADAPTER blocker; each keeps its other blocker (FIXTURE_NOT_MODELLED or LANE_REQUIRED), and the totals stay 2 compiled / 42 retained. INT.credential_refresh keeps NO_ADAPTER (CAT.credential_expiry is a disposition).",
+      "resolution": "Not regenerated here: spec/reconciliation/*.json is a shared file. Regenerate with scripts/curated_audit.py at merge. Until then tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing fails on this branch by construction.",
+      "affected_artifacts": [
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "verification_test": "tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing",
+      "status": "OPEN (merge step)"
+    },
+    {
+      "id": "RL-E-011",
+      "classification": "stale documentation",
+      "record_ids": [
+        "Step 3 pure-move tests"
+      ],
+      "source_paths": [
+        "tests/unit/test_adapter_families.py",
+        "tests/unit/test_wg_generation.py"
+      ],
+      "prior_claim": "Step 3 tests assert exactly 14 READY / 328 NO_ADAPTER, exactly 11 families, and use STREAM.read_start as the example of a NO_ADAPTER gap.",
+      "current_evidence_or_decision": "True at the Step 3 split, false as soon as any batch adds adapters.",
+      "resolution": "The assertions now pin what the pure move guaranteed without freezing the count: the 14 Phase 3 operations stay READY, READY equals exactly the discovered adapters, the 11 Step 3 families (plus Batch E's) are present and every family is an inventory category; the NO_ADAPTER example is MIG.migrate (no adapter by disposition). No check was removed.",
+      "affected_artifacts": [
+        "tests/unit/test_adapter_families.py",
+        "tests/unit/test_wg_generation.py"
+      ],
+      "verification_test": "tests/unit/test_adapter_families.py, tests/unit/test_wg_generation.py::TestWG01InventoryAndReadiness",
+      "status": "RESOLVED"
+    }
+  ],
+  "operations": [
+    {
+      "operation_id": "VIEW.create",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.create_properties",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.create_location",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.drop",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.replace",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.set_properties",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.unset_properties",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.show",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.show_create",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.describe",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.query",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.rename",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "VIEW.invalid_replace",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/view.py",
+      "fixture_id": "view",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB row (iceberg_type=VIEW, pointer, previous pointer) + view metadata.json from object storage (uuid, versions, version-log, SQL representation, dialect, schema, properties, location); view rows vs the base-table model",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "safe negative: ER-VIEW-001 (client-local, Spark analysis)."
+    },
+    {
+      "operation_id": "MIG.snapshot",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "external",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "uses_session_catalog": true,
+      "session_catalog_role": "Spark session catalog (in-memory parquet table) as a FIXTURE PRODUCER only, never a system under test (A-P4-2, RL-0019)"
+    },
+    {
+      "operation_id": "MIG.migrate",
+      "status": "NOT_APPLICABLE",
+      "evidence": "MigrateTableSparkAction uses the SOURCE catalog as destination (checkDestinationCatalog(sourceCatalog)) and requires it to be an Iceberg SparkSessionCatalog ('Cannot migrate a table from a non-Iceberg Spark Session Catalog'): javap on iceberg-spark-runtime-3.5_2.12 1.10.1 and 1.12.0. Migrating requires configuring the session catalog itself as an Iceberg catalog and asserting on it, i.e. making it a tested system; A-P4-2 forbids that. Separately the pinned Spark image has no Hadoop S3 filesystem (MEASURED: no hadoop-aws in /opt/spark/jars), so a migrated table's metadata could not live in the warehouse the REST server writes. RL-E-006.",
+      "fixture_id": "external"
+    },
+    {
+      "operation_id": "MIG.migrate_backup",
+      "status": "NOT_APPLICABLE",
+      "evidence": "Same as MIG.migrate: the backup naming/retention policy it asserts is a property of the source (session) catalog, which A-P4-2 keeps a fixture producer. RL-E-006.",
+      "fixture_id": "external"
+    },
+    {
+      "operation_id": "MIG.add_files_table",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "external",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "uses_session_catalog": true,
+      "session_catalog_role": "Spark session catalog (in-memory parquet table) as a FIXTURE PRODUCER only, never a system under test (A-P4-2, RL-0019)"
+    },
+    {
+      "operation_id": "MIG.add_files_path",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "external",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "uses_session_catalog": true,
+      "session_catalog_role": "Spark session catalog (in-memory parquet table) as a FIXTURE PRODUCER only, never a system under test (A-P4-2, RL-0019)"
+    },
+    {
+      "operation_id": "MIG.add_files_filter",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "external",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "adapter exists; MEASURED BLOCKED_ARTIFACT: a partitioned import writes staging manifests through the Hadoop FileSystem API and the pinned Spark image has no s3 Hadoop filesystem ('No FileSystem for scheme \"s3\"'). Recorded in spec/capability/mig.json. RL-E-005.",
+      "uses_session_catalog": true,
+      "session_catalog_role": "Spark session catalog (in-memory parquet table) as a FIXTURE PRODUCER only, never a system under test (A-P4-2, RL-0019)"
+    },
+    {
+      "operation_id": "MIG.add_files_duplicate",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "imported",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "safe negative: ER-MIG-001 (client-local).",
+      "uses_session_catalog": true,
+      "session_catalog_role": "Spark session catalog (in-memory parquet table) as a FIXTURE PRODUCER only, never a system under test (A-P4-2, RL-0019)"
+    },
+    {
+      "operation_id": "MIG.register_table",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "unregistered",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "MIG.rewrite_path_full",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "MIG.rewrite_path_incremental",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/mig.py",
+      "fixture_id": "history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows + metadata.json (snapshot summary added-data-files/records, gc.enabled, table-uuid, history, location) + object listing (no data copied; staged file list and rewritten metadata) + local fixture-file listing before/after; rows vs fixture rows",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.read_start",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "append_history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.read_rate",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "append_history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.read_overwrite_reject",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "overwrite_history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "safe negative: ER-STREAM-001 (client-local)."
+    },
+    {
+      "operation_id": "STREAM.read_delete_reject",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "position_deleted",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "safe negative: ER-STREAM-002 (client-local), format >= 2."
+    },
+    {
+      "operation_id": "STREAM.read_skip_overwrite",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "overwrite_history",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.read_skip_delete",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "position_deleted",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.write_append",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.write_complete",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.write_partitioned",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "partitioned",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.restart_checkpoint",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "stream_checkpoint",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "STREAM.upgrade_checkpoint",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "stream_checkpoint",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "NOT_APPLICABLE on client 1.10.1 (no older client in the census to resume from); executes on newer clients from a 1.10.1 checkpoint."
+    },
+    {
+      "operation_id": "STREAM.maintenance",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/stream.py",
+      "fixture_id": "stream_checkpoint",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "committed epochs from snapshot summaries in metadata.json (spark.sql.streaming.queryId/epochId: 0..n-1, no gap, no duplicate, one query id, added-records per epoch); exact sink/source rows vs rows predicted from the inputs; partition directories in the object listing; snapshot operations",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "CAT.config_defaults",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "namespace",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "nested namespace + client namespace-separator=%1F vs the server override; exercises the F-01 mechanism outside META."
+    },
+    {
+      "operation_id": "CAT.endpoint_discovery",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "CAT.pagination",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "namespaces",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "CAT.cached_reload",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    },
+    {
+      "operation_id": "CAT.credentials",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "adapter exists; its fixture validation proves the Apache fixture vends no credentials, so every execution is BLOCKED_FIXTURE (recorded in spec/capability/cat.json). RL-E-007."
+    },
+    {
+      "operation_id": "CAT.credential_expiry",
+      "status": "BLOCKED_FIXTURE",
+      "evidence": "Nothing is vended, so nothing can expire: every CAT.credentials execution validates the fixture first and records that a load with X-Iceberg-Access-Delegation: vended-credentials returns no config and no storage-credentials, and that GET .../tables/{table}/credentials is not advertised (answers 400). Evidence: the CAT.credentials BLOCKED_FIXTURE results of the Batch E live runs (spec/capability/cat.json). RL-E-007.",
+      "fixture_id": "base"
+    },
+    {
+      "operation_id": "CAT.multi_commit",
+      "status": "NOT_APPLICABLE",
+      "evidence": "No class under org/apache/iceberg/spark/** or org/apache/spark/** in iceberg-spark-runtime-3.5_2.12 1.10.1 or 1.12.0 references commitTransaction (MEASURED: grep over the extracted jars). Multi-table commit is reachable only through the Iceberg Java API; scope.json fixture_policy: 'Spark target operations only'. The fixture advertises POST /v1/{prefix}/transactions/commit (server capability, not a Spark operation). RL-E-008.",
+      "fixture_id": "two_tables"
+    },
+    {
+      "operation_id": "CAT.commit_conflict",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "gate 9 cases non_conflicting + conflicting (runner/failures.py), reused unchanged."
+    },
+    {
+      "operation_id": "CAT.commit_unknown",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)",
+      "note": "gate 9 response-loss case + reconcile_commit (runner/failures.py), reused unchanged."
+    },
+    {
+      "operation_id": "CAT.purge_owner",
+      "status": "ADAPTER",
+      "adapter": "src/iceberg_compat/adapters/families/cat.py",
+      "fixture_id": "base",
+      "fixture_validation": "produced in its own client invocation by prepare_surface and validated from the catalog DB / object storage before the operation; an invalid fixture raises FixtureInvalid (BLOCKED_FIXTURE)",
+      "oracle": "catalog DB rows and namespaces, object listings (purge target and neighbour), metadata pointers, gate 9 reconcile_commit; /v1/config and pagination/credential probes on the ORACLE side only",
+      "mutation": "verify_success(mutate=True) corrupts the family oracle's own expectation (tests/unit/test_batch_e.py; live: --mutate)"
+    }
+  ]
+}

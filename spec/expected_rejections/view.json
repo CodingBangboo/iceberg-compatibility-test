@@ -1,0 +1,47 @@
+{
+  "registry": "expected rejections: VIEW",
+  "family": "VIEW",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for VIEW.* operations graded by runner/execute.py (D9, D10). Phase 4 Batch E.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-VIEW-001",
+      "feature": "VIEW.invalid_replace",
+      "description": "CREATE OR REPLACE VIEW whose query references a column the source table does not have fails Spark analysis, before any catalog request; the previous view must stay as it was.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "VIEW.invalid_replace"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "UNRESOLVED_COLUMN.WITH_SUGGESTION",
+        "message": "A column or function parameter with name `no_such_column` cannot be resolved."
+      },
+      "exception_note": "The exception identity registered is Spark's error class. spark-sql prints a SparkThrowable raised at analysis time as one line '[<ERROR_CLASS>] <message>' with no JVM class name (observed on the unrelated statement SELECT no_such_column FROM wg.t, never on this operation); the JVM class is org.apache.spark.sql.AnalysisException (QueryCompilationErrors.unresolvedAttributeError).",
+      "request_boundary": "client-local (Spark analysis). Says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, spark-common-utils_2.12-3.5.10.jar sha256 33bcd49c2d8b3d7d6ad3f6eab534b938d2f5387c1fbcdec28d12cda3b5998b32)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/CheckAnalysis.scala; sql/catalyst/src/main/scala/org/apache/spark/sql/errors/QueryCompilationErrors.scala; error/error-classes.json",
+        "line": "CheckAnalysis.scala 296-299 (unresolved Attribute -> failUnresolvedAttribute(operator, a, \"UNRESOLVED_COLUMN\")), 131-141 (candidates = operator.inputSet); QueryCompilationErrors.scala 291-307 (non-empty candidates -> errorClass UNRESOLVED_COLUMN.WITH_SUGGESTION, objectName = toSQLId(name)); error-classes.json UNRESOLVED_COLUMN.message 'A column or function parameter with name <objectName> cannot be resolved.'",
+        "supplementary_spec_text": "spec/phase1/operations.json VIEW.invalid_replace: 'Previous valid view remains usable', GLOBAL.NO_COMMIT_ON_REJECTION"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered before VIEW.invalid_replace was ever executed."
+      }
+    }
+  ]
+}

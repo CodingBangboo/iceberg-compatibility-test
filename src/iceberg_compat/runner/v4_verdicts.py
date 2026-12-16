@@ -257,6 +257,15 @@ _EXPLICIT_UNSUPPORTED_MARKERS = (
 )
 
 
+#: A Spark error-class line, e.g. ``[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column ...``.
+#: spark-sql reports a SparkThrowable raised at analysis time (AnalysisException) as this
+#: one line, with no JVM class name and none of the markers below, so it used to be
+#: dropped and every analysis-time rejection read as an empty, unexplained summary.
+#: MEASURED (Phase 4 Batch E, RL-E-004): ``SELECT no_such_column FROM wg.t`` on the
+#: pinned Spark 3.5.10 prints only that line.
+_SPARK_ERROR_CLASS = re.compile(r"^\[[A-Z][A-Z0-9_]*(\.[A-Z][A-Z0-9_]*)*\] ")
+
+
 def exception_summary(stderr: str) -> list[str]:
     """The exception MESSAGE lines, not the last N characters.
 
@@ -270,13 +279,13 @@ def exception_summary(stderr: str) -> list[str]:
         for line in stderr.splitlines()
         if line.strip()
         and not line.lstrip().startswith("at ")
-        and any(
+        and (any(
             marker in line
             for marker in (
                 "Exception", "Caused by", "ERROR", "Unsupported", "Cannot ",
                 "not supported", "Failed in", "message", "Error",
             )
-        )
+        ) or _SPARK_ERROR_CLASS.match(line.strip()))
     ]
     # Deduplicate while preserving order; Spark repeats the same cause several times.
     seen, out = set(), []
