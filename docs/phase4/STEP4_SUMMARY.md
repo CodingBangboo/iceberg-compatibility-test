@@ -124,10 +124,12 @@ RL-0038) and two `execute --operation` implementations into one.
    Stateful/Dynamic plans admitted under `--capability-policy measured` will be few
    until Step 5's representative atomic validation and Phase 5 measure more.
 3. **Unfinished adapters and fixtures:**
-   - `schema_merge_*` (3 NO_ADAPTER);
+   - ~~`schema_merge_*` (3 NO_ADAPTER)~~ done after Step 4 (branch
+     `phase4/harness-gaps`): DataFrame route, ER-SCHEMA-006; NO_ADAPTER is now 0;
    - fixture recipes (nested, partitioned, position_deleted, tagged, imported, …);
-     29 curated interactions wait on them;
-   - nested-value comparison in the row oracle;
+     29 curated interactions wait on them. **Deferred to Step 6 (user, 2026-12-16).**
+     Design notes for Step 6 are in WORKLOG ("Harness gaps after Step 4");
+   - ~~nested-value comparison in the row oracle~~ done after Step 4 (RL-B-007);
    - a declared-parameter map for more adapters.
 4. **Slow generate-based tests** (extensibility, capability_wiring, batch A/C/E probe
    selection). They need a planner API to choose the adapter set; a separate agent is

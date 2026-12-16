@@ -1214,3 +1214,65 @@ from the generated-history search under D17. P4-02 is met for traceability and p
 for implementation (3 NO_ADAPTER, 12 BLOCKED_FIXTURE, all harness work). P4-08 is met as
 scoped by D14. Open items for Step 5 are listed in the summary. Spec re-frozen as
 `phase4-r12`.
+
+---
+
+## Harness gaps after Step 4: row oracle and schema_merge (2026-12-16)
+
+Branch `phase4/harness-gaps` (own worktree; `ai_main` untouched). Scope narrowed by the
+user mid-task: the fixture recipes are **deferred to Step 6**; only the row oracle and
+the schema_merge adapters are done here.
+
+**Row oracle (RL-B-007).** `services/attest.compare_rows` hashed each value, so a struct,
+list or map read back through `to_json` raised `TypeError`. Values now get a typed
+canonical form (`canonical_value`): null, empty and missing are three different things
+at every depth; lists are ordered and duplicates count; structs and maps compare by key;
+`True` is not `1` and `"1"` is not `1`. Numbers still compare by value, because JSON
+keeps no int/float distinction. The mismatch report returns the original rows. Tests:
+`tests/unit/test_nested_row_oracle.py` (23). Each container kind has a wrong-nested-value
+negative control, and the file fails to import against the old code.
+
+**schema_merge (3 NO_ADAPTER -> adapters).** `SCHEMA.schema_merge_add`, `_missing` and
+`_disabled` run on the existing DataFrame route (`run_statements` ->
+`_dataplane.run_pyspark`). The `write.spark.accept-any-schema` property is a fixture: it
+is produced and then validated from metadata.json before use, and an invalid fixture is
+BLOCKED_FIXTURE. The capability claim cites the Iceberg docs verbatim at
+`apache-iceberg-1.10.1` (`docs/docs/spark-writes.md` 355-379, read from GitHub).
+`_disabled` is a structural negative, graded only through **ER-SCHEMA-006**, registered
+pre-observation from Spark v3.5.10. In `ResolveOutputRelation`,
+`TableOutputResolver.resolveOutputColumns` runs its arity check (lines 50-52) before the
+by-name reorder, so the error is `[INSERT_COLUMN_ARITY_MISMATCH.TOO_MANY_DATA_COLUMNS]`,
+not `EXTRA_COLUMNS`. The new adapters are `search_excluded` (D18: the search budget is
+unchanged). Tests: `tests/unit/test_schema_merge.py` (16), which grade through the real
+`execute_plan` with only I/O faked. They cover a registered rejection, a wrong error, a
+disabled write that succeeds (never a pass), a wrong new field id (FAIL), old rows not
+NULL (FAIL), and a property that did not take (BLOCKED_FIXTURE).
+Accounting: ADAPTER 315 -> 318, NO_ADAPTER 3 -> 0. Spec re-frozen as `phase4-r13`.
+
+**NOT MEASURED:** no live run. The PySpark programs have been compiled as Python but not
+executed on Spark, so the first live run of these three adapters is still owed.
+
+**Deferred to Step 6: fixture recipes.** Design findings from the investigation, so they
+are not rediscovered:
+- Batches A, C and D each built a private fixture under the same name, with different
+  constants (three different `tagged` recipes). A target adapter on a planner-level root
+  would build its own fixture again on top of the root's.
+- The model keeps current rows only. A ref read after an intermediate step (for example
+  INT.tag_schema: a rename, then a tag read using the snapshot schema) needs rows and
+  schema per snapshot. Batch C's `rows_at` is the precedent.
+- `imported`: the pinned Spark image has no S3 filesystem (Batch E, MEASURED), so
+  imported files sit on the client's local disk. Reading them needs `ResolvingFileIO`,
+  which the executor's client configuration does not use. A candidate route is the Java
+  fixture helper writing to S3, or a user decision on client configuration.
+- `nested` field ids: plan to follow Iceberg's `AssignFreshIds` order (every field of a
+  struct first, then its children). This is from source reading and has not been measured.
+- `cmd_execute` runs a case even when `prepare_root` reports `prepared: False`. That is
+  harmless for the base root, but a fixture root must become BLOCKED_FIXTURE.
+- Likely genuine blockers: INT.partition_overwrite (needs per-row partition-spec
+  tracking), INT.branch_expiration (Batch D's token model cannot represent a branch-only
+  snapshot), INT.delete_manifest_filter (the declared `position_deleted` fixture has no
+  second partition with deletes, which the target's assertion needs).
+- Found by code reading (not run), not fixed: INT.schema_rename_read compiles today, but its target
+  `READ.metadata_projection` builds its own `evolved_schema` fixture, which renames
+  `v -> value` again after the history already did. The curated fidelity check does not
+  catch a target fixture that conflicts with the history.
