@@ -617,3 +617,17 @@ def test_error_class_lines_are_only_appended():
     assert new[:12] == [f"ERROR line {i} Cannot x" for i in range(12)]
     assert new[12:] == ["[TASK_WRITE_FAILED] Task failed while writing rows", "[A.B] second"]
     assert v.classify_rejection(new[12:]) == v.classify_rejection([])
+
+
+def test_non_duplicate_import_rejection_checks_pointer_not_imported_rows(monkeypatch):
+    """RL-E-013: an empty import target that a refused import left untouched is not a
+    mutation; a moved pointer is (run-p4e-smoke-blocked measured exactly that move)."""
+    adapter = mig.MigOp("MIG.add_files_filter")
+    fixture = {"fixture": {"pointer": "m0", "snapshot_ids": []}}
+    entry = {"readable": True, "exists": True, "metadata_location": "m0",
+             "metadata": {"snapshots": [], "properties": {}}}
+    monkeypatch.setattr(sp, "entry_with_metadata", lambda ctx, ns, name: entry)
+    assert adapter.check_rejection(CTX, _state(), {}, None, "cp", fixture)["mutated"] is False
+    moved = dict(entry, metadata_location="m1")
+    monkeypatch.setattr(sp, "entry_with_metadata", lambda ctx, ns, name: moved)
+    assert adapter.check_rejection(CTX, _state(), {}, None, "cp", fixture)["mutated"] is True

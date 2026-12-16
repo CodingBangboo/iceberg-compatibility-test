@@ -433,6 +433,19 @@ class MigOp(SurfaceAdapter):
         if not entry.get("readable") or not entry.get("metadata"):
             return {"mutated": None, "reason": "catalog DB or metadata.json unreadable"}
         snaps = [s.get("snapshot-id") for s in entry["metadata"].get("snapshots") or []]
+        if self.spec.kind != "add_duplicate":
+            # Any other import target starts EMPTY (validated); only its pointer and
+            # snapshots can show a forbidden change. (RL-E-013: this branch used to
+            # expect the duplicate fixture's imported rows for every kind.)
+            moved = entry.get("metadata_location") != fixture.get("pointer")
+            return {
+                "mutated": moved or snaps != fixture.get("snapshot_ids"),
+                "pointer_before": fixture.get("pointer"),
+                "pointer_after": entry.get("metadata_location"),
+                "snapshots_before": fixture.get("snapshot_ids"), "snapshots_after": snaps,
+                "properties_after": (entry["metadata"].get("properties") or {}),
+                "source": "catalog DB row + metadata.json of the import target",
+            }
         read = sp.run_sql(ctx, jars, [f"SELECT {spark.json_row(*COLUMNS)} "
                                       f"FROM {self.target(state)}"], extra_conf=RESOLVING_IO)
         rows_ok = read.ok and sp.rows_check(_source_rows(), read.rows)["passed"]
