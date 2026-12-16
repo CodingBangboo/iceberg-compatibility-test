@@ -363,3 +363,13 @@ def test_a_committed_write_whose_readback_fails_is_not_an_unsafe_rejection(monke
     assert write["verdict"] == v.PASS_SUPPORTED
     assert write["committed_rows_verified_by"] == "1.12.0"
     assert write["writer_could_not_read_back"] is True
+
+
+def test_layout_check_ignores_files_left_by_an_earlier_dropped_table():
+    """Regression: DROP TABLE without PURGE leaves old files under the prefix; the
+    second slice run graded every DELETE probe BLOCKED_FIXTURE because of them."""
+    stale = "v4slice/t/data/00000-old.parquet"
+    before = _state(objects=(stale, "v4slice/t/metadata/m1.json"))
+    after = _state(objects=(stale, "v4slice/t/metadata/m1.json",
+                            "v4slice/t/data/00000-new.parquet"))
+    assert v4_slice.seeded_data_files(before, after) == ["v4slice/t/data/00000-new.parquet"]

@@ -1404,6 +1404,19 @@ def classify_delete_path(reconciliation: dict, summary: dict | None) -> dict:
     }
 
 
+def seeded_data_files(before_seed: dict, after_seed: dict) -> list[str]:
+    """Data files the seed wrote: a storage DIFF, not a listing of the prefix.
+
+    ``DROP TABLE`` without PURGE leaves a previous run's files under the same
+    location, so counting every data file in the prefix made the layout check fail
+    on the second run of the slice against the same warehouse -- all six DELETE
+    probes came back BLOCKED_FIXTURE for a reason unrelated to Iceberg.
+    """
+    old = set(before_seed.get("objects") or [])
+    return sorted(k for k in after_seed.get("objects") or []
+                  if k not in old and _object_kind(k) == "data_file")
+
+
 def run_delete_probe(
     ctx: StackContext, cell: Cell, variant: str, *, jars_dir: Path,
     registry: verdicts.Registry | None = None,
@@ -1443,6 +1456,7 @@ def run_delete_probe(
         f"AS v(id, p, v, note)"
         for rows in spec["files"]
     ) + ";"
+    before_seed = capture_commit_state(ctx, table)
     seed = spark.run_sql(ctx.spark_container, seed_sql, classpath)
     if not seed.ok:
         record.steps["seed"] = {"status": "REJECTED",
@@ -1451,8 +1465,7 @@ def run_delete_probe(
         record.notes.append("the shared-file fixture could not be written")
         return record
     before = capture_commit_state(ctx, table)
-    data_files_before = [k for k in before.get("objects") or []
-                         if _object_kind(k) == "data_file"]
+    data_files_before = seeded_data_files(before_seed, before)
     seeded = _dicts(tuple(r for rows in spec["files"] for r in rows))
     record.assertions["fixture_layout_is_forced"] = _check(
         len(data_files_before) == len(spec["files"]),
