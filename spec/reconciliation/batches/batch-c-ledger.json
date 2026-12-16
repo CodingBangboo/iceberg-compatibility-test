@@ -210,12 +210,12 @@
    ],
    "prior_claim": "request_observed_at_server says whether the catalog saw a request.",
    "current_evidence_or_decision": "MEASURED: it compared `docker logs --tail 400` line counts; the Batch C REST log had 12239 lines, so every step read 0 added lines and 'no catalog request observed'. capability-record refused all 90 probes of the first two runs, and every rejection carried the client-local note. Pre-existing in the shared executor; it affects every batch once a stack's log exceeds 400 lines.",
-   "resolution": "Count the whole log (LOG_TAIL='all'). FRAMEWORK CHANGE, flagged. Runs before the fix are kept and not relabelled.",
+   "resolution": "Superseded by the coordinator's merged fix RL-0025 (ai_main a08a7a8, REQUEST_LOG_TAIL='all'); this branch rebased onto it and dropped its own copy. Runs before the fix are kept and not relabelled.",
    "affected_artifacts": [
-    "src/iceberg_compat/runner/execute.py"
+    "src/iceberg_compat/runner/execute.py (ai_main, RL-0025)"
    ],
-   "verification_test": "tests/unit/test_batch_c_history.py::test_request_boundary_counts_the_whole_log_regression",
-   "status": "RESOLVED"
+   "verification_test": "ai_main's regression test for RL-0025 (tests/unit/test_execute_grading.py)",
+   "status": "RESOLVED (by RL-0025)"
   }
  ]
 }

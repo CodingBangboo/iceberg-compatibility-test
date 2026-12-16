@@ -99,7 +99,7 @@ test asserts no `META.*` expectation exists and that the classifier grades the
 | RL-C-001 | `runner/execute.py` | optional adapter hooks `prepare_runtime`, `verify_runtime`, `run_statements`; `BLOCKED_FIXTURE` |
 | RL-C-002 | `planner/plan.py`, `cli.py` | `representative_plans(operations=)`, `execute --operation` |
 | RL-C-003 | `planner/workloads.py` | `read_only` adapters count as reads for `max_consecutive_reads` |
-| RL-C-011 | `runner/execute.py` | request-boundary log count used a 400-line tail that saturates; now the whole log |
+| RL-C-011 | (none on this branch) | request-boundary saturation; fixed in ai_main as RL-0025, our copy dropped at rebase |
 
 Tests updated (RL-C-009): the Step 3 pure-move readiness test now pins the 14 Phase 3
 operations as READY and READY = discovered adapters; the no-adapter executor test
@@ -115,8 +115,10 @@ builds its registry without `SNAP.rollback_id`.
   cells. Fixed: a two-row pair is appended as one file, then one row is deleted.
 - **RL-C-011, request boundary (shared executor, pre-existing).** Every step of those two
   runs recorded `request_observed_at_server: false` (REST log 12239 lines, a 400-line
-  tail on both sides). `capability-record` therefore refused all 90 probes. Fixed; the
-  two runs are kept and not relabelled, and were re-executed as `-r2`.
+  tail on both sides), so `capability-record` refused all 90 probes. A, B and C found
+  this independently; the coordinator merged one fix into ai_main as **RL-0025**
+  (`REQUEST_LOG_TAIL = "all"`). This branch was rebased onto 77b5b84 and dropped its own
+  copy. The two runs are kept and not relabelled: their probes **predate RL-0025**.
 
 ## Incident: a pattern kill on the shared host (2026-12-16)
 
@@ -131,3 +133,100 @@ be rerun. Batch C's own interrupted run, `run-p4c-v2-c1101-s1120-r2` (5 probes w
 is kept as is. I reported it to the coordinator at once, and the coordinator asked A
 and B to check. Rule since: stop only my own processes, by PID or task id, never by
 pattern.
+
+
+## Live smoke test (D12 then D14: one execution per adapter on 1.12.0 x 1.12.0, plus controls)
+
+All runs: Compose project `icebergcompat-p4c` (REST 8521), `iceberg-compat execute
+--kind atomic --operation ...`, HEAD committed at run start. Evidence lives in
+`artifacts/<run>/execution/`, copied into the primary checkout's `artifacts/`.
+
+**MEASURED, client 1.12.0 x server 1.12.0, V2** (`run-p4c-v2-c1120-s1120`, HEAD 7f75ede,
+before RL-0025 and RL-C-010):
+
+| | count | operations |
+|---|---|---|
+| PASS_SUPPORTED, history oracle + rows agree | 35 | all positive REF (14) and SNAP (9), and 12 META |
+| PASS_EXPECTED_REJECTION (exact type + message, no mutation) | 7 | ER-REF-001..004, ER-SNAP-001..003 |
+| BLOCKED_FIXTURE (our fixture defect, RL-C-010) | 3 | META.files, META.position_deletes, META.all_delete_files |
+
+After the fixture fix (HEAD dc1e81d / 05fe6bd, request boundary observed):
+
+- `run-p4c-v2-c1120-s1120-missing`: **META.files PASS_SUPPORTED** (position-delete
+  fixture validated: two-row file, one row-level delete). **META.position_deletes:
+  no result.** Its metadata read hit spark-sql's 420 s timeout under three-batch VM
+  load. The uncaught `subprocess.TimeoutExpired` aborted the execute command, so
+  **META.all_delete_files did not run**. Both are reported as not live-smoked after the
+  fix; their oracles are covered only by unit tests. An infra event, not an Iceberg
+  result. Not re-run, under D14.
+- `run-p4c-v1-c1120-s1120-files_v1` (V1, the only format it applies to): **META.files_v1
+  PASS_SUPPORTED**.
+
+So **44 of 46** adapters have a passing live execution on 1.12.0 x 1.12.0 (37 positive,
+7 expected rejections). The 2 without one are META.position_deletes and
+META.all_delete_files.
+
+**Positive and negative controls per adapter.** Live: every positive adapter's
+execution is its positive control. Each of the 7 negatives is a live negative control
+(PASS_EXPECTED_REJECTION, no forbidden mutation). For every family the unit tests
+(`tests/unit/test_batch_c_history.py`, 37 tests) feed the same oracle a correct
+metadata.json (positive) and a wrong one (negative or mutation: wrong ref type or id,
+main not moved, extra snapshot, missing `source-snapshot-id`, a non-fast-forward
+publish, wrong procedure output, wrong metadata-table rows, a missing object, a
+metadata delete passed off as a position delete).
+
+**Mutation, MEASURED** (`run-p4c-v2-c1120-s1120-mutate`, `--mutate`): REF.branch_create,
+SNAP.rollback_id, META.snapshots: **3/3 FAIL_CORRECTNESS**, so the wrong expected row was
+detected in each family. These runs are never recorded as capability.
+
+**F-01 reproduced as a control, MEASURED, client 1.10.1 x server 1.12.0, V2**
+(`run-p4c-v2-c1101-s1120`, HEAD 7f75ede, before RL-0025):
+
+- every REF and SNAP probe passed: 23 PASS_SUPPORTED, 7 PASS_EXPECTED_REJECTION. Plain
+  identifiers and procedures are unaffected on the failing cell;
+- **12 META reads FAIL_COMPATIBILITY**, each rejected with
+  `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}`
+  (history, metadata_log, snapshots, entries, manifests, partitions, all_data_files,
+  all_entries, all_manifests, refs, metadata_df, metadata_time_travel);
+- 3 META BLOCKED_FIXTURE (RL-C-010, before the fix); META.files_v1 has no V2 binding.
+
+The same reads all pass on 1.12.0 x 1.12.0 (control above). None is an expected
+rejection. Attribution is a separate axis and is not re-measured here: the existing
+controls attribute F-01 to the Apache fixture's Jetty (`findings/Q2-metadata-table-rejection.json`:
+Lakekeeper serves the identical `%1F` request; ADR-0006). This run re-establishes the
+cell's verdict with the new adapters, not the attribution. Caveat: these steps carry
+the pre-RL-0025 note "client-local rejection: no catalog request observed". That
+note came from the saturated log count, not from the rejection. The Jetty 400 is
+server-side, as F-01's client-free curl probe showed.
+
+Partial run `run-p4c-v2-c1101-s1120-r2` (after the fix, stopped when D12 narrowed the
+scope): 5 REF probes, all PASS_SUPPORTED with the request observed.
+
+**Capability entries recorded** (`capability-record`, basis `measured`):
+`spec/capability/ref.json` 5 (REF.branch_create, branch_at, branch_if,
+branch_replace_create, branch_retention @ 1.10.1 x 1.12.0 V2, from the `-r2` run);
+`spec/capability/meta.json` 2 (META.files @ 1.12.0 x 1.12.0 V2, META.files_v1 @
+1.12.0 x 1.12.0 V1). Every earlier probe is unrecordable (it predates RL-0025), and
+stays so. Under D14, measured evidence for the rest comes from Step 5.
+
+## check.sh
+
+On the rebased branch (ai_main 77b5b84): 466 passed, 9 skipped, 1 failed:
+`test_curated_audit_is_current_and_drops_nothing` (RL-C-008: the shared audit is stale
+because two NO_ADAPTER blockers are gone). The coordinator regenerates the audit and
+re-freezes at merge. Spec files this branch changes, for the freeze:
+`spec/expected_rejections/ref.json`, `spec/expected_rejections/snap.json` (new),
+`spec/capability/ref.json`, `spec/capability/meta.json`, and
+`spec/reconciliation/batches/batch-c-ledger.json` (new).
+
+## Not done
+
+- Corner-pair and V1/V3 sweeps: cancelled by D12/D14 (Phase 5).
+- Live smoke for META.position_deletes and META.all_delete_files after the fixture fix
+  (timeout above).
+- The non-fast-forward cherry-pick of an overwrite, the `.tag_<name>` write surface, and
+  the equality-delete half of `mixed_deleted` (RL-C-005..007).
+- Curated INT.branch_fast_forward / INT.rollback_snapshot: their NO_ADAPTER blocker is
+  gone, FIXTURE_NOT_MODELLED remains (Step 6, RL-C-008).
+- Finding proposals: none new. F-01's verdict is reproduced on the new adapters; F-03's
+  layout effect reappeared as our fixture defect (RL-C-010), not as a new finding.

@@ -459,6 +459,10 @@ def snapshot(repo: Path) -> dict:
 
 def test_recorder_writes_measured_supported_from_a_passing_atomic_probe(repo, artifacts):
     put(artifacts, "atomic_AT.1.json", result_payload())
+    # Entries batches have already recorded in other families are left alone; the
+    # recorder adds exactly one WRITE entry (was `counts == {"WRITE": 1}` while every
+    # family file was empty; Batch C recorded the first REF/META entries).
+    _, baseline = capability.load(repo)
     outcome = recorder.record_run(repo, artifacts, "run-1")
     assert [r["key"] for r in outcome["recorded"]] == [MEASURED_ENTRY["key"]]
     entry = json.loads((repo / "spec/capability/write.json").read_text())["entries"][0]
@@ -466,7 +470,7 @@ def test_recorder_writes_measured_supported_from_a_passing_atomic_probe(repo, ar
     assert entry["evidence"]["basis"] == "measured"
     assert entry["evidence"]["run"] == "artifacts/run-1/execution/atomic_AT.1.json"
     evidence, counts = capability.load(repo)
-    assert counts == {"WRITE": 1}
+    assert counts == {**baseline, "WRITE": baseline.get("WRITE", 0) + 1}
     decision = capability.resolve(InsertValues(), pinned(), {}, evidence, "measured")
     assert decision.is_supported and decision.basis == "measured"
 

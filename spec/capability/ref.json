@@ -15,5 +15,96 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 18,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "REF.branch_at",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_at(at=s1,fixture=history,name=b_at) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1101-s1120-r2/execution/atomic_AT.c1b5ca7e837f1d109cec.json",
+        "result_sha256": "732c12d2178869bdf4c8f42e636e11bc6f5687f1c1c9581363aaf90e81b12bb9",
+        "candidate_id": "AT.c1b5ca7e837f1d109cec",
+        "case_id": "CASE.AT.c1b5ca7e837f1d109cec.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "REF.branch_create",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_create(fixture=history,name=b_new) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1101-s1120-r2/execution/atomic_AT.004a57162c34a329f62c.json",
+        "result_sha256": "734722d3442ca9faa42f5ec6be2796262393782d18d424bb8206f6ab4d2ad131",
+        "candidate_id": "AT.004a57162c34a329f62c",
+        "case_id": "CASE.AT.004a57162c34a329f62c.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "REF.branch_if",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_if(fixture=branched,name=fx_branch) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1101-s1120-r2/execution/atomic_AT.d5615972e714e0abdcee.json",
+        "result_sha256": "7cddf46d7a5b9b35633fa60aabad0581ac358be474638c7711f3bdaf0fecd400",
+        "candidate_id": "AT.d5615972e714e0abdcee",
+        "case_id": "CASE.AT.d5615972e714e0abdcee.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "REF.branch_replace_create",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_replace_create(fixture=branched,name=fx_branch) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1101-s1120-r2/execution/atomic_AT.19afdeaf8cc1bce4a1b1.json",
+        "result_sha256": "e0f2518622f3e1e0fec08475ff5ab2ce7359ebc7445d2f945190cdb2fcedf5c1",
+        "candidate_id": "AT.19afdeaf8cc1bce4a1b1",
+        "case_id": "CASE.AT.19afdeaf8cc1bce4a1b1.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "REF.branch_retention",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_retention(fixture=history,min_snapshots=2,name=b_ret,retain_days=7,snapshot_days=3) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1101-s1120-r2/execution/atomic_AT.7efc510ecdacc77f6b0f.json",
+        "result_sha256": "956c3c090b00921c79ee9a0179fcea602002f704c612c5db0a22a375e89facce",
+        "candidate_id": "AT.7efc510ecdacc77f6b0f",
+        "case_id": "CASE.AT.7efc510ecdacc77f6b0f.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }
