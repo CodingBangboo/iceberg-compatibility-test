@@ -249,7 +249,13 @@ def explore(
         count = 0
         for action in reversed(history):
             adapter = registry.get(action.operation_id)
-            effect_free = adapter is not None and action.operation_id.startswith("READ.")
+            # READ.* by id, or any adapter that declares itself read-only (Phase 4
+            # Batch C, RL-C-003: metadata-table reads and ancestry listing are
+            # effect-free too, and unbounded they multiply the search).
+            effect_free = adapter is not None and (
+                action.operation_id.startswith("READ.")
+                or getattr(adapter, "read_only", False) is True
+            )
             if effect_free:
                 count += 1
             else:

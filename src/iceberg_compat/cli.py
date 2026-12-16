@@ -481,6 +481,7 @@ def cmd_execute(args: argparse.Namespace) -> int:
         upgrade_to_server=args.upgrade_to_server,
         table_format=args.format,
         capability_policy=args.capability_policy,
+        operations=tuple(args.operation) if args.operation else None,
     )
     if args.kind:
         selected = [e for e in selected if e["kind"] == args.kind]
@@ -1354,6 +1355,12 @@ def build_parser() -> argparse.ArgumentParser:
     execute_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     execute_cmd.add_argument("--format", type=int, default=2)
     execute_cmd.add_argument("--kind", default=None)
+    execute_cmd.add_argument(
+        "--operation", action="append", default=None,
+        help="atomic probe(s) for this inventory operation, one per adapter binding, "
+             "from the seeded root (repeatable; Phase 4 batches). Without it the single "
+             "representative atomic plan is selected as before",
+    )
     execute_cmd.add_argument("--run-id", default=None)
     execute_cmd.add_argument(
         "--mutate", action="store_true",

@@ -118,17 +118,21 @@ def merge_registry() -> v.Registry:
     return er.load(REPO)
 
 
-def run(monkeypatch, world, root, actions, *, expectations=None, install=True):
+def run(monkeypatch, world, root, actions, *, expectations=None, install=True,
+        without=()):
     if install:
         _install(monkeypatch, world)
     inventory = [o["operation_id"] for o in json.loads(
         (REPO / "spec/phase1/operations.json").read_text())]
+    from iceberg_compat.planner.operations import PHASE3_ADAPTERS
+
+    adapters = [a for a in PHASE3_ADAPTERS if a.operation_id not in without]
     return execute.execute_plan(
         StackContext(project="t", rest_url="http://x", client_release="1.12.0",
                      server_release="1.12.0"),
         candidate_id="c", case_id=None, mode="atomic",
         schedule=tuple(("operation", a) for a in actions),
-        root=root, registry=Registry(inventory), evidence=CapabilityEvidence(),
+        root=root, registry=Registry(inventory, adapters), evidence=CapabilityEvidence(),
         jars_dir=Path("/nonexistent"), repo=REPO, initial_format=2,
         expectations=expectations,
     )
@@ -298,10 +302,12 @@ def test_wrong_data_after_success_is_correctness_failure(monkeypatch):
 def test_no_adapter_step_is_not_run_and_the_case_is_not_a_pass(monkeypatch):
     world, root = seeded_world()
     world.behaviour = {"INSERT INTO": ok_insert}
+    # SNAP.rollback_id gained an adapter in Batch C; the registry here is built
+    # without it, so the step is still one with NO adapter (the property tested).
     result = run(monkeypatch, world, root, [
         bind("WRITE.insert_values", {"batch": 1, "start_id": 3}),
         bind("SNAP.rollback_id"),
-    ])
+    ], without=("SNAP.rollback_id",))
     assert result.steps[1].verdict == v.NOT_RUN
     assert "NO_ADAPTER" in result.steps[1].reason
     assert result.verdict == v.NOT_RUN

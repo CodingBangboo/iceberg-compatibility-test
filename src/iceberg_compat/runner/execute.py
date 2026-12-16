@@ -37,6 +37,7 @@ FAIL_UNSAFE_REJECTION = "FAIL_UNSAFE_REJECTION"
 INCONCLUSIVE_INFRA = "INCONCLUSIVE_INFRA"
 INCONCLUSIVE_COMMIT = "INCONCLUSIVE_COMMIT"
 BLOCKED_CAPABILITY_UNKNOWN = "BLOCKED_CAPABILITY_UNKNOWN"
+BLOCKED_FIXTURE = "BLOCKED_FIXTURE"
 NOT_RUN = "NOT_RUN"
 NOT_APPLICABLE = "NOT_APPLICABLE"
 
@@ -270,6 +271,27 @@ def execute_plan(
             suffix_blocked = True
             continue
 
+        # Optional adapter hook (Phase 4 Batch C, RL-C-001): produce and validate the
+        # operation's fixture, and bind runtime identities (snapshot ids) from
+        # metadata.json, BEFORE the commit-state capture below. A fixture that does
+        # not validate is never used: the step is BLOCKED_FIXTURE. Adapters without
+        # the hook are untouched.
+        prepared = None
+        prepare = getattr(adapter, "prepare_runtime", None)
+        if prepare is not None:
+            prepared = prepare(ctx, state, args,
+                               jars_service.classpath(jars_dir, current_client))
+            if not prepared.get("ok"):
+                result.steps.append(
+                    StepResult(index, "operation", action.describe(), BLOCKED_FIXTURE,
+                               reason=prepared.get("reason", "fixture not prepared"),
+                               grading={"runtime_preparation": prepared.get("evidence")})
+                )
+                suffix_blocked = True
+                continue
+            state = prepared["state"]
+            args = dict(args, _runtime=prepared["runtime"])
+
         expect_rejection = (
             structural.is_expected_negative
             or capability.capability is Capability.KNOWN_UNSUPPORTED
@@ -304,7 +326,13 @@ def execute_plan(
         # rejection: a rejection is never graded without a no-mutation check.
         before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
         log_before = len(compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines())
-        run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        # Optional adapter hook (RL-C-001): an operation whose surface is not spark-sql
+        # (the DataFrame API) supplies its own runner; everything else is unchanged.
+        runner = getattr(adapter, "run_statements", None)
+        if runner is not None:
+            run = runner(ctx, statements, jars)
+        else:
+            run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
         request_evidence = _observe_request_boundary(ctx, log_before)
         table_format = state.table.format_version
 
@@ -331,12 +359,26 @@ def execute_plan(
                     ).rows
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
+            # Optional adapter hook (RL-C-001): an independent state oracle (for the
+            # history families: snapshot log, refs, parents from metadata.json in
+            # object storage). It can only make the step stricter: a failed check makes
+            # the data oracle disagree, never the reverse.
+            state_oracle = None
+            verify = getattr(adapter, "verify_runtime", None)
+            if verify is not None and success_state is not None:
+                state_oracle = verify(ctx, state, success_state, args, run, prepared)
+                if state_oracle.get("passed") is not True:
+                    data_correct = False
             graded = verdicts.classify_step(
                 operation=action.operation_id, client=current_client,
                 server=ctx.server_release or "", succeeded=True, messages=[],
                 registry=expectations, data_correct=data_correct,
                 table_format=table_format, claimed=claimed,
             )
+            if state_oracle is not None:
+                graded["state_oracle"] = state_oracle
+            if prepared is not None:
+                graded["runtime_preparation"] = prepared.get("evidence")
             verdict = graded["verdict"]
             result.steps.append(
                 StepResult(
@@ -386,6 +428,8 @@ def execute_plan(
                 "is NOT evidence about server behaviour]"
             )
         graded["exception_summary"] = messages
+        if prepared is not None:
+            graded["runtime_preparation"] = prepared.get("evidence")
         result.steps.append(
             StepResult(
                 index, "operation", action.describe(), verdict, sql=statements,
@@ -421,6 +465,7 @@ _FOLD_REASON = {
     FAIL_UNSAFE_REJECTION: "at least one step failed",
     INCONCLUSIVE_COMMIT: "a commit outcome could not be reconciled; artifacts preserved",
     BLOCKED_CAPABILITY_UNKNOWN: "blocked on unknown capability; suffix not executed",
+    BLOCKED_FIXTURE: "a fixture did not validate before use; suffix not executed",
     NOT_RUN: "plan did not complete",
     PASS_EXPECTED_REJECTION: (
         "every executed step passed and at least one was a registered expected "

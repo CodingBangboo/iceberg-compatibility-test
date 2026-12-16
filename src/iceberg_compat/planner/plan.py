@@ -446,8 +446,13 @@ def representative_plans(
     evidence: CapabilityEvidence | None = None,
     capability_policy: str = capability_files.DEFAULT_POLICY,
     evidence_provenance: dict | None = None,
+    operations: tuple[str, ...] | None = None,
 ) -> list[dict]:
     """A small, deterministic set of executable plans covering every mode.
+
+    ``operations`` (opt-in, RL-C-002) replaces the single atomic plan with one atomic
+    probe per binding of each named operation from the seeded root; stateful and
+    dynamic selection is unchanged. ``None`` keeps the original behaviour exactly.
 
     Returns atomic, curated-stateful, search-stateful and dynamic plans so WG-12 can
     exercise one of each through the real executor rather than only the planner.
@@ -504,7 +509,20 @@ def representative_plans(
         return True
 
     # Atomic: one target operation from a seeded fixture.
-    for workload in pool:
+    if operations:
+        # Opt-in (Phase 4 Batch C, RL-C-002): one atomic probe per binding of each
+        # named operation, from the seeded root, so `execute --operation` can run a
+        # family's adapters. Without ``operations`` nothing below changes.
+        root = initial_state(table_format, seeded=True)
+        for operation_id in operations:
+            adapter = registry.get(operation_id)
+            if adapter is None:
+                continue
+            for args in adapter.parameter_domain(root, policy):
+                add("atomic", ATOMIC, Workload(
+                    actions=(bind(operation_id, args),), initial_format=table_format,
+                    root_fixture="base", provenance=("atomic",)))
+    for workload in pool if not operations else ():
         if len(workload) == 1 and workload.root_fixture != "empty":
             if add("atomic", ATOMIC, workload):
                 break

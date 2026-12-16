@@ -26,17 +26,33 @@ def _inventory() -> list[dict]:
     return json.loads((REPO / "spec/phase1/operations.json").read_text())
 
 
+#: The 14 operations READY at the Step 3 pure move. Phase 4 batches add adapters
+#: (Batch C: SNAP, REF, META), so the READY count grows; these 14 must stay READY.
+PHASE3_READY = frozenset({
+    "DELETE.row_cow", "DELETE.row_mor", "FORMAT.upgrade_2_3", "MAINT.rewrite_binpack",
+    "MERGE.duplicate_source", "NS.create", "PART.add_identity", "READ.scan",
+    "READ.snapshot_id_sql", "REF.tag_create", "SCHEMA.rename_top", "TABLE.create_empty",
+    "WRITE.conditional_overwrite", "WRITE.insert_values",
+})
+
+
 def test_readiness_is_unchanged_by_the_split():
     readiness = operations.Registry([o["operation_id"] for o in _inventory()]).readiness()
     values = list(readiness.values())
     assert len(readiness) == 342
-    assert values.count("READY") == 14 and values.count("NO_ADAPTER") == 328
+    assert {op for op, r in readiness.items() if r == "READY"} >= PHASE3_READY
+    discovered = {a.operation_id for a in registry.discover()}
+    assert values.count("READY") == len(discovered)
+    assert values.count("NO_ADAPTER") == 342 - len(discovered)
 
 
 def test_discovery_finds_every_family_module_and_nothing_else():
     found = registry.families()
-    assert set(found) == {"DELETE", "FORMAT", "MAINT", "MERGE", "NS", "PART", "READ",
+    assert set(found) >= {"DELETE", "FORMAT", "MAINT", "MERGE", "NS", "PART", "READ",
                           "REF", "SCHEMA", "TABLE", "WRITE"}
+    # Every module found is a real inventory category (no stray modules).
+    categories = {o["category"] for o in _inventory()}
+    assert set(found) <= categories
     assert sorted(a.operation_id for a in operations.PHASE3_ADAPTERS) == sorted(
         op for ops in found.values() for op in ops)
     ids = [a.operation_id for a in registry.discover()]
