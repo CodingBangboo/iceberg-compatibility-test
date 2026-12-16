@@ -11,7 +11,7 @@ otherwise. Each one needs a regression test and a line in the reconciliation led
 
 ---
 
-## 0. Where we start (measured on `ai_main` @ 25b6375)
+## 0. Where we start (measured on `ai_main` @ 25b6375; Phase 3 corrections merged at c1cdbf7)
 
 | Item | Current state | Phase 4 target |
 |---|---|---|
@@ -23,13 +23,35 @@ otherwise. Each one needs a regression test and a line in the reconciliation led
 | Curated interactions | **5 of 44 compile**, 39 retained with reasons | every one compiled or dispositioned |
 | Planned obligations | 1104 (latest plan run), 0 executed | full Atomic/Stateful/Dynamic manifests |
 | Execution model | one `spark-sql` JVM per invocation (`adapters/spark.py`); long-lived sessions exist only for the retained/coexistence lanes (`infra/compose/spark/retained_session.py`) | unchanged in Phase 4; it is the main Phase 4.5 lever |
-| Parallel stacks | Compose project, container names and host ports are parameterised; two isolated stacks (`icebergcompat-f01`, `icebergcompat-v4`) are running alongside the main one | basis for P03/P06 workers |
+| Parallel stacks | Compose project, container names and host ports are parameterised; the Phase 3 correction agents ran two isolated stacks (`icebergcompat-f01`, `icebergcompat-v4`) next to the main one without collision | basis for P03/P06 workers |
 
-**Entry blocker:** Phase 3 review corrections are in flight on `fix/f01-meta-scope`
-(issue 3) and `fix/v4-verdicts` (issues 1, 2, 4, 5). The guide (§1, §7) says Phase 4
-inherits the *final* Phase 3 baseline. Step 1 below waits for both merges and uses
-the verdict contract that results, especially the expected-rejection and
-reconciliation rules.
+**Entry blocker: resolved.** The five Phase 3 review corrections are merged (`1ca8c25`
+F-01, `67212d1`…`c1cdbf7` V4). Phase 4 inherits this baseline (guide §1, §7) and does
+not reopen it:
+
+- **Verdict rules (D9, ADR-0007).** `PASS_EXPECTED_REJECTION` requires an entry in a
+  registry committed before the run (`v4/V4-expected-rejections.json` is the
+  pattern), with an independent basis (spec text, a source guard with ref and line,
+  or an audit entry). It must match the exception type and message, and nothing may
+  change. An explicit "unsupported" that nobody predicted stays
+  `BLOCKED_CAPABILITY_UNKNOWN`, tagged. Adding an entry never relabels an old
+  result. An ambiguous commit is `INCONCLUSIVE_COMMIT` until `reconcile_commit`
+  resolves it.
+- **F-01:** all 16 `META.*` operations executed. All fail on client 1.10.1 × server
+  1.12.0 only (`FAIL_COMPATIBILITY`, caused by the Apache fixture's Jetty).
+- **REST fixture defect:** every fixture release (1.10.1, 1.12.0, main) answers an
+  unparseable or unknown request with HTTP 500 HTML; the OpenAPI requires 400. This
+  is graded `FAIL_COMPATIBILITY` on the V4 cells. Kept as decided, with the
+  alternative reading (a conformance defect, not version skew) recorded in ADR-0007.
+
+**Open items inherited from Phase 3, all assigned to Step 1 below:**
+
+| # | Item | Why it matters for Phase 4 |
+|---|---|---|
+| O1 | `runner/execute.py` grades differently from `runner/v4_verdicts.py`: it folds expected rejections into `PASS_SUPPORTED`, and grades an expected rejection that succeeds as `FAIL_COMPATIBILITY` (noted in ADR-0007) | Every Phase 4 suite runs through `execute.py`, so two grading rules would put two meanings on one verdict |
+| O2 | The fixture's 500-for-bad-request also reaches V1–V3, but no V1–V3 case is graded on it | Adopted-format verdicts are missing a known contract violation |
+| O3 | `iceberg-compat report` does not read the V4 ledger | The aggregate report undercounts the experimental lane (P4-09) |
+| O4 | `iceberg-compat status` run in a fresh worktree silently drops the attested-combination table (`artifacts/` is gitignored) | Every parallel Phase 4 agent regenerates STATUS.md; without a fix this corrupts it on merge |
 
 ---
 
@@ -40,7 +62,7 @@ carry on. The proposed default is what will happen if you say nothing.
 
 | # | Decision | Why it matters | Proposed default |
 |---|---|---|---|
-| D-P4-1 | **Source of capability evidence (G02).** With UNKNOWN as the default, the planner admits almost nothing outside the 14 Phase 3 ops. | Determines whether Stateful/Dynamic plans are admitted at all | Two tiers. Atomic cases double as **capability probes**: they run under an "observe" admission and their measured outcome becomes keyed `CapabilityEvidence`. Stateful/Dynamic admission then uses only that measured evidence. Source citations can justify *expected rejection* only when recorded before execution. UNKNOWN is never turned into expected rejection. |
+| D-P4-1 | **Source of capability evidence (G02).** With UNKNOWN as the default, the planner admits almost nothing outside the 14 Phase 3 ops. | Determines whether Stateful/Dynamic plans are admitted at all | Two tiers. Atomic cases double as **capability probes**: they run under an "observe" admission and their measured outcome becomes keyed `CapabilityEvidence`. Stateful/Dynamic admission then uses only that measured evidence. Source citations can justify *expected rejection* only through the D9 registry, committed before the run. UNKNOWN is never turned into expected rejection. |
 | D-P4-2 | **Families with a non-SQL or extra-system surface.** VIEW (13), STREAM (12), MIG (10), CAT (10). | MIG (`snapshot`/`migrate` procedures) needs a non-Iceberg source table in a session or Hive catalog. That could count as a second catalog product, which the deck excludes as an axis. STREAM needs a Structured Streaming driver. | VIEW, CAT: in scope (REST endpoints, Spark SQL). STREAM: in scope through a small streaming driver on the same Spark client. MIG: a Spark *session-catalog parquet table* as a **fixture producer**, not a system under test. Flagged as a scope question in the ledger. |
 | D-P4-3 | **How much Phase 4 runs live.** The guide asks for *representative* validation, not full execution. | Execution time | Each adapter runs on the 4 corner pairs (both diagonals, both mismatch directions of 1.10.1/1.12.0) × the formats it applies to, plus one mutation test per family. The other 12 pairs are planned and attested, not executed. Full execution is Phase 5. |
 | D-P4-4 | **Extending the Java fixture helper for V4** (V4-F02 rejection path, F03, F07, F09). | P4-07 says "wherever executable", and the helper already writes equality deletes | Extend it for the features that need only a Java API call. Anything that would need new Iceberg code stays BLOCKED with evidence. |
@@ -53,12 +75,21 @@ carry on. The proposed default is what will happen if you say nothing.
 The steps follow guide §8. Gate IDs are from guide §9.
 
 ### Step 1: Reconciliation (P4-01)
-- Wait for the Phase 3 correction branches to merge. Then build
-  `spec/reconciliation/` holding the deck→spec→code→test→evidence crosswalk (JSON) and
+- Build `spec/reconciliation/` holding the deck→spec→code→test→evidence crosswalk (JSON) and
   the correction ledger, using the guide §2 columns and classes.
 - Audit specifically:
-  - F-01's final scope, which feeds META
-  - the verdict contract after the issue-1/2 changes
+  - **O1:** make `execute.py` use the D9 classifier (or one shared module), so
+    every suite grades one way. Include regression tests for both of the current
+    divergences.
+  - **O2:** add a V1–V3 case graded on the REST 400 contract (client-free probe plus
+    one Spark-level case), attributed to the fixture
+  - **O3:** make `report` read the V4 ledger, kept in its own experimental section
+  - **O4:** make `status` fail loudly when the artifacts it needs are missing, rather
+    than silently dropping rows, or let it take an `--artifacts` path. Until then,
+    agents must regenerate STATUS.md against the primary checkout's artifacts and diff
+    it against `ai_main`.
+  - generalise the expected-rejection registry from V4 to all formats:
+    `spec/expected_rejections/<family>.json`, same rules
   - 4/16 attested combinations
   - the 39 curated interactions that don't compile, re-checked against their intent
   - handover mirrors and hashes (`validate_package.py`)
@@ -90,7 +121,7 @@ Phase 3.
 |---|---|---|
 | **A: core data plane** | TABLE 25, NS 14, WRITE 30, READ 30, DELETE 14, UPDATE 8, MERGE 19 (**140**) | extends 7 READY adapters; most row-oracle work is here; CoW vs MoR and the F-03 layout control apply |
 | **B: evolution** | SCHEMA 32, TYPE 8, PART 16, SORT 7, FORMAT 18 (**81**) | field-ID, spec-ID, and format-floor oracles; no implicit format rollback |
-| **C: history & metadata** | SNAP 12, REF 18, META 16 (**46**) | META waits for F-01's final scope; physical truth comes from object storage, not metadata tables |
+| **C: history & metadata** | SNAP 12, REF 18, META 16 (**46**) | META behaviour on the failing cell is already measured (F-01); the adapters must reproduce it as a control. Physical truth comes from object storage, not metadata tables |
 | **D: maintenance & changelog** | MAINT 25, CDC 5 (**30**) | needs physical-rewrite evidence; procedures through `CALL` |
 | **E: special surfaces** | VIEW 13, STREAM 12, MIG 10, CAT 10 (**45**) | depends on D-P4-2 |
 | | **Total 342** | |
@@ -178,7 +209,7 @@ the execution policy is recorded separately.
 - **Agents:** one per Phase 4 batch / Phase 4.5 workstream, each on its own branch and
   worktree with its own Compose project and port range. Merges are ff-only into
   `ai_main`, serialised by a lock. STATUS and reports are always regenerated, never
-  hand-merged.
+  hand-merged, and always against the primary checkout's artifacts (O4).
 - **Shared-file owners:** the spec, `CapabilityKey` evidence schema, and ID
   allocation have one owner (the reconciliation step). Batches append to their own
   family files only.
