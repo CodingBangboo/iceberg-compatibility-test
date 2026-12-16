@@ -153,8 +153,12 @@ def _source(spark, phase: dict):
     reader = reader.selectExpr("coalesce(id, -1) AS id", "p", "v", "note")
     if phase.get("aggregate"):
         # Complete mode needs an aggregation: one row per key with its count and sum.
-        reader = reader.groupBy("p").agg({"id": "count", "v": "sum"}) \
-            .withColumnRenamed("count(id)", "n").withColumnRenamed("sum(v)", "total")
+        # Explicit, ordered aggregate columns. A dict-style agg() does not fix the
+        # column order (MEASURED: it produced total before n, which Iceberg refuses
+        # as "total is out of order, before n").
+        from pyspark.sql import functions as F
+        reader = reader.groupBy("p").agg(F.count("id").alias("n"),
+                                         F.sum("v").cast("long").alias("total"))
     return reader
 
 
