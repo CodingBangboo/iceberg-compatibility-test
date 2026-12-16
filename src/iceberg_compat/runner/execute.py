@@ -14,6 +14,8 @@ Two properties this module is responsible for:
 
 from __future__ import annotations
 
+import re
+import subprocess
 from dataclasses import dataclass, field, replace
 
 from ..adapters import spark
@@ -153,6 +155,27 @@ def _observe_request_boundary(ctx: StackContext, log_before: int) -> dict:
         "kind": "log-derived correlation (supporting evidence only)",
         "tail": redact.redact_lines(lines[-8:]),
     }
+
+
+#: A client error that carries the server's HTTP answer. The REST log can miss a
+#: request entirely, e.g. Jetty rejects a path ("Suspicious Path Character") before
+#: the REST application logs anything; the client still reports the server's 400.
+#: These are the Iceberg REST client's own renderings of an HTTP error response
+#: (ErrorHandlers), so they cannot come from a client-local rejection (RL-0036).
+_SERVER_ANSWERED = re.compile(
+    r"Malformed request:"            # BadRequestException (400)
+    r"|Service failed: \d{3}"        # ServiceFailureException / CommitStateUnknown (5xx)
+    r"|Service unavailable: "        # ServiceUnavailableException (503)
+    r"|Not authorized: |Forbidden: " # 401 / 403
+)
+
+
+def _server_answered(messages: list[str]) -> str | None:
+    """The first client message line that reports an HTTP response from the server."""
+    for line in messages or []:
+        if _SERVER_ANSWERED.search(line):
+            return line[:300]
+    return None
 
 
 def execute_plan(
@@ -374,10 +397,30 @@ def execute_plan(
         # Optional adapter hook (RL-C-001): an operation whose surface is not spark-sql
         # (the DataFrame API) supplies its own runner; everything else is unchanged.
         runner = getattr(adapter, "run_statements", None)
-        if runner is not None:
-            run = runner(ctx, statements, jars)
-        else:
-            run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        try:
+            if runner is not None:
+                run = runner(ctx, statements, jars)
+            else:
+                run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        except subprocess.TimeoutExpired as exc:
+            # RL-0029: a client that outlives its timeout is an infrastructure outcome
+            # for THIS step, never a crash of the whole run. Only the `docker exec`
+            # client was killed: the spark-sql process inside the container may still
+            # be running and could commit later, so the state captured now is recorded
+            # but not used to grade the step.
+            after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                sql=statements,
+                reason=(f"the client did not finish within {exc.timeout}s; the in-container "
+                        "process may still be running, so the commit outcome is not "
+                        "graded; dependent suffix not run"),
+                request_evidence=_observe_request_boundary(ctx, log_before),
+                grading={"timeout_s": exc.timeout,
+                         "state_at_timeout": reconciliation.reconcile(before, after)},
+            ))
+            suffix_blocked = True
+            continue
         request_evidence = _observe_request_boundary(ctx, log_before)
         table_format = state.table.format_version
 
@@ -482,6 +525,15 @@ def execute_plan(
 
         # ---- rejected: grade from independent evidence, never from the exit code
         messages = verdicts.exception_summary((run.stderr or "") + "\n" + (run.stdout or ""))
+        answered = _server_answered(messages)
+        if answered and not request_evidence["request_observed_at_server"]:
+            # RL-0036: the server answered although its application log shows nothing
+            # (e.g. a Jetty-level 400). The request reached the server.
+            request_evidence = dict(
+                request_evidence, request_observed_at_server=True,
+                server_response_in_client_error=answered,
+                kind=request_evidence["kind"] + "; server HTTP response in the client error",
+            )
         after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
         reconciled = reconciliation.reconcile(before, after)
         after_rows = None

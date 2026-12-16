@@ -515,28 +515,40 @@ def cmd_execute(args: argparse.Namespace) -> int:
             project=args.project, rest_url=args.rest_url,
             client_release=args.client, server_release=args.server,
         )
-        prepared = executor.prepare_root(
-            ctx, entry["root"], args.jars_dir, table_format=args.format
-        )
-        result = executor.execute_plan(
-            ctx,
-            candidate_id=obligation.candidate_id,
-            case_id=obligation.case_id,
-            mode=obligation.mode,
-            schedule=entry["schedule"],
-            root=entry["root"],
-            registry=entry["registry"],
-            evidence=entry["evidence"],
-            jars_dir=args.jars_dir,
-            repo=REPO,
-            initial_format=args.format,
-            inject_wrong_expectation=args.mutate,
-            expectations=expectations,
-            expectation_provenance=expectation_provenance,
-            capability_tier=entry["capability_tier"],
-            capability_provenance=capability_files.run_provenance(
-                REPO, entry["capability_evidence"]),
-        )
+        try:
+            prepared = executor.prepare_root(
+                ctx, entry["root"], args.jars_dir, table_format=args.format
+            )
+            result = executor.execute_plan(
+                ctx,
+                candidate_id=obligation.candidate_id,
+                case_id=obligation.case_id,
+                mode=obligation.mode,
+                schedule=entry["schedule"],
+                root=entry["root"],
+                registry=entry["registry"],
+                evidence=entry["evidence"],
+                jars_dir=args.jars_dir,
+                repo=REPO,
+                initial_format=args.format,
+                inject_wrong_expectation=args.mutate,
+                expectations=expectations,
+                expectation_provenance=expectation_provenance,
+                capability_tier=entry["capability_tier"],
+                capability_provenance=capability_files.run_provenance(
+                    REPO, entry["capability_evidence"]),
+            )
+        except subprocess.TimeoutExpired as exc:
+            # RL-0029, second layer: a client timeout anywhere in a case (root
+            # preparation, a read-back) is that case's INCONCLUSIVE_INFRA; the run
+            # continues with the next case instead of aborting.
+            prepared = {"prepared": None, "timeout_s": exc.timeout}
+            result = executor.ExecutionResult(
+                case_id=obligation.case_id, candidate_id=obligation.candidate_id,
+                mode=obligation.mode, client=args.client, server=args.server,
+                initial_format=args.format, verdict=executor.INCONCLUSIVE_INFRA,
+                reason=f"a client call did not finish within {exc.timeout}s; case not graded",
+            )
         payload = result.as_dict()
         payload["kind"] = entry["kind"]
         # Recorded so `capability-record` can refuse a mutation run (WG-13).

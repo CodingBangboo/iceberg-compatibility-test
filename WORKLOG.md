@@ -1164,3 +1164,25 @@ were taken onto `ai_main`, and the shared changes were integrated by hand:
 - `execute --operation`: A's richer implementation replaces C's (declared roots and
   bindings, probes only, `[NO PLAN]` reporting).
 - A's adapters carry the D17 search flag. Curated audit: 6 compiled, 38 retained.
+
+---
+
+## Phase 4 Step 4 — executor fixes RL-0029 (timeouts) and RL-0036 (Jetty 400 attribution) (2026-12-16)
+
+**RL-0029.** A spark-sql call that outlived its 420 s timeout raised `TimeoutExpired`
+straight out of `execute_plan` and aborted the whole run. Batch C lost
+`META.all_delete_files` this way. Now a timed-out step is `INCONCLUSIVE_INFRA` and
+its dependent suffix is NOT_RUN. The commit state at the timeout is recorded but not
+graded, because only the `docker exec` client is killed and the in-container process may
+still commit. `cmd_execute` also guards each case, so a timeout fails only that case.
+
+**RL-0036.** A Jetty-level 400 (`Suspicious Path Character`) is rejected before the REST
+application logs anything, so the log-based check called it "client-local, NOT evidence
+about server behaviour". Now, when the client's error carries the server's HTTP answer
+(`Malformed request:`, `Service failed: NNN`, `Service unavailable:`, `Not authorized:`,
+`Forbidden:`), the request counts as observed at the server. Verdicts are unchanged; only
+the label is corrected.
+
+**Tests:** four regressions in `test_execute_grading.py`. With the fixes stashed, the three
+positive ones fail, and the guard (a genuinely client-local rejection keeps its label)
+passes either way. Spec re-frozen as `phase4-r11`.

@@ -372,3 +372,109 @@ def test_request_boundary_is_observed_on_a_long_server_log(monkeypatch):
     evidence = execute._observe_request_boundary(ctx, before)
     assert evidence["request_observed_at_server"] is True
     assert set(calls) == {"all"}
+
+
+# --- RL-0029: a client timeout is that step's INCONCLUSIVE_INFRA, not a crash ----------
+
+def test_timeout_is_inconclusive_infra_and_the_case_completes(monkeypatch):
+    import subprocess as sp
+
+    world, root = seeded_world()
+
+    def hang(w: World):
+        raise sp.TimeoutExpired(cmd="spark-sql", timeout=420)
+
+    world.behaviour = {"INSERT INTO": hang}
+    result = run(monkeypatch, world, root, [
+        bind("WRITE.insert_values", {"batch": 1, "start_id": 3}),
+        bind("READ.scan"),
+    ])
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert "may still be running" in result.steps[0].reason
+    assert result.steps[0].grading["timeout_s"] == 420
+    assert result.steps[1].verdict == v.NOT_RUN
+    assert result.verdict == v.INCONCLUSIVE_INFRA
+
+
+def test_cli_keeps_running_the_next_case_after_a_timeout(monkeypatch, tmp_path):
+    """Second layer: a timeout outside the operation (e.g. root preparation) fails
+    only that case."""
+    import argparse
+    import subprocess as sp
+    from types import SimpleNamespace
+
+    from iceberg_compat import cli
+
+    calls = []
+
+    def entry(n):
+        workload = SimpleNamespace(describe=lambda: f"w{n}", provenance=("atomic",),
+                                   actions=(bind("READ.scan"),))
+        obligation = SimpleNamespace(candidate_id=f"C{n}", case_id=f"K{n}", mode="atomic")
+        return {"kind": "atomic", "obligation": obligation, "schedule": (), "root": None,
+                "workload": workload, "registry": None, "evidence": None,
+                "capability_tier": "probe", "capability_evidence": {}}
+
+    def prepare(ctx, root, jars, table_format):
+        calls.append("prepare")
+        if len(calls) == 1:
+            raise sp.TimeoutExpired(cmd="spark-sql", timeout=420)
+        return {"prepared": True}
+
+    monkeypatch.setattr(cli.planner, "load_inputs", lambda repo: None)
+    monkeypatch.setattr(cli.planner, "representative_plans", lambda *a, **k: [entry(1), entry(2)])
+    monkeypatch.setattr(cli.executor, "prepare_root", prepare)
+    monkeypatch.setattr(cli.executor, "execute_plan", lambda ctx, **k: execute.ExecutionResult(
+        case_id=k["case_id"], candidate_id=k["candidate_id"], mode=k["mode"],
+        client="1.12.0", server="1.12.0", initial_format=2, verdict=v.PASS_SUPPORTED))
+    monkeypatch.setattr(cli.expected_rejections, "load_for_run",
+                        lambda repo: (v.Registry(), {"registry_committed_at_head": True}))
+    monkeypatch.setattr(cli.capability_files, "run_provenance", lambda repo, rec: {})
+    monkeypatch.setattr(cli, "REPO", tmp_path)
+    args = argparse.Namespace(
+        client="1.12.0", server="1.12.0", upgrade_to_server=None, format=2,
+        capability_policy="observe", operation=None, kind=None, run_id="r",
+        project="p", rest_url="http://x", jars_dir=tmp_path, mutate=False)
+    cli.cmd_execute(args)
+    assert calls == ["prepare", "prepare"], "the second case still ran"
+    records = sorted((tmp_path / "artifacts/r/execution").glob("*.json"))
+    verdicts = sorted(json.loads(p.read_text())["verdict"] for p in records)
+    assert verdicts == [v.INCONCLUSIVE_INFRA, v.PASS_SUPPORTED]
+
+
+# --- RL-0036: a server's HTTP answer in the client error is server evidence ----------
+
+JETTY_400 = (
+    "org.apache.iceberg.exceptions.BadRequestException: Malformed request: "
+    '{"message":"Suspicious Path Character","code":400}\n'
+)
+
+
+def test_a_jetty_400_is_not_labelled_client_local(monkeypatch):
+    world, root = seeded_world()
+
+    def jetty(w: World) -> SqlResult:
+        w.server_lines -= 1  # Jetty rejected it before the REST app logged anything
+        return SqlResult(1, "", JETTY_400, [])
+
+    world.behaviour = {"INSERT INTO": jetty}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    step = result.steps[0]
+    assert step.request_evidence["request_observed_at_server"] is True
+    assert "Malformed request" in step.request_evidence["server_response_in_client_error"]
+    assert "client-local" not in step.reason
+
+
+def test_a_genuinely_client_local_rejection_keeps_its_label(monkeypatch):
+    world, root = seeded_world()
+
+    def local(w: World) -> SqlResult:
+        w.server_lines -= 1
+        return SqlResult(1, "", "[UNRESOLVED_COLUMN] A column cannot be resolved\n", [])
+
+    world.behaviour = {"INSERT INTO": local}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].request_evidence["request_observed_at_server"] is False
+    assert "client-local" in result.steps[0].reason
