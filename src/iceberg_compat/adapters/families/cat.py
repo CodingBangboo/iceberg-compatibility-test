@@ -108,7 +108,7 @@ class ConfigDefaults(CatOp):
     def nested(self) -> str:
         return f"{self.NS}.{self.CHILD}"
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         fq = f"{self.nested()}.{self.name()}"
         return [f"CREATE NAMESPACE IF NOT EXISTS {self.NS}",
                 f"CREATE NAMESPACE IF NOT EXISTS {self.nested()}",
@@ -172,7 +172,7 @@ class EndpointDiscovery(CatOp):
     def __init__(self) -> None:
         super().__init__("CAT.endpoint_discovery")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         return [f"ALTER TABLE {self.table(state, '_a')} RENAME TO {self.table(state, '_b')}"]
 
     def prepare_surface(self, ctx, state, args, jars) -> dict:
@@ -222,7 +222,7 @@ class Pagination(CatOp):
     def tables(self) -> list[str]:
         return [f"t{i}" for i in range(PAGE_TABLES)]
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         return [f"SHOW TABLES IN {self.NS}"]
 
     def prepare_surface(self, ctx, state, args, jars) -> dict:
@@ -281,7 +281,7 @@ class CachedReload(CatOp):
     def __init__(self) -> None:
         super().__init__("CAT.cached_reload")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         t = self.table(state)
         return [f"-- session A: SELECT FROM {t}; external process: INSERT INTO {t}; "
                 f"session A: REFRESH TABLE {t}; SELECT FROM {t}"]
@@ -349,7 +349,7 @@ class Credentials(CatOp):
     def __init__(self) -> None:
         super().__init__("CAT.credentials")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         t = self.table(state)
         return [f"INSERT INTO {t} VALUES {_values(ROWS[:1])}"]
 
@@ -409,7 +409,7 @@ class _Gate9(CatOp):
 
     cases: tuple = ()
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         return [f"-- gate 9 case {c.__name__} (runner/failures.py), namespace "
                 f"{gate9.NAMESPACE}" for c in self.cases]
 
@@ -467,7 +467,7 @@ class PurgeOwner(CatOp):
     def __init__(self) -> None:
         super().__init__("CAT.purge_owner")
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         return [f"DROP TABLE {self.table(state)} PURGE"]
 
     def prepare_surface(self, ctx, state, args, jars) -> dict:

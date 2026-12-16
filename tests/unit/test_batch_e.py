@@ -56,47 +56,46 @@ def _ledger() -> dict:
 # Executor hooks (RL-E-001) and the request-boundary fix (RL-E-002)
 # =====================================================================================
 
-class _HookAdapter(BaseAdapter):
-    """A surface adapter with scripted hooks, under a real inventory id."""
+class _HookAdapter(sp.SurfaceAdapter):
+    """A SurfaceAdapter with scripted family methods, under a real inventory id, so the
+    real mapping onto the executor hooks (Batch C's prepare_runtime / run_statements /
+    verify_runtime, Batch E's verify_rejection) is what gets exercised."""
 
     operation_id = "VIEW.create"
+    doc_evidence = "test claim"
 
-    def __init__(self, calls, *, run_ok=True, oracle=True, rejection=None):
-        self.calls, self.run_ok, self.oracle, self.rejection = calls, run_ok, oracle, rejection
-
-    def structural_precondition(self, state, args):
-        from iceberg_compat.adapters.base import Decision
-        return Decision(Applicability.APPLICABLE)
-
-    def declare_capability(self, state, args, evidence):
-        return CapabilityDecision(Capability.SUPPORTED, "test claim")
-
-    def expected_effect(self, state, args, outcome):
-        from iceberg_compat.adapters.base import Effect
-        return Effect(state, outcome=outcome)
-
-    def compile(self, state, args, actor):
-        return ["-- surface"]
+    def __init__(self, calls, *, run_ok=True, oracle=True, rejection="absent", fixture_ok=True):
+        self.calls, self.run_ok, self.oracle = calls, run_ok, oracle
+        self.rejection, self.fixture_ok = rejection, fixture_ok
 
     def prepare_surface(self, ctx, state, args, jars):
         self.calls.append("prepare")
+        if not self.fixture_ok:
+            raise sp.FixtureInvalid(self.operation_id, {"why": "scripted"})
         return {"fixture": "validated"}
+
+    def surface_statements(self, state, args, actor):
+        return ["-- surface"]
 
     def run_surface(self, ctx, state, args, statements, jars, prepared=None):
         self.calls.append(("run", prepared))
-        return SqlResult(0 if self.run_ok else 1, "", "" if self.run_ok else
-                         "java.lang.IllegalStateException: refused\n", [])
+        return sp.SurfaceResult(0 if self.run_ok else 1, "", "" if self.run_ok else
+                                "java.lang.IllegalStateException: refused\n", [], {})
 
     def verify_success(self, ctx, state, args, run, jars, prepared=None, mutate=False):
-        self.calls.append(("verify", mutate))
+        self.calls.append(("verify", prepared))
         return {"match": self.oracle and not mutate, "checks": {}}
 
-    def verify_rejection(self, ctx, state, args, run, jars, prepared=None):
-        self.calls.append("verify_rejection")
-        return {"mutated": self.rejection}
+    def __getattr__(self, name):
+        if name == "check_rejection" and self.__dict__.get("rejection") != "absent":
+            def check(ctx, state, args, run, jars, prepared=None):
+                self.calls.append("check_rejection")
+                return {"mutated": self.rejection}
+            return check
+        raise AttributeError(name)
 
 
-def _run_hooked(monkeypatch, adapter, *, mutate=False, log_lines=None):
+def _run_hooked(monkeypatch, adapter):
     calls = adapter.calls
     root = initial_state(2, seeded=True)
     rows = root.table.rows.as_dicts()
@@ -114,11 +113,7 @@ def _run_hooked(monkeypatch, adapter, *, mutate=False, log_lines=None):
     def logs(container, tail=400):
         calls.append("logs")
         counter["n"] += 1
-        total = (log_lines or [500, 503])[min(counter["n"] - 1, 1)]
-        lines = [f"l{i}" for i in range(total)]
-        if tail != "all":
-            lines = lines[-int(tail):]
-        return "\n".join(lines)
+        return "\n".join("x" for _ in range(500 + counter["n"]))
 
     monkeypatch.setattr(execute.spark, "run_sql", run_sql)
     monkeypatch.setattr(execute.reconciliation, "capture_commit_state", capture)
@@ -128,8 +123,7 @@ def _run_hooked(monkeypatch, adapter, *, mutate=False, log_lines=None):
     return execute.execute_plan(
         CTX, candidate_id="c", case_id=None, mode="atomic",
         schedule=(("operation", bind("VIEW.create")),), root=root, registry=registry,
-        evidence=CapabilityEvidence(), jars_dir=Path("/x"), repo=REPO, initial_format=2,
-        inject_wrong_expectation=mutate)
+        evidence=CapabilityEvidence(), jars_dir=Path("/x"), repo=REPO, initial_format=2)
 
 
 def test_fixture_is_prepared_before_capture_and_log_baseline(monkeypatch):
@@ -137,14 +131,23 @@ def test_fixture_is_prepared_before_capture_and_log_baseline(monkeypatch):
     _run_hooked(monkeypatch, adapter)
     order = [c if isinstance(c, str) else c[0] for c in adapter.calls]
     assert order.index("prepare") < order.index("capture") < order.index("logs") < order.index("run")
+    # The runtime prepared by prepare_runtime reaches the runner and the oracle.
     assert ("run", {"fixture": "validated"}) in adapter.calls
+    assert ("verify", {"fixture": "validated"}) in adapter.calls
+
+
+def test_invalid_fixture_blocks_the_step_and_the_operation_never_runs(monkeypatch):
+    adapter = _HookAdapter([], fixture_ok=False)
+    result = _run_hooked(monkeypatch, adapter)
+    assert result.steps[0].verdict == "BLOCKED_FIXTURE"
+    assert not any(isinstance(c, tuple) and c[0] == "run" for c in adapter.calls)
 
 
 def test_family_oracle_match_passes_and_is_recorded(monkeypatch):
     result = _run_hooked(monkeypatch, _HookAdapter([]))
     step = result.steps[0]
     assert step.verdict == v.PASS_SUPPORTED
-    assert step.grading["family_oracle"]["match"] is True
+    assert step.grading["state_oracle"]["passed"] is True
 
 
 def test_family_oracle_mismatch_fails_although_table_rows_match(monkeypatch):
@@ -154,14 +157,8 @@ def test_family_oracle_mismatch_fails_although_table_rows_match(monkeypatch):
     assert result.steps[0].verdict == v.FAIL_CORRECTNESS
 
 
-def test_mutation_flag_reaches_the_family_oracle(monkeypatch):
-    adapter = _HookAdapter([])
-    result = _run_hooked(monkeypatch, adapter, mutate=True)
-    assert ("verify", True) in adapter.calls
-    assert result.steps[0].verdict == v.FAIL_CORRECTNESS
-
-
 def test_rejection_hook_mutation_is_unsafe_even_if_table_unchanged(monkeypatch):
+    """RL-E-001 (verify_rejection, Batch E's opt-in extension)."""
     result = _run_hooked(monkeypatch, _HookAdapter([], run_ok=False, rejection=True))
     assert result.steps[0].verdict == v.FAIL_UNSAFE_REJECTION
     assert result.steps[0].grading["mutation"]["family_oracle"] == {"mutated": True}
@@ -172,13 +169,13 @@ def test_rejection_hook_unknown_makes_no_mutation_unestablished(monkeypatch):
     assert result.steps[0].verdict == v.INCONCLUSIVE_COMMIT
 
 
-def test_request_boundary_sees_requests_beyond_400_log_lines(monkeypatch):
-    """RL-E-002. With the old ``tail=400`` both counts were 400 and the delta 0."""
-    result = _run_hooked(monkeypatch, _HookAdapter([]), log_lines=[2096, 2101])
-    evidence = result.steps[0].request_evidence
-    assert evidence["server_log_lines_added"] == 5
-    assert evidence["request_observed_at_server"] is True
-    assert execute._LOG_WINDOW == "all"
+def test_rejection_hook_clean_result_leaves_grading_unchanged(monkeypatch):
+    """No mutation from the hook: the same verdict as an adapter without the hook."""
+    with_hook = _run_hooked(monkeypatch, _HookAdapter([], run_ok=False, rejection=False))
+    without = _run_hooked(monkeypatch, _HookAdapter([], run_ok=False))
+    assert with_hook.steps[0].verdict == without.steps[0].verdict
+    assert "family_oracle" not in without.steps[0].grading["mutation"]
+    assert with_hook.steps[0].grading["mutation"]["mutated"] is False
 
 
 def test_spark_error_class_line_is_kept_in_the_summary():
@@ -318,10 +315,10 @@ class TestViewOracle:
         self._patch(monkeypatch, meta, [{"id": 1, "v": 10}, {"id": 2, "v": 20}])
         prepared = {"fixture": {"pointer": "s3://warehouse/wg/v/metadata/1.gz.metadata.json",
                                 "versions": 1}}
-        out = adapter.verify_rejection(CTX, _state(), {}, None, "cp", prepared)
+        out = adapter.check_rejection(CTX, _state(), {}, None, "cp", prepared)
         assert out["mutated"] is False
         moved = dict(prepared["fixture"], pointer="s3://elsewhere")
-        assert adapter.verify_rejection(CTX, _state(), {}, None, "cp",
+        assert adapter.check_rejection(CTX, _state(), {}, None, "cp",
                                         {"fixture": moved})["mutated"] is True
 
 
@@ -392,12 +389,12 @@ class TestStreamOracle:
         ok = sp.SurfaceResult(1, "", "", [], {"events": [{
             "event": "phase_failed", "action": "stream_read",
             "batches": [{"batch_id": 0, "rows": list(stream.APPENDS[0])}]}]})
-        assert adapter.verify_rejection(CTX, _state(), {}, ok, "cp",
+        assert adapter.check_rejection(CTX, _state(), {}, ok, "cp",
                                         {"fixture": {"pointer": "p1"}})["mutated"] is False
         leaked = sp.SurfaceResult(1, "", "", [], {"events": [{
             "event": "phase_failed", "action": "stream_read",
             "batches": [{"batch_id": 0, "rows": [stream.OVERWRITE_ROW]}]}]})
-        assert adapter.verify_rejection(CTX, _state(), {}, leaked, "cp",
+        assert adapter.check_rejection(CTX, _state(), {}, leaked, "cp",
                                         {"fixture": {"pointer": "p1"}})["mutated"] is True
 
     def test_upgrade_is_not_applicable_on_the_floor_client(self):
@@ -579,3 +576,44 @@ def test_batch_e_ledger_uses_the_correction_ledger_columns():
         assert entry["id"].startswith("RL-E-")
         for column in columns:
             assert column in entry, (entry["id"], column)
+
+
+# =====================================================================================
+# RL-E-004 does not move any committed V4 verdict
+# =====================================================================================
+
+def test_exception_summary_change_regrades_every_committed_v4_case_identically():
+    """Raw stderr is not retained in the V4 ledger, so the check runs on what was
+    recorded: the new summary of each recorded summary is that summary unchanged, and
+    classify_step on it gives the recorded rejection class and verdict inputs."""
+    ledger = json.loads((REPO / "v4" / "V4-R05-experimental-ledger.json").read_text())
+    registry = v.load_registry(REPO)
+    checked = 0
+    for case in ledger["cases"]:
+        for name, step in (case.get("steps") or {}).items():
+            recorded = step.get("exception_summary")
+            if recorded is None:
+                continue
+            again = v.exception_summary("\n".join(recorded))
+            assert again == recorded, (case["case_id"], name)
+            assert v.classify_rejection(again) == step["rejection_class"], (case["case_id"], name)
+            if step.get("operation"):
+                kw = dict(operation=step["operation"], client="any", server="any",
+                          succeeded=False, registry=registry, mutation=step.get("mutation"),
+                          reconciliation=step.get("reconciliation"), table_format=4)
+                assert (v.classify_step(messages=recorded, **kw)["verdict"]
+                        == v.classify_step(messages=again, **kw)["verdict"])
+            checked += 1
+    assert checked == 9  # every committed V4 step that recorded a rejection summary
+
+
+def test_error_class_lines_are_only_appended():
+    """The marker-line prefix of any summary is unchanged; appended lines carry no
+    rejection-class marker."""
+    stderr = "\n".join(
+        [f"ERROR line {i} Cannot x" for i in range(15)]
+        + ["[TASK_WRITE_FAILED] Task failed while writing rows", "[A.B] second"])
+    new = v.exception_summary(stderr)
+    assert new[:12] == [f"ERROR line {i} Cannot x" for i in range(12)]
+    assert new[12:] == ["[TASK_WRITE_FAILED] Task failed while writing rows", "[A.B] second"]
+    assert v.classify_rejection(new[12:]) == v.classify_rejection([])

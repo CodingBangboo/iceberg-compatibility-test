@@ -155,7 +155,7 @@ class ViewOp(SurfaceAdapter):
             + spec.fixture_query.format(fq=fq))
         return statements
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         spec = self.spec
         fq = f"{state.namespace}.{state.table_name}"
         view = self.view(state)
@@ -400,7 +400,7 @@ class ViewOp(SurfaceAdapter):
                 _expected_rows(state, spec.fixture_query), evidence.get("view_rows"))
         return verdict(checks, fixture=fixture, view_rows=evidence.get("view_rows"))
 
-    def verify_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
+    def check_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
         """VIEW.invalid_replace: the previous valid view must be untouched and usable."""
         fixture = (prepared or {}).get("fixture") or {}
         entry = sp.entry_with_metadata(ctx, state.namespace, self.name())

@@ -157,7 +157,7 @@ class StreamOp(SurfaceAdapter):
             table = table.with_snapshot("append", len(table.snapshot_history) + 1)
         return Effect(state.with_table(table))
 
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         spec = self.spec
         options = ", ".join(f"{k}={v}" for k, v in spec.options) or "none"
         if spec.kind == "read":
@@ -463,7 +463,7 @@ class StreamOp(SurfaceAdapter):
         return verdict(checks, epochs={k: v for k, v in epochs.items()
                                        if k != "streaming_snapshots"})
 
-    def verify_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
+    def check_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
         """A refused read: no incorrect row emitted, and the source table untouched."""
         evidence = getattr(run, "evidence", {}) or {}
         fixture = (prepared or {}).get("fixture") or {}

@@ -116,7 +116,7 @@ class MigOp(SurfaceAdapter):
                 f"LOCATION 'file:{self.source_dir(prepared)}'")
 
     # -- statements ---------------------------------------------------------------
-    def compile(self, state, args, actor) -> list[str]:
+    def surface_statements(self, state, args, actor) -> list[str]:
         kind = self.spec.kind
         target = self.target(state)
         session = "<fixture-producer session table>"
@@ -422,7 +422,7 @@ class MigOp(SurfaceAdapter):
             after.get("metadata_location"))
         return verdict(checks, file_list=file_list, pairs=len(pairs))
 
-    def verify_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
+    def check_rejection(self, ctx, state, args, run, jars, prepared=None) -> dict:
         """MIG.add_files_duplicate: the target is unchanged (no second import)."""
         fixture = (prepared or {}).get("fixture") or {}
         entry = sp.entry_with_metadata(ctx, state.namespace, self.name())

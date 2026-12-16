@@ -257,13 +257,19 @@ _EXPLICIT_UNSUPPORTED_MARKERS = (
 )
 
 
+_MARKERS = (
+    "Exception", "Caused by", "ERROR", "Unsupported", "Cannot ",
+    "not supported", "Failed in", "message", "Error",
+)
 #: A Spark error-class line, e.g. ``[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column ...``.
 #: spark-sql reports a SparkThrowable raised at analysis time (AnalysisException) as this
-#: one line, with no JVM class name and none of the markers below, so it used to be
-#: dropped and every analysis-time rejection read as an empty, unexplained summary.
-#: MEASURED (Phase 4 Batch E, RL-E-004): ``SELECT no_such_column FROM wg.t`` on the
-#: pinned Spark 3.5.10 prints only that line.
+#: one line, with no JVM class name and none of ``_MARKERS``, so it was dropped and
+#: every analysis-time rejection had an empty summary that no registered expectation
+#: could match. MEASURED (Phase 4 Batch E, RL-E-004): ``SELECT no_such_column FROM wg.t``
+#: on the pinned Spark 3.5.10 prints only that line.
 _SPARK_ERROR_CLASS = re.compile(r"^\[[A-Z][A-Z0-9_]*(\.[A-Z][A-Z0-9_]*)*\] ")
+#: How many error-class lines may be appended after the marker lines.
+_MAX_ERROR_CLASS_LINES = 4
 
 
 def exception_summary(stderr: str) -> list[str]:
@@ -273,27 +279,27 @@ def exception_summary(stderr: str) -> list[str]:
     `stderr[-1500:]` therefore captured twenty frames of SparkSubmit plumbing and threw
     away the one line that said what went wrong -- which is exactly what happened to the
     first stateful-on-main failure.
+
+    Spark error-class lines (RL-E-004) are APPENDED after the marker lines, never
+    interleaved: the first part of the summary is byte-for-byte what it was before, so
+    an existing summary can only gain lines at its end. An appended line carries none
+    of the markers, so it cannot change `classify_rejection`.
     """
-    keep = [
-        line.strip()
-        for line in stderr.splitlines()
-        if line.strip()
-        and not line.lstrip().startswith("at ")
-        and (any(
-            marker in line
-            for marker in (
-                "Exception", "Caused by", "ERROR", "Unsupported", "Cannot ",
-                "not supported", "Failed in", "message", "Error",
-            )
-        ) or _SPARK_ERROR_CLASS.match(line.strip()))
-    ]
+    lines = [line.strip() for line in stderr.splitlines()
+             if line.strip() and not line.lstrip().startswith("at ")]
+    keep = [line for line in lines if any(marker in line for marker in _MARKERS)]
     # Deduplicate while preserving order; Spark repeats the same cause several times.
     seen, out = set(), []
     for line in keep:
         if line not in seen:
             seen.add(line)
             out.append(line[:400])
-    return out[:12]
+    out = out[:12]
+    extra: list[str] = []
+    for line in lines:
+        if _SPARK_ERROR_CLASS.match(line) and line not in seen and line[:400] not in extra:
+            extra.append(line[:400])
+    return out + extra[:_MAX_ERROR_CLASS_LINES]
 
 
 def classify_rejection(messages: list[str]) -> str:

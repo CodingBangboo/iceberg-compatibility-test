@@ -9,10 +9,13 @@ discovering it). It holds what the four families share:
 * **surface execution**: spark-sql with extra catalog conf, and the Structured
   Streaming driver ``infra/compose/spark/stream_driver.py`` submitted with the SAME
   pinned jars and catalog conf as spark-sql (A-P4-2: no new engine);
-* **`SurfaceAdapter`**: the base class. It plugs into the two optional hooks that
-  `runner/execute.py` consults (``run_surface``, ``verify_success``,
-  ``verify_rejection``; RL-E-001), so these operations are graded by the same
-  executor and the same D9 classifier as every other family.
+* **`SurfaceAdapter`**: the base class. It plugs into the optional executor hooks of
+  `runner/execute.py` (Batch C's RL-C-001: ``prepare_runtime``, ``run_statements``,
+  ``verify_runtime``; plus Batch E's ``verify_rejection``, RL-E-001), so these
+  operations are graded by the same executor and the same D9 classifier as every
+  other family. Family modules implement ``prepare_surface`` / ``surface_statements``
+  / ``run_surface`` / ``verify_success`` / ``check_rejection``; the base class maps
+  them onto the executor hooks.
 
 Design rules every adapter here follows (guide section 4, P4-08):
 
@@ -76,6 +79,15 @@ class SurfaceResult(spark.SqlResult):
     """
 
     evidence: dict = field(default_factory=dict)
+
+
+class SurfaceStatements(list):
+    """The compiled statements plus the state and arguments they came from."""
+
+    def __init__(self, statements, state=None, args=None) -> None:
+        super().__init__(statements)
+        self.state = state
+        self.args = dict(args or {})
 
 
 # ---------------------------------------------------------------------------------
@@ -322,6 +334,61 @@ class SurfaceAdapter(BaseAdapter):
             "only in the observe tier (D11), measured evidence replaces it",
             evidence=self.doc_evidence,
         )
+
+    # -- executor hooks (RL-C-001 + RL-E-001) ----------------------------------------
+    def prepare_surface(self, ctx, state, args, jars) -> dict:
+        """Produce and validate this operation's fixture. Raise FixtureInvalid."""
+        return {}
+
+    def prepare_runtime(self, ctx, state, args, classpath) -> dict:
+        """Executor hook: runs BEFORE the commit-state capture and the log baseline.
+
+        A fixture that fails validation stops the step as BLOCKED_FIXTURE; the
+        operation is never attempted against an unvalidated fixture.
+        """
+        try:
+            prepared = self.prepare_surface(ctx, state, args, classpath)
+        except FixtureInvalid as exc:
+            return {"ok": False, "reason": str(exc)[:600], "evidence": exc.detail}
+        return {"ok": True, "state": state, "runtime": prepared, "evidence": prepared}
+
+    def surface_statements(self, state, args, actor) -> list[str]:
+        raise NotImplementedError(self.operation_id)
+
+    def compile(self, state, args, actor) -> list[str]:
+        # The executor's run_statements hook receives only (ctx, statements, jars), so
+        # the statements carry the state and arguments they were compiled from.
+        return SurfaceStatements(self.surface_statements(state, args, actor), state, args)
+
+    def run_statements(self, ctx, statements, jars) -> SurfaceResult:
+        """Executor hook: run ONLY the operation (read-backs belong to the oracles)."""
+        state = getattr(statements, "state", None)
+        args = getattr(statements, "args", {}) or {}
+        run = self.run_surface(ctx, state, args, list(statements), jars, args.get("_runtime"))
+        run.jars = jars
+        return run
+
+    def run_surface(self, ctx, state, args, statements, jars, prepared=None) -> SurfaceResult:
+        run = run_sql(ctx, jars, statements)
+        return SurfaceResult(run.returncode, run.stdout, run.stderr, [], {})
+
+    def verify_success(self, ctx, state, args, run, jars, prepared=None,
+                       mutate: bool = False) -> dict:
+        raise NotImplementedError(self.operation_id)
+
+    def verify_runtime(self, ctx, state, success_state, args, run, prepared) -> dict:
+        """Executor hook: the independent oracle; it can only make the step stricter."""
+        out = self.verify_success(ctx, state, args, run, getattr(run, "jars", ""),
+                                  args.get("_runtime"))
+        return dict(out, passed=out.get("match") is True)
+
+    def verify_rejection(self, ctx, state, args, run, prepared) -> dict | None:
+        """Executor hook (RL-E-001): extra no-mutation evidence for a rejected step."""
+        check_rejection = getattr(self, "check_rejection", None)
+        if check_rejection is None:
+            return None
+        return check_rejection(ctx, state, args, run, getattr(run, "jars", ""),
+                               args.get("_runtime"))
 
     def expected_effect(self, state, args, outcome: str) -> Effect:
         # The base table is untouched by default: the operation's effect lives in its

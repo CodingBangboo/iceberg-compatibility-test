@@ -439,6 +439,21 @@ def execute_plan(
                 rows_comparison = compare_rows(state.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
+        # Optional adapter hook (Phase 4 Batch E, RL-E-001), the rejection-side twin of
+        # verify_runtime: the check above covers the base table, but an operation whose
+        # target is something else (a view, an import target, a stream source) adds its
+        # own independent no-mutation evidence. It can only add a mutation, or make
+        # "no mutation" unestablished; it never clears a mutation found above. An
+        # adapter without the hook, or one returning None, changes nothing.
+        verify_rejection = getattr(adapter, "verify_rejection", None)
+        extra = (verify_rejection(ctx, state, args, run, prepared)
+                 if verify_rejection is not None else None)
+        if extra is not None:
+            mutation = dict(mutation, family_oracle=extra)
+            if extra.get("mutated") is True:
+                mutation["mutated"] = True
+            elif extra.get("mutated") is None and mutation.get("mutated") is False:
+                mutation["mutated"] = None
         graded = verdicts.classify_step(
             operation=action.operation_id, client=current_client,
             server=ctx.server_release or "", succeeded=False, messages=messages,
