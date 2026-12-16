@@ -525,6 +525,60 @@ representative atomic validation.
 
 ---
 
+## D15 — A Spark error class may be an expected rejection's "type"
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented |
+| **Decided by** | User, 2026-12-16 |
+| **Amends** | D9 rule 1 ("the expected exception type AND message must both match") |
+
+spark-sql prints an analysis- or parse-time rejection as `[ERROR_CLASS] message` with
+no Java exception class, so under D9 a safe, predictable rejection such as
+`[FIELDS_ALREADY_EXISTS]` could never be graded as expected. An entry in
+`spec/expected_rejections/` may now give the bracketed Spark error class as its
+`exception`. Everything else in D9 holds: the entry is committed before the run, the
+error class and the exact message must both match, there must be no forbidden mutation,
+and the basis must be `explicit_guard_in_source` naming where the error class is raised.
+The loader accepts only a fully qualified Java class or a bracketed upper-case error
+class. Raised by Batches A (RL-A-006) and B (RL-B-005). Ledger RL-0031.
+
+---
+
+## D16 — `WRITE.conditional_overwrite` is tested as the inventory defines it
+
+| | |
+|---|---|
+| **State** | `APPROVED` (implemented at the Batch A merge) |
+| **Decided by** | User, 2026-12-16 |
+
+The inventory operation is the DataFrame `overwrite(condition)`, a single atomic commit.
+The Phase 3 adapter emulated it with DELETE + INSERT, two commits (RL-A-004). The real
+DataFrame adapter Batch A wrote is registered for `WRITE.conditional_overwrite`. The
+emulation moves into the tests as a private, test-only adapter, so the probe and
+WG-07/WG-10 tests keep an UNKNOWN-capability fixture.
+
+---
+
+## D17 — Bounding the stateful search: stopgap now, coverage-guided in Step 6
+
+| | |
+|---|---|
+| **State** | `APPROVED` |
+| **Decided by** | User, 2026-12-16 |
+
+Adapters grow the bounded search past enumeration (Batch B: 10.7k → 708k histories at
+depth 4; Batch D: 7k → 534k). **Now:** high-branching families stay out of the
+generated-history search, but keep their atomic and curated obligations. That covers
+Batch E's VIEW/STREAM/MIG/CAT and the new Batch A data-plane adapters (RL-A-010, RL-E-003).
+Exclusion is an explicit, recorded adapter flag. It no longer works by emptying
+`parameter_domain`, which also starves `execute --operation` and atomic generation.
+**Step 6:** coverage-guided search with a declared budget until every operation, pairwise
+interaction and pattern predicate is covered, streamed and counted, as P4-05 requires.
+The stopgap is a coverage bound and must be reported as one, never as full coverage.
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible

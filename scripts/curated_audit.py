@@ -135,6 +135,14 @@ def build() -> dict:
                     owners.add(LANE_OWNER.get(lane, lane))
                 elif blocker["class"] == "PARAMETERS_NOT_BINDABLE":
                     owners.add("Step 6: explicit declared_parameter_map on the adapter")
+                elif blocker["class"] in ("NOT_APPLICABLE", "EFFECT_UNKNOWN"):
+                    # This audit compiles every interaction at initial format V2; an
+                    # interaction that only applies from another starting format (e.g.
+                    # FORMAT.upgrade_1_2 needs V1) is Step 6 work, not a drop.
+                    owners.add("Step 6: compile at the interaction's applicable initial "
+                               "format (this audit evaluates V2)")
+                else:
+                    owners.add(f"Step 6: unclassified blocker {blocker['class']}")
             record.update(
                 # Every blocker found is implementation work this harness can do; none
                 # is an Iceberg capability claim, so none is KNOWN_UNSUPPORTED/UNKNOWN.

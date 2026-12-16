@@ -150,3 +150,35 @@ def test_v4_registry_is_not_moved():
     ledger = json.loads((REPO / "v4/V4-R05-experimental-ledger.json").read_text())
     assert ledger["expectation_registry"]["registry_path"] == v.REGISTRY_RELATIVE_PATH
     assert (REPO / v.REGISTRY_RELATIVE_PATH).exists()
+
+
+# --- D15: a Spark error class may be the exception "type" ----------------------------
+
+@pytest.mark.parametrize("exception, basis, ok", [
+    ("org.apache.spark.SparkRuntimeException", "spec_text", True),
+    ("[FIELDS_ALREADY_EXISTS]", "explicit_guard_in_source", True),
+    ("[FIELDS_ALREADY_EXISTS]", "spec_text", False),        # must rest on the guard
+    ("FIELDS_ALREADY_EXISTS", "explicit_guard_in_source", False),  # unbracketed
+    ("[fields_already_exists]", "explicit_guard_in_source", False),
+    ("SparkException", "explicit_guard_in_source", False),  # not fully qualified
+])
+def test_exception_type_forms(repo, exception, basis, ok):
+    _write(repo, "merge.json", [_entry(
+        expected_rejection={"exception": exception, "message": "boom"},
+        basis={"class": basis, "ref": "r", "path": "p", "line": "1"})])
+    if ok:
+        er.load(repo)
+    else:
+        with pytest.raises(v.RegistryError, match="D15"):
+            er.load(repo)
+
+
+def test_error_class_type_still_needs_the_exact_message(repo):
+    _write(repo, "merge.json", [_entry(
+        expected_rejection={"exception": "[FIELDS_ALREADY_EXISTS]",
+                            "message": "Cannot add column, because `p` already exists"},
+        basis={"class": "explicit_guard_in_source", "ref": "r", "path": "p", "line": "1"})])
+    found = er.load(repo).expectations[0]
+    assert found.matches(["[FIELDS_ALREADY_EXISTS] Cannot add column, because `p` already exists in root."])
+    assert not found.matches(["[FIELDS_ALREADY_EXISTS] something else"])
+    assert not found.matches(["Cannot add column, because `p` already exists"])

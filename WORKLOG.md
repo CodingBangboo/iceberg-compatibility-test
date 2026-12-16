@@ -1064,3 +1064,26 @@ now derived from the registry: 59 of 342. Spec re-frozen as `phase4-r6`.
 
 **Incident:** C's host-wide `pkill` killed one of A's runs (no verdict lost; see the
 D13 entry).
+
+---
+
+## Phase 4 Step 4 — Batch B merged: SCHEMA, TYPE, PART, SORT, FORMAT; D15–D17 (2026-12-16)
+
+Write-up: `docs/phase4/batches/batch-b.md`. Ledgers: `spec/reconciliation/batches/batch-b-ledger.json`
+(RL-B-001..010) and `batch-b-dispositions.json`, summarised as RL-0030.
+
+**MEASURED, under D14:** 60 of 81 operations have adapters (was 3), and the other 21 have
+evidence-backed dispositions. 35 ran live and passed on 1.12.0 × 1.12.0 at V2, including
+5 registered expected rejections. All 5 cross-version cases on 1.10.1 × 1.12.0 pass. 34
+measured capability entries. New independent oracle: `oracles/metadata_facts.py`. It
+reads metadata.json through the JDBC catalog row and checks field ids, specs, sort orders,
+format and partition paths without Iceberg. Phase 3 defect found: `FORMAT.upgrade_2_3`
+upgraded V1 tables to V2 under the 2→3 id (RL-B-001, fixed).
+
+**User decisions D15–D17.** D15: a bracketed Spark error class may be an expected
+rejection's type; the loader enforces the form and a source-guard basis. D16: the real
+DataFrame `conditional_overwrite` adapter replaces the emulation at the Batch A merge.
+D17: high-branching families stay out of the generated-history search via an explicit
+flag as a stopgap, with coverage-guided search in Step 6.
+
+Curated audit regenerated: 4 compiled, 40 retained. Spec re-frozen as `phase4-r7`.

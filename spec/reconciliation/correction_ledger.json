@@ -694,6 +694,60 @@
       ],
       "status": "OPEN",
       "verification_test": "(pending)"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/oracles/metadata_facts.py",
+        "src/iceberg_compat/runner/execute.py",
+        "spec/capability/",
+        "spec/expected_rejections/"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch B merged under D14: 60 adapters + 21 evidence-backed dispositions (3 NO_ADAPTER schema_merge_*, 11 BLOCKED_FIXTURE, 3 KNOWN_UNSUPPORTED, 4 UNKNOWN); 35 live-smoked on 1.12.0 x 1.12.0 V2; 5/5 cross-version pass on 1.10.1 x 1.12.0; 34 measured capability entries; 9 expected rejections. New independent oracle oracles/metadata_facts.py. Found and fixed a Phase 3 defect: FORMAT.upgrade_2_3 performed the 1->2 upgrade on V1 tables (RL-B-001).",
+      "id": "RL-0030",
+      "prior_claim": "SCHEMA 32 / TYPE 8 / PART 16 / SORT 7 / FORMAT 18: 3 READY, 78 NO_ADAPTER.",
+      "record_ids": [
+        "Batch B",
+        "SCHEMA",
+        "TYPE",
+        "PART",
+        "SORT",
+        "FORMAT",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. Opt-in metadata_expectation hook kept beside C's hooks (stricter-only; perturbed by --mutate); to be consolidated after all merges. Curated audit regenerated: 4 compiled, 40 retained. B's proposed audit file removed as superseded.",
+      "source_paths": [
+        "docs/phase4/batches/batch-b.md",
+        "spec/reconciliation/batches/batch-b-ledger.json",
+        "spec/reconciliation/batches/batch-b-dispositions.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_b_families.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/expected_rejections.py",
+        "spec/expected_rejections/schema.json",
+        "spec/expected_rejections/type.json"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D15 (2026-12-16).",
+      "id": "RL-0031",
+      "prior_claim": "D9: an expected rejection matches exception type AND message; spark-sql prints analysis/parse errors with no Java class, so such rejections could never be expected.",
+      "record_ids": [
+        "D15",
+        "D9",
+        "RL-A-006",
+        "RL-B-005"
+      ],
+      "resolution": "The loader accepts a fully qualified Java class or a bracketed upper-case Spark error class as the type; an error-class type requires an explicit_guard_in_source basis; type and exact message still both match.",
+      "source_paths": [
+        "src/iceberg_compat/runner/expected_rejections.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_expected_rejections.py"
     }
   ],
   "id_mapping": {

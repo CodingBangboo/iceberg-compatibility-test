@@ -1,7 +1,7 @@
 {
   "after": {
-    "compiled": 2,
-    "retained": 42
+    "compiled": 4,
+    "retained": 40
   },
   "audit": "Phase 4 Step 1 curated interaction re-audit (gate P4-01 input to P4-04)",
   "before": {
@@ -12,12 +12,12 @@
   "blocker_classes": {
     "FIXTURE_NOT_MODELLED": 29,
     "LANE_REQUIRED": 8,
-    "NO_ADAPTER": 37,
-    "PARAMETERS_NOT_BINDABLE": 2
+    "NOT_APPLICABLE": 1,
+    "NO_ADAPTER": 32
   },
   "dispositions": {
-    "COMPILED": 2,
-    "UNFINISHED_PHASE4_WORK": 42
+    "COMPILED": 4,
+    "UNFINISHED_PHASE4_WORK": 40
   },
   "generator": "scripts/curated_audit.py",
   "interactions": [
@@ -29,11 +29,6 @@
           "operations": [
             "READ.metadata_projection"
           ]
-        },
-        {
-          "class": "PARAMETERS_NOT_BINDABLE",
-          "detail": "SCHEMA.rename_top declares {'column': 'v', 'new_name': 'value'} but its adapter has no declared_parameter_map, so the bound arguments could silently differ from the declared ones",
-          "operation": "SCHEMA.rename_top"
         }
       ],
       "classification": "core_history",
@@ -49,25 +44,19 @@
       "intent_review": "Declared parameters (v -> value) happen to equal the adapter's domain, but the binding must be explicit, not coincidental.",
       "interaction_id": "INT.schema_rename_read",
       "owners": [
-        "Batch A (READ)",
-        "Step 6: explicit declared_parameter_map on the adapter"
+        "Batch A (READ)"
       ],
       "phase3_compiled": false,
       "target_operation_id": "READ.metadata_projection",
       "transition_family": "server_forward"
     },
     {
-      "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "SCHEMA.drop_readd"
-          ]
-        }
-      ],
       "classification": "core_history",
-      "disposition": "UNFINISHED_PHASE4_WORK",
+      "compiled_actions": [
+        "SCHEMA.drop_readd(name=note)",
+        "READ.scan"
+      ],
+      "disposition": "COMPILED",
       "fixture_id": "base",
       "history": [
         "SCHEMA.drop_readd"
@@ -78,10 +67,8 @@
       },
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.schema_drop_readd",
-      "owners": [
-        "Batch B (SCHEMA)"
-      ],
       "phase3_compiled": false,
+      "root_fixture": "base",
       "target_operation_id": "READ.scan",
       "transition_family": "server_forward"
     },
@@ -123,17 +110,12 @@
       "transition_family": "server_forward"
     },
     {
-      "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "SCHEMA.promote_int"
-          ]
-        }
-      ],
       "classification": "upgrade_extension",
-      "disposition": "UNFINISHED_PHASE4_WORK",
+      "compiled_actions": [
+        "SCHEMA.promote_int(column=v)",
+        "WRITE.insert_values(batch=1,start_id=7)"
+      ],
+      "disposition": "COMPILED",
       "fixture_id": "base",
       "history": [
         "SCHEMA.promote_int"
@@ -144,10 +126,8 @@
       },
       "intent_review": "Target WRITE.insert_values must write a value beyond the int range after promotion; the current insert adapter writes fixed small rows and cannot express that parameter.",
       "interaction_id": "INT.int_promotion",
-      "owners": [
-        "Batch B (SCHEMA)"
-      ],
       "phase3_compiled": false,
+      "root_fixture": "base",
       "target_operation_id": "WRITE.insert_values",
       "transition_family": "client_forward"
     },
@@ -157,7 +137,6 @@
           "class": "NO_ADAPTER",
           "detail": "adapter not implemented in Phase 3",
           "operations": [
-            "PART.replace",
             "MERGE.partition_evolved"
           ]
         },
@@ -182,7 +161,6 @@
       "interaction_id": "INT.partition_merge",
       "owners": [
         "Batch A (MERGE)",
-        "Batch B (PART)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -195,7 +173,6 @@
           "class": "NO_ADAPTER",
           "detail": "adapter not implemented in Phase 3",
           "operations": [
-            "PART.add_bucket",
             "WRITE.multi_spec_overwrite"
           ]
         },
@@ -220,7 +197,6 @@
       "interaction_id": "INT.partition_overwrite",
       "owners": [
         "Batch A (WRITE)",
-        "Batch B (PART)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -240,11 +216,6 @@
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'partitioned' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "partitioned"
-        },
-        {
-          "class": "PARAMETERS_NOT_BINDABLE",
-          "detail": "SCHEMA.rename_top declares {'column': 'p', 'new_name': 'p_new'} but its adapter has no declared_parameter_map, so the bound arguments could silently differ from the declared ones",
-          "operation": "SCHEMA.rename_top"
         }
       ],
       "classification": "core_history",
@@ -261,7 +232,6 @@
       "interaction_id": "INT.partition_rename",
       "owners": [
         "Batch A (READ)",
-        "Step 6: explicit declared_parameter_map on the adapter",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -428,12 +398,8 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "FORMAT.upgrade_1_2",
-            "FORMAT.v2_delete_after_upgrade"
-          ]
+          "class": "NOT_APPLICABLE",
+          "detail": "FORMAT.upgrade_1_2 upgrades V1 -> V2 only (table is V2; no target bound)"
         }
       ],
       "classification": "supporting_interaction",
@@ -449,7 +415,7 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.format_upgrade",
       "owners": [
-        "Batch B (FORMAT)"
+        "Step 6: compile at the interaction's applicable initial format (this audit evaluates V2)"
       ],
       "phase3_compiled": false,
       "target_operation_id": "FORMAT.v2_delete_after_upgrade",
@@ -457,13 +423,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "FORMAT.v3_dv"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'position_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -483,7 +442,6 @@
       "intent_review": "FORMAT.upgrade_2_3 already has an adapter; FORMAT.v3_dv and the position_deleted fixture are missing.",
       "interaction_id": "INT.format_v3",
       "owners": [
-        "Batch B (FORMAT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -492,13 +450,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "FORMAT.older_reader"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'v3' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -516,7 +467,6 @@
       "intent_review": "Assertion allows 'documented safe rejection': under D9 that is PASS_EXPECTED_REJECTION only with a registry entry committed before the run; otherwise BLOCKED.",
       "interaction_id": "INT.old_reader_new_format",
       "owners": [
-        "Batch B (FORMAT)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -653,7 +603,6 @@
           "class": "NO_ADAPTER",
           "detail": "adapter not implemented in Phase 3",
           "operations": [
-            "SCHEMA.add_optional",
             "READ.branch_sql"
           ]
         },
@@ -677,7 +626,6 @@
       "interaction_id": "INT.branch_schema",
       "owners": [
         "Batch A (READ)",
-        "Batch B (SCHEMA)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,

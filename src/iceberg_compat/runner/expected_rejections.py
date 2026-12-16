@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -38,6 +39,14 @@ REGISTRY_DIR = "spec/expected_rejections"
 OPERATIONS_PATH = "spec/phase1/operations.json"
 REQUIRED_TOP_LEVEL = ("registry", "family", "rules", "expectations")
 REQUIRED_ENTRY = ("id", "feature", "scope", "expected_rejection", "basis", "registered")
+
+#: The two forms an expected exception "type" may take (D15, user 2026-12-16):
+#: a fully qualified Java class, or a Spark error class in brackets. spark-sql prints
+#: an analysis/parse-time rejection as ``[ERROR_CLASS] message`` with no Java class,
+#: so for those the error class IS the type. It is still matched exactly, together
+#: with the message, and must rest on a source guard that raises it.
+JAVA_CLASS = re.compile(r"[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)+")
+SPARK_ERROR_CLASS = re.compile(r"\[[A-Z][A-Z0-9_]*(\.[A-Z0-9_]+)*\]")
 
 
 def _inventory(repo: Path) -> dict[str, str]:
@@ -117,6 +126,18 @@ def load(repo: Path) -> verdicts.Registry:
             if not rejection.get("exception") or not rejection.get("message"):
                 raise verdicts.RegistryError(
                     f"{entry_id}: expected exception and message required"
+                )
+            exception = rejection["exception"]
+            if SPARK_ERROR_CLASS.fullmatch(exception):
+                if basis["class"] != "explicit_guard_in_source":
+                    raise verdicts.RegistryError(
+                        f"{entry_id}: a Spark error-class type ({exception}) needs an "
+                        "explicit_guard_in_source basis that raises it (D15)"
+                    )
+            elif not JAVA_CLASS.fullmatch(exception):
+                raise verdicts.RegistryError(
+                    f"{entry_id}: exception {exception!r} is neither a fully qualified "
+                    "Java class nor a bracketed Spark error class (D15)"
                 )
             scope = entry["scope"]
             operations = tuple(scope.get("operations") or ())
