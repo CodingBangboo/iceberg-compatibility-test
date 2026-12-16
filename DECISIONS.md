@@ -445,7 +445,7 @@ Ledger: RL-0023, RL-0024.
 |---|---|
 | **State** | `APPROVED` |
 | **Decided by** | User, 2026-12-16 |
-| **Supersedes** | A-P4-3 (PLAN.md D-P4-3 default: every adapter on the 4 corner pairs × its applicable formats) |
+| **Supersedes** | A-P4-3 (PLAN.md D-P4-3 default: every adapter on the 4 corner pairs × its applicable formats). **Itself superseded by D14** |
 
 Running the suites is Phase 5's job. Phase 4 only proves that each adapter works:
 
@@ -496,6 +496,32 @@ claim** (`classify_step(claimed=None)`):
 
 BLOCKED_ARTIFACT, BLOCKED_FIXTURE and NO_ADAPTER are never probed. Stateful and Dynamic
 admission are unchanged (D11: measured-only from Step 5). Ledger RL-0027.
+
+---
+
+## D14 — Step 4 writes adapters; suites belong to Steps 5–7 and Phase 5
+
+| | |
+|---|---|
+| **State** | `APPROVED` |
+| **Decided by** | User, 2026-12-16 |
+| **Supersedes** | D12 (one live execution per adapter) and A-P4-3 |
+
+Step 4 delivers adapters only: code, typed parameters, preconditions and effects,
+independent oracles, fixture validation, unit tests with positive and negative
+controls, one mutation test per family, and a **small live smoke test**: one or two
+adapters per family pattern on 1.12.0 × 1.12.0 at V2. Generating the suites and their
+representative validation are Steps 5–7. Running them is Phase 5.
+
+**Why this is recorded as a correction.** The batch briefs asked for representative
+live runs on the corner pairs (the D-P4-3 default), and D12 still kept one live run per
+adapter. Both put Step 5's representative atomic validation into Step 4 and cost hours
+of Spark runs under emulation. Live results already produced are kept as evidence, not
+relabelled or extended.
+
+**Consequence.** Most adapters reach Step 5 unit-tested but not yet run live. Their first
+live run and their measured capability evidence (A-P4-1, D11, D13) come from Step 5's
+representative atomic validation.
 
 ---
 
