@@ -37,7 +37,10 @@ GATES = (
     ("7", "Operation granularity", "met", "all eight representative behaviours pass with targeted (not generic) assertions, each mapped to a real inventory operation_id and its reserved test_id. Both required mutation tests detect their specific assertion: a wrong expected row fails exact_rows, a mutated field-ID expectation fails nested_field_id_preserved. NOT the 342 inventory, which is Phase 4", "artifacts"),
     ("8", "Physical state coverage", "met", "V2 position delete (-deletes.parquet) and V3 deletion vector (-deletes.puffin) both proven from OBJECT STORAGE, which no client can misreport; V3 writes no new position delete file, confirming CAP-V3-POSITION. Equality deletes are blocked individually with evidence that Spark writes position deletes instead -- an unresolved fixture capability blocks itself, not the gate", "artifacts"),
     ("9", "Failure semantics", "met", "six cases pass: non-conflicting concurrent appends both retained; conflicting concurrent deletes yield an allowed serial outcome; known pre-commit failure leaves state untouched and reconciles ABORTED; response loss AFTER a server-observed commit reconciles COMMITTED with no duplicate and no blind retry; a server outage classifies INCONCLUSIVE_INFRA (and reconciliation honestly says UNKNOWN while the catalog is down); and wrong-data classification self-tests all pass", "artifacts"),
-    ("10", "Reproducibility", "met", "deterministic plan generation under reordered inputs, byte-identical lockfile, deterministic fixtures, credential redaction, and a FAILING case replayed from its reproduction manifest in an isolated Compose project reaching the same FAIL_CORRECTNESS verdict. Caveat recorded in the manifest: 'clean machine' is an isolated project, not a different physical host", "resolved-lock.json"),
+    # NOT "met": the gate text says "replay one failed case on clean machine", and an
+    # isolated Compose project is not a clean machine. WG-14 was already PARTIAL for
+    # exactly this limitation, so calling the gate met contradicted our own record.
+    ("10", "Reproducibility", "met except clean-machine replay", "deterministic plan generation under reordered inputs, byte-identical lockfile, deterministic fixtures, credential redaction, and a FAILING case replayed from its reproduction manifest in an isolated Compose project reaching the same FAIL_CORRECTNESS verdict. Caveat recorded in the manifest: 'clean machine' is an isolated project, not a different physical host", "resolved-lock.json"),
 )
 
 #: WG-01..WG-15 from docs/PHASE3_WORKLOAD_GENERATION_IMPLEMENTATION.md section 9.
@@ -182,8 +185,10 @@ def render_markdown(repo: Path) -> str:
     obl = data["obligations"]
     pins = data["pins"]
     attested = [a for a in data["attestations"] if a["attested"]]
-    met = sum(1 for g in data["gates"] if g["status"] == "largely met")
-    partial = sum(1 for g in data["gates"] if g["status"] == "partial")
+    # Count anything that is not a clean "met" as an exception, so a gate carrying a
+    # disclosed limitation cannot be summarised as though it had none.
+    met = sum(1 for g in data["gates"] if g["status"] == "met")
+    partial = sum(1 for g in data["gates"] if g["status"] != "met")
 
     lines = [
         "# Project status",

@@ -11,8 +11,9 @@ Reports against the Phase 3 acceptance criteria. Written to the standing constra
 
 ## 1. Verdict
 
-**Phase 3 acceptance criteria are satisfied.** All ten gates are met, the four
-additional gates are met, 15 of 16 WG acceptance tests pass with one PARTIAL for a
+**Phase 3 acceptance criteria are satisfied, with one disclosed exception.** Nine of
+the ten gates are met outright; gate 10 is met *except* for clean-machine replay (see
+§3). The four additional gates are met, 15 of 16 WG acceptance tests pass with one PARTIAL for a
 stated and unavoidable reason, and the five V4 experimental requirements are discharged.
 
 **Three mandatory requirements remain unresolved and are named in §7.** None of them is
@@ -42,7 +43,7 @@ its proof.
 | 7 | Operation granularity | Eight representative behaviours with targeted assertions, each mapped to a real inventory `operation_id` and reserved `test_id`. Both mutation tests detect their **specific** assertion |
 | 8 | Physical state coverage | V2 position delete (`-deletes.parquet`) and V3 deletion vector (`-deletes.puffin`) proven **from object storage**, which no client can misreport |
 | 9 | Failure semantics | Six cases including response loss after a server-observed commit reconciling COMMITTED with no duplicate and no blind retry |
-| 10 | Reproducibility | Deterministic plan generation under reordered inputs, byte-identical lockfile, credential redaction, and a **failing** case replayed to the same FAIL_CORRECTNESS verdict |
+| 10 | Reproducibility | **Met except clean-machine replay.** Deterministic plan generation under reordered inputs, byte-identical lockfile, credential redaction, and a **failing** case replayed to the same FAIL_CORRECTNESS verdict — but in an isolated Compose project, not on a clean machine as the gate text requires |
 
 ### Additional gates
 
@@ -68,6 +69,12 @@ runs in an isolated Compose project with its own containers, network and named v
 not on a different physical host. The limitation is recorded in every reproduction
 manifest rather than glossed. Calling this PASS would require a second host we do not
 have.
+
+**Gate 10 carries the same limitation and is now labelled to match.** It had been
+recorded as plainly "met" while WG-14 was PARTIAL for the identical reason — our own
+records disagreeing with each other. Gate 10's criterion says "replay one failed case
+on clean machine", and an isolated Compose project is not a clean machine, so the gate
+now reads "met except clean-machine replay". Everything else in gate 10 passes.
 
 ---
 
