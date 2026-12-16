@@ -87,7 +87,7 @@ WG_TESTS = (
     ("WG-02", "2x2x4 grid and directed edges", "PASS", "16 configuration-format and 32 edge-format obligations; diagonals and all four directions; full census cross-checked at 64/96/384", "tests/unit/test_wg_generation.py"),
     ("WG-03", "Bounded branching search", "PASS", "histories from both empty and seeded roots; initial INSERT rejected; prefixes emitted; rejections recorded", "tests/unit/test_wg_generation.py"),
     ("WG-04", "Sibling isolation", "PASS", "frozen copy-on-write state; branches cannot alter each other; field id survives rename", "tests/unit/test_wg_generation.py"),
-    ("WG-05", "Curated loading and union", "PASS", "5 of 44 interactions compile, 39 retained with reasons; duplicates keep both origins", "tests/unit/test_wg_generation.py"),
+    ("WG-05", "Curated loading and union", "PASS", "2 of 44 interactions compile faithfully to their intent, 42 retained with every blocker listed; duplicates keep both origins. Phase 4 RL-0009 corrected the Phase 3 figure of 5: three compiled from the base root or as one actor although their intent needs a position-deleted fixture, an imported fixture or two concurrent writers", "tests/unit/test_wg_generation.py"),
     ("WG-06", "History distinction", "PASS", "order and placement change identity; same rows via different routes stay distinct", "tests/unit/test_wg_generation.py"),
     ("WG-07", "Constraint decisions", "PASS", "supported / known-unsupported / unknown / no-adapter separately observable; UNKNOWN never becomes expected rejection", "tests/unit/test_wg_generation.py"),
     ("WG-08", "Boundary interleaving", "PASS", "4 operations -> 3 one-edge placements; 3 distinct-boundary two-edge placements; same-boundary control opt-in", "tests/unit/test_wg_generation.py"),

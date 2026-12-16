@@ -313,6 +313,32 @@ def explore(
 # Curated lane
 # ---------------------------------------------------------------------------
 
+#: Fixture roots the state model can actually build. Every other declared fixture
+#: (partitioned, position_deleted, tagged, imported, ...) has no recipe yet, and a
+#: history compiled from the base root instead would not exercise the interaction's
+#: intent (Phase 4 reconciliation RL-0009).
+MODELLED_FIXTURES = frozenset({"empty", "base"})
+
+#: Transition families whose intent needs a lane other than one sequential workload.
+#: Compiling them as a single-actor sequence would silently drop the concurrency,
+#: fault or live-session property they exist to test (RL-0009).
+LANE_REQUIRED = {
+    "concurrent": "CONCURRENCY_LANE: two actors committing concurrently",
+    "fault": "FAULT_LANE: needs injected response loss or credential expiry",
+    "server_forward_live": "RETAINED_SESSION_LANE: one client session spans the "
+                           "server replacement",
+}
+
+
+def _declared_parameters(record: dict) -> dict[str, dict]:
+    """operation_id -> declared parameters, for history steps that declare any."""
+    out: dict[str, dict] = {}
+    for step in record.get("history_steps") or []:
+        if step.get("parameters"):
+            out[step["operation_id"]] = dict(step["parameters"])
+    return out
+
+
 def load_curated(
     interactions: list[dict],
     registry: Registry,
@@ -324,10 +350,18 @@ def load_curated(
     """Convert declared interaction records into the same Workload representation.
 
     Every step is validated against the same state model. An interaction that cannot
-    be expressed as a sequential same-table workload is retained with an explicit
-    reason -- never silently dropped. The addendum warns specifically not to assume
-    each of the 44 records is a valid sequential workload: several declare two actors
-    or concurrency requirements.
+    be expressed faithfully as a sequential same-table workload is retained with
+    explicit reasons -- never silently dropped. The addendum warns specifically not to
+    assume each of the 44 records is a valid sequential workload: several declare two
+    actors or concurrency requirements.
+
+    "Faithfully" (Phase 4, RL-0009): an interaction compiles only if every operation
+    has an adapter, its declared fixture is one the state model builds, its transition
+    family does not need another lane, and any parameters it declares are the ones
+    bound. Before Phase 4 the loader compiled three interactions from the base root or
+    as a single actor although their intent needed a position-deleted fixture, an
+    imported fixture, or two concurrent writers. Each rejection lists every blocker
+    found, not only the first.
     """
     workloads: list[Workload] = []
     rejections: list[dict] = []
@@ -341,27 +375,59 @@ def load_curated(
 
         if not declared:
             rejections.append(
-                {"interaction_id": interaction_id, "reason": "no declared operation sequence"}
+                {"interaction_id": interaction_id, "reason": "no declared operation sequence",
+                 "blockers": [{"class": "NO_SEQUENCE", "detail": "no operations declared"}]}
             )
             continue
 
+        fixture_id = record.get("fixture_id") or "empty"
+        blockers: list[dict] = []
         missing = [op for op in declared if registry.get(op) is None]
         if missing:
-            rejections.append(
-                {
-                    "interaction_id": interaction_id,
-                    "reason": "adapter not implemented in Phase 3",
-                    "fixture_id": fixture_id if (fixture_id := record.get("fixture_id")) else "empty",
-                    "operations": missing,
-                    "classification": "NO_ADAPTER (Phase 4 gap, not unsupported)",
-                }
-            )
+            blockers.append({
+                "class": "NO_ADAPTER",
+                "detail": "adapter not implemented in Phase 3",
+                "operations": missing,
+            })
+        if fixture_id not in MODELLED_FIXTURES:
+            blockers.append({
+                "class": "FIXTURE_NOT_MODELLED",
+                "detail": f"fixture {fixture_id!r} has no recipe in the state model "
+                          f"(modelled: {sorted(MODELLED_FIXTURES)}); compiling from the "
+                          "base root would not exercise the declared intent",
+                "fixture_id": fixture_id,
+            })
+        family = record.get("transition_family")
+        if family in LANE_REQUIRED:
+            blockers.append({"class": "LANE_REQUIRED", "detail": LANE_REQUIRED[family],
+                             "transition_family": family})
+        declared_params = _declared_parameters(record)
+        for operation_id, params in declared_params.items():
+            adapter = registry.get(operation_id)
+            mapping = getattr(adapter, "declared_parameter_map", None) if adapter else None
+            if adapter is not None and not mapping:
+                blockers.append({
+                    "class": "PARAMETERS_NOT_BINDABLE",
+                    "detail": f"{operation_id} declares {params} but its adapter has no "
+                              "declared_parameter_map, so the bound arguments could "
+                              "silently differ from the declared ones",
+                    "operation": operation_id,
+                })
+
+        if blockers:
+            first = blockers[0]
+            rejection = {
+                "interaction_id": interaction_id,
+                "reason": first["detail"],
+                "fixture_id": fixture_id,
+                "blockers": blockers,
+            }
+            if missing:
+                rejection["operations"] = missing
+                rejection["classification"] = "NO_ADAPTER (Phase 4 gap, not unsupported)"
+            rejections.append(rejection)
             continue
 
-        # The interaction declares a fixture; its history assumes that state exists.
-        # ASSUMED (A3): Phase 3 models two roots -- an empty catalog and a base-seeded
-        # table. Richer fixture recipes are Phase 4; see DECISIONS.md D7.
-        fixture_id = record.get("fixture_id") or "empty"
         seeded = fixture_id != "empty"
         state = initial_state(table_format, seeded=seeded)
         actions: list[BoundAction] = []
@@ -369,14 +435,20 @@ def load_curated(
         for operation_id in declared:
             adapter = registry.get(operation_id)
             assert adapter is not None
-            domain = list(adapter.parameter_domain(state, policy)) or [{}]
-            args = domain[0]
+            if operation_id in declared_params:
+                mapping = adapter.declared_parameter_map  # checked above
+                args = {mapping[k]: v for k, v in declared_params[operation_id].items()
+                        if k in mapping}
+            else:
+                domain = list(adapter.parameter_domain(state, policy)) or [{}]
+                args = domain[0]
             decision = adapter.structural_precondition(state, args)
             if not decision.is_applicable and not decision.is_expected_negative:
                 failure = {
                     "interaction_id": interaction_id,
                     "reason": f"step {operation_id} not applicable: {decision.reason}",
                     "validated_prefix": [a.describe() for a in actions],
+                    "blockers": [{"class": "NOT_APPLICABLE", "detail": decision.reason}],
                 }
                 break
             actions.append(bind(operation_id, args))
@@ -387,6 +459,7 @@ def load_curated(
                 failure = {
                     "interaction_id": interaction_id,
                     "reason": f"step {operation_id} effect unknown: {effect.reason}",
+                    "blockers": [{"class": "EFFECT_UNKNOWN", "detail": effect.reason}],
                 }
                 break
             state = effect.state
