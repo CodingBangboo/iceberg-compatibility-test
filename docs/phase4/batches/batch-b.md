@@ -95,3 +95,20 @@ until the coordinator regenerates. RL-B-005 error-class convention. RL-B-006 pla
 10,766 -> 708,258 workloads). RL-B-007 the row oracle cannot compare nested values. RL-B-008 `execute`
 could not target an operation. RL-B-009 source-only: `TypeToSparkType` handles UNKNOWN differently at
 1.10.1 (throws) and 1.11+ (NullType). RL-B-010 decimal spelling.
+
+## Rebase and checks
+
+Rebased onto ai_main 471e8e4 (RL-0025 and Batch C merged). Conflicts resolved:
+* `runner/execute.py`: ai_main's code kept (REQUEST_LOG_TAIL, `prepare_runtime` / `run_statements` /
+  `verify_runtime`, probe tier). Batch B's `metadata_expectation` capture and check were re-inserted next to
+  C's hooks, unchanged. Batch B's own log fix and its regression test were dropped in favour of RL-0025;
+  the run-p4b-dev1 evidence is kept.
+* `tests/unit/test_adapter_families.py`: ai_main's batch-agnostic version taken.
+
+Expected check.sh failures on this branch (both need coordinator action at merge, not batch edits):
+1. `test_spec_matches_the_frozen_revision`: spec/capability/{format,part,schema,sort,type}.json gained
+   measured entries. Files new since the freeze: spec/expected_rejections/{schema,part,format,type}.json
+   and spec/reconciliation/batches/batch-b-*.json.
+2. `test_curated_audit_is_current_and_drops_nothing`: the curated audit is stale (RL-B-004); the
+   regenerated proposal at 471e8e4 is in `spec/reconciliation/batches/batch-b-curated-audit.proposed.json`
+   (4 compiled / 40 retained).
