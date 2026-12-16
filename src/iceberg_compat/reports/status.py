@@ -14,7 +14,44 @@ unexecuted obligation may ever appear as progress
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+
+from ..planner.releases import census_from_lock
+
+#: Environment fallback for `--artifacts`. A git worktree has no artifacts/ of its
+#: own (it is gitignored), so a worktree points this at the primary checkout's.
+ARTIFACTS_ENV = "ICEBERG_COMPAT_ARTIFACTS"
+
+
+class MissingArtifacts(Exception):
+    """The run evidence the page is derived from is absent.
+
+    Phase 4 open item O4: `status` used to render anyway and silently drop the
+    attested-combination table (and every count derived from artifacts/), which is
+    how a fresh worktree could commit a STATUS.md that quietly lost rows. It now
+    refuses to render instead.
+    """
+
+
+def resolve_artifacts(repo: Path, artifacts: Path | None = None) -> Path:
+    """`--artifacts`, else $ICEBERG_COMPAT_ARTIFACTS, else <repo>/artifacts."""
+    if artifacts is not None:
+        return Path(artifacts)
+    env = os.environ.get(ARTIFACTS_ENV)
+    return Path(env) if env else repo / "artifacts"
+
+
+def preflight(artifacts: Path) -> list[str]:
+    """What the page needs from the artifacts directory and cannot find."""
+    if not artifacts.is_dir():
+        return [f"artifacts directory does not exist: {artifacts}"]
+    problems = []
+    if not any(artifacts.glob("*/attestation/*.json")):
+        problems.append("no attestation records (artifacts/*/attestation/*.json)")
+    if not any(artifacts.glob("*/coverage-ledger.json")):
+        problems.append("no coverage ledger (artifacts/*/coverage-ledger.json)")
+    return problems
 
 #: The five phases from the v0.6 deck, slide 21 ("DELIVERY PLAN").
 PHASES = (
@@ -101,7 +138,33 @@ def _count_json_array(path: Path, key: str | None = None) -> int | None:
     return len(data) if isinstance(data, (list, dict)) else None
 
 
-def collect(repo: Path) -> dict[str, object]:
+def _evidence_path(repo: Path, artifacts: Path, evidence: str) -> Path:
+    """Declared evidence under artifacts/ is looked up in the resolved directory."""
+    if evidence == "artifacts":
+        return artifacts
+    if evidence.startswith("artifacts/"):
+        return artifacts / evidence[len("artifacts/"):]
+    return repo / evidence
+
+
+def _census_pairs(lockfile: dict) -> list[tuple[str, str]]:
+    axes = lockfile.get("axes") or {}
+    clients = [p["iceberg_version"] for p in axes.get("iceberg_client_release") or []]
+    servers = [p["iceberg_version"] for p in axes.get("iceberg_catalog_server_release") or []]
+    return [(c, s) for c in clients for s in servers]
+
+
+def collect(repo: Path, artifacts: Path | None = None) -> dict[str, object]:
+    """Gather everything the page shows. Raises `MissingArtifacts` rather than
+    rendering from an incomplete evidence directory (O4)."""
+    artifacts = resolve_artifacts(repo, artifacts)
+    problems = preflight(artifacts)
+    if problems:
+        raise MissingArtifacts(
+            "refusing to derive status from incomplete evidence: "
+            + "; ".join(problems)
+            + f". Pass --artifacts <primary checkout>/artifacts or set {ARTIFACTS_ENV}."
+        )
     spec = repo / "spec"
     lock_path = repo / "resolved-lock.json"
     lockfile = json.loads(lock_path.read_text()) if lock_path.exists() else {}
@@ -116,22 +179,40 @@ def collect(repo: Path) -> dict[str, object]:
     }
 
     counts = lockfile.get("counts") or {}
-    formats = lockfile.get("table_format_versions") or []
     n_c = counts.get("client_candidates") or 0
     n_s = counts.get("server_candidates") or 0
-    # Directed single-component edges: each direction is (other axis) x C(n,2).
-    per_direction = n_c * (n_s * (n_s - 1) // 2)
+    # Recomputed from the locked axes (Phase 4 Step 2). The old derivation,
+    # n_c * C(n_s, 2) per direction, was right only while the two axes had equal
+    # length; `census_from_lock` counts the enumerated edges instead.
+    census = census_from_lock(lockfile)
+    per_direction_counts = set(census["edges_per_direction"].values())
     obligations = {
         "configuration_cells": counts.get("configuration_obligations"),
-        "directed_edges": per_direction * 4,
-        "edges_per_direction": per_direction,
-        "edge_format_cells": per_direction * 4 * len(formats),
+        "configuration_cells_recomputed": census["configuration_format_cells"],
+        "directed_edges": census["directed_edges"],
+        "edges_per_direction": (
+            per_direction_counts.pop() if len(per_direction_counts) == 1
+            else census["edges_per_direction"]
+        ),
+        "edge_format_cells": census["edge_format_cells"],
     }
 
-    # Attested combinations, read from the evidence files themselves.
-    attestations = []
-    for record_path in sorted((repo / "artifacts").glob("*/attestation/*.json")):
+    # Attested combinations, read from the evidence files themselves. One row per
+    # (client, server, format): the most recent record decides, and every earlier
+    # record is still counted, so re-attesting a pair neither duplicates the row nor
+    # hides an earlier result.
+    by_key: dict[tuple, list[tuple[float, str, dict]]] = {}
+    for record_path in sorted(artifacts.glob("*/attestation/*.json")):
         record = json.loads(record_path.read_text())
+        key = (record.get("client_release"), record.get("server_release"),
+               record.get("table_format"))
+        by_key.setdefault(key, []).append(
+            (record_path.stat().st_mtime, str(record_path), record)
+        )
+    attestations = []
+    for key in sorted(by_key, key=lambda k: tuple(str(x) for x in k)):
+        records = sorted(by_key[key])
+        record = records[-1][2]
         attestations.append(
             {
                 "client": record.get("client_release"),
@@ -139,15 +220,21 @@ def collect(repo: Path) -> dict[str, object]:
                 "format": record.get("table_format"),
                 "attested": bool(record.get("attested")),
                 "effective_runtime": (record.get("checks", {}).get("effective_client_runtime") or {}).get("reported"),
+                "records": len(records),
+                "records_attested": sum(1 for _, _, r in records if r.get("attested")),
             }
         )
+    census = _census_pairs(lockfile)
+    attested_pairs = {
+        (a["client"], a["server"]) for a in attestations if a["attested"]
+    }
 
     # Executed obligations. A coverage ledger records PLANNED obligations; executed
     # stays zero until a runtime result ledger exists. Planning is not execution, and
     # this is the one number that must never be inflated.
     executed = 0
     planned = 0
-    for ledger_path in sorted((repo / "artifacts").glob("*/coverage-ledger.json")):
+    for ledger_path in sorted(artifacts.glob("*/coverage-ledger.json")):
         summary = json.loads(ledger_path.read_text()).get("summary") or {}
         planned = max(planned, int(summary.get("raw_obligations") or 0))
         executed = max(executed, int(summary.get("executed") or 0))
@@ -161,7 +248,9 @@ def collect(repo: Path) -> dict[str, object]:
                 "status": state,
                 "note": note,
                 "evidence": evidence,
-                "evidence_present": bool(evidence and (repo / evidence).exists()),
+                "evidence_present": bool(
+                    evidence and _evidence_path(repo, artifacts, evidence).exists()
+                ),
             }
         )
 
@@ -177,13 +266,16 @@ def collect(repo: Path) -> dict[str, object]:
             "server_candidates": n_s,
         },
         "attestations": attestations,
+        "census_pairs": len(census),
+        "census_pairs_attested": sum(1 for pair in census if pair in attested_pairs),
         "gates": gates_verified,
         "v4": lockfile.get("experimental_v4") or {},
     }
 
 
-def render_markdown(repo: Path) -> str:
-    data = collect(repo)
+def render_markdown(repo: Path, artifacts: Path | None = None) -> str:
+    artifacts = resolve_artifacts(repo, artifacts)
+    data = collect(repo, artifacts)
     inv = data["inventory"]
     obl = data["obligations"]
     pins = data["pins"]
@@ -235,19 +327,23 @@ def render_markdown(repo: Path) -> str:
         "",
         f"- Iceberg client releases: **{pins['client_resolved']}/{pins['client_candidates']}** resolved",
         f"- Iceberg catalog server releases: **{pins['server_resolved']}/{pins['server_candidates']}** resolved",
-        f"- Attested combinations: **{len(attested)}/{len(data['attestations'])}**",
+        f"- Attested client x server pairs: **{data['census_pairs_attested']}/"
+        f"{data['census_pairs']}** (census from the lockfile)",
+        f"- Attestation rows (client x server x format): "
+        f"**{len(attested)}/{len(data['attestations'])}** attested by their latest record",
         "",
     ]
 
     if data["attestations"]:
         lines += [
-            "| Client | Server | Format | Effective runtime | Attested |",
-            "|---|---|---|---|---|",
+            "| Client | Server | Format | Effective runtime | Attested | Records (attested/total) |",
+            "|---|---|---|---|---|---|",
         ]
         for a in data["attestations"]:
             lines.append(
                 f"| {a['client']} | {a['server']} | V{a['format']} | "
-                f"{a['effective_runtime'] or '-'} | {'yes' if a['attested'] else 'no'} |"
+                f"{a['effective_runtime'] or '-'} | {'yes' if a['attested'] else 'no'} | "
+                f"{a['records_attested']}/{a['records']} |"
             )
         lines.append("")
 
@@ -281,7 +377,8 @@ def render_markdown(repo: Path) -> str:
         "|---|---|---|---|",
     ]
     for wg_id, name, state, note, evidence in WG_TESTS:
-        flag = "" if (evidence and (repo / evidence).exists()) else " **(evidence missing)**"
+        present = evidence and _evidence_path(repo, artifacts, evidence).exists()
+        flag = "" if present else " **(evidence missing)**"
         lines.append(f"| {wg_id} | {name} | {state}{flag} | {note} |")
 
     lines += ["", "### Additional Phase 3 gates — DECLARED", "", "| Gate | Status | Note |", "|---|---|---|"]

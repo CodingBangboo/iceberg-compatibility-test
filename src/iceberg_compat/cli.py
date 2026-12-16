@@ -352,18 +352,30 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    """Regenerate STATUS.md from spec/, the lockfile and run artifacts."""
-    content = status_report.render_markdown(REPO)
+    """Regenerate STATUS.md from spec/, the lockfile and run artifacts.
+
+    Refuses (exit 2, nothing written) when the artifacts it derives from are absent,
+    instead of silently dropping rows (O4). `--artifacts` or $ICEBERG_COMPAT_ARTIFACTS
+    points a worktree at the primary checkout's evidence.
+    """
+    artifacts = status_report.resolve_artifacts(REPO, args.artifacts)
+    try:
+        content = status_report.render_markdown(REPO, artifacts)
+        data = status_report.collect(REPO, artifacts)
+    except status_report.MissingArtifacts as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        print(f"  {args.output} was NOT written", file=sys.stderr)
+        return EXIT_USAGE
     args.output.write_text(content + "\n")
-    data = status_report.collect(REPO)
     print(f"wrote {args.output}")
     print(
         f"  pins: client {data['pins']['client_resolved']}/{data['pins']['client_candidates']}"
         f"  server {data['pins']['server_resolved']}/{data['pins']['server_candidates']}"
     )
     print(
-        f"  attested combinations: "
-        f"{sum(1 for a in data['attestations'] if a['attested'])}/{len(data['attestations'])}"
+        f"  attested pairs: {data['census_pairs_attested']}/{data['census_pairs']}"
+        f"  (rows attested: {sum(1 for a in data['attestations'] if a['attested'])}/"
+        f"{len(data['attestations'])})"
     )
     print(f"  executed obligations: {data['executed_obligations']}")
     missing = [g['gate'] for g in data['gates'] if g['evidence'] and not g['evidence_present']]
@@ -1456,6 +1468,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")
+    status.add_argument(
+        "--artifacts", type=Path, default=None,
+        help="run evidence directory (default: $ICEBERG_COMPAT_ARTIFACTS, else "
+             "./artifacts). A worktree passes the primary checkout's artifacts/; "
+             "status refuses to render if attestations or a coverage ledger are missing",
+    )
     status.set_defaults(func=cmd_status)
 
     return parser

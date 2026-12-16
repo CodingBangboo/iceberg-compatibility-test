@@ -158,6 +158,66 @@ def _from_attestation(doc: dict, source: str) -> list[ExecutedCase]:
         lane=_lane_for(fmt, doc.get("client_release")))]
 
 
+#: The committed V4 experimental ledger (V4-R05). Read by `report` since Phase 4
+#: open item O3; before that the aggregate report undercounted the V4 lane.
+V4_LEDGER = "v4/V4-R05-experimental-ledger.json"
+
+
+def _from_v4_ledger(doc: dict, source: str) -> list[ExecutedCase]:
+    """One ExecutedCase per V4 ledger case. Lane is always experimental: a pinned-main
+    binding on either side is `experimental_v4_main`, otherwise `experimental_v4`."""
+    cases = []
+    for entry in doc.get("cases") or []:
+        client, _, server = str(entry.get("cell") or "").partition(" x ")
+        client, server = client.strip() or None, server.strip() or None
+        main = any(str(r).startswith("main-") for r in (client, server) if r)
+        cases.append(ExecutedCase(
+            source, "v4-ledger", entry.get("case_id", "?"),
+            entry.get("verdict", "NOT_RUN"), client, server,
+            entry.get("table_format", doc.get("table_format")),
+            lane="experimental_v4_main" if main else "experimental_v4",
+            mode=entry.get("mode"),
+        ))
+    return cases
+
+
+def collect_v4_ledger(repo: Path) -> dict | None:
+    """The V4 experimental ledger as its own report section, or None if absent.
+
+    Kept apart from `collect`: its cases never enter the overall buckets, the by-gate
+    tallies or the adopted compatibility matrix, and the lane is never a pass.
+    """
+    path = repo / V4_LEDGER
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text())
+    cases = _from_v4_ledger(doc, V4_LEDGER)
+    by_lane: dict[str, Counter] = defaultdict(Counter)
+    for case in cases:
+        by_lane[case.lane][case.bucket] += 1
+    return {
+        "source": V4_LEDGER,
+        "requirement": doc.get("requirement"),
+        "is_pass": doc.get("is_pass"),
+        "is_pass_note": doc.get("is_pass_note"),
+        "separate_from_adopted_results": doc.get("separate_from_adopted_results"),
+        "verdict_policy": doc.get("verdict_policy"),
+        "expectation_registry": doc.get("expectation_registry"),
+        "executed_cases": len(cases),
+        "declared_total_cases": doc.get("total_cases"),
+        "canonical_verdicts": dict(sorted(Counter(c.canonical_verdict for c in cases).items())),
+        "buckets": {b: sum(1 for c in cases if c.bucket == b) for b in BUCKET_ORDER},
+        "by_lane": {
+            lane: {b: counts.get(b, 0) for b in BUCKET_ORDER}
+            for lane, counts in sorted(by_lane.items())
+        },
+        "contract_violations": len(doc.get("contract_violations") or []),
+        "commit_reconciliations": len(doc.get("commit_reconciliations") or []),
+        "transition_directions_covered": doc.get("transition_directions_covered"),
+        "cases": [c.as_dict() for c in cases],
+    }
+
+
 def collect(repo: Path) -> tuple[list[ExecutedCase], dict]:
     """Walk artifacts/ and read every piece of runtime evidence."""
     artifacts = repo / "artifacts"
@@ -178,6 +238,8 @@ def collect(repo: Path) -> tuple[list[ExecutedCase], dict]:
         "gate7-operation-granularity": lambda d, s: _from_lane_doc(d, "gate7", "behaviours", s),
         "gate8-physical-state-coverage": lambda d, s: _from_lane_doc(d, "gate8", "cases", s),
         "gate9-failure-semantics": lambda d, s: _from_lane_doc(d, "gate9", "cases", s),
+        # Phase 4 O2: REST.BAD_REQUEST_IS_400 on adopted formats.
+        "rest-contract-adopted": lambda d, s: _from_lane_doc(d, "rest400", "cases", s),
     }
 
     for path in sorted(artifacts.glob("*/gates/*.json")):
@@ -191,10 +253,40 @@ def collect(repo: Path) -> tuple[list[ExecutedCase], dict]:
 
     for path in sorted(artifacts.glob("*/execution/*.json")):
         cases.extend(_from_execution(json.loads(path.read_text()), str(path.relative_to(repo))))
-    for path in sorted(artifacts.glob("*/attestation/*.json")):
-        cases.extend(_from_attestation(json.loads(path.read_text()), str(path.relative_to(repo))))
+    # Pin attestations are deliberately NOT executed cases: "a plan, compilation or
+    # attestation is not a compatibility result". Until Phase 4 they were counted as
+    # PASS_SUPPORTED cases in the adopted matrix (RL-0010); `collect_attestations`
+    # reports them as their own population.
 
     return cases, planned
+
+
+def collect_attestations(repo: Path) -> dict:
+    """Pin attestations (`doctor`), as a population of their own.
+
+    An attestation proves that a pin resolves, starts and round-trips a smoke row. It
+    is a precondition for running cases on a pair, not evidence that the pair is
+    compatible, so it never enters the buckets or the compatibility matrix.
+    """
+    records = [
+        _from_attestation(json.loads(path.read_text()), str(path.relative_to(repo)))[0]
+        for path in sorted((repo / "artifacts").glob("*/attestation/*.json"))
+    ]
+    pairs: dict[tuple, bool] = {}
+    for record in records:
+        key = (record.client, record.server, record.table_format)
+        pairs[key] = pairs.get(key, False) or record.canonical_verdict == "PASS_SUPPORTED"
+    return {
+        "records": len(records),
+        "pairs_with_a_record": len({(c, s) for c, s, _ in pairs}),
+        "pairs_attested": len({(c, s) for (c, s, _), ok in pairs.items() if ok}),
+        "rows": [
+            {"client": c, "server": s, "table_format": f, "attested": ok}
+            for (c, s, f), ok in sorted(pairs.items(), key=lambda kv: tuple(map(str, kv[0])))
+        ],
+        "note": "attestation is a precondition for execution, not a compatibility "
+                "result; excluded from executed cases, buckets and the matrix",
+    }
 
 
 def build(repo: Path) -> dict:
@@ -224,6 +316,8 @@ def build(repo: Path) -> dict:
             operation_matrix[case.operation_id][case.bucket] += 1
 
     canonical_counts = Counter(c.canonical_verdict for c in cases)
+    v4_ledger = collect_v4_ledger(repo)
+    attestations = collect_attestations(repo)
 
     return {
         "report": "coverage-and-compatibility",
@@ -237,7 +331,14 @@ def build(repo: Path) -> dict:
                 "executed."
             ),
             "planned_source": planned.get("source"),
+            "executed_cases_v4_ledger": (v4_ledger or {}).get("executed_cases", 0),
+            "v4_ledger_note": (
+                "V4 ledger cases are counted in their own experimental section and are "
+                "NOT included in executed_cases, the buckets or the adopted matrix"
+            ),
         },
+        "experimental_v4_ledger": v4_ledger,
+        "pin_attestations": attestations,
         "buckets_overall": tally(cases),
         "canonical_verdicts": dict(sorted(canonical_counts.items())),
         "by_lane": {lane: tally(items) for lane, items in sorted(by_lane.items())},
@@ -277,6 +378,11 @@ def render_markdown(report: dict) -> str:
         f"| Planned obligations | {populations['planned_obligations']} | registered by the planner; not tests |",
         f"| Executable cases | {populations['executable_cases']} | admitted, pins resolved, case id minted |",
         f"| Executed cases | {populations['executed_cases']} | runtime evidence exists on disk |",
+        "",
+        f"Pin attestations ({report['pin_attestations']['records']} records, "
+        f"{report['pin_attestations']['pairs_attested']} client x server pairs attested) "
+        "are a precondition for execution, not a compatibility result, and are not "
+        "counted above.",
         "",
         "## Overall buckets",
         "",
@@ -323,6 +429,29 @@ def render_markdown(report: dict) -> str:
                     row.append(f"| {good}/{total} ")
             lines.append("".join(row) + "|")
 
+    v4 = report.get("experimental_v4_ledger")
+    if v4:
+        lines += [
+            "", "## Experimental V4 ledger (separate; never a pass)", "",
+            f"Read from `{v4['source']}` ({v4['requirement']}). Reported as pass: "
+            f"**{v4['is_pass']}**. These {v4['executed_cases']} cases are not part of "
+            "the populations, buckets or matrix above, and never enter an adopted-format "
+            "denominator.", "",
+            "| Lane | " + " | ".join(BUCKET_ORDER) + " |",
+            "|---|" + "---|" * len(BUCKET_ORDER),
+        ]
+        for lane, counts in v4["by_lane"].items():
+            lines.append(f"| {lane} | " + " | ".join(str(counts[b]) for b in BUCKET_ORDER) + " |")
+        lines += ["", "| Canonical verdict | Count |", "|---|---|"]
+        for verdict, count in v4["canonical_verdicts"].items():
+            lines.append(f"| `{verdict}` | {count} |")
+        lines += [
+            "",
+            f"Contract violations recorded: {v4['contract_violations']}; commit "
+            f"reconciliations: {v4['commit_reconciliations']}; transition directions "
+            f"covered: {', '.join(v4['transition_directions_covered'] or [])}.",
+        ]
+
     lines += ["", "## Caveats", ""] + [f"- {c}" for c in report["caveats"]] + [""]
     return "\n".join(lines)
 
@@ -334,7 +463,8 @@ def render_csv(report: dict) -> str:
         "gate", "name", "client", "server", "table_format", "operation_id",
         "lane", "mode", "canonical_verdict", "bucket", "source",
     ])
-    for case in report["cases"]:
+    v4_cases = (report.get("experimental_v4_ledger") or {}).get("cases") or []
+    for case in list(report["cases"]) + list(v4_cases):
         writer.writerow([
             case["gate"], case["name"], case["client"] or "", case["server"] or "",
             case["table_format"] if case["table_format"] is not None else "",

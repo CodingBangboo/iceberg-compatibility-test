@@ -17,6 +17,8 @@ if [ "$FAST" != "--fast" ]; then
 fi
 
 echo "== status page =="
+# Refuses (non-zero, nothing written) if artifacts/ lacks attestations or a coverage
+# ledger (O4). In a git worktree, export ICEBERG_COMPAT_ARTIFACTS=<primary>/artifacts.
 .venv/bin/iceberg-compat status >/dev/null && echo "PASS: STATUS.md regenerated"
 
 echo "== reconstruction audit =="
