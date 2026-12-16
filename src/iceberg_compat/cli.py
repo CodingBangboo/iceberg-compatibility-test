@@ -483,6 +483,15 @@ def cmd_execute(args: argparse.Namespace) -> int:
         capability_policy=args.capability_policy,
         operations=tuple(args.operation) if args.operation else None,
     )
+    if args.operation:
+        # Say which asked-for operation produced no admitted plan, rather than
+        # silently running fewer (Batch A).
+        planned = {e["workload"].actions[0].operation_id for e in selected}
+        for operation_id in dict.fromkeys(args.operation):
+            if operation_id not in planned:
+                print(f"  [NO PLAN] {operation_id}: no adapter, or no admitted binding "
+                      f"at client {args.client} x server {args.server} V{args.format}",
+                      file=sys.stderr)
     if args.kind:
         selected = [e for e in selected if e["kind"] == args.kind]
     if not selected:

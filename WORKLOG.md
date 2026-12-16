@@ -1137,3 +1137,30 @@ tests: the step is applicable, and the search still takes at most one.
 
 **Open (RL-0036):** a Jetty 400 is mislabelled "client-local", because Jetty rejects the
 request before the REST application logs it. Verdict unaffected; fix after the A merge.
+
+---
+
+## Phase 4 Step 4 — Batch A merged: TABLE, NS, WRITE, READ, DELETE, UPDATE, MERGE (2026-12-16)
+
+Write-up: `docs/phase4/batches/batch-a.md`. Ledger: `spec/reconciliation/batches/batch-a-ledger.json`
+(RL-A-001..015), summarised as RL-0040.
+
+**MEASURED, under D14:** 138 adapters on one parameterised `DataPlaneAdapter`, plus 2
+NOT_APPLICABLE (was 9 adapters). 40 ran live on 1.12.0 × 1.12.0 at V2. All 7
+cross-version cases on 1.10.1 × 1.12.0 pass. 26 measured capability entries. 11 expected
+rejections, including ER-DELETE-001, which settles RL-0014: a MoR DELETE on V1 is refused
+with "Deletes are supported in V2 and above".
+
+**How it was merged.** A branched before C, B, E and D, so its eight commits each
+conflicted on rebase. Instead, its own files (none touched by other merges since its base)
+were taken onto `ai_main`, and the shared changes were integrated by hand:
+- **RL-0037:** `read.py` used Python 3.12-only f-string syntax. The project requires
+  ≥ 3.11, so the module failed to import. Fixed; every module now compiles under 3.11.
+- **RL-0038:** one executor hook vocabulary. A's hooks are reached through a shim in its
+  adapter. The executor gains only `observe_success` (A's read-back-replacing oracle) and
+  A's rejection baseline.
+- **RL-0039 (D16):** the real DataFrame `conditional_overwrite` is registered, and the
+  emulation moves to a test-only fixture.
+- `execute --operation`: A's richer implementation replaces C's (declared roots and
+  bindings, probes only, `[NO PLAN]` reporting).
+- A's adapters carry the D17 search flag. Curated audit: 6 compiled, 38 retained.

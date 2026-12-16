@@ -9,7 +9,13 @@ PY=".venv/bin/python"
 FAST="${1:-}"
 
 echo "== tests =="
-$PY -m pytest tests -q
+# Parallel when pytest-xdist is installed (dev dependency since Phase 4): the planner
+# tests dominate and run independently. Falls back to a serial run without it.
+if $PY -c "import xdist" 2>/dev/null; then
+  $PY -m pytest tests -q -n auto
+else
+  $PY -m pytest tests -q
+fi
 
 if [ "$FAST" != "--fast" ]; then
   echo "== spec validation =="

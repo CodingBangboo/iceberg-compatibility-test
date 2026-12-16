@@ -466,9 +466,12 @@ def representative_plans(
 ) -> list[dict]:
     """A small, deterministic set of executable plans covering every mode.
 
-    ``operations`` (opt-in, RL-C-002) replaces the single atomic plan with one atomic
-    probe per binding of each named operation from the seeded root; stateful and
-    dynamic selection is unchanged. ``None`` keeps the original behaviour exactly.
+    ``operations`` (`iceberg-compat execute --operation`): instead of the default
+    selection, one atomic plan per binding of each named operation, from the root the
+    adapter declares (`atomic_root`: ``base``, the default, or ``namespace``) with its
+    `atomic_bindings` (else its `parameter_domain`). These are the A-P4-1 capability
+    probes. A plan that is not admitted is not returned; the CLI reports which named
+    operations produced none. ``None`` keeps the original behaviour exactly.
 
     Returns atomic, curated-stateful, search-stateful and dynamic plans so WG-12 can
     exercise one of each through the real executor rather than only the planner.
@@ -525,20 +528,48 @@ def representative_plans(
         return True
 
     # Atomic: one target operation from a seeded fixture.
-    if operations:
-        # Opt-in (Phase 4 Batch C, RL-C-002): one atomic probe per binding of each
-        # named operation, from the seeded root, so `execute --operation` can run a
-        # family's adapters. Without ``operations`` nothing below changes.
-        root = initial_state(table_format, seeded=True)
-        for operation_id in operations:
+    if operations is not None:
+        # One `execute --operation` implementation (Phase 4 merge of Batches C and A):
+        # atomic probes only, from the adapter's declared `atomic_root` with its
+        # `atomic_bindings` (else `parameter_domain`). Representative stateful and
+        # dynamic plans are NOT appended: they are not evidence for the named
+        # operations (RL-C-002, RL-A-008).
+        for operation_id in dict.fromkeys(operations):
             adapter = registry.get(operation_id)
             if adapter is None:
                 continue
-            for args in adapter.parameter_domain(root, policy):
-                add("atomic", ATOMIC, Workload(
+            root_name = getattr(adapter, "atomic_root", "base")
+            root = atomic_root_state(root_name, table_format)
+            bindings = (adapter.atomic_bindings(root) if hasattr(adapter, "atomic_bindings")
+                        else adapter.parameter_domain(root, policy))
+            for args in bindings:
+                workload = Workload(
                     actions=(bind(operation_id, args),), initial_format=table_format,
-                    root_fixture="base", provenance=("atomic",)))
-    for workload in pool if not operations else ():
+                    root_fixture=root_name, provenance=("atomic",),
+                )
+                tier = capability_files.tier_for(capability_policy, ATOMIC)
+                schedule = compile_schedule(workload.actions, (), ())
+                decision = validate_stepwise(schedule, root, registry, evidence,
+                                             client=client, server=server, tier=tier)
+                if not decision.admitted:
+                    continue
+                candidate = candidate_identity(
+                    mode=ATOMIC, client=client, server=server, initial_format=table_format,
+                    workload_identity=workload.semantic_identity, path=(), placements=(),
+                    session_mode="fresh", policy_version=policy.policy_version,
+                )
+                selected.append({
+                    "kind": "atomic",
+                    "obligation": _obligation(candidate, ATOMIC, client, server,
+                                              table_format, workload, (), (), decision,
+                                              inputs),
+                    "schedule": schedule, "root": root, "workload": workload,
+                    "registry": registry, "evidence": evidence,
+                    "capability_tier": tier, "capability_evidence": evidence_record,
+                })
+        return selected
+
+    for workload in pool:
         if len(workload) == 1 and workload.root_fixture != "empty":
             if add("atomic", ATOMIC, workload):
                 break
@@ -580,3 +611,25 @@ def representative_plans(
                 if placed:
                     break
     return selected
+
+
+#: Roots an atomic probe may start from. ``namespace`` is what `execute.prepare_root`
+#: materialises for a table-less root (the namespace is created, the table dropped);
+#: ``empty`` keeps Phase 3's model of that root (namespace not modelled).
+ATOMIC_ROOTS = ("base", "namespace", "empty")
+
+
+def atomic_root_state(name: str, table_format: int) -> PlanningState:
+    """The abstract root an atomic probe starts from (see `ATOMIC_ROOTS`)."""
+    from dataclasses import replace as _replace
+
+    if name == "base":
+        return initial_state(table_format, seeded=True)
+    if name == "empty":
+        return initial_state(table_format, seeded=False)
+    if name == "namespace":
+        root = initial_state(table_format, seeded=False)
+        # The requested format is bound here so a create probe can take it.
+        return _replace(root.with_table(_replace(root.table, namespace_exists=True)),
+                        initial_format=table_format)
+    raise ValueError(f"unknown atomic root {name!r} (known {ATOMIC_ROOTS})")

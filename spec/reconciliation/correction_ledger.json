@@ -874,6 +874,164 @@
       ],
       "status": "OPEN",
       "verification_test": "(pending)"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "read.py line 373 nested the same quote type inside an f-string (valid from Python 3.12, PEP 701). pyproject declares requires-python >= 3.11 and the primary .venv is 3.11.15, so the module failed to import at merge; Batch A's worktree ran 3.12 under uv, so its tests never saw it.",
+      "id": "RL-0037",
+      "prior_claim": "Batch A's adapters import under the project's Python.",
+      "record_ids": [
+        "Batch A",
+        "READ.nested_projection",
+        "requires-python"
+      ],
+      "resolution": "Projection built outside the f-string. Every src/ and tests/ module now byte-compiles under 3.11.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py",
+        "pyproject.toml"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "tests/unit/test_batch_a.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User approved the shim approach (2026-12-16): one hook vocabulary in the executor; Batch A's adapter exposes its own hooks through a shim instead of a second mechanism.",
+      "id": "RL-0038",
+      "prior_claim": "Four batches each added executor hooks: C (prepare_runtime/run_statements/verify_runtime), B (metadata_expectation), E (verify_rejection), A (prepare_fixture/bind_statements/run_statements/observe_success/observe_rejection).",
+      "record_ids": [
+        "Batch A",
+        "ADAPTER_HOOKS",
+        "RL-C-001",
+        "RL-E-001",
+        "RL-A-001"
+      ],
+      "resolution": "execute.ADAPTER_HOOKS documents the one vocabulary: prepare_runtime, run_statements, observe_success (new, from A: replaces the default read-back; unestablished -> INCONCLUSIVE_INFRA), verify_runtime, metadata_expectation, verify_rejection. A's DataPlaneAdapter maps prepare_fixture -> prepare_runtime (continuing from the ORIGINAL state, because it applies its fixture inside its own models), bind_statements -> compile reading args['_runtime'], observe_rejection -> verify_rejection. A's rejection baseline (the adapter's rejection effect) adopted for every adapter; it equals the state for all non-A adapters. A's hook tests now drive the unified vocabulary with the same switchable outcomes and assertions.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/write.py",
+        "src/iceberg_compat/planner/operations.py",
+        "tests/unit/_emulated_overwrite.py",
+        "tests/unit/test_atomic_probe.py",
+        "tests/unit/test_wg_generation.py",
+        "tests/unit/test_capability_wiring.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D16 (2026-12-16).",
+      "id": "RL-0039",
+      "prior_claim": "WRITE.conditional_overwrite was Phase 3's DELETE+INSERT emulation (two commits), not the inventory's DataFrame overwrite(condition) (one commit).",
+      "record_ids": [
+        "D16",
+        "WRITE.conditional_overwrite",
+        "RL-A-004"
+      ],
+      "resolution": "The DataFrame adapter (CONDITIONAL_OVERWRITE_DF, PySpark driver on the pinned client) is registered for the operation; it makes no support claim, so it is UNKNOWN until a D13 probe measures it. The emulation moved verbatim to tests/unit/_emulated_overwrite.py; the D13 probe tests and WG-07 use it explicitly. Not yet run live.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_atomic_probe.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/cli.py",
+        "spec/capability/",
+        "spec/expected_rejections/",
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch A merged under D14: 138 adapters on one parameterised DataPlaneAdapter + 2 NOT_APPLICABLE (READ.path_df, MERGE.df). 40 live-smoked on 1.12.0 x 1.12.0 V2; 7/7 cross-version pass on 1.10.1 x 1.12.0; 26 measured capability entries; 11 expected rejections incl. ER-DELETE-001 resolving RL-0014 (MoR DELETE on V1: IllegalArgumentException 'Deletes are supported in V2 and above'). Its one FAIL_CORRECTNESS was its own purge oracle (fixed, rerun passes). Findings RL-A-003 (Phase 3 DELETE adapters were whole-file metadata deletes, now representation-checked), RL-A-005 (Phase 3 READ.snapshot_id_sql read by ref name).",
+      "id": "RL-0040",
+      "prior_claim": "TABLE 25 / NS 14 / WRITE 30 / READ 30 / DELETE 14 / UPDATE 8 / MERGE 19: 9 READY, 131 NO_ADAPTER.",
+      "record_ids": [
+        "Batch A",
+        "TABLE",
+        "NS",
+        "WRITE",
+        "READ",
+        "DELETE",
+        "UPDATE",
+        "MERGE",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged by taking A's own files onto ai_main and integrating its shared-file changes by hand (RL-0037..0039). `execute --operation`: one implementation, A's (atomic_root, atomic_bindings, probes only, [NO PLAN] reporting) in place of C's. A's adapters carry the D17 search flag. Curated audit regenerated: 6 compiled, 38 retained.",
+      "source_paths": [
+        "docs/phase4/batches/batch-a.md",
+        "spec/reconciliation/batches/batch-a-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/delete.py",
+        "src/iceberg_compat/adapters/families/ns.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED: Batch A's re-implementations of Phase 3 operations (NS.create, DELETE.row_cow/row_mor, READ.snapshot_id_sql) inherited the exclusion, so the search from the empty root produced no histories (WG-03 failed; it passes on ai_main). Batch A had kept them searchable through a non-empty parameter_domain. Re-adding D16's new DataFrame conditional_overwrite to the search crashed its model (KeyError 'p' after a rename/drop), because A's new adapters were never written for arbitrary search states.",
+      "id": "RL-0041",
+      "prior_claim": "At the Batch A merge the D17 search flag was set on the whole DataPlaneAdapter class.",
+      "record_ids": [
+        "D17",
+        "Batch A merge",
+        "NS.create",
+        "DELETE.row_cow",
+        "DELETE.row_mor",
+        "READ.snapshot_id_sql",
+        "WRITE.conditional_overwrite"
+      ],
+      "resolution": "The four Phase 3 re-implementations set search_excluded = False (as in Phase 3); D16's DataFrame conditional_overwrite stays excluded like A's other new adapters. WG-03 passes again.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/delete.py",
+        "src/iceberg_compat/adapters/families/ns.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_wg_generation.py"
+    },
+    {
+      "affected_artifacts": [
+        "scripts/check.sh",
+        "pyproject.toml",
+        "tests/unit/test_wg_generation.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED: serial suite > 20 min after Batches B-E; parallel (-n 6) 5.6 min. The time sits in ~18 planner tests running the bounded search or plan generation over the full registry: extensibility setup 274 s, capability_wiring setup 236 s + 137 + 73 + 15 s, batch_a 40 + 20 s, batch_c 39 + 20 + 18 s, WG-14 36 s, batch_e 34 s, WG-03/05 ~17 s each; every other test < 0.5 s.",
+      "id": "RL-0042",
+      "prior_claim": "The unit suite ran in about 3 s at the end of Phase 3.",
+      "record_ids": [
+        "check.sh",
+        "test runtime"
+      ],
+      "resolution": "pytest-xdist added as a dev dependency; check.sh runs tests in parallel when it is installed. WG-03/04/05/14 search-property tests now use the 14 Phase 3 adapters (properties unchanged; the full registry is still searched by test_search_bound at depth 1). Open: the generate-based tests (extensibility, capability_wiring, batch_a/c/e) need a planner API to choose the adapter set; a separate agent is profiling them.",
+      "source_paths": [
+        "scripts/check.sh",
+        "tests/unit/test_wg_generation.py",
+        "pyproject.toml"
+      ],
+      "status": "RESOLVED (partly; generate-based tests open)",
+      "verification_test": "tests/unit/test_wg_generation.py"
     }
   ],
   "id_mapping": {

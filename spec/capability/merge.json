@@ -15,5 +15,114 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 19,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "MERGE.branch",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.branch on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-s1120-c1120-v2/execution/atomic_AT.a5bda3944516b095de9f.json",
+        "result_sha256": "139afc8c05b6e2061d5476ff9803555198d6883730e9f1a2b45dd25f2c3de416",
+        "candidate_id": "AT.a5bda3944516b095de9f",
+        "case_id": "CASE.AT.a5bda3944516b095de9f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.clause_order",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.clause_order on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-s1120-c1120-v2/execution/atomic_AT.eecf8d971e2e8210db97.json",
+        "result_sha256": "149470e97c0d2e8e1f64964cad987503626b7f5867681de259710d833893de76",
+        "candidate_id": "AT.eecf8d971e2e8210db97",
+        "case_id": "CASE.AT.eecf8d971e2e8210db97.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.combined",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.combined on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-s1120-c1120-v2/execution/atomic_AT.8f175c2cec387ab2d70e.json",
+        "result_sha256": "9e8cd19d2b87a0535d3b0a2d606e67799f73b341bfb6c610ab18a531104bd9fa",
+        "candidate_id": "AT.8f175c2cec387ab2d70e",
+        "case_id": "CASE.AT.8f175c2cec387ab2d70e.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.conditional",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.conditional on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-s1120-c1120-v2/execution/atomic_AT.26985d72707d941972ef.json",
+        "result_sha256": "e4874c91751b132dbdebdb6fcb1f73db69599d8b2d4c0e41b02c4d663282ad7d",
+        "candidate_id": "AT.26985d72707d941972ef",
+        "case_id": "CASE.AT.26985d72707d941972ef.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.conditional_insert",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.conditional_insert on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-s1120-c1120-v2/execution/atomic_AT.b28320a05e40b3b77a5f.json",
+        "result_sha256": "a03ee3c1b8a8219bd91b563645775aae51d97e78a5111a2857aff092cbbb6e9f",
+        "candidate_id": "AT.b28320a05e40b3b77a5f",
+        "case_id": "CASE.AT.b28320a05e40b3b77a5f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.insert",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.insert on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-xv-c1101-s1120/execution/atomic_AT.64854db4eb229693e2f9.json",
+        "result_sha256": "7a701a48c2d6c65dbefad551d3f2c139a3d258e3c27731de80513540580d6fef",
+        "candidate_id": "AT.64854db4eb229693e2f9",
+        "case_id": "CASE.AT.64854db4eb229693e2f9.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }

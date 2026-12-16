@@ -549,7 +549,7 @@ class. Raised by Batches A (RL-A-006) and B (RL-B-005). Ledger RL-0031.
 
 | | |
 |---|---|
-| **State** | `APPROVED` (implemented at the Batch A merge) |
+| **State** | `APPROVED` → implemented at the Batch A merge (RL-0039) |
 | **Decided by** | User, 2026-12-16 |
 
 The inventory operation is the DataFrame `overwrite(condition)`, a single atomic commit.

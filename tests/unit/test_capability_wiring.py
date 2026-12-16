@@ -37,8 +37,8 @@ from iceberg_compat.planner.admission import (
     EXPECTED_NEGATIVE,
     validate_stepwise,
 )
+from ._emulated_overwrite import ConditionalOverwrite
 from iceberg_compat.planner.operations import (
-    ConditionalOverwrite,
     DeleteRowsMor,
     InsertValues,
     Registry,
@@ -83,6 +83,14 @@ def repo(tmp_path: Path) -> Path:
     """A planning-capable copy of the repo's spec inputs."""
     shutil.copytree(REPO / "spec", tmp_path / "spec")
     shutil.copy(REPO / "resolved-lock.json", tmp_path)
+    # These tests use WRITE as their synthetic family and need its file empty, as every
+    # file was when they were written. Batches now record real WRITE entries (Batch A:
+    # WRITE.insert_select), so the sandbox copy starts with WRITE's entries cleared;
+    # the other families' real entries stay, and the tests assert they are untouched.
+    write = tmp_path / "spec/capability/write.json"
+    data = json.loads(write.read_text())
+    data["entries"] = []
+    write.write_text(json.dumps(data, indent=2) + "\n")
     return tmp_path
 
 
@@ -263,7 +271,7 @@ def test_rule4_measured_tier_does_not_admit_non_measured_support():
     assert decision.capability is Capability.UNKNOWN
 
 
-@pytest.mark.parametrize("adapter", [InsertValues(), ConditionalOverwrite()])
+@pytest.mark.parametrize("adapter", [InsertValues(), ConditionalOverwrite()])  # emulation: test-only (D16)
 def test_rule4_measured_tier_admits_a_measured_entry(adapter):
     evidence = CapabilityEvidence({
         CapabilityKey(adapter.operation_id, "1.12.0", "1.12.0", 2): measured()})

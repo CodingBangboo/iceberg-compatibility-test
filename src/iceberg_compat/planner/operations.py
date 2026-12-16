@@ -53,7 +53,7 @@ from ..adapters.families.read import ReadScan, ReadTaggedSnapshot  # noqa: F401
 from ..adapters.families.ref import CreateTag  # noqa: F401
 from ..adapters.families.schema import RenameColumn  # noqa: F401
 from ..adapters.families.table import CreateTable  # noqa: F401
-from ..adapters.families.write import ConditionalOverwrite, InsertValues  # noqa: F401
+from ..adapters.families.write import InsertValues  # noqa: F401
 from ..adapters.registry import discover
 
 #: Every adapter the family modules provide. Everything else in the inventory is

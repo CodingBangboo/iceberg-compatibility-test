@@ -60,9 +60,44 @@ class StepResult:
     #: The classifier's full output for an operation step (expectation id, claim,
     #: rejection class, mutation and reconciliation evidence, drift).
     grading: dict | None = None
+    #: Evidence from an adapter's `observe_success` oracle (Batch A). Omitted from
+    #: the record when absent, so records without the hook are unchanged.
+    oracle: dict | None = None
 
     def as_dict(self) -> dict:
-        return redact.redact_value(dict(self.__dict__))  # type: ignore[return-value]
+        out = dict(self.__dict__)
+        if out.get("oracle") is None:
+            out.pop("oracle", None)
+        return redact.redact_value(out)  # type: ignore[return-value]
+
+
+#: The executor's opt-in adapter hooks: ONE vocabulary for every family (Phase 4
+#: merges of Batches A-E). An adapter without a hook runs exactly as before; every
+#: hook can only add a precondition or evidence, never turn a failure into a pass.
+#:
+#: * ``prepare_runtime(ctx, state, args, classpath)`` (C): build and validate the
+#:   fixture before the commit-state capture; ``{"ok": False}`` is BLOCKED_FIXTURE.
+#:   Returns the state to continue from and runtime values reaching ``compile`` as
+#:   ``args["_runtime"]``.
+#: * ``run_statements(ctx, statements, jars)`` (C/A): run a non-SQL program (DataFrame
+#:   API) on the same pinned client.
+#: * ``observe_success(ctx, before, after, args, run, jars, runtime)`` (A): an oracle
+#:   that REPLACES the default full-table read-back (projections, renames, drops).
+#:   Returns ``expected``, ``actual``, ``evidence`` and ``established``; an
+#:   unestablished oracle is INCONCLUSIVE_INFRA, never a pass.
+#: * ``verify_runtime(...)`` (C): an extra success oracle that can only tighten.
+#: * ``metadata_expectation(...)`` (B): metadata.json facts, checked after success.
+#: * ``verify_rejection(ctx, state, args, run, runtime)`` (E): extra no-mutation
+#:   evidence after a rejection; can only add a mutation or make it unestablished.
+ADAPTER_HOOKS = ("prepare_runtime", "run_statements", "observe_success",
+                 "verify_runtime", "metadata_expectation", "verify_rejection")
+
+
+def _mutated_expectation(expected: list[dict]) -> list[dict]:
+    """WG-13 for a hook oracle: a deliberately wrong expectation, never empty."""
+    if not expected:
+        return [{"__mutation__": "phantom expected row"}]
+    return [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
 
 
 @dataclass
@@ -349,7 +384,31 @@ def execute_plan(
         if run.ok:
             expected = actual = comparison = None
             data_correct: bool | None = None
-            if success_state is not None:
+            observed = None
+            observe = getattr(adapter, "observe_success", None)
+            if success_state is not None and observe is not None:
+                # Batch A: the adapter's own oracle replaces the default read-back.
+                observed = observe(ctx, state, success_state, args, run, jars,
+                                   (prepared or {}).get("runtime"))
+                expected = observed["expected"]
+                if inject_wrong_expectation:
+                    expected = _mutated_expectation(expected)
+                actual = observed["actual"]
+                comparison = compare_rows(expected, actual)
+                data_correct = bool(comparison["match"])
+                if observed.get("established") is False and data_correct:
+                    # A source the oracle needs was unreadable: never a pass.
+                    result.steps.append(StepResult(
+                        index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                        sql=statements,
+                        reason="an independent oracle source was unreadable",
+                        expected_rows=expected, actual_rows=actual,
+                        comparison=comparison, request_evidence=request_evidence,
+                        oracle=observed.get("evidence"),
+                    ))
+                    suffix_blocked = True
+                    continue
+            elif success_state is not None:
                 expected = success_state.table.rows.as_dicts()
                 if inject_wrong_expectation and expected:
                     # Mutation test (WG-13): a deliberately wrong expectation must be
@@ -412,6 +471,7 @@ def execute_plan(
                     reason=graded.get("reason", ""), expected_rows=expected,
                     actual_rows=actual, comparison=comparison,
                     request_evidence=request_evidence, grading=graded,
+                    oracle=(observed or {}).get("evidence"),
                 )
             )
             if verdict == PASS_SUPPORTED:
@@ -427,16 +487,20 @@ def execute_plan(
         after_rows = None
         rows_comparison = None
         rows_changed: bool | None = None
-        if state.table.exists:
+        # The unchanged state a safe rejection must leave (Batch A): the adapter's
+        # rejection effect, which for an adapter that built a validated fixture
+        # includes that fixture. For every other adapter it IS ``state``.
+        baseline = adapter.expected_effect(state, args, "expected_rejection").state or state
+        if baseline.table.exists:
             read = spark.run_sql(
                 ctx.spark_container,
-                f"SELECT {spark.json_row(*state.table.schema.names())} "
-                f"FROM {state.namespace}.{state.table_name};",
+                f"SELECT {spark.json_row(*baseline.table.schema.names())} "
+                f"FROM {baseline.namespace}.{baseline.table_name};",
                 jars,
             )
             if read.ok:
                 after_rows = read.rows
-                rows_comparison = compare_rows(state.table.rows.as_dicts(), read.rows)
+                rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
         # Optional adapter hook (Phase 4 Batch E, RL-E-001), the rejection-side twin of
@@ -474,15 +538,18 @@ def execute_plan(
         result.steps.append(
             StepResult(
                 index, "operation", action.describe(), verdict, sql=statements,
-                reason=reason, expected_rows=state.table.rows.as_dicts()
-                if state.table.exists else None,
+                reason=reason, expected_rows=baseline.table.rows.as_dicts()
+                if baseline.table.exists else None,
                 actual_rows=after_rows, comparison=rows_comparison,
                 request_evidence=request_evidence, grading=graded,
             )
         )
         if verdict != PASS_EXPECTED_REJECTION:
             suffix_blocked = True
-        # A safe rejection leaves the state where it was.
+        else:
+            # A safe rejection leaves the state where it was, including any fixture
+            # the step built (which is real).
+            state = baseline
 
     # One fold for every suite (O1): failures first, then unreconciled commits,
     # blocked, not-run, expected rejection, supported. A case containing an expected

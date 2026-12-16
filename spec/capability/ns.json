@@ -15,5 +15,21 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 14,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "NS.unset",
+        "client": null,
+        "server": null,
+        "table_format": null
+      },
+      "capability": "KNOWN_UNSUPPORTED",
+      "reason": "The pinned client runtime (Spark 3.5.10) has no SQL surface to remove a namespace property: its grammar's ALTER namespace alternatives are SET PROPERTIES and SET LOCATION only (ALTER NAMESPACE ... UNSET PROPERTIES first appears in Spark 4.0.0, SqlBaseParser.g4 lines 197-198). A client-local limitation of the Spark actor; it says nothing about the REST server, which supports property removal (POST /namespaces/{ns}/properties).",
+      "evidence": {
+        "basis": "explicit_guard_in_source",
+        "reference": "apache/spark v3.5.10 sql/api/src/main/antlr4/org/apache/spark/sql/catalyst/parser/SqlBaseParser.g4 lines 83-86 (#setNamespaceProperties, #setNamespaceLocation; no UNSET alternative for namespace)",
+        "observed": "MEASURED during Batch A probing (not evidence for this entry): [PARSE_SYNTAX_ERROR] Syntax error at or near 'UNSET'"
+      }
+    }
+  ]
 }

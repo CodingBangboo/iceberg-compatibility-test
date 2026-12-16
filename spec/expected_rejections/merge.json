@@ -20,7 +20,9 @@
         "client": "any",
         "server": "any",
         "table_format": "any",
-        "operations": ["MERGE.duplicate_source"]
+        "operations": [
+          "MERGE.duplicate_source"
+        ]
       },
       "expected_rejection": {
         "exception": "org.apache.spark.SparkRuntimeException",
@@ -41,6 +43,68 @@
         "origin": "post_observation",
         "first_observed": "artifacts/run-20261215T040552Z/gates/gate7-operation-granularity.json behaviour merge_duplicate_rejection: a rejection was observed (exit code 1, no commit), but its exception type and message were NOT captured",
         "note": "The type and message come from the Spark source and the pinned jars, not from the observation, which recorded neither. Gate 7's PASS_EXPECTED_REJECTION was graded on the exit code alone (RL-0005); it is not relabelled by this entry."
+      }
+    },
+    {
+      "id": "ER-MERGE-002",
+      "feature": "MERGE.mor",
+      "description": "MERGE.mor with write mode merge-on-read on a V1 table, after the adapter's validated single-data-file layout (F-03): Spark takes the position-delta path, writes a position delete file, and Iceberg core refuses the RowDelta before any commit request.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": 1,
+        "operations": [
+          "MERGE.mor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Deletes are supported in V2 and above"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the server, but the commit is refused before a commit request is sent: the verdict says nothing about server behaviour. The position delete file written before the refusal is an orphan, which GLOBAL.NO_COMMIT_ON_REJECTION permits.",
+      "layout_dependence": "Layout-dependent (F-03): if every row of a data file matches the predicate, the same SQL becomes a whole-file metadata operation and is NOT refused. The adapter forces and validates a single-file layout so the merge-on-read path is the one exercised; a success would be graded as capability drift, never as a pass.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the pinned client releases; the guard is in iceberg-core, shaded into iceberg-spark-runtime-3.5_2.12)",
+        "path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java",
+        "line": "1.10.1: 284 (validateNewDeleteFile, case 1: throw new IllegalArgumentException(\"Deletes are supported in V2 and above\")); 1.12.0: 298 (validateDeleteFileForVersion, same throw). Confirmed against the pinned runtime jars by javap LineNumberTable (MergingSnapshotProducer.class, same lines)",
+        "supplementary_spec_text": "spec/phase1/operations.json format_constraint.minimum_candidate = 2; Iceberg spec: row-level delete files are a v2 feature"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Predicted from the same guard: a merge-on-read MERGE is a RowDelta with position deletes. Not yet observed when registered."
+      }
+    },
+    {
+      "id": "ER-MERGE-003",
+      "feature": "MERGE.fail_expression",
+      "description": "MERGE whose UPDATE SET expression calls raise_error('batch-a merge failure').",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "MERGE.fail_expression"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.RuntimeException",
+        "message": "batch-a merge failure"
+      },
+      "request_boundary": "client-local (Spark executor). The failure is raised while the client computes the write, before any commit request; it says nothing about the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, image apache/spark@sha256:441bae46...)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/misc.scala",
+        "line": "88-90 RaiseError.eval: throw new RuntimeException(value.toString)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.RuntimeException 'batch-a merge failure'",
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
       }
     }
   ]

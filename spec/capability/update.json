@@ -15,5 +15,24 @@
     "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
   ],
   "inventory_operations": 8,
-  "entries": []
+  "entries": [
+    {
+      "key": {
+        "operation_id": "UPDATE.cow",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.cow on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-xv-c1101-s1120/execution/atomic_AT.72587540648a56384ff9.json",
+        "result_sha256": "e684f9e52aa959c54f5d03722f26f899b7b5d924e1d0fb41cf52aefd94b746a6",
+        "candidate_id": "AT.72587540648a56384ff9",
+        "case_id": "CASE.AT.72587540648a56384ff9.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
 }

@@ -1,0 +1,76 @@
+{
+  "registry": "expected rejections: READ",
+  "family": "READ",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for READ.* operations in any lane graded by runner/execute.py (D9, D10, ADR-0008). Batch A, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-READ-001",
+      "feature": "READ.unknown_snapshot",
+      "description": "VERSION AS OF a snapshot id the table never had.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "READ.unknown_snapshot"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot find snapshot with ID 123456789"
+      },
+      "request_boundary": "client-local (Iceberg core in the client, after loading table metadata from the server).",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0",
+        "path": "core/src/main/java/org/apache/iceberg/util/SnapshotUtil.java; core/src/main/java/org/apache/iceberg/SnapshotScan.java",
+        "line": "SnapshotUtil 1.10.1:404 / 1.12.0:355 and SnapshotScan 1.10.1:87 / 1.12.0:109: Preconditions.checkArgument(..., \"Cannot find snapshot with ID %s\", snapshotId)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.IllegalArgumentException 'Cannot find snapshot with ID 123456789'",
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    },
+    {
+      "id": "ER-READ-002",
+      "feature": "READ.expired_snapshot",
+      "description": "VERSION AS OF the id of a snapshot removed by expire_snapshots.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "READ.expired_snapshot"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot find snapshot with ID"
+      },
+      "request_boundary": "client-local (Iceberg core in the client, after loading table metadata from the server).",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0",
+        "path": "core/src/main/java/org/apache/iceberg/util/SnapshotUtil.java; core/src/main/java/org/apache/iceberg/SnapshotScan.java",
+        "line": "same guards as ER-READ-001: an expired snapshot is absent from metadata.json (the fixture validates that)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    }
+  ]
+}

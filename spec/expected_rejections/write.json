@@ -1,0 +1,46 @@
+{
+  "registry": "expected rejections: WRITE",
+  "family": "WRITE",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for WRITE.* operations in any lane graded by runner/execute.py (D9, D10, ADR-0008). Batch A, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-WRITE-001",
+      "feature": "WRITE.append_invalid_required",
+      "description": "INSERT of a NULL literal into the required column id.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "WRITE.append_invalid_required"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.NullPointerException",
+        "message": "Null value appeared in non-nullable field"
+      },
+      "request_boundary": "client-local (Spark executor). The failure is raised while the client computes the write, before any commit request; it says nothing about the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, image apache/spark@sha256:441bae46...)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/objects/objects.scala",
+        "line": "1835 errMsg = \"Null value appeared in non-nullable field:\" ...; 1843 throw new NullPointerException(errMsg) (AssertNotNull)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): SparkException [INTERNAL_ERROR] (optimizer phase) caused by java.lang.NullPointerException 'Null value appeared in non-nullable field: id'",
+        "note": "Spark wraps the AssertNotNull failure in [INTERNAL_ERROR] because constant folding evaluates it during optimization; the registered type/message is the cause line, which the captured messages contain. Recorded as a finding (RL-A-007): the user-facing error claims a Spark bug."
+      }
+    }
+  ]
+}

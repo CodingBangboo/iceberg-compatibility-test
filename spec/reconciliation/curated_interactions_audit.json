@@ -1,7 +1,7 @@
 {
   "after": {
-    "compiled": 4,
-    "retained": 40
+    "compiled": 6,
+    "retained": 38
   },
   "audit": "Phase 4 Step 1 curated interaction re-audit (gate P4-01 input to P4-04)",
   "before": {
@@ -13,26 +13,21 @@
     "FIXTURE_NOT_MODELLED": 29,
     "LANE_REQUIRED": 8,
     "NOT_APPLICABLE": 1,
-    "NO_ADAPTER": 19
+    "NO_ADAPTER": 2
   },
   "dispositions": {
-    "COMPILED": 4,
-    "UNFINISHED_PHASE4_WORK": 40
+    "COMPILED": 6,
+    "UNFINISHED_PHASE4_WORK": 38
   },
   "generator": "scripts/curated_audit.py",
   "interactions": [
     {
-      "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "READ.metadata_projection"
-          ]
-        }
-      ],
       "classification": "core_history",
-      "disposition": "UNFINISHED_PHASE4_WORK",
+      "compiled_actions": [
+        "SCHEMA.rename_top(from=v,to=value)",
+        "READ.metadata_projection"
+      ],
+      "disposition": "COMPILED",
       "fixture_id": "base",
       "history": [
         "SCHEMA.rename_top"
@@ -43,10 +38,8 @@
       },
       "intent_review": "Declared parameters (v -> value) happen to equal the adapter's domain, but the binding must be explicit, not coincidental.",
       "interaction_id": "INT.schema_rename_read",
-      "owners": [
-        "Batch A (READ)"
-      ],
       "phase3_compiled": false,
+      "root_fixture": "base",
       "target_operation_id": "READ.metadata_projection",
       "transition_family": "server_forward"
     },
@@ -78,8 +71,7 @@
           "class": "NO_ADAPTER",
           "detail": "adapter not implemented in Phase 3",
           "operations": [
-            "SCHEMA.rename_nested",
-            "READ.nested_projection"
+            "SCHEMA.rename_nested"
           ]
         },
         {
@@ -101,7 +93,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.nested_rename",
       "owners": [
-        "Batch A (READ)",
         "Batch B (SCHEMA)",
         "Step 6: fixture recipe in the state model"
       ],
@@ -134,13 +125,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MERGE.partition_evolved"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'partitioned' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "partitioned"
@@ -160,7 +144,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.partition_merge",
       "owners": [
-        "Batch A (MERGE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -169,13 +152,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "WRITE.multi_spec_overwrite"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'partitioned' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -196,7 +172,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.partition_overwrite",
       "owners": [
-        "Batch A (WRITE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -205,13 +180,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "READ.partition_filter"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'partitioned' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -231,7 +199,6 @@
       "intent_review": "Declares rename p -> p_new; the rename adapter's own domain binds v -> value, so a compiled history would rename the wrong column unless the adapter gains an explicit declared_parameter_map.",
       "interaction_id": "INT.partition_rename",
       "owners": [
-        "Batch A (READ)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -266,13 +233,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "DELETE.equality_sequence"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'equality_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "equality_deleted"
@@ -289,7 +249,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.equality_newer",
       "owners": [
-        "Batch A (DELETE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -298,13 +257,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MERGE.existing_deletes"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'mixed_deleted' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -322,7 +274,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.mixed_merge",
       "owners": [
-        "Batch A (MERGE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -510,13 +461,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MERGE.branch"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'branched' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "branched"
@@ -533,7 +477,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.branch_merge",
       "owners": [
-        "Batch A (MERGE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -568,13 +511,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "READ.branch_sql"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'branched' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "branched"
@@ -593,7 +529,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.branch_schema",
       "owners": [
-        "Batch A (READ)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -602,13 +537,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "READ.tag_sql"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'tagged' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -628,7 +556,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.tag_schema",
       "owners": [
-        "Batch A (READ)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -717,14 +644,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "TABLE.register",
-            "TABLE.load"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'unregistered' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "unregistered"
@@ -743,7 +662,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.registered",
       "owners": [
-        "Batch A (TABLE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -851,17 +769,11 @@
       "transition_family": "client_forward"
     },
     {
-      "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "TABLE.purge"
-          ]
-        }
-      ],
       "classification": "core_history",
-      "disposition": "UNFINISHED_PHASE4_WORK",
+      "compiled_actions": [
+        "TABLE.purge"
+      ],
+      "disposition": "COMPILED",
       "fixture_id": "base",
       "history": [],
       "intent": {
@@ -870,10 +782,8 @@
       },
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.purge_new_server",
-      "owners": [
-        "Batch A (TABLE)"
-      ],
       "phase3_compiled": false,
+      "root_fixture": "base",
       "target_operation_id": "TABLE.purge",
       "transition_family": "server_forward"
     },
@@ -971,13 +881,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "TABLE.rtas_failure"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'history' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "history"
@@ -994,7 +897,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.replace_atomic",
       "owners": [
-        "Batch A (TABLE)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -1003,14 +905,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "NS.set",
-            "NS.load"
-          ]
-        },
         {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'namespace' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
@@ -1030,7 +924,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.namespace_properties",
       "owners": [
-        "Batch A (NS)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,
@@ -1115,13 +1008,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MERGE.cow"
-          ]
-        },
-        {
           "class": "LANE_REQUIRED",
           "detail": "CONCURRENCY_LANE: two actors committing concurrently",
           "transition_family": "concurrent"
@@ -1138,7 +1024,6 @@
       "intent_review": "Concurrency lane (overlapping MERGE).",
       "interaction_id": "INT.merge_conflict",
       "owners": [
-        "Batch A (MERGE)",
         "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
       ],
       "phase3_compiled": false,
@@ -1147,13 +1032,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "MERGE.mor"
-          ]
-        },
         {
           "class": "LANE_REQUIRED",
           "detail": "CONCURRENCY_LANE: two actors committing concurrently",
@@ -1171,7 +1049,6 @@
       "intent_review": "Concurrency lane (disjoint append + row modification).",
       "interaction_id": "INT.merge_append",
       "owners": [
-        "Batch A (MERGE)",
         "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
       ],
       "phase3_compiled": false,
@@ -1180,13 +1057,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "TABLE.rename"
-          ]
-        },
         {
           "class": "LANE_REQUIRED",
           "detail": "CONCURRENCY_LANE: two actors committing concurrently",
@@ -1204,7 +1074,6 @@
       "intent_review": "Concurrency lane (catalog identity changes).",
       "interaction_id": "INT.drop_rename_conflict",
       "owners": [
-        "Batch A (TABLE)",
         "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
       ],
       "phase3_compiled": false,
@@ -1213,13 +1082,6 @@
     },
     {
       "blockers": [
-        {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "READ.metadata_cache"
-          ]
-        },
         {
           "class": "LANE_REQUIRED",
           "detail": "RETAINED_SESSION_LANE: one client session spans the server replacement",
@@ -1237,7 +1099,6 @@
       "intent_review": "Retained-session lane: gate 4's retained Spark application is the existing mechanism.",
       "interaction_id": "INT.server_live_session",
       "owners": [
-        "Batch A (READ)",
         "Step 7 using gate 4's retained session (infra/compose/spark/retained_session.py)"
       ],
       "phase3_compiled": false,

@@ -1,0 +1,297 @@
+{
+ "ledger": "Phase 4 Step 4 Batch A correction ledger (folded into spec/reconciliation/correction_ledger.json by the coordinator)",
+ "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (guide section 2)",
+ "entries": [
+  {
+   "id": "RL-A-001",
+   "classification": "harness defect",
+   "record_ids": [
+    "P4-02",
+    "P4-08",
+    "execute.py"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "prior_claim": "execute.py verified a successful operation only by re-reading the plan's table (rows), so no adapter could assert field ids, specs, refs, namespace properties, physical files, another table or a fixture.",
+   "current_evidence_or_decision": "Framework change (shared file, flagged): optional ADAPTER_HOOKS prepare_fixture / bind_statements / run_statements / observe_success / observe_rejection. An adapter without them runs exactly as in Phase 3 (StepResult omits the new keys). A hook can only add a precondition (BLOCKED_FIXTURE) or evidence: an unreadable oracle source is INCONCLUSIVE_INFRA, a failed rejection check is FAIL_UNSAFE_REJECTION, an unestablished one INCONCLUSIVE_COMMIT.",
+   "resolution": "Kept minimal and generic so batches B-D can use the same hooks.",
+   "affected_artifacts": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py (test_hooks_absent_leave_the_phase3_record_unchanged, test_fixture_that_fails_validation_blocks_the_step, test_hook_oracle_mismatch_is_a_correctness_failure, test_unestablished_oracle_is_never_a_pass, test_mutation_is_detected_even_with_an_empty_expectation, test_rejection_checks_can_only_make_a_rejection_less_favourable)",
+   "status": "RESOLVED (coordinator to merge)"
+  },
+  {
+   "id": "RL-A-002",
+   "classification": "harness defect",
+   "record_ids": [
+    "request_observation_policy"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "prior_claim": "_observe_request_boundary compared `docker logs --tail 400` line counts before and after a step.",
+   "current_evidence_or_decision": "MEASURED: the REST fixture had 691 log lines after a handful of statements; once >= 400 the window is 400 lines before and after every step, so every request read as client-local and capability-record would skip every probe ('no catalog request observed').",
+   "resolution": "Count the whole log (tail='all'). The coordinator is merging one shared fix into ai_main (A, B and C each patched it); Batch A drops its copy on rebase.",
+   "affected_artifacts": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py::test_request_boundary_does_not_saturate_after_400_log_lines",
+   "status": "RESOLVED (superseded by the coordinator's shared fix)"
+  },
+  {
+   "id": "RL-A-003",
+   "classification": "harness defect",
+   "record_ids": [
+    "DELETE.row_cow",
+    "DELETE.row_mor",
+    "F-03"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/delete.py"
+   ],
+   "prior_claim": "Phase 3 DELETE.row_cow / row_mor ran DELETE ... WHERE p='b' on the base root and were graded on rows only.",
+   "current_evidence_or_decision": "The base root writes each INSERT batch into files holding only p='a' or only p='b' rows, so the predicate matches whole files: a metadata delete whatever write.delete.mode says (F-03). Nothing checked the representation.",
+   "resolution": "Both adapters now rewrite the table into one validated data file first and assert the representation from object storage + the snapshot summary: CoW rewrites a data file and writes no delete file; MoR writes a position delete (V2) / DV (V3) and removes no data file. Bindings and search participation unchanged.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/delete.py",
+    "src/iceberg_compat/adapters/families/_dataplane.py"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py::test_delete_mor_oracle_controls_and_mutation",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-004",
+   "classification": "factual correction",
+   "record_ids": [
+    "WRITE.conditional_overwrite"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/write.py"
+   ],
+   "prior_claim": "Phase 3 emulated 'DataFrame overwrite by predicate' with DELETE then INSERT (two commits) while modelling one overwrite snapshot.",
+   "current_evidence_or_decision": "The adapter now runs the inventory's API, DataFrameWriterV2.overwrite(condition), through the PySpark driver (one OverwriteByExpression commit), with a rows + physical oracle. Its capability rule is unchanged: no documentation claim, UNKNOWN until measured (WG-07/WG-10 use it as the UNKNOWN vehicle). MEASURED consequence: `execute --operation` admits no plan for it ([NO PLAN] in run-p4a-s1120-c1120-v2).",
+   "resolution": "Unfinished: it can be measured only once the WG tests use another UNKNOWN vehicle (an edit to shared tests not made here) or the user accepts an observe-tier claim.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/write.py"
+   ],
+   "verification_test": "tests/unit/test_wg_generation.py::TestWG07ConstraintDecisions (unchanged)",
+   "status": "OPEN (coordinator)"
+  },
+  {
+   "id": "RL-A-005",
+   "classification": "factual correction",
+   "record_ids": [
+    "READ.snapshot_id_sql"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/read.py"
+   ],
+   "prior_claim": "Phase 3's READ.snapshot_id_sql compiled VERSION AS OF '<ref name>': a tag/branch read, not time travel by snapshot id.",
+   "current_evidence_or_decision": "Binding and search participation kept; the statement now uses the ref's snapshot id resolved at run time from metadata.json. The atomic probe reads the base root's first snapshot by id and expects the first batch.",
+   "resolution": "Phase 3 artifacts are not relabelled.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/read.py"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py::test_every_adapter_binds_compiles_and_models",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-006",
+   "classification": "unresolved capability",
+   "record_ids": [
+    "NS.create_duplicate",
+    "NS.drop_missing",
+    "NS.unset",
+    "TABLE.create_duplicate",
+    "TABLE.rename_conflict",
+    "TABLE.register_conflict",
+    "WRITE.append_bad_type"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/spark.py",
+    "src/iceberg_compat/runner/v4_verdicts.py"
+   ],
+   "prior_claim": "Every inventory 'reject' operation can be graded PASS_EXPECTED_REJECTION once a source-grounded entry is registered.",
+   "current_evidence_or_decision": "MEASURED (Batch A probes, clients 1.12.0 and 1.10.1): for Spark analysis/parse errors spark-sql prints only '[ERROR_CLASS] message' with no exception class ([SCHEMA_ALREADY_EXISTS], [TABLE_OR_VIEW_ALREADY_EXISTS], [SCHEMA_NOT_FOUND], [PARSE_SYNTAX_ERROR], [INCOMPATIBLE_DATA_FOR_TABLE.CANNOT_SAFELY_CAST]). D9 requires type AND message, so no entry can match; these negatives grade BLOCKED_CAPABILITY_UNKNOWN (UNEXPLAINED_REJECTION) even though they are safe.",
+   "resolution": "Not registered (registering a type that is never printed would be a guess). Needs a framework decision: capture the exception class (e.g. a driver that prints it) or let an error class stand for the type. Recorded, not worked around.",
+   "affected_artifacts": [
+    "spec/expected_rejections/"
+   ],
+   "verification_test": "n/a (decision needed)",
+   "status": "OPEN (coordinator)"
+  },
+  {
+   "id": "RL-A-007",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "WRITE.append_invalid_required"
+   ],
+   "source_paths": [
+    "spec/expected_rejections/write.json"
+   ],
+   "prior_claim": "Inserting NULL into a required column is a plain constraint rejection.",
+   "current_evidence_or_decision": "MEASURED: Spark 3.5.10 reports it as SparkException [INTERNAL_ERROR] 'You hit a bug in Spark...' caused by NullPointerException 'Null value appeared in non-nullable field' (AssertNotNull folded during optimization). No commit.",
+   "resolution": "ER-WRITE-001 registers the cause line (type + message from objects.scala 1835/1843). The user-facing message is a Spark quirk, attributed to Spark, not Iceberg.",
+   "affected_artifacts": [
+    "spec/expected_rejections/write.json"
+   ],
+   "verification_test": "live: run-p4a-s1120-c1120-v2",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-008",
+   "classification": "approved decision",
+   "record_ids": [
+    "RL-0014",
+    "DELETE.row_mor",
+    "UPDATE.mor",
+    "MERGE.mor"
+   ],
+   "source_paths": [
+    "spec/expected_rejections/delete.json"
+   ],
+   "prior_claim": "Whether a merge-on-read DELETE on V1 reaches 'Cannot write delete files in a v1 table' or falls back to copy-on-write was unknown (RL-0014).",
+   "current_evidence_or_decision": "MEASURED (probe, clients 1.12.0 and 1.10.1 x server 1.12.0, single-file layout): Spark takes the position-delta path, writes a -deletes.parquet orphan, and Iceberg core refuses with java.lang.IllegalArgumentException 'Deletes are supported in V2 and above' (MergingSnapshotProducer.java 1.10.1:284, 1.12.0:298); snapshots unchanged. With a whole-file match (two-file layout) the same SQL succeeds as a metadata delete (F-03).",
+   "resolution": "ER-DELETE-001 (post_observation) registered; ER-UPDATE-001 and ER-MERGE-002 registered pre_observation on the same guard. Not yet executed through execute.py: D12 (user) scopes Batch A to one V2 run per adapter; the V1 lane is Phase 5.",
+   "affected_artifacts": [
+    "spec/expected_rejections/delete.json",
+    "spec/expected_rejections/update.json",
+    "spec/expected_rejections/merge.json"
+   ],
+   "verification_test": "Phase 5 V1 run",
+   "status": "RESOLVED (registry); execution pending"
+  },
+  {
+   "id": "RL-A-009",
+   "classification": "factual correction",
+   "record_ids": [
+    "WRITE.conditional_outside"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/write.py"
+   ],
+   "prior_claim": "Inventory: 'Reject if API requires filter match; no visible partial commit' (contract-dependent).",
+   "current_evidence_or_decision": "MEASURED (probe on 1.12.0 x 1.12.0, INSERT INTO ... REPLACE WHERE p='b' with a p='a' row): accepted; p='b' rows removed and the p='a' row added. DataFrameWriterV2.overwrite(condition) documents no requirement that new rows match.",
+   "resolution": "Modelled as success with that result; a rejection would be graded as unpredicted.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/write.py"
+   ],
+   "verification_test": "live: run-p4a-s1120-c1120-v2",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-010",
+   "classification": "approved decision",
+   "record_ids": [
+    "P4-05",
+    "bounded search"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/_dataplane.py"
+   ],
+   "prior_claim": "Every READY adapter takes part in the bounded DFS.",
+   "current_evidence_or_decision": "MEASURED: 14 adapters give ~1.1e3 seeded histories at depth 3 and ~1.1e4 at depth 4; ~130 more would push depth 4 toward ~1e8. New Batch A adapters return no parameter_domain (atomic_bindings instead); the Phase 3 adapters keep theirs.",
+   "resolution": "Labelled assumption, reversible: enabling them in search is a Step 6 coverage-policy decision.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py::test_new_adapters_do_not_expand_the_bounded_search",
+   "status": "OPEN (Step 6)"
+  },
+  {
+   "id": "RL-A-011",
+   "classification": "stale documentation",
+   "record_ids": [
+    "INT.purge_new_server"
+   ],
+   "source_paths": [
+    "spec/reconciliation/curated_interactions_audit.json"
+   ],
+   "prior_claim": "Curated: 2 compiled / 42 retained.",
+   "current_evidence_or_decision": "With TABLE.purge implemented, INT.purge_new_server (base fixture, no history, target TABLE.purge; its audit lists NO_ADAPTER as the only blocker) compiles: 3 / 41. NO_ADAPTER blockers 39 -> 25.",
+   "resolution": "Audit regenerated with scripts/curated_audit.py (shared file; coordinator re-freezes).",
+   "affected_artifacts": [
+    "spec/reconciliation/curated_interactions_audit.json",
+    "tests/unit/test_curated_fidelity.py"
+   ],
+   "verification_test": "tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing",
+   "status": "RESOLVED (re-freeze pending)"
+  },
+  {
+   "id": "RL-A-012",
+   "classification": "known unsupported",
+   "record_ids": [
+    "NS.unset"
+   ],
+   "source_paths": [
+    "spec/capability/ns.json"
+   ],
+   "prior_claim": "NS.unset expected 'success' (inventory).",
+   "current_evidence_or_decision": "Spark 3.5.10 grammar has no ALTER NAMESPACE ... UNSET (SqlBaseParser.g4 lines 83-86; added in 4.0.0 lines 197-198). Client-local limitation of the Spark actor, not a server statement.",
+   "resolution": "KNOWN_UNSUPPORTED (explicit_guard_in_source) in spec/capability/ns.json; adapter kept so a future Spark is measured.",
+   "affected_artifacts": [
+    "spec/capability/ns.json"
+   ],
+   "verification_test": "tests/unit/test_capability_wiring.py (loader)",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-013",
+   "classification": "scope conflict",
+   "record_ids": [
+    "MERGE.df",
+    "READ.path_df"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/merge.py",
+    "src/iceberg_compat/adapters/families/read.py"
+   ],
+   "prior_claim": "Inventory candidates.",
+   "current_evidence_or_decision": "MERGE.df: javap of org.apache.spark.sql.Dataset in the pinned spark-sql_2.12-3.5.10.jar lists no mergeInto (Spark 4.0 API; inventory says 'where available'). READ.path_df: a direct-path read bypasses the catalog, which the inventory itself excludes from catalog coverage.",
+   "resolution": "NOT_APPLICABLE dispositions recorded in the family modules (DISPOSITIONS).",
+   "affected_artifacts": [],
+   "verification_test": "tests/unit/test_batch_a.py::test_every_batch_a_operation_has_an_adapter_or_a_disposition",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-014",
+   "classification": "harness defect",
+   "record_ids": [
+    "TABLE.purge"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/table.py"
+   ],
+   "prior_claim": "The TABLE.purge oracle required every data file under wg/t/ that existed before the purge to be gone.",
+   "current_evidence_or_decision": "MEASURED in run-p4a-smoke (client 1.12.0 x server 1.12.0, V2): FAIL_CORRECTNESS. The listed survivors were under the same prefix, but execute.prepare_root rebuilds the root with a plain DROP before every case, so the prefix holds orphans of earlier cases that the purged table never referenced. Batch A's oracle defect, not an Iceberg result.",
+   "resolution": "The fixture records all_data_files (each checked to exist in storage); the oracle requires exactly those referenced files to be gone. The defective record is kept. Rerun: run-p4a-purge-rerun.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/table.py",
+    "artifacts/run-p4a-smoke"
+   ],
+   "verification_test": "tests/unit/test_batch_a.py::test_purge_oracle_judges_only_referenced_files",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-A-015",
+   "classification": "harness defect",
+   "record_ids": [
+    "capability-record",
+    "run-p4a-smoke"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/capability.py"
+   ],
+   "prior_claim": "Every PASS_SUPPORTED smoke case is recordable.",
+   "current_evidence_or_decision": "Batch A ran capability-record (which writes spec/capability/) while run-p4a-smoke was executing. Cases planned after that write saw uncommitted capability evidence and the recorder correctly refused them (10 of 11). Operator error, not a framework defect; the refusal is the guard working.",
+   "resolution": "Only NS.set from run-p4a-smoke is recorded. Never write spec/ during a run.",
+   "affected_artifacts": [
+    "spec/capability/"
+   ],
+   "verification_test": "n/a",
+   "status": "RESOLVED (process)"
+  }
+ ]
+}

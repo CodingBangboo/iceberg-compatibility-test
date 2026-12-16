@@ -22,6 +22,7 @@ from iceberg_compat.runner import execute
 from iceberg_compat.runner import v4_verdicts as v
 from iceberg_compat.services.state import StackContext
 
+from ._emulated_overwrite import registry_with_emulation
 from .test_execute_grading import World, _install, seeded_world
 
 REPO = Path(__file__).resolve().parents[2]
@@ -37,7 +38,7 @@ def _admit(actions, tier, table_format=2):
     rows = [{"id": 1, "p": "b", "v": 10, "note": "x"}]
     root = root.with_table(replace(root.table, rows=TypedMultiset().append(rows)))
     return admission.validate_stepwise(
-        compile_schedule(tuple(actions), (), ()), root, Registry(INVENTORY),
+        compile_schedule(tuple(actions), (), ()), root, registry_with_emulation(INVENTORY),
         CapabilityEvidence(), client="1.12.0", server="1.12.0", tier=tier)
 
 
@@ -77,7 +78,7 @@ def _probe_run(monkeypatch, behaviour):
                      server_release="1.12.0"),
         candidate_id="c", case_id=None, mode="atomic",
         schedule=(("operation", OVERWRITE),), root=root,
-        registry=Registry(INVENTORY), evidence=CapabilityEvidence(),
+        registry=registry_with_emulation(INVENTORY), evidence=CapabilityEvidence(),
         jars_dir=Path("/nonexistent"), repo=REPO, initial_format=2,
         capability_tier=capability.PROBE,
     )
@@ -120,7 +121,7 @@ def test_without_the_probe_tier_the_same_step_is_not_executed(monkeypatch):
                      server_release="1.12.0"),
         candidate_id="c", case_id=None, mode="atomic",
         schedule=(("operation", OVERWRITE),), root=root,
-        registry=Registry(INVENTORY), evidence=CapabilityEvidence(),
+        registry=registry_with_emulation(INVENTORY), evidence=CapabilityEvidence(),
         jars_dir=Path("/nonexistent"), repo=REPO, initial_format=2,
         capability_tier=capability.OBSERVE,
     )

@@ -36,11 +36,17 @@ def test_only_faithful_interactions_compile(loaded):
     """Phase 4 Batch B adds two, each checked for intent below: INT.schema_drop_readd
     (drop_readd asserts the new field id and NULL for old rows) and INT.int_promotion
     (promote_int itself writes values beyond the int range, which the follow-up read of
-    the target insert must return with every old value)."""
+    the target insert must return with every old value).
+
+    The Batch A merge adds two more, also checked for intent: INT.purge_new_server
+    (base fixture; TABLE.purge's oracle asserts only the files the table referenced are
+    removed) and INT.schema_rename_read (rename v -> value bound through the explicit
+    declared_parameter_map; READ.metadata_projection must return the original v values
+    under the new name)."""
     _, workloads, _ = loaded
     assert sorted(w.origin_ids[0] for w in workloads) == [
-        "INT.failed_merge", "INT.int_promotion", "INT.rollback_after_new_write",
-        "INT.schema_drop_readd"]
+        "INT.failed_merge", "INT.int_promotion", "INT.purge_new_server",
+        "INT.rollback_after_new_write", "INT.schema_drop_readd", "INT.schema_rename_read"]
 
 
 def test_int_promotion_compiles_with_its_beyond_int_values(loaded):
@@ -99,13 +105,14 @@ def test_declared_parameters_must_be_bindable(repo_root):
 
 
 def test_declared_parameters_are_bound_through_the_map(loaded):
-    """With the map, INT.partition_rename's only remaining blockers are the missing
-    READ.partition_filter adapter and the 'partitioned' fixture recipe; and the map
-    binds exactly the declared column (p -> p_new), not the adapter's own domain."""
+    """With the map, INT.partition_rename is no longer PARAMETERS_NOT_BINDABLE, and the
+    map binds exactly the declared column (p -> p_new), not the adapter's own domain.
+    Since the Batch A merge READ.partition_filter has an adapter, so the 'partitioned'
+    fixture recipe is the only remaining blocker (Step 6)."""
     from iceberg_compat.adapters.families.schema import RenameColumn
 
     _, _, rejections = loaded
-    assert _classes(rejections["INT.partition_rename"]) == {"NO_ADAPTER", "FIXTURE_NOT_MODELLED"}
+    assert _classes(rejections["INT.partition_rename"]) == {"FIXTURE_NOT_MODELLED"}
     mapping = RenameColumn.declared_parameter_map
     assert {mapping[k]: v for k, v in {"column": "p", "new_name": "p_new"}.items()} == {
         "from": "p", "to": "p_new"}
