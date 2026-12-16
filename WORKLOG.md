@@ -838,3 +838,29 @@ inventory 342 / READY 14 / NO_ADAPTER 328 unchanged; census unchanged.
 **Not done, stated as such:** gate 7's MERGE evidence is not relabelled (RL-0005).
 RL-0014 (format-floor expectations) is open for Batch A. RL-0019 (MIG's session-catalog
 fixture producer) is flagged, not resolved.
+
+---
+
+## Phase 4 Step 2 — All 16 client × server pairs attested at V2 (2026-12-16)
+
+**MEASURED** (run `run-p4-attest16`; isolated Compose project `icebergcompat-p4`, REST on
+8481, one fresh stack per server image, `down -v` after; the `icebergcompat` stack was
+not touched). This used existing commands only: `render-env` + `docker compose up` +
+`doctor --format 2`, for each of the 4 servers × 4 clients.
+
+- **16/16 attested.** Every record shows jar checksums matching the lock, `/v1/config` 200,
+  effective client runtime equal to the requested pin, base smoke 4/4 rows matching, and
+  the independent metadata oracle passing. The running server image id equals
+  `infra/server/built-images.json` for all 16.
+- The 4 Phase 3 corner pairs were re-attested in the same run. STATUS lists each pair
+  once, with its record count, against the 16-pair census denominator (RL-0013).
+- **Census recomputed from the lock** (`census_from_lock`): 16 pairs, 64
+  configuration-format cells, 96 directed edges (24 per direction; 48 adjacent, 48 skip),
+  384 edge-format cells. Pinned main adds 9 experimental pairs, reported separately.
+  The guard test is `tests/unit/test_census.py`, cross-checked against
+  `workload_transition_contract.json`.
+
+**What this is not:** an attestation proves a pin resolves, starts and round-trips a smoke
+row. It is not a compatibility result, and since RL-0010 the report no longer counts it as
+one. Per A-P4-3, only the 4 corner pairs are executed in Phase 4; the other 12 are
+attested and planned.
