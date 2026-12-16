@@ -17,7 +17,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field, replace
 
 from ..adapters import spark
-from ..adapters.capability import OBSERVE, resolve as resolve_capability
+from ..adapters.capability import OBSERVE, probe_admissible
+from ..adapters.capability import resolve as resolve_capability
 from ..oracles import catalog as catalog_oracle
 from ..planner.operations import Capability, CapabilityEvidence, Registry
 from ..planner.state import PlanningState
@@ -256,7 +257,12 @@ def execute_plan(
         args = action.arg_dict
         structural = adapter.structural_precondition(state, args)
         capability = resolve_capability(adapter, state, args, evidence, capability_tier)
-        if capability.is_blocking:
+        last_operation = not any(k == "operation" for k, _ in schedule[index:])
+        probe = (
+            probe_admissible(capability, capability_tier, last_operation=last_operation, adapter=adapter, state=state)
+            and not structural.is_expected_negative
+        )
+        if capability.is_blocking and not probe:
             result.steps.append(
                 StepResult(index, "operation", action.describe(),
                            BLOCKED_CAPABILITY_UNKNOWN, reason=capability.reason)
@@ -284,7 +290,12 @@ def execute_plan(
             adapter.expected_effect(state, args, "success").state
             if expect_rejection else effect.state
         )
-        claimed = verdicts.CLAIM_REJECTION if expect_rejection else verdicts.CLAIM_SUPPORTED
+        # A probe carries no prior claim (D13): success with correct data is
+        # PASS_SUPPORTED; an unregistered rejection stays BLOCKED, as in the V4 lane.
+        claimed = (
+            None if probe
+            else verdicts.CLAIM_REJECTION if expect_rejection else verdicts.CLAIM_SUPPORTED
+        )
 
         statements = adapter.compile(state, args, action.actor)
         jars = jars_service.classpath(jars_dir, current_client)

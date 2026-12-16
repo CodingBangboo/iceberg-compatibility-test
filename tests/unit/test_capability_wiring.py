@@ -103,7 +103,8 @@ def test_the_ledger_records_which_evidence_and_policy_planned_it():
     record = ledger.as_dict()["capability_evidence"]
     assert record["source"] == "spec/capability"
     assert record["policy"] == "observe"
-    assert record["tiers"] == {"atomic": "observe", "stateful": "observe",
+    # D13: atomic cases are capability probes under every policy.
+    assert record["tiers"] == {"atomic": "probe", "stateful": "observe",
                                "dynamic": "observe"}
     assert len(record["files"]) == 21 and "combined_sha256" in record
 
@@ -174,7 +175,9 @@ def test_representative_entries_carry_their_tier_and_evidence_record():
         upgrade_to_server="1.12.0")
     assert entries
     for entry in entries:
-        assert entry["capability_tier"] == "observe"
+        # D13: atomic plans are probes; stateful/dynamic stay observe by default.
+        expected = "probe" if entry["obligation"].mode == "atomic" else "observe"
+        assert entry["capability_tier"] == expected
         assert entry["capability_evidence"]["source"] == "spec/capability"
 
 
@@ -281,9 +284,11 @@ def test_unknown_tiers_and_policies_are_refused():
 
 def test_policies_are_as_decided():
     assert capability.DEFAULT_POLICY == "observe"
-    assert set(capability.POLICIES["observe"].values()) == {"observe"}
+    # D13 (user, 2026-12-16): atomic cases are capability probes under every policy.
+    assert capability.POLICIES["observe"] == {
+        "atomic": "probe", "stateful": "observe", "dynamic": "observe"}
     assert capability.POLICIES["measured"] == {
-        "atomic": "observe", "stateful": "measured", "dynamic": "measured"}
+        "atomic": "probe", "stateful": "measured", "dynamic": "measured"}
 
 
 # --- admission: UNKNOWN never becomes an expected rejection --------------------------

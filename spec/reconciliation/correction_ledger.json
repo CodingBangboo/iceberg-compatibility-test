@@ -617,6 +617,33 @@
       ],
       "status": "APPROVED (user decision; no test applies)",
       "verification_test": "none: a scope decision"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py",
+        "tests/unit/test_capability_wiring.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D13 (2026-12-16). Reported independently by Batch A (WRITE.conditional_overwrite) and Batch D (MAINT.rewrite_binpack).",
+      "id": "RL-0027",
+      "prior_claim": "Atomic cases were admitted in the observe tier, which keeps the adapter's claim; an adapter that defers to the evidence ledger stayed UNKNOWN and blocked, so it could never earn measured evidence.",
+      "record_ids": [
+        "D13",
+        "D-P4-1",
+        "A-P4-1",
+        "MAINT.rewrite_binpack",
+        "WRITE.conditional_overwrite"
+      ],
+      "resolution": "New `probe` tier for atomic obligations under every policy: an UNKNOWN last operation, on a format inside the adapter's evidenced_formats and with a success model, runs graded with no prior claim. No change to admitted counts at the `plan` CLI defaults (3864 of 7544 before and after); stateful/dynamic unchanged; the synthetic-format extensibility guard still holds without edit.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_atomic_probe.py"
     }
   ],
   "id_mapping": {

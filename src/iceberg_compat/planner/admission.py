@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from ..adapters.capability import OBSERVE, resolve
+from ..adapters.capability import OBSERVE, probe_admissible, resolve
 from .operations import Capability, CapabilityEvidence, Registry
 from .releases import Transition
 from .state import PlanningState
@@ -45,6 +45,9 @@ KNOWN_UNSUPPORTED = "KNOWN_UNSUPPORTED"
 NOT_APPLICABLE = "NOT_APPLICABLE"
 NO_ADAPTER = "NO_ADAPTER"
 NOT_RUN_BLOCKED_PREFIX = "NOT_RUN_BLOCKED_PREFIX"
+#: An UNKNOWN-capability operation admitted as an atomic capability probe (D13). Not
+#: a claim of support: the run decides, graded with no prior claim.
+ADMITTED_AS_PROBE = "ADMITTED_AS_PROBE"
 TRANSITION_APPLIED = "TRANSITION_APPLIED"
 TRANSITION_GUARDED = "TRANSITION_GUARDED"
 
@@ -212,6 +215,23 @@ def validate_stepwise(
             if effect.state is not None:
                 state = effect.state
             continue
+
+        last_operation = not any(k == "operation" for k, _ in schedule[index:])
+        if probe_admissible(capability, tier, last_operation=last_operation, adapter=adapter, state=state):
+            effect = adapter.expected_effect(state, args, "success")
+            if effect.state is not None and not effect.is_unknown:
+                # A probe needs a success model to verify against; without one a
+                # success could not be graded PASS, so it stays blocked below.
+                state = effect.state
+                result.steps.append(
+                    StepDecision(index, "operation", label, ADMITTED_AS_PROBE,
+                                 f"atomic capability probe (D13): {capability.reason}",
+                                 capability=capability.capability.value,
+                                 initial_format=state.initial_format,
+                                 current_format=state.table.format_version,
+                                 client_pin=state.client_pin, server_pin=state.server_pin)
+                )
+                continue
 
         if capability.is_blocking:
             result.steps.append(

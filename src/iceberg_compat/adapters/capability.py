@@ -65,10 +65,18 @@ from .base import Capability, CapabilityDecision, CapabilityEvidence, Capability
 #: Tiers (A-P4-1).
 OBSERVE = "observe"
 MEASURED = "measured"
+#: Atomic capability probe (D13, user 2026-12-16): like ``observe``, and in addition an
+#: operation whose capability is UNKNOWN may run as the LAST operation of an atomic
+#: case, graded with no prior claim. A correct success is PASS_SUPPORTED and becomes
+#: recordable measured evidence; a rejection nobody registered stays
+#: BLOCKED_CAPABILITY_UNKNOWN. UNKNOWN never becomes an expected rejection.
+PROBE = "probe"
+TIERS = (OBSERVE, MEASURED, PROBE)
 #: Admission policies: tier per obligation mode. ``observe`` is the default (D11).
+#: Atomic cases are capability probes under every policy (D-P4-1, D13).
 POLICIES: dict[str, dict[str, str]] = {
-    "observe": {"atomic": OBSERVE, "stateful": OBSERVE, "dynamic": OBSERVE},
-    "measured": {"atomic": OBSERVE, "stateful": MEASURED, "dynamic": MEASURED},
+    "observe": {"atomic": PROBE, "stateful": OBSERVE, "dynamic": OBSERVE},
+    "measured": {"atomic": PROBE, "stateful": MEASURED, "dynamic": MEASURED},
 }
 DEFAULT_POLICY = "observe"
 PRECEDENCE = (
@@ -90,6 +98,25 @@ def tier_for(policy: str, mode: str) -> str:
     return POLICIES[policy][mode]
 
 
+def probe_admissible(decision: CapabilityDecision, tier: str, *, last_operation: bool,
+                     adapter, state) -> bool:
+    """May this step run as an atomic capability probe (D13)?
+
+    Only an UNKNOWN capability, only in the probe tier, only as the last operation of
+    its schedule (no later step is built on an unverified effect), and only on a table
+    format inside the adapter's ``evidenced_formats``. Outside that range the adapter
+    has no standing at all (`BaseAdapter.capability`), so there is nothing meaningful
+    to probe; this keeps, for example, a synthetic format permanently blocked.
+    BLOCKED_ARTIFACT, BLOCKED_FIXTURE and NO_ADAPTER are never probed: they are
+    reasons the operation cannot run, not missing knowledge.
+    """
+    current = state.table.format_version
+    evidenced = getattr(adapter, "evidenced_formats", None)
+    in_range = evidenced is None or current is None or current in evidenced
+    return (tier == PROBE and last_operation and in_range
+            and decision.capability is Capability.UNKNOWN)
+
+
 def _below_floor(adapter, state) -> bool:
     current = state.table.format_version
     floor = getattr(adapter, "minimum_format", None)
@@ -99,7 +126,7 @@ def _below_floor(adapter, state) -> bool:
 def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
             tier: str = OBSERVE) -> CapabilityDecision:
     """The capability decision admission and execution use (precedence above)."""
-    if tier not in (OBSERVE, MEASURED):
+    if tier not in TIERS:
         raise ValueError(f"unknown capability tier {tier!r}")
     claim = adapter.capability(state, args, evidence)
     if _below_floor(adapter, state):

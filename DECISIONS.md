@@ -468,6 +468,37 @@ Affects: Step 4 batches, A-P4-1 evidence coverage, Steps 5–7 admitted counts, 
 
 ---
 
+## D13 — UNKNOWN operations may run as atomic capability probes
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented |
+| **Decided by** | User, 2026-12-16 |
+| **Refines** | A-P4-1 / D-P4-1 ("atomic cases double as capability probes under an observe admission"), D11 |
+
+Before this, an atomic case ran only if the adapter itself claimed support, so an
+operation whose adapter defers to the evidence ledger (e.g. `MAINT.rewrite_binpack`,
+`WRITE.conditional_overwrite`) could never earn measured evidence: it was blocked for
+lack of evidence, and evidence came only from running it.
+
+Now atomic obligations are admitted in a `probe` tier under every policy. A step whose
+capability is UNKNOWN runs as a probe only if **all** hold: it is the last operation
+of the schedule (nothing is built on an unverified effect); the table format is inside
+the adapter's `evidenced_formats` (so a synthetic or unaudited format is never probed);
+and the adapter has a success model to verify against. It is graded with **no prior
+claim** (`classify_step(claimed=None)`):
+
+- success and the independent oracle agrees → `PASS_SUPPORTED`, recordable as measured
+  evidence by `capability-record`;
+- success with wrong data → `FAIL_CORRECTNESS`;
+- a rejection with no registered expectation → `BLOCKED_CAPABILITY_UNKNOWN`. Never
+  `PASS_EXPECTED_REJECTION`, and never `FAIL_COMPATIBILITY`, since nothing was claimed.
+
+BLOCKED_ARTIFACT, BLOCKED_FIXTURE and NO_ADAPTER are never probed. Stateful and Dynamic
+admission are unchanged (D11: measured-only from Step 5). Ledger RL-0027.
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible

@@ -1013,3 +1013,29 @@ the format), controls, and one mutation test per family. Corner pairs and format
 are Phase 5. Supersedes A-P4-3, and the V1/V3 question goes the same way (deferred).
 Batches A, B and C were told mid-run. Results already produced are kept. Spec
 re-frozen as `phase4-r4`.
+
+---
+
+## Phase 4 Step 4 — D13: UNKNOWN operations as atomic capability probes (2026-12-16)
+
+User decision. Batches A and D each hit the same wall: an adapter that defers to the
+evidence ledger (`WRITE.conditional_overwrite`, `MAINT.rewrite_binpack`) could never
+run, so it could never earn the measured evidence it needed in order to run. Atomic
+obligations now use a `probe` tier. An UNKNOWN step runs only if it is the last
+operation, the format is inside the adapter's `evidenced_formats`, and a success model
+exists. It is graded with no prior claim: PASS_SUPPORTED if the oracle agrees,
+FAIL_CORRECTNESS on wrong data, and BLOCKED_CAPABILITY_UNKNOWN on an unregistered
+rejection (never an expected rejection, never FAIL_COMPATIBILITY).
+
+**MEASURED:** 440 tests pass. The 8 new tests in `test_atomic_probe.py` were checked:
+disabling probes fails the 3 positive ones, and the 5 "must not probe" ones still pass.
+At the `plan` CLI defaults, admitted counts are unchanged (3,864 of 7,544, every mode ×
+status bucket identical). The synthetic-format extensibility guard first failed because
+it saw format 99 admitted as a probe. The rule was narrowed to the adapter's evidenced
+formats; the guard was not edited. Three wiring tests that pinned the old tier map were
+updated to the D13 map. Spec re-frozen as `phase4-r5`.
+
+**Incident, recorded:** Batch C ran a host-wide `pkill -f "iceberg-compat execute"` while
+stopping its own reruns. That can kill other batches' runs, and A's earlier unexplained
+death at operation 9 may be this. A and B were asked to check for killed cases and
+rerun them, without counting a killed case as a verdict. C now stops only its own PIDs.
