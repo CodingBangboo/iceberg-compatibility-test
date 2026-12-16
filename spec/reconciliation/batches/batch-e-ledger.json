@@ -24,12 +24,12 @@
         "src/iceberg_compat/runner/execute.py"
       ],
       "prior_claim": "execute.py runs every operation as one spark-sql invocation and checks only the base table's rows read back through Spark.",
-      "current_evidence_or_decision": "STREAM has no SQL surface (A-P4-2: a Structured Streaming driver on the same client); VIEW/MIG/CAT effects live outside the base table, so the row read-back alone would grade them on exit code plus an unchanged table. A framework change is unavoidable; it is kept to four OPTIONAL adapter hooks, consulted with getattr: prepare_surface (fixture production + validation, run BEFORE the commit-state capture and the request-boundary baseline), run_surface (the operation only), verify_success (independent oracle, AND-ed into the data oracle: it can only make a verdict less favourable), verify_rejection (extra no-mutation evidence: can only add mutation or make it unestablished). Adapters without the hooks take the original path byte for byte (all 422 pre-existing tests pass unchanged in assertion).",
-      "resolution": "Implemented with regression tests. FLAGGED for review because execute.py is a shared file.",
+      "current_evidence_or_decision": "STREAM has no SQL surface (A-P4-2) and VIEW/MIG/CAT effects live outside the base table. After rebasing onto 471e8e4 the Batch E surface adapters use Batch C's executor hooks (RL-C-001): SurfaceAdapter maps prepare_surface -> prepare_runtime (before the commit-state capture and log baseline; FixtureInvalid -> BLOCKED_FIXTURE), surface_statements/run_surface -> compile/run_statements (the statements carry their state and args), verify_success -> verify_runtime (stricter only). C's hooks have no rejection-side oracle, so execute.py gains ONE opt-in hook, verify_rejection(ctx, state, args, run, prepared): it can only add a mutation or make 'no mutation' unestablished; None or absence changes nothing.",
+      "resolution": "Implemented with regression tests. FLAGGED: verify_rejection is a shared-file extension of execute.py.",
       "affected_artifacts": [
         "src/iceberg_compat/runner/execute.py"
       ],
-      "verification_test": "tests/unit/test_batch_e.py::test_fixture_is_prepared_before_capture_and_log_baseline, ::test_family_oracle_mismatch_fails_although_table_rows_match, ::test_rejection_hook_mutation_is_unsafe_even_if_table_unchanged, ::test_rejection_hook_unknown_makes_no_mutation_unestablished",
+      "verification_test": "tests/unit/test_batch_e.py::test_fixture_is_prepared_before_capture_and_log_baseline, ::test_invalid_fixture_blocks_the_step_and_the_operation_never_runs, ::test_family_oracle_mismatch_fails_although_table_rows_match, ::test_rejection_hook_mutation_is_unsafe_even_if_table_unchanged, ::test_rejection_hook_unknown_makes_no_mutation_unestablished, ::test_rejection_hook_clean_result_leaves_grading_unchanged",
       "status": "RESOLVED (FLAGGED: shared-file change)"
     },
     {
@@ -44,12 +44,10 @@
       ],
       "prior_claim": "_observe_request_boundary decides whether the catalog saw a request from the growth of `docker logs --tail 400`.",
       "current_evidence_or_decision": "MEASURED on the Batch E stack: the REST server log held 2096 lines; with both counts capped at 400 the delta is always 0, so every step was recorded request_observed_at_server=false. Consequences: a server-side rejection is labelled client-local, and capability-record refuses every result ('no catalog request observed'). Any long-lived stack (Phase 4.5 P03 reuse) hits it once a few server stack traces are logged.",
-      "resolution": "Count the whole log (_LOG_WINDOW = 'all'). Historical results are not relabelled.",
-      "affected_artifacts": [
-        "src/iceberg_compat/runner/execute.py"
-      ],
-      "verification_test": "tests/unit/test_batch_e.py::test_request_boundary_sees_requests_beyond_400_log_lines",
-      "status": "RESOLVED (FLAGGED: shared-file change)"
+      "resolution": "SUPERSEDED by RL-0025 (ai_main REQUEST_LOG_TAIL='all'); Batch E's own copy and its regression test were dropped on rebase (RL-0025's test covers the same case).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_execute_grading.py::test_request_boundary_is_observed_on_a_long_server_log",
+      "status": "SUPERSEDED (RL-0025)"
     },
     {
       "id": "RL-E-003",
@@ -86,11 +84,11 @@
       ],
       "prior_claim": "exception_summary keeps lines containing Exception/Caused by/ERROR/Cannot /... markers.",
       "current_evidence_or_decision": "MEASURED: spark-sql (pinned Spark 3.5.10) prints an analysis-time SparkThrowable as one line '[UNRESOLVED_COLUMN.WITH_SUGGESTION] A column or function parameter with name `no_such_column` cannot be resolved. ...' with none of those markers and no JVM class, so the summary was empty and no analysis-time rejection could ever match a registered expectation.",
-      "resolution": "Also keep lines that start with a Spark error class '[A_B.C] '. Purely additive; no existing summary loses a line.",
+      "resolution": "Error-class lines are APPENDED after the unchanged marker-line prefix (max 4), so an existing summary only gains lines at its end and classify_rejection cannot change. All 9 committed V4 steps with a recorded rejection summary regrade identically (raw stderr is not retained, so the check runs on the recorded summaries).",
       "affected_artifacts": [
         "src/iceberg_compat/runner/v4_verdicts.py"
       ],
-      "verification_test": "tests/unit/test_batch_e.py::test_spark_error_class_line_is_kept_in_the_summary",
+      "verification_test": "tests/unit/test_batch_e.py::test_spark_error_class_line_is_kept_in_the_summary, ::test_exception_summary_change_regrades_every_committed_v4_case_identically, ::test_error_class_lines_are_only_appended",
       "status": "RESOLVED (FLAGGED: shared-file change)"
     },
     {

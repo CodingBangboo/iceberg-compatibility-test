@@ -264,7 +264,11 @@ class MigOp(SurfaceAdapter):
             files = self._local_files(ctx, prepared)
             out["source_files"] = files
             checks["fixture_producer_wrote_two_files"] = check(len(files) == 2, 2, files)
+            # A direct file query resolves only in the session catalog; with the REST
+            # catalog as default the path is sent to the server as a namespace
+            # (MEASURED in run-p4e-smoke-c112: the fixture then BLOCKED, as it must).
             read = sp.run_sql(ctx, jars, [
+                "USE spark_catalog",
                 f"SELECT {spark.json_row(*COLUMNS)} FROM "
                 f"parquet.`file:{self.source_dir(prepared)}`"])
             if kind == "add_filter":
