@@ -31,6 +31,7 @@ from .planner import plan as planner
 from .planner.workloads import Policy
 from .runner import controls
 from .runner import execute as executor
+from .runner import expected_rejections
 from .runner import extensibility
 from .runner import extensions
 from .runner import interactions
@@ -471,6 +472,12 @@ def cmd_execute(args: argparse.Namespace) -> int:
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id / "execution"
     out_dir.mkdir(parents=True, exist_ok=True)
+    # The expected-rejection registry, bound to HEAD at run start (O1, D9). An
+    # uncommitted registry is loaded EMPTY, so nothing can be graded as expected.
+    expectations, expectation_provenance = expected_rejections.load_for_run(REPO)
+    if not expectation_provenance["registry_committed_at_head"]:
+        print("WARNING: spec/expected_rejections/ differs from HEAD; no rejection "
+              "will be graded as expected in this run", file=sys.stderr)
 
     results = []
     for entry in selected:
@@ -495,6 +502,8 @@ def cmd_execute(args: argparse.Namespace) -> int:
             repo=REPO,
             initial_format=args.format,
             inject_wrong_expectation=args.mutate,
+            expectations=expectations,
+            expectation_provenance=expectation_provenance,
         )
         payload = result.as_dict()
         payload["kind"] = entry["kind"]
@@ -1111,6 +1120,32 @@ def cmd_report(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_rest_contract(args: argparse.Namespace) -> int:
+    """REST.BAD_REQUEST_IS_400 on adopted formats V1-V3 (Phase 4 open item O2)."""
+    from .runner import rest_contract_adopted
+
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client, server_release=args.server,
+    )
+    formats = tuple(int(f) for f in args.formats.split(","))
+    evidence = rest_contract_adopted.run(
+        ctx, jars_dir=args.jars_dir, client=args.client, formats=formats,
+    )
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"rest-contract-adopted_server-{args.server}.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+    print(f"REST.BAD_REQUEST_IS_400 -- server {args.server}, formats {list(formats)}")
+    for case in evidence["cases"]:
+        print(f"  [{case['verdict']:24}] {case['key']:40} HTTP {case.get('http_status')}"
+              f"  committed={((case.get('reconciliation') or {}).get('outcome'))}")
+    print(f"  evidence: {out_path}")
+    graded = [c["verdict"] for c in evidence["cases"]]
+    return EXIT_BLOCKED if any(v.startswith(("BLOCKED", "INCONCLUSIVE")) for v in graded) else EXIT_OK
+
+
 def cmd_controls(args: argparse.Namespace) -> int:
     """Required same-version restart controls (TPL.CLIENT-RESTART / TPL.SERVER-RESTART)."""
     ctx = StackContext(
@@ -1404,6 +1439,20 @@ def build_parser() -> argparse.ArgumentParser:
     gate6.add_argument("--skip-coexistence", action="store_true")
     gate6.add_argument("--run-id", default=None)
     gate6.set_defaults(func=cmd_gate6)
+
+    rest = sub.add_parser(
+        "rest-contract",
+        help="grade REST.BAD_REQUEST_IS_400 on adopted formats V1-V3 (O2)",
+    )
+    rest.add_argument("--server", required=True)
+    rest.add_argument("--client", required=True,
+                      help="Spark client pin for the Spark-anchored cases")
+    rest.add_argument("--formats", default="1,2,3")
+    rest.add_argument("--project", default="icebergcompat")
+    rest.add_argument("--rest-url", default="http://localhost:8181")
+    rest.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    rest.add_argument("--run-id")
+    rest.set_defaults(func=cmd_rest_contract)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

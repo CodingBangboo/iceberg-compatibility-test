@@ -43,6 +43,7 @@ from ..planner.workloads import initial_state
 from ..services import compose
 from ..services.state import StackContext
 from . import execute as executor
+from . import expected_rejections
 
 
 @dataclass(frozen=True)
@@ -199,6 +200,8 @@ def run(
         )
     )
     evidence = CapabilityEvidence()
+    # One registry for the whole run, bound to HEAD at run start (O1, D9).
+    expectations, expectation_provenance = expected_rejections.load_for_run(repo)
     paths = build_paths(c_old, c_new, s_old, s_new)
     if only:
         paths = [p for p in paths if p.key == only]
@@ -264,6 +267,8 @@ def run(
             jars_dir=jars_dir,
             repo=repo,
             initial_format=case_format,
+            expectations=expectations,
+            expectation_provenance=expectation_provenance,
         )
         payload = result.as_dict()
         record["verdict"] = payload["verdict"]

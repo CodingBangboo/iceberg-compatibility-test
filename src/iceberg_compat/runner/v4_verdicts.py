@@ -1,4 +1,11 @@
-"""Verdict classification for the V4 experimental lane.
+"""Verdict classification: the one D9 classifier for every suite.
+
+Written for the V4 experimental lane (the name is historical). Since Phase 4 open
+item O1, gate-level ``runner/execute.py`` -- and with it every Phase 4 suite -- grades
+through ``classify_step`` and ``fold`` here too, passing what its planner claimed
+before execution (``claimed=``). The adopted-format registry is
+``spec/expected_rejections/<family>.json``, loaded by ``expected_rejections.py`` into
+the same ``Registry`` type, under the same rules as ``v4/V4-expected-rejections.json``.
 
 Why this module exists
 ----------------------
@@ -82,6 +89,10 @@ _SEVERITY = [
     INCONCLUSIVE_INFRA,
     BLOCKED_FIXTURE,
     BLOCKED_CAPABILITY_UNKNOWN,
+    # A step that never ran outranks every pass: a case with an unexecuted suffix
+    # did not complete and must not fold to PASS (found in Phase 4 reconciliation,
+    # RL-0004; `execute.py` already treated it so).
+    NOT_RUN,
     PASS_EXPECTED_REJECTION,
     PASS_SUPPORTED,
 ]
@@ -95,6 +106,10 @@ REJECTION_OTHER = "OTHER"
 ALLOWED_BASIS = {"spec_text", "explicit_guard_in_source", "feature_audit"}
 
 REGISTRY_RELATIVE_PATH = "v4/V4-expected-rejections.json"
+
+#: What a planner claimed before execution (``classify_step(claimed=...)``).
+CLAIM_SUPPORTED = "supported"
+CLAIM_REJECTION = "rejection"
 
 # Reconciliation outcomes (same vocabulary as gate 9's `reconcile_commit`).
 COMMITTED = "COMMITTED"
@@ -120,12 +135,26 @@ class Expectation:
     basis_class: str
     basis: dict
     registered: dict
+    #: Table formats the expectation covers; ``None`` means any. Only checked when
+    #: the caller passes a format: the V4 slice grades format 4 only and never did,
+    #: so its behaviour is unchanged; `execute.py` always passes one.
+    table_formats: tuple[int, ...] | None = None
+    #: Which registry file the entry came from, for provenance.
+    source: str = REGISTRY_RELATIVE_PATH
 
-    def applies(self, *, client: str, server: str, operation: str) -> bool:
+    def applies(
+        self, *, client: str, server: str, operation: str,
+        table_format: int | None = None,
+    ) -> bool:
         return (
             _pin_matches(self.client, client)
             and _pin_matches(self.server, server)
             and operation in self.operations
+            and (
+                table_format is None
+                or self.table_formats is None
+                or table_format in self.table_formats
+            )
         )
 
     def matches(self, messages: list[str]) -> bool:
@@ -140,9 +169,13 @@ class Registry:
     sha256: str | None = None
     path: str = REGISTRY_RELATIVE_PATH
 
-    def find(self, *, client: str, server: str, operation: str) -> Expectation | None:
+    def find(
+        self, *, client: str, server: str, operation: str,
+        table_format: int | None = None,
+    ) -> Expectation | None:
         for expectation in self.expectations:
-            if expectation.applies(client=client, server=server, operation=operation):
+            if expectation.applies(client=client, server=server, operation=operation,
+                                   table_format=table_format):
                 return expectation
         return None
 
@@ -222,6 +255,36 @@ _EXPLICIT_UNSUPPORTED_MARKERS = (
     "is not supported",
     "are not supported",
 )
+
+
+def exception_summary(stderr: str) -> list[str]:
+    """The exception MESSAGE lines, not the last N characters.
+
+    A Java stack trace is mostly `\tat ...` frames, and the cause is at the TOP. Taking
+    `stderr[-1500:]` therefore captured twenty frames of SparkSubmit plumbing and threw
+    away the one line that said what went wrong -- which is exactly what happened to the
+    first stateful-on-main failure.
+    """
+    keep = [
+        line.strip()
+        for line in stderr.splitlines()
+        if line.strip()
+        and not line.lstrip().startswith("at ")
+        and any(
+            marker in line
+            for marker in (
+                "Exception", "Caused by", "ERROR", "Unsupported", "Cannot ",
+                "not supported", "Failed in", "message", "Error",
+            )
+        )
+    ]
+    # Deduplicate while preserving order; Spark repeats the same cause several times.
+    seen, out = set(), []
+    for line in keep:
+        if line not in seen:
+            seen.add(line)
+            out.append(line[:400])
+    return out[:12]
 
 
 def classify_rejection(messages: list[str]) -> str:
@@ -371,6 +434,79 @@ def rest_contract_violations(messages: list[str], reconciliation: dict | None) -
     }]
 
 
+#: The fixture's HTML error page carries the exception in <title>; a server-side
+#: parse/validation failure of the request body, as the probe MEASURED it.
+_HTTP_PARSE_FAILURE = re.compile(
+    r"(Cannot parse|Cannot convert metadata update action|Cannot parse missing|"
+    r"Invalid (json|JSON)|Unrecognized field)"
+)
+
+
+def grade_rest_contract_http(
+    *, status: int, body: str, content_type: str | None,
+    reconciliation: dict | None, mutation: dict | None,
+) -> dict:
+    """Grade a deliberately invalid REST request against REST.BAD_REQUEST_IS_400.
+
+    For a client-free probe the request body is invalid **by construction**, so any
+    answer other than a 400 carrying an ``IcebergErrorResponse`` violates the
+    contract; there is no need to infer from a client's log what the server saw.
+    The no-forbidden-mutation evidence is the same as for every rejection: the
+    authoritative catalog row, metadata.json and an object listing.
+    """
+    try:
+        parsed = json.loads(body)
+        iceberg_body = isinstance(parsed, dict) and isinstance(parsed.get("error"), dict)
+    except (ValueError, TypeError):
+        iceberg_body = False
+    out: dict = {
+        "contract": "REST.BAD_REQUEST_IS_400",
+        "http_status": status,
+        "content_type": content_type,
+        "body_is_iceberg_error_response": iceberg_body,
+        "server_parse_failure_evident": bool(_HTTP_PARSE_FAILURE.search(body or "")),
+        "reconciliation": reconciliation,
+        "mutation": mutation,
+    }
+    if mutation is None or mutation.get("mutated") is None:
+        out.update(verdict=INCONCLUSIVE_COMMIT, reason=(
+            "the no-forbidden-mutation check could not be established; not graded"))
+        return out
+    if mutation["mutated"]:
+        out.update(verdict=FAIL_UNSAFE_REJECTION if status >= 400 else FAIL_COMPATIBILITY,
+                   reason="an invalid request changed committed state")
+        return out
+    if status == 400 and iceberg_body:
+        out.update(verdict=PASS_SUPPORTED, reason=(
+            "the server answered the invalid request with 400 and an "
+            "IcebergErrorResponse, as REST.BAD_REQUEST_IS_400 requires; nothing "
+            "committed. This is conformance of the server's error semantics, not "
+            "support for any table feature"))
+        return out
+    clause = (
+        "a 5xx, which the contract defines as 'commit state unknown', for a request "
+        "that could not have committed" if status >= 500 else
+        f"HTTP {status}" + ("" if iceberg_body else " without an IcebergErrorResponse body")
+    )
+    out.update(
+        verdict=FAIL_COMPATIBILITY,
+        contract_violations=[{
+            "contract": "REST.BAD_REQUEST_IS_400",
+            **CONTRACTS["REST.BAD_REQUEST_IS_400"],
+            "observed": {
+                "http_status": status, "content_type": content_type,
+                "body_is_iceberg_error_response": iceberg_body,
+                "reconciled_outcome": (reconciliation or {}).get("outcome"),
+            },
+        }],
+        reason=(
+            f"invalid request body answered with {clause}; nothing committed. "
+            "FAIL_COMPATIBILITY, not FAIL_UNSAFE_REJECTION: no forbidden mutation "
+            "occurred (see CONTRACTS verdict_rationale)"),
+    )
+    return out
+
+
 # --------------------------------------------------------------------------------
 # Step classification
 # --------------------------------------------------------------------------------
@@ -386,6 +522,8 @@ def classify_step(
     data_correct: bool | None = None,
     mutation: dict | None = None,
     reconciliation: dict | None = None,
+    table_format: int | None = None,
+    claimed: str | None = None,
 ) -> dict:
     """Classify one graded operation.
 
@@ -393,22 +531,54 @@ def classify_step(
     ``{"mutated": bool | None, ...}`` where ``None`` means it could not be
     established. ``reconciliation`` is the unknown-commit outcome, required to move
     a COMMIT_STATE_UNKNOWN rejection out of INCONCLUSIVE_COMMIT.
+
+    ``claimed`` is what the planner's capability decision said *before* execution,
+    for executors that have one (gate-level `execute.py`, Phase 4 suites):
+
+    * ``None`` -- no claim (the V4 slice). Behaviour is exactly the original D9 rule.
+    * ``CLAIM_SUPPORTED`` -- evidence-backed SUPPORTED. A rejection then contradicts
+      recorded evidence and is ``FAIL_COMPATIBILITY`` (after the same mutation,
+      unknown-commit and contract checks), not "contract insufficient".
+    * ``CLAIM_REJECTION`` -- the planner expected a rejection (a structural
+      EXPECTED_NEGATIVE or KNOWN_UNSUPPORTED). This is admission metadata only: it
+      never by itself yields ``PASS_EXPECTED_REJECTION``, which still needs a
+      registry entry. A success instead is capability-ledger drift, as for a
+      registered expectation.
     """
+    if claimed not in (None, CLAIM_SUPPORTED, CLAIM_REJECTION):
+        raise ValueError(f"unknown claim {claimed!r}")
     messages = list(messages or [])
-    expectation = registry.find(client=client, server=server, operation=operation)
+    expectation = registry.find(client=client, server=server, operation=operation,
+                                table_format=table_format)
     out: dict = {
         "operation": operation,
         "expectation_id": expectation.id if expectation else None,
         "registry_sha256": registry.sha256,
     }
+    if claimed is not None:
+        out["claimed"] = claimed
 
     if succeeded:
-        if data_correct is None:
-            raise ValueError(f"{operation}: a successful step needs a data oracle")
-        if not data_correct:
+        if data_correct is False:
             out.update(verdict=FAIL_CORRECTNESS, reason=(
                 "the operation reported success but the independent data oracle "
                 "disagrees: silently wrong results"))
+            return out
+        if data_correct is None and expectation is None and claimed != CLAIM_REJECTION:
+            raise ValueError(f"{operation}: a successful step needs a data oracle")
+        if expectation is None and claimed == CLAIM_REJECTION:
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       rejection_class=None,
+                       drift="KNOWN_UNSUPPORTED_DID_NOT_REJECT",
+                       data_verified=data_correct,
+                       reason=(
+                           "the planner expected a rejection (capability evidence said "
+                           "known-unsupported or the variant is a structural negative) "
+                           "but the operation succeeded"
+                           + (" with correct data" if data_correct else
+                              "; its effect has no success model to verify against")
+                           + ": capability-ledger drift; update the evidence before "
+                           "grading"))
             return out
         if expectation is not None:
             # "A known unsupported behavior that unexpectedly succeeds may indicate
@@ -417,6 +587,7 @@ def classify_step(
             out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
                        rejection_class=None,
                        drift="EXPECTED_REJECTION_DID_NOT_OCCUR",
+                       data_verified=data_correct,
                        reason=(
                            f"{expectation.id} predicted a rejection but the operation "
                            "succeeded with correct data: capability-ledger drift; update "
@@ -488,6 +659,12 @@ def classify_step(
                        "the expected one"))
         return out
 
+    if claimed == CLAIM_SUPPORTED:
+        out.update(verdict=FAIL_COMPATIBILITY, reason=(
+            "rejected although recorded capability evidence said SUPPORTED for this "
+            "client, server and format; no forbidden mutation"))
+        return out
+
     if rejection_class == REJECTION_EXPLICIT_UNSUPPORTED:
         out.update(
             verdict=BLOCKED_CAPABILITY_UNKNOWN,
@@ -512,9 +689,10 @@ def classify_step(
 def fold(verdicts: list[str]) -> str:
     """Fold step verdicts into one case verdict, most severe first.
 
-    Deliberately different from gate-level `execute.py`, which folds a mix of
-    PASS_SUPPORTED and PASS_EXPECTED_REJECTION into PASS_SUPPORTED: here a case that
-    contains an expected rejection is never reported as supported.
+    A case that contains an expected rejection is never reported as supported, and a
+    case with a step that never ran never folds to a pass. Since Phase 4 (open item
+    O1) gate-level `execute.py` folds with this function too; before that it folded a
+    mix of PASS_SUPPORTED and PASS_EXPECTED_REJECTION into PASS_SUPPORTED.
     """
     graded = [v for v in verdicts if v in _SEVERITY]
     if not graded:

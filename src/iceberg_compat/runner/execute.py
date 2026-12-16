@@ -23,7 +23,8 @@ from ..planner.state import PlanningState
 from ..services import compose, jars as jars_service, redact, state as state_service
 from ..services.attest import compare_rows
 from ..services.state import StackContext
-from . import transitions
+from . import reconciliation, transitions
+from . import v4_verdicts as verdicts
 
 # Canonical verdicts from phase2/correctness_verdicts.json. Not extended here.
 PASS_SUPPORTED = "PASS_SUPPORTED"
@@ -52,6 +53,9 @@ class StepResult:
     request_evidence: dict | None = None
     transition_evidence: dict | None = None
     durability: dict | None = None
+    #: The classifier's full output for an operation step (expectation id, claim,
+    #: rejection class, mutation and reconciliation evidence, drift).
+    grading: dict | None = None
 
     def as_dict(self) -> dict:
         return redact.redact_value(dict(self.__dict__))  # type: ignore[return-value]
@@ -68,9 +72,11 @@ class ExecutionResult:
     steps: list[StepResult] = field(default_factory=list)
     verdict: str = NOT_RUN
     reason: str = ""
+    expectation_registry: dict | None = None
 
     def as_dict(self) -> dict:
         return {
+            "expectation_registry": self.expectation_registry,
             "case_id": self.case_id,
             "candidate_id": self.candidate_id,
             "mode": self.mode,
@@ -113,8 +119,25 @@ def execute_plan(
     repo,
     initial_format: int,
     inject_wrong_expectation: bool = False,
+    expectations: verdicts.Registry | None = None,
+    expectation_provenance: dict | None = None,
 ) -> ExecutionResult:
-    """Run one compiled schedule end to end."""
+    """Run one compiled schedule end to end.
+
+    Every operation is graded by the one D9 classifier (`v4_verdicts.classify_step`)
+    and the case by its `fold` (open item O1). ``expectations`` is the expected-
+    rejection registry from ``spec/expected_rejections/`` as loaded for this run
+    (`expected_rejections.load_for_run`); without it nothing is expected, so no step
+    can be PASS_EXPECTED_REJECTION. ``expectation_provenance`` is recorded verbatim.
+    """
+    if expectations is None:
+        expectations = verdicts.Registry(expectations=[], sha256=None)
+    if expectation_provenance is None:
+        expectation_provenance = {
+            "registry_committed_at_head": None,
+            "note": "no registry supplied by the caller; nothing was expected",
+            "registry_sha256": None,
+        }
     result = ExecutionResult(
         case_id=case_id,
         candidate_id=candidate_id,
@@ -201,9 +224,12 @@ def execute_plan(
         action = item
         adapter = registry.get(action.operation_id)
         if adapter is None:
+            # Not executed: no adapter exists. NOT_RUN, not NOT_APPLICABLE, so the
+            # case can never fold to a pass (RL-0004).
             result.steps.append(
-                StepResult(index, "operation", action.describe(), NOT_APPLICABLE,
-                           reason="no adapter (Phase 4 gap)")
+                StepResult(index, "operation", action.describe(), NOT_RUN,
+                           reason="NO_ADAPTER: no adapter for this operation "
+                                  "(Phase 4 implementation gap, not an Iceberg result)")
             )
             suffix_blocked = True
             continue
@@ -232,122 +258,140 @@ def execute_plan(
             )
             suffix_blocked = True
             continue
+        # The model to verify against if the operation SUCCEEDS. For a step the
+        # planner expected to be rejected this is the success model, which may be
+        # unknown; a success is then graded as capability drift, never as a pass.
+        success_state = (
+            adapter.expected_effect(state, args, "success").state
+            if expect_rejection else effect.state
+        )
+        claimed = verdicts.CLAIM_REJECTION if expect_rejection else verdicts.CLAIM_SUPPORTED
 
         statements = adapter.compile(state, args, action.actor)
         jars = jars_service.classpath(jars_dir, current_client)
+        # Commit-state evidence BEFORE the attempt, from sources the client cannot
+        # touch (catalog DB row, metadata.json, object listing). Needed to grade any
+        # rejection: a rejection is never graded without a no-mutation check.
+        before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
         log_before = len(compose.logs(ctx.rest_container, tail=400).splitlines())
         run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
         request_evidence = _observe_request_boundary(ctx, log_before)
+        table_format = state.table.format_version
 
-        predicted = effect.state
-        expected = predicted.table.rows.as_dicts()
-        if inject_wrong_expectation and expected:
-            # Mutation test (WG-13): a deliberately wrong expectation must be caught.
-            expected = [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
-
-        if expect_rejection:
-            # A rejection must actually happen, and must leave state untouched.
-            if run.ok:
-                verdict = FAIL_COMPATIBILITY
-                reason = "expected a safe rejection but the operation succeeded"
-                suffix_blocked = True
-            else:
-                after_rows = spark.run_sql(
-                    ctx.spark_container,
-                    f"SELECT {spark.json_row(*state.table.schema.names())} "
-                    f"FROM {state.namespace}.{state.table_name};",
-                    jars,
-                )
-                comparison = compare_rows(state.table.rows.as_dicts(), after_rows.rows)
-                if comparison["match"]:
-                    verdict = PASS_EXPECTED_REJECTION
-                    reason = (
-                        "rejected with no committed change; this does NOT establish "
-                        "feature support"
-                    )
+        if run.ok:
+            expected = actual = comparison = None
+            data_correct: bool | None = None
+            if success_state is not None:
+                expected = success_state.table.rows.as_dicts()
+                if inject_wrong_expectation and expected:
+                    # Mutation test (WG-13): a deliberately wrong expectation must be
+                    # caught.
+                    expected = [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
+                # Verify against the independently predicted model, not a Spark
+                # read-back of itself. Only read steps return rows; others are
+                # verified by a follow-up read.
+                if run.rows:
+                    actual = run.rows
                 else:
-                    verdict = FAIL_UNSAFE_REJECTION
-                    reason = "rejection left the table mutated"
-                    suffix_blocked = True
-                result.steps.append(
-                    StepResult(
-                        index, "operation", action.describe(), verdict, sql=statements,
-                        reason=reason, expected_rows=state.table.rows.as_dicts(),
-                        actual_rows=after_rows.rows, comparison=comparison,
-                        request_evidence=request_evidence,
-                    )
+                    actual = spark.run_sql(
+                        ctx.spark_container,
+                        f"SELECT {spark.json_row(*success_state.table.schema.names())} "
+                        f"FROM {state.namespace}.{state.table_name};",
+                        jars,
+                    ).rows
+                comparison = compare_rows(expected, actual)
+                data_correct = bool(comparison["match"])
+            graded = verdicts.classify_step(
+                operation=action.operation_id, client=current_client,
+                server=ctx.server_release or "", succeeded=True, messages=[],
+                registry=expectations, data_correct=data_correct,
+                table_format=table_format, claimed=claimed,
+            )
+            verdict = graded["verdict"]
+            result.steps.append(
+                StepResult(
+                    index, "operation", action.describe(), verdict, sql=statements,
+                    reason=graded.get("reason", ""), expected_rows=expected,
+                    actual_rows=actual, comparison=comparison,
+                    request_evidence=request_evidence, grading=graded,
                 )
-                state = predicted
-                continue
-            result.steps.append(
-                StepResult(index, "operation", action.describe(), verdict,
-                           sql=statements, reason=reason,
-                           request_evidence=request_evidence)
             )
+            if verdict == PASS_SUPPORTED:
+                state = success_state  # type: ignore[assignment]
+            else:
+                suffix_blocked = True
             continue
 
-        if not run.ok:
-            # Distinguish a client-local rejection from a server-side one: the former
-            # tells us nothing about the server.
-            local = not request_evidence["request_observed_at_server"]
-            verdict = FAIL_COMPATIBILITY
-            reason = (
-                "client-local rejection: no catalog request was observed, so this is "
-                "NOT evidence about server behaviour"
-                if local
-                else "operation failed after a catalog request was observed"
-            )
-            result.steps.append(
-                StepResult(index, "operation", action.describe(), verdict,
-                           sql=statements, reason=reason,
-                           request_evidence=request_evidence,
-                           actual_rows=None)
-            )
-            suffix_blocked = True
-            continue
-
-        # Verify against the independently predicted model, not a Spark read-back of
-        # itself. Only read steps return rows; others are verified by a follow-up read.
-        if run.rows:
-            actual = run.rows
-        else:
-            read_back = spark.run_sql(
+        # ---- rejected: grade from independent evidence, never from the exit code
+        messages = verdicts.exception_summary((run.stderr or "") + "\n" + (run.stdout or ""))
+        after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
+        reconciled = reconciliation.reconcile(before, after)
+        after_rows = None
+        rows_comparison = None
+        rows_changed: bool | None = None
+        if state.table.exists:
+            read = spark.run_sql(
                 ctx.spark_container,
-                f"SELECT {spark.json_row(*predicted.table.schema.names())} "
+                f"SELECT {spark.json_row(*state.table.schema.names())} "
                 f"FROM {state.namespace}.{state.table_name};",
                 jars,
             )
-            actual = read_back.rows
-        comparison = compare_rows(expected, actual)
-        verdict = PASS_SUPPORTED if comparison["match"] else FAIL_CORRECTNESS
-        if not comparison["match"]:
-            suffix_blocked = True
+            if read.ok:
+                after_rows = read.rows
+                rows_comparison = compare_rows(state.table.rows.as_dicts(), read.rows)
+                rows_changed = not rows_comparison["match"]
+        mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
+        graded = verdicts.classify_step(
+            operation=action.operation_id, client=current_client,
+            server=ctx.server_release or "", succeeded=False, messages=messages,
+            registry=expectations, mutation=mutation, reconciliation=reconciled,
+            table_format=table_format, claimed=claimed,
+        )
+        verdict = graded["verdict"]
+        reason = graded.get("reason", "")
+        if not request_evidence["request_observed_at_server"]:
+            # A client-local rejection tells us nothing about the server.
+            reason += (
+                " [client-local rejection: no catalog request was observed, so this "
+                "is NOT evidence about server behaviour]"
+            )
+        graded["exception_summary"] = messages
         result.steps.append(
             StepResult(
                 index, "operation", action.describe(), verdict, sql=statements,
-                expected_rows=expected, actual_rows=actual, comparison=comparison,
-                request_evidence=request_evidence,
+                reason=reason, expected_rows=state.table.rows.as_dicts()
+                if state.table.exists else None,
+                actual_rows=after_rows, comparison=rows_comparison,
+                request_evidence=request_evidence, grading=graded,
             )
         )
-        state = predicted
+        if verdict != PASS_EXPECTED_REJECTION:
+            suffix_blocked = True
+        # A safe rejection leaves the state where it was.
 
-    verdicts = [s.verdict for s in result.steps]
-    if any(v.startswith("FAIL") for v in verdicts):
-        result.verdict = next(v for v in verdicts if v.startswith("FAIL"))
-        result.reason = "at least one step failed"
-    elif any(v == BLOCKED_CAPABILITY_UNKNOWN for v in verdicts):
-        result.verdict = BLOCKED_CAPABILITY_UNKNOWN
-        result.reason = "blocked on unknown capability; suffix not executed"
-    elif any(v == NOT_RUN for v in verdicts):
-        result.verdict = NOT_RUN
-        result.reason = "plan did not complete"
-    elif verdicts:
-        result.verdict = (
-            PASS_EXPECTED_REJECTION
-            if all(v == PASS_EXPECTED_REJECTION for v in verdicts)
-            else PASS_SUPPORTED
-        )
+    # One fold for every suite (O1): failures first, then unreconciled commits,
+    # blocked, not-run, expected rejection, supported. A case containing an expected
+    # rejection is never reported as supported, and a case with an unexecuted step
+    # never folds to a pass.
+    verdicts_seen = [s.verdict for s in result.steps]
+    result.verdict = verdicts.fold(verdicts_seen) if verdicts_seen else NOT_RUN
+    result.reason = _FOLD_REASON.get(result.verdict, "")
+    result.expectation_registry = expectation_provenance
     return result
+
+
+_FOLD_REASON = {
+    FAIL_COMPATIBILITY: "at least one step failed",
+    FAIL_CORRECTNESS: "at least one step failed",
+    FAIL_UNSAFE_REJECTION: "at least one step failed",
+    INCONCLUSIVE_COMMIT: "a commit outcome could not be reconciled; artifacts preserved",
+    BLOCKED_CAPABILITY_UNKNOWN: "blocked on unknown capability; suffix not executed",
+    NOT_RUN: "plan did not complete",
+    PASS_EXPECTED_REJECTION: (
+        "every executed step passed and at least one was a registered expected "
+        "rejection; this does NOT establish feature support"),
+    PASS_SUPPORTED: "every step passed",
+}
 
 
 def prepare_root(
