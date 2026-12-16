@@ -992,3 +992,24 @@ Do not wire evidence again. A recorded KNOWN_UNSUPPORTED / BLOCKED_* now overrid
 adapter's documentation claim. Under D11, your stateful/dynamic plans will need
 measured entries from Step 5. `execute_plan` takes `capability_tier=`; pass the
 admission tier (`entry["capability_tier"]`) if you call it directly.
+
+---
+
+## Phase 4 Step 4 — request-boundary fix merged once; D12 (2026-12-16)
+
+**RL-0025.** `execute.py` decided "request observed at the server" from the line
+count of `docker logs --tail 400` before and after each step. Once the REST log passed
+400 lines both counts were 400, so every step read as client-local. Since O1 that
+mislabelled every rejection as "not evidence about server behaviour", and the capability
+recorder refused every probe. Batches A, B and C each measured it independently
+(Batch C: a 12,239-line log, 0 lines added) and each patched it on their branch. It is
+now merged once: count the whole log (`REQUEST_LOG_TAIL = "all"`). The regression test
+fails against the old 400-line window and passes with the fix. The batches drop their
+copies on rebase.
+
+**D12 (user).** Phase 4 validates adapters and does not run the suites. That means one live
+execution per adapter on 1.12.0 × 1.12.0 at V2 (V1/V3 only where behaviour depends on
+the format), controls, and one mutation test per family. Corner pairs and format sweeps
+are Phase 5. Supersedes A-P4-3, and the V1/V3 question goes the same way (deferred).
+Batches A, B and C were told mid-run. Results already produced are kept. Spec
+re-frozen as `phase4-r4`.

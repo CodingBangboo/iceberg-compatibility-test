@@ -575,6 +575,48 @@
       ],
       "status": "RESOLVED",
       "verification_test": "tests/unit/test_capability_wiring.py::test_rule2_a_recorded_limitation_beats_an_adapter_supported_claim"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/services/compose.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED independently by Phase 4 Batches A, B and C: once the REST log passes 400 lines both counts are 400, so every step read as client-local (Batch C: 12,239-line log, 0 lines added). Since O1 this mislabelled every rejection as 'not evidence about server behaviour', and the capability recorder refused every probe.",
+      "id": "RL-0025",
+      "prior_claim": "execute.py decided 'request observed at server' from the line count of `docker logs --tail 400` before and after each step.",
+      "record_ids": [
+        "request boundary",
+        "DECK-15",
+        "O1"
+      ],
+      "resolution": "Count the whole log (REQUEST_LOG_TAIL = 'all'). Merged once on ai_main; the three batch copies are dropped on rebase.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_request_boundary_is_observed_on_a_long_server_log"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D12 (2026-12-16): running the suites is Phase 5's job; Phase 4 only proves adapters work.",
+      "id": "RL-0026",
+      "prior_claim": "A-P4-3: each adapter runs live on the 4 corner pairs x its applicable formats in Phase 4.",
+      "record_ids": [
+        "D12",
+        "A-P4-3",
+        "D-P4-3"
+      ],
+      "resolution": "One live execution per adapter on 1.12.0 x 1.12.0 at V2 (V1/V3 only where behaviour is format-dependent), positive/negative controls, one mutation test per family. Corner pairs and format sweeps move to Phase 5; results already produced are kept.",
+      "source_paths": [
+        "DECISIONS.md",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "APPROVED (user decision; no test applies)",
+      "verification_test": "none: a scope decision"
     }
   ],
   "id_mapping": {

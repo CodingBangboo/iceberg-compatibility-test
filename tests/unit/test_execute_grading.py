@@ -344,3 +344,25 @@ def test_unknown_claim_is_refused():
         v.classify_step(operation="x", client="a", server="b", succeeded=True,
                         messages=[], registry=v.Registry(), data_correct=True,
                         claimed="maybe")
+
+
+# --- RL-0025: the request-boundary count must not saturate ----------------------------
+
+def test_request_boundary_is_observed_on_a_long_server_log(monkeypatch):
+    """With more than 400 log lines, a fixed --tail 400 window counted 400 before and
+    400 after, so every request read as client-local. The whole log is counted now."""
+    calls = []
+
+    def logs(container, tail=200):
+        calls.append(tail)
+        lines = 12000 + len(calls)  # long, and one line longer each call
+        if tail != "all":
+            lines = min(lines, int(tail))
+        return "\n".join(["x"] * lines)
+
+    monkeypatch.setattr(execute.compose, "logs", logs)
+    ctx = StackContext(project="t", rest_url="http://x")
+    before = len(execute.compose.logs(ctx.rest_container, tail=execute.REQUEST_LOG_TAIL).splitlines())
+    evidence = execute._observe_request_boundary(ctx, before)
+    assert evidence["request_observed_at_server"] is True
+    assert set(calls) == {"all"}

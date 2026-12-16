@@ -93,13 +93,21 @@ class ExecutionResult:
         }
 
 
+#: Count the WHOLE server log for the request-boundary check (RL-0025). The former
+#: ``tail=400`` window saturated once the REST log passed 400 lines: the counts
+#: before and after were both 400, so every step read "no request observed at the
+#: server", every rejection was labelled client-local, and the capability recorder
+#: refused every probe. Found independently by Phase 4 Batches A, B and C.
+REQUEST_LOG_TAIL = "all"
+
+
 def _observe_request_boundary(ctx: StackContext, log_before: int) -> dict:
     """Did the catalog see a request, or did the client reject locally?
 
     Log-derived, and labelled as such. It is enough to distinguish the two cases the
     policy cares about, and it is never presented as a proxy capture.
     """
-    lines = compose.logs(ctx.rest_container, tail=400).splitlines()
+    lines = compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines()
     delta = max(0, len(lines) - log_before)
     return {
         "server_log_lines_added": delta,
@@ -284,7 +292,7 @@ def execute_plan(
         # touch (catalog DB row, metadata.json, object listing). Needed to grade any
         # rejection: a rejection is never graded without a no-mutation check.
         before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
-        log_before = len(compose.logs(ctx.rest_container, tail=400).splitlines())
+        log_before = len(compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines())
         run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
         request_evidence = _observe_request_boundary(ctx, log_before)
         table_format = state.table.format_version
