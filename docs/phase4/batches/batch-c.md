@@ -230,3 +230,15 @@ re-freezes at merge. Spec files this branch changes, for the freeze:
   gone, FIXTURE_NOT_MODELLED remains (Step 6, RL-C-008).
 - Finding proposals: none new. F-01's verdict is reproduced on the new adapters; F-03's
   layout effect reappeared as our fixture defect (RL-C-010), not as a new finding.
+
+## Cross-version smoke, client 1.10.1 x server 1.12.0, V2 (user request extending D14)
+
+One adapter per family, request boundary observed (after RL-0025):
+
+| family | run | verdict |
+|---|---|---|
+| SNAP | `run-p4c-v2-c1101-s1120-xsmoke` (HEAD 3c73557): SNAP.rollback_id | **PASS_SUPPORTED**: 8/8 history checks, rows match, request observed; recorded as measured |
+| REF | `run-p4c-v2-c1101-s1120-r2`: REF.branch_create (+4 more REF) | **PASS_SUPPORTED**, request observed; recorded as measured |
+| META | `run-p4c-v2-c1101-s1120` (before RL-0025): 12 META reads | **FAIL_COMPATIBILITY**: F-01 reproduced (`Suspicious Path Character`), attributed to the fixture by the existing controls |
+
+Capability entries after this run: REF 5, SNAP 1, META 2 (8 in total, all `basis: measured`).
