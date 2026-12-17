@@ -72,8 +72,19 @@ class Transition:
         return self.target.client if self.component == "client" else self.target.server
 
     def describe(self) -> str:
-        arrow = "^" if self.direction.endswith("upgrade") else "v"
+        arrow = ("^" if self.direction.endswith("upgrade")
+                 else "v" if self.direction.endswith("rollback")
+                 # Step 7: controls and the multi-actor lane are not binary transitions.
+                 else "=" if self.direction.endswith("restart_control")
+                 else "+" if self.direction.endswith("actor_join")
+                 else "-" if self.direction.endswith("actor_return")
+                 else "v")
         return f"{self.direction}[{self.from_pin}{arrow}{self.to_pin}]"
+
+    @property
+    def is_binary(self) -> bool:
+        """One of the four binary transition directions (not a control or actor)."""
+        return self.direction in ALL_DIRECTIONS
 
 
 def configuration_grid(
@@ -239,6 +250,12 @@ def compile_schedule(workload_actions, path: tuple[Transition, ...], placements:
             f"path has {len(path)} transitions but {len(placements)} placements"
         )
     schedule: list[tuple[str, object]] = []
+    # Boundary 0 (Step 7, D21): after the root is built by the starting binaries and
+    # before the first operation. `placement_vectors` never yields it; the dynamic
+    # suite uses it only for a non-empty root.
+    for transition, boundary in zip(path, placements):
+        if boundary == 0:
+            schedule.append(("transition", transition))
     for position, action in enumerate(workload_actions, start=1):
         schedule.append(("operation", action))
         for transition, boundary in zip(path, placements):

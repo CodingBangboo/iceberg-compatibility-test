@@ -623,6 +623,9 @@ def generator_settings(ctx: Context, spec_freeze: dict | None,
 # ---------------------------------------------------------------------------------
 
 _LINK_CONTEXTS: dict = {}
+#: (id(ctx), operation, client, server, format) -> links. A context never changes after
+#: it is built, so the answer is a pure function of the key (Step 7: ~1M lookups).
+_LINK_MEMO: dict = {}
 
 
 def link_context(repo: Path, inputs: PlanInputs) -> Context:
@@ -636,6 +639,7 @@ def link_context(repo: Path, inputs: PlanInputs) -> Context:
     if ctx is None or ctx.inputs is not inputs:
         ctx = build_context(repo, inputs, Settings(capability_policy="measured"))
         _LINK_CONTEXTS.clear()
+        _LINK_MEMO.clear()
         _LINK_CONTEXTS[key] = ctx
     return ctx
 
@@ -650,6 +654,16 @@ def atomic_links(ctx: Context, operation_id: str, client: str, server: str,
     links to its N/A cell. Empty means no atomic test can supply that key (the cell
     is refused); the caller reports that, never invents a link.
     """
+    memo_key = (id(ctx), operation_id, client, server, table_format)
+    if memo_key in _LINK_MEMO:
+        return list(_LINK_MEMO[memo_key])
+    _LINK_MEMO[memo_key] = links = _atomic_links(ctx, operation_id, client, server,
+                                                 table_format)
+    return list(links)
+
+
+def _atomic_links(ctx: Context, operation_id: str, client: str, server: str,
+                  table_format: int | None) -> list[str]:
     if scope_of(ctx, operation_id) == SCOPE_FORMAT_INDEPENDENT:
         cells = [None]
     else:
