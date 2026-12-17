@@ -250,7 +250,8 @@ def validate_stepwise(
             continue
 
         last_operation = not any(k == "operation" for k, _ in schedule[index:])
-        if probe_admissible(capability, tier, last_operation=last_operation, adapter=adapter, state=state):
+        if probe_admissible(capability, tier, last_operation=last_operation, adapter=adapter,
+                            state=state, evidence=evidence):
             effect = adapter.expected_effect(state, args, "success")
             if effect.state is not None and not effect.is_unknown:
                 # A probe needs a success model to verify against; without one a

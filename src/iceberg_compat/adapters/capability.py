@@ -60,7 +60,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from .base import Capability, CapabilityDecision, CapabilityEvidence, CapabilityKey
+from .base import DRAFT_FORMAT, Capability, CapabilityDecision, CapabilityEvidence, CapabilityKey
 
 #: Tiers (A-P4-1).
 OBSERVE = "observe"
@@ -99,7 +99,7 @@ def tier_for(policy: str, mode: str) -> str:
 
 
 def probe_admissible(decision: CapabilityDecision, tier: str, *, last_operation: bool,
-                     adapter, state) -> bool:
+                     adapter, state, evidence: CapabilityEvidence | None = None) -> bool:
     """May this step run as an atomic capability probe (D13)?
 
     Only an UNKNOWN capability, only in the probe tier, only as the last operation of
@@ -113,6 +113,12 @@ def probe_admissible(decision: CapabilityDecision, tier: str, *, last_operation:
     current = state.table.format_version
     evidenced = getattr(adapter, "evidenced_formats", None)
     in_range = evidenced is None or current is None or current in evidenced
+    if in_range and current == DRAFT_FORMAT and not getattr(adapter, "format_independent", False):
+        # P4-07: at the draft format, standing comes from the V4-R01 operation audit
+        # for this exact release configuration. No audit loaded: no standing.
+        standing = getattr(evidence, "v4_standing", None)
+        in_range = standing is not None and standing.allows_probe(
+            adapter.operation_id, state.client_pin, state.server_pin)
     return (tier == PROBE and last_operation and in_range
             and decision.capability is Capability.UNKNOWN)
 
@@ -144,7 +150,7 @@ def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
     if (tier == MEASURED and recorded is None
             and decision.capability is Capability.UNKNOWN
             and probe_admissible(decision, PROBE, last_operation=True, adapter=adapter,
-                                 state=keyed)):
+                                 state=keyed, evidence=evidence)):
         # D20: no claim and no record, but the operation is probe-able here: its atomic
         # probe is exactly what would supply the measured record. Pending, not a
         # genuine unknown. (Outside evidenced_formats it stays a genuine unknown.)
@@ -197,7 +203,8 @@ def load(repo: Path) -> tuple[CapabilityEvidence, dict[str, int]]:
     formats = set(json.loads((repo / "resolved-lock.json").read_text())
                   .get("table_format_versions") or [])
     pins = _known_pins(repo)
-    evidence = CapabilityEvidence()
+    from . import v4_standing as _v4  # P4-07: probe standing at the draft format
+    evidence = CapabilityEvidence(v4_standing=_v4.load(repo))
     seen: dict[CapabilityKey, str] = {}
     counts: dict[str, int] = {}
     directory = repo / CAPABILITY_DIR
@@ -275,10 +282,17 @@ def provenance(repo: Path, counts: dict[str, int] | None = None) -> dict:
         family = json.loads(path.read_text())["family"]
         files[rel] = {"sha256": digest, "entries": counts.get(family, 0)}
         digests.append(f"{rel}:{digest}")
+    from . import v4_standing as _v4
+    v4 = _v4.provenance(repo)
+    if v4.get("present"):
+        # The V4-R01 operation audit decides V4 probe standing, so it is a planning
+        # input like the evidence files (P4-07).
+        digests.append(f"{v4['path']}:{v4['sha256']}")
     return {
         "path": CAPABILITY_DIR,
         "files": files,
         "entries_total": sum(counts.values()),
+        "v4_operation_audit": v4,
         "combined_sha256": hashlib.sha256("\n".join(digests).encode()).hexdigest(),
     }
 

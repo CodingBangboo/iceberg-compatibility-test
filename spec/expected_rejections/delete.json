@@ -43,6 +43,73 @@
         "first_observed": "Batch A probe on client 1.12.0 and 1.10.1 x server 1.12.0 (scratch table, not a graded run): RC 1, 'java.lang.IllegalArgumentException: Deletes are supported in V2 and above', snapshot set unchanged, one orphan -deletes.parquet. RL-0014.",
         "note": "Type and message come from the source guard at both pinned client tags; the probe only established which path Spark takes (position delta, not a copy-on-write fallback). Earlier runs are not relabelled."
       }
+    },
+    {
+      "id": "ER-DELETE-V4-001",
+      "feature": "V4-F05 (main v4 producer)",
+      "description": "A copy-on-write row DELETE (rewrites the affected data file) or a whole-partition metadata DELETE (drops data files by filter) on a format-4 table with the frozen main client: the v4 producer refuses to remove data files.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": [
+          "DELETE.row_cow",
+          "DELETE.metadata_partition"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot remove data files in v4"
+      },
+      "request_boundary": "client-local (the frozen main iceberg-core in the Spark client refuses while producing the snapshot, before any commit request reaches the server; so the server release does not matter)",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "89 deleteDataFile(DataFile), 94 deleteDataFile(CharSequence), 104 deleteByRowFilter, 112 deletePartition",
+        "routing": "MergingSnapshotProducer.java at the frozen commit selects RootManifestProducer when formatVersion >= 4 and delegates add/delete of data and delete files to it (V4-R01 feature V4-F05; v4/V4-expected-rejections.json V4-X01..X03)",
+        "verification": "Confirmed against the pinned main runtime jar (infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar) by javap -c -l: the string constant and LineNumberTable of RootManifestProducer.class"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "post_observation",
+        "first_observed": "v4/V4-R05-experimental-ledger.json: V4.DELETE_COPY_ON_WRITE and V4.DELETE_METADATA_ONLY, main/main, PASS_EXPECTED_REJECTION against V4-X02 (Phase 3 slice, not an atomic-suite case)",
+        "note": "Transfers V4-X02 to the inventory operations whose statements take exactly those paths (DELETE.row_cow sets write.delete.mode=copy-on-write; DELETE.metadata_partition deletes a whole partition). No historical result is relabelled."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
+    },
+    {
+      "id": "ER-DELETE-V4-002",
+      "feature": "V4-F05 / V4-F06 (main v4 producer)",
+      "description": "A merge-on-read DELETE on a format-4 table with the frozen main client: a deletion vector is a delete file, and the v4 producer refuses every new delete file.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": [
+          "DELETE.row_mor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot add new delete files in v4"
+      },
+      "request_boundary": "client-local (the frozen main iceberg-core in the Spark client refuses while producing the snapshot, before any commit request reaches the server; so the server release does not matter)",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "79 addDeleteFile(DeleteFile), 84 addDeleteFileAtSeq",
+        "routing": "MergingSnapshotProducer.java at the frozen commit selects RootManifestProducer when formatVersion >= 4 and delegates add/delete of data and delete files to it (V4-R01 feature V4-F05; v4/V4-expected-rejections.json V4-X01..X03)",
+        "verification": "Confirmed against the pinned main runtime jar (infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar) by javap -c -l: the string constant and LineNumberTable of RootManifestProducer.class"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "post_observation",
+        "first_observed": "v4/V4-R05-experimental-ledger.json: V4.DELETE_MERGE_ON_READ main/main, PASS_EXPECTED_REJECTION against V4-X03",
+        "note": "Transfers V4-X03 to DELETE.row_mor (write.delete.mode=merge-on-read)."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
     }
   ]
 }

@@ -341,7 +341,8 @@ def execute_plan(
                                         tier_for_step(capability_tier, structural))
         last_operation = not any(k == "operation" for k, _ in schedule[index:])
         probe = (
-            probe_admissible(capability, capability_tier, last_operation=last_operation, adapter=adapter, state=state)
+            probe_admissible(capability, capability_tier, last_operation=last_operation,
+                             adapter=adapter, state=state, evidence=evidence)
             and not structural.is_expected_negative
         )
         if capability.is_blocking and not probe:

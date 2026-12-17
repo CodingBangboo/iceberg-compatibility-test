@@ -1091,9 +1091,11 @@ class OpSpec:
 class DataPlaneAdapter(BaseAdapter):
     """One adapter class for every Batch A operation; behaviour comes from `OpSpec`."""
 
-    #: Only the adopted formats carry this adapter's documentation claim; V4 defers to
-    #: recorded evidence (UNKNOWN by default), as the extensibility rule requires.
-    evidenced_formats = (1, 2, 3)
+    #: Only the adopted formats carry this adapter's documentation claim. Since Step 8
+    #: (RL-0080) that rule is the base class's, for every family: at the draft format
+    #: 4 only recorded evidence speaks, and probe standing comes from the V4-R01
+    #: operation audit. Format 4 is therefore in range here, like everywhere else.
+    evidenced_formats = (1, 2, 3, 4)
 
     def __init__(self, spec: OpSpec) -> None:
         self.spec = spec
