@@ -8,6 +8,10 @@ Those are the two approved missions. Scope authority is the v0.6 deck in
 [`docs/iceberg_compatibility_research_v0.6/deck/`](docs/iceberg_compatibility_research_v0.6/deck/);
 the research package elaborates it, and any disagreement resolves in favour of the deck.
 
+![The two missions: cross-version compatibility and stateful upgrade compatibility](docs/images/deck/02-missions.png)
+
+*The two missions (deck p. 2). All diagrams in this README are pages of the v0.6 deck, [`docs/iceberg_compatibility_framework_plan_v0.6.pdf`](docs/iceberg_compatibility_framework_plan_v0.6.pdf).*
+
 > **Status: Phase 3, step 0.** Release pins are resolved and attested and the stack runs.
 > **No compatibility test has been executed and no compatibility result exists.** The
 > planner, the operation registry and the independent oracle library are not built yet.
@@ -19,6 +23,11 @@ The same shape as the [official Spark Quickstart](https://iceberg.apache.org/spa
 a Spark client, a REST catalog, an S3-compatible warehouse — with the three things that
 Quickstart cannot provide, each change driven by something we measured:
 
+![System under test: an Iceberg client and a catalog server, each versioned, over controlled infrastructure](docs/images/deck/04-system-under-test.png)
+
+*Only the client and the catalog server are release axes; Spark, object storage and the catalog database are controlled infrastructure (deck p. 4).*
+
+
 | | Quickstart | Here |
 |---|---|---|
 | Iceberg **client** release | baked into the image (1.8.1, below the 1.10.1 floor) | `ICEBERG_CLIENT_VERSION`, verified jars |
@@ -28,6 +37,36 @@ Quickstart cannot provide, each change driven by something we measured:
 
 The evidence for each row is in
 [`artifacts/<run-id>/quickstart/INSPECTION.md`](artifacts/).
+
+### How the framework is built
+
+![Framework architecture: spec and lockfile feed the planner, the scenario executor runs plans through adapters and independent oracles](docs/images/deck/18-framework-architecture.png)
+
+*A data-driven planner and a stateful executor: one operation implementation serves every version binding and history (deck p. 18).*
+
+## How tests are generated
+
+Every operation in the inventory is exercised in three modes: alone (Atomic), as part of
+an ordered history on one table at fixed releases (Stateful), and with client or server
+binaries replaced between operations while the table persists (Dynamic).
+
+![Three execution modes: atomic, stateful and dynamic](docs/images/deck/12-execution-modes.png)
+
+*Three ways to exercise the same operation inventory (deck p. 12).*
+
+![Generation algorithm: release manifest and operation inventory combine into bounded workloads and directed release paths](docs/images/deck/08-generation-algorithm.png)
+
+*Workloads and release paths are generated together; every obligation is registered before any capability gating (deck p. 8).*
+
+![Transition enumeration: client and server can each upgrade or roll back; the table state is preserved](docs/images/deck/13-transition-enumeration.png)
+
+*Each directed edge (server or client, upgrade or rollback, adjacent or skip) can be placed between workload operations (deck p. 13).*
+
+## How a result is judged
+
+![Correctness: an operation is compared against expected data, metadata, transaction and durability outcomes before a verdict](docs/images/deck/19-correctness.png)
+
+*An operation must behave as expected, not merely return successfully. A safe, registered rejection can pass a test but never establishes feature support (deck p. 19).*
 
 ## Requirements
 
