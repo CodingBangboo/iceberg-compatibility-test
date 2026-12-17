@@ -773,6 +773,75 @@ addressed each; RL-0058–RL-0067.
 
 ---
 
+## D21 — Dynamic suite bounds: tiers on a reduced multi-transition pool; a candidate pool for Phase 4.5 selection
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implementing (branch `phase4/step7`) |
+| **Decided by** | User, 2026-12-17 |
+| **Refines** | `workload_transition_contract.json#/bounds` (status "proposed_initial_finite_contract_review_before_full_enumeration"); D20 for the Dynamic suite |
+
+**Question put to the user.** Applied literally to the Step 6 pool (5,575 stateful
+workloads × 25 start pairs × V1–V4), every walk of up to four transitions at every
+placement gives ~120M plans (1-edge 192k, 2-edge 2.86M, 3-edge 22.5M, 4-edge 94.8M;
+measured by enumeration, not formula). Admission costs ~0.3 ms per plan. Options:
+contract tiers on the whole pool (~4.5M), **tiers on a smaller pool**, 1–2 edges only,
+or count-only to 4.
+
+**The decision, quoted.** Option chosen: "Tiers, smaller pool". Then:
+
+> "Proceed with Option 2 for candidate suite generation.
+>
+> However, the final Dynamic Suite execution budget will likely be only a few thousand
+> tests. Preserve the larger candidate pool and its coverage metadata so that Phase 4.5
+> can perform deterministic, coverage-guided test selection based on measured
+> execution costs.
+>
+> Distinguish generated, selected, admitted, and executed coverage. Do not claim
+> exhaustive empirical coverage for unexecuted candidates."
+
+**What it means in the code** (`planner/dynamic_suite.py`):
+
+- *Workload pool*: every Step 6 Stateful test with a test (curated and selected search
+  histories), at its own start pair and initial format. Nothing is re-searched.
+- *Meaningful boundary* (agent's operationalisation of contract `bounds.placement`):
+  after a completed operation and before the next. A non-empty root (base, typed or a
+  recipe root, built by the starting binaries) counts as completed production, so
+  boundary 0 is meaningful there. That is the curated seed shape: history by the old
+  binary, transition, target by the new one. Never inside fixture-production steps,
+  never after the last operation (nothing would consume the new binary).
+- *Edges*: all four directions, adjacent and skip, over the stable releases and the
+  frozen main build (`directed_edges`, 200 edges). A walk that touches main is in the
+  `experimental_main` lane; a stable walk at V4 is in `experimental_v4`.
+- *T1, complete*: every 1-edge walk × every meaningful boundary × every pool test.
+- *Multi-transition pool*: all curated tests, plus, per start pair and format, the
+  first selected search history satisfying each of the six pattern predicates.
+- *T2*: every ordered 2-edge walk (mixed both orders, loops, repeated, partial reverse)
+  × every pair of distinct boundaries; plus the same-boundary placement for mixed-order
+  and direct-loop walks, as the contract's explicitly modelled no-write controls.
+- *T3/T4*: closed walks (back to the start node) of adjacent edges. Length 3 has none
+  (with adjacent edges, a closed walk is even); length 4 at every 4-combination of
+  distinct boundaries.
+- *Session lanes*: a plan whose transitions are all server transitions exists twice:
+  `retained` (one client application spans the replacements) and `fresh`, its control.
+- *Restart controls*: per pool test and boundary, a same-pin client and server restart
+  (0 transitions). Every dynamic test references its restart and baseline controls.
+- *Multi-actor lane*: per multi-transition-pool test, client edge and boundary, a second
+  live Spark client at the target release runs the suffix while the first stays live,
+  then the first reads.
+- *Coverage metadata*: every candidate carries the features Phase 4.5 selects on
+  (directions, ordering class, placement class, release lane, patterns, operations,
+  format, session, tier). Summaries keep **generated**, **selected**, **admitted** and
+  **executed** coverage apart. Nothing unexecuted is reported as empirical coverage.
+
+**Measured size before implementation** (from the Step 6 manifest): T1 243,000; T2
+479,600; T4 81,760; retained duplicates 228,100; restart controls 60,750;
+multi-actor 18,200; about 1.11M plans. The ~300–500k estimate given in the question
+missed the root boundary and the retained lane. The user was told the measured figure
+before work went on.
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible
