@@ -144,6 +144,24 @@
     },
     {
       "key": {
+        "operation_id": "SCHEMA.add_optional",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SCHEMA.add_optional(name=c_add,type=string) on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.58b69bbc5bbcd35b093d.json",
+        "result_sha256": "1995dd1654e31d1ee1a7ced2f427c1b831b9d9f662c58568aed1801b4916585e",
+        "candidate_id": "AT.58b69bbc5bbcd35b093d",
+        "case_id": "CASE.AT.58b69bbc5bbcd35b093d.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "SCHEMA.comment",
         "client": "1.12.0",
         "server": "1.12.0",

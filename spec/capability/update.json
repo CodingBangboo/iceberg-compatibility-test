@@ -72,6 +72,24 @@
     },
     {
       "key": {
+        "operation_id": "UPDATE.cow",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.cow on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.673b827dc486bb35054e.json",
+        "result_sha256": "f52b2f66d98920b9a8bb6e5907c32f579989414d3d3a59f9d6103677865ce66e",
+        "candidate_id": "AT.673b827dc486bb35054e",
+        "case_id": "CASE.AT.673b827dc486bb35054e.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "UPDATE.nested",
         "client": "1.12.0",
         "server": "1.12.0",

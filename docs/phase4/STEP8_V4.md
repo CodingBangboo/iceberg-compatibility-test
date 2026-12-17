@@ -58,7 +58,29 @@ the upgrade into V4), always in an experimental lane, and adapters outside famil
 discovery (`adapters/v4_variants.py`), so the Stateful search pool, and with it every
 adopted history, is unchanged.
 
-<!-- STEP8-VARIANTS -->
+| Variant | Feature | Cell | How | Expected outcome (basis) |
+|---|---|---|---|---|
+| `FORMAT.v4_snapshot_timestamp_ahead` | V4-F02 | V4 | helper `snapshot-timestamp --offset-ms 1` (public API: `SnapshotParser`, `TableMetadata.Builder.setBranchSnapshot`, `TableOperations.commit`) | accepted everywhere (positive control); probe |
+| `FORMAT.v4_snapshot_timestamp_behind` | V4-F02 | V4 | the same, `--offset-ms -1` | main client: client-local `ValidationException` (ER-FORMAT-V4-001, guard `TableMetadata.java` 1265); stable client through a main server: server-side 400 → `BadRequestException` (ER-FORMAT-V4-002, post-observation, source-grounded); stable/stable: no check exists, probe |
+| `FORMAT.v4_manifest_layout` | V4-F05 / F14 / F08 | V4 | one Spark SQL append | graded: rows, every snapshot's file pointer exists; **observed, not graded**: the encoding of each level against V4-R01 |
+| `FORMAT.v4_upgrade_3_4` | V4-F01 | V3 | `ALTER TABLE … SET TBLPROPERTIES ('format-version'='4')` (the existing upgrade adapter, bound 3 → 4) | probe; format evolution into the draft format, which no suite reached before (inventory: upgrade_1_2, upgrade_2_3 only) |
+| `FORMAT.v4_geo_bounds` | V4-F09 | V4 | helper `geo-append`: geometry column via the schema API, two points via `Parquet.writeData` + `GenericParquetWriter`, `newAppend` | the points' bounding box (x/y little-endian doubles) as typed `content_stats` in main's root manifest, or in the legacy bound maps of a stable writer; read from object storage only (Spark 3.5 has no geometry type) |
+| `FORMAT.v4_relative_location` | V4-F03 | V4 | disposition | BLOCKED_FIXTURE: no writer emits a relative path at any audited ref; no REST update unsets a location (javap) |
+| `FORMAT.v4_column_files` | V4-F07 | V4 | disposition | BLOCKED_FIXTURE: `ColumnFile`/`ColumnFileStruct` are package-private on main; no writer (javap) |
+| `FORMAT.v4_vector_type` | V4-F10 | V4 | disposition | KNOWN_UNSUPPORTED: specified, not implemented |
+| `FORMAT.v4_constraints` | V4-F11 | V4 | disposition | KNOWN_UNSUPPORTED: specified, not implemented |
+| `FORMAT.v4_write_default_expression` | V4-F12 | V4 | disposition | KNOWN_UNSUPPORTED: specified, not implemented; the only guard is in spark/v4.2, not this harness's Spark 3.5 runtime |
+
+V4-F13 (equality deletes at V4, unresolved) needs no variant: `DELETE.equality_*` and
+`MAINT.rewrite_delete_manifests` at V4 are probes, and their outcome is the measurement.
+V4-F04/F06/F08 (main writes, stable reads) are the stable-client × main-server cells and
+the Dynamic suite's client rollbacks from main.
+
+The helper (`infra/fixture-helper/FixtureHelper.java`, v5) never grades. Its commands
+run on the client container against the jars of the release under test, as the
+operation itself (`FIXTURE-HELPER <command> …`, a `DataPlaneAdapter` route), and every
+result records the helper source sha256 it was built from.
+
 
 ## 4. Generation and execution admission
 

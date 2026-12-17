@@ -108,6 +108,24 @@
     },
     {
       "key": {
+        "operation_id": "PART.add_identity",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.add_identity(source=p,transform=identity) on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.e5a1edce028e87607983.json",
+        "result_sha256": "4855840e9cddadf5e84fc09a7a56a99b425a00867e4d48e5b5d3c550fb2c102d",
+        "candidate_id": "AT.e5a1edce028e87607983",
+        "case_id": "CASE.AT.e5a1edce028e87607983.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "PART.add_named",
         "client": "1.12.0",
         "server": "1.12.0",
