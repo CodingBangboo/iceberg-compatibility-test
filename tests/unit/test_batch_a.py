@@ -430,6 +430,9 @@ class FakeProbe:
     def tables(self, ns):
         return {t for n, t in self.tables_ if n == ns}
 
+    def table_names(self, ns):  # the fake catalog holds no views
+        return self.tables(ns)
+
     def pointer(self, ns, table):
         return self.tables_.get((ns, table))
 

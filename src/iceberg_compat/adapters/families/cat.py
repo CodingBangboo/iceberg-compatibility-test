@@ -98,6 +98,10 @@ class ConfigDefaults(CatOp):
     did. A client that predates the property (1.10.1) always sends ``%1F``.
     """
 
+    #: Catalog configuration / listing: the requested table format does not reach it
+    #: (its tables are created with the server default). Atomic suite: format N/A.
+    format_independent = True
+
     NS = "p4e_cfg"
     CHILD = "n1"
     CLIENT_CONF = ["--conf", f"spark.sql.catalog.{spark.CATALOG}.namespace-separator=%1F"]
@@ -213,6 +217,10 @@ class EndpointDiscovery(CatOp):
 class Pagination(CatOp):
     """SHOW TABLES with ``rest-page-size=2`` over 5 tables: no missing or duplicate id."""
 
+    #: Catalog configuration / listing: the requested table format does not reach it
+    #: (its tables are created with the server default). Atomic suite: format N/A.
+    format_independent = True
+
     NS = "p4e_page"
     CONF = ["--conf", f"spark.sql.catalog.{spark.CATALOG}.rest-page-size={PAGE_SIZE}"]
 
@@ -253,12 +261,15 @@ class Pagination(CatOp):
 
     def run_surface(self, ctx, state, args, statements, jars, prepared=None) -> SurfaceResult:
         run = sp.run_sql(ctx, jars, statements, extra_conf=self.CONF)
-        return SurfaceResult(run.returncode, run.stdout, run.stderr, [],
-                             {"rows": sp.text_rows(run.stdout)})
+        # Every non-empty stdout line: SHOW TABLES rows are bare names, without a tab.
+        rows = [line.split("\t") for line in run.stdout.splitlines() if line.strip()]
+        return SurfaceResult(run.returncode, run.stdout, run.stderr, [], {"rows": rows})
 
     def verify_success(self, ctx, state, args, run, jars, prepared=None, mutate=False) -> dict:
-        listed = [row[1] for row in (getattr(run, "evidence", {}) or {}).get("rows") or []
-                  if len(row) >= 2 and row[0] == self.NS]
+        # spark-sql prints SHOW TABLES as bare names (RL-0051); see show_tables_names.
+        from .table import show_tables_names
+        listed = show_tables_names((getattr(run, "evidence", {}) or {}).get("rows") or [],
+                                   self.NS)
         expected = sp.catalog_names(ctx, self.NS).get("tables") or []
         if mutate:
             expected = expected + ["p4e_phantom"]

@@ -220,11 +220,21 @@ class MigOp(SurfaceAdapter):
                                   f"source_table => '{session}')")
         else:
             source = target if kind != "register" else f"{state.namespace}.{self.name('_src')}"
+            # DROP TABLE does not purge, and the table is re-created at the same
+            # location, so objects of an earlier run stay under the prefix. Only what
+            # this fixture writes is its data (RL-0056, MEASURED: run-s5-postfix).
+            name = self.name("_src") if kind == "register" else self.name()
+            prepared["preexisting_data_objects"] = sp.list_prefix(
+                ctx, f"{state.namespace}/{name}/data/")
             statements += [f"DROP TABLE IF EXISTS {target}", f"DROP TABLE IF EXISTS {source}",
                            f"CREATE TABLE {source} ({SCHEMA_SQL}) USING iceberg "
                            f"TBLPROPERTIES ('format-version'='{fmt}')"]
             for batch in SOURCE_BATCHES:
-                statements.append(f"INSERT INTO {source} VALUES {_values(batch)}")
+                # One data file per commit (the validation counts them): without the
+                # hint Spark may split a VALUES insert across tasks (RL-0054, MEASURED:
+                # 3 files for 2 commits in run-s5-representative on client 1.10.1).
+                statements.append(f"INSERT INTO {source} SELECT /*+ COALESCE(1) */ * "
+                                  f"FROM VALUES {_values(batch)} AS v(id, p, v, note)")
         produced = sp.run_sql(ctx, jars, statements, extra_conf=RESOLVING_IO)
         if not produced.ok:
             raise FixtureInvalid(self.operation_id,
@@ -298,8 +308,11 @@ class MigOp(SurfaceAdapter):
                        table_uuid=metadata.get("table-uuid"), location=metadata.get("location"),
                        metadata_files=log + [entry.get("metadata_location")],
                        snapshot_ids=[s.get("snapshot-id") for s in snaps])
-            data = sp.list_prefix(ctx, f"{state.namespace}/{name}/data/")
+            before = set(prepared.get("preexisting_data_objects") or [])
+            data = [k for k in sp.list_prefix(ctx, f"{state.namespace}/{name}/data/")
+                    if k not in before]
             out["data_objects"] = data
+            out["preexisting_data_objects_ignored"] = len(before)
             checks["data_files_in_storage"] = check(len(data) == want, want, data)
         result = verdict(checks, **out)
         if not result["match"]:

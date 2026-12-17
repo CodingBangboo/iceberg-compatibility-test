@@ -88,11 +88,25 @@ that family:
 |---|---|---|---|
 | `CAT.config_defaults` (nested namespace) | E | **controlled**: the identical statements from client 1.10.1 succeed with exact rows against the Lakekeeper control (ADR-0006), so the cause is the Apache fixture's Jetty | `FAIL_COMPATIBILITY`, attributed to the fixture |
 | `CDC.changelog` | D | **signature only**: `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}`; passes on 1.12.0 × 1.12.0, and MAINT passes on the failing cell. Request path not captured and not run against Lakekeeper, so the attribution is by signature, not controlled | `FAIL_COMPATIBILITY`; attribution provisional (RL-D-012) |
+| `CDC.net_changes` | D (found in Step 5) | **signature only**: the same `BadRequestException: Malformed request: {"message":"Suspicious Path Character"}` from `CALL system.create_changelog_view(..., net_changes => true)` on client 1.10.1 × server 1.12.0, **V1** (Step 5 representative atomic run `run-s5-representative`). No mutation (reconciliation: pointer unchanged, no new snapshot). Not run against Lakekeeper | `FAIL_COMPATIBILITY`; attribution provisional, by signature |
 
 F-01's verdict and attribution are unchanged. Its *scope* grows: any operation whose
 request path carries the 1.10.1 client's `%1F` namespace separator is exposed, not only
 metadata tables. Client 1.12.0 also failed against Lakekeeper for `CAT.config_defaults`
 (`No content to map`), which is recorded and not interpreted here. Batch E ledger RL-E-013.
+
+---
+
+## F-P4-04 (candidate, not interpreted): streaming read on client 1.10.1 cannot write its offset to a local checkpoint
+
+`STREAM.read_start`, client 1.10.1 × server 1.12.0, V2 (Step 5 representative atomic
+run, `run-s5-representative`): `FAIL_COMPATIBILITY` as graded. The client raised
+`ValidationException: Invalid S3 URI, cannot determine scheme:
+file:/tmp/p4e/stream/.../checkpoint/sources/0/offsets/0`; no mutation, ordinary server
+log. Client-local: it is not server evidence. The same adapter passes on client 1.12.0
+(Batch E). **Attribution open (RL-0055):** a client-release difference, or the harness's
+choice of a local checkpoint next to an S3FileIO catalog? Controls still to run: the
+1.10.1 × 1.10.1 diagonal and an `s3://` checkpoint.
 
 ---
 

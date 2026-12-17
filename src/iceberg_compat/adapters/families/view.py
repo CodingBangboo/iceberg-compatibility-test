@@ -125,6 +125,10 @@ class ViewOp(SurfaceAdapter):
         self.operation_id = operation_id
         self.spec = SPECS[operation_id]
         self.negative = operation_id == "VIEW.invalid_replace"
+        # A view has its own metadata format, so view operations are format-independent
+        # (module docstring), except VIEW.query, which reads the base table's rows
+        # through the view after appending to it: the table format reaches it.
+        self.format_independent = operation_id != "VIEW.query"
 
     # -- naming -----------------------------------------------------------------
     def view(self, state) -> str:

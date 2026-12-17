@@ -174,6 +174,12 @@ class BaseAdapter:
     evidenced_formats: tuple[int, ...] | None = (1, 2, 3, 4)
     #: Pattern tags this operation contributes to (addendum section 5.1).
     tags: tuple[str, ...] = ()
+    #: True only for a genuinely non-table operation: the requested table format does
+    #: not reach it (namespaces, catalog configuration and listing, views, whose
+    #: metadata has its own format). The atomic suite (Phase 4 Step 5) registers such
+    #: an operation once per release pair with format N/A, instead of once per table
+    #: format, and never counts N/A as format coverage (guide 5.1).
+    format_independent: bool = False
     # D17's blanket `search_excluded` flag was removed by D19 (user, 2026-12-16):
     # every adapter is eligible for the generated-history search. What replaces it is
     # per-state and justified: `model_contract` (where this adapter's model and
