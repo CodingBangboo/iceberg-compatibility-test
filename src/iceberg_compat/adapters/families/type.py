@@ -25,6 +25,9 @@ from datetime import datetime, timezone
 from typing import Iterable
 
 from ..base import Applicability, Decision, Effect, _fq
+from ._dataplane import DataPlaneAdapter
+from ._nested import NESTED_NULL_SPEC
+from ._v3 import HELPER_SPECS_TYPE
 from ._evolution import (
     EvolutionAdapter,
     append_rows,
@@ -188,4 +191,7 @@ ADAPTERS = (
     TypedRoundtrip("TYPE.utc_timestamp"),
     TypedRoundtrip("TYPE.local_timestamp"),
     CaseCollision(),
+    # D20 gap closure (families/_nested.py).
+    DataPlaneAdapter(NESTED_NULL_SPEC),
+    *(DataPlaneAdapter(spec) for spec in HELPER_SPECS_TYPE),
 )

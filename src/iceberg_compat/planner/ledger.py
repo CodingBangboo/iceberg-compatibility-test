@@ -51,6 +51,9 @@ class Obligation:
     case_id: str | None = None
     step_decisions: tuple[dict, ...] = ()
     verification_points: tuple[dict, ...] = ()
+    #: D20: per pending step, the measured-evidence key it waits for and the atomic
+    #: candidate IDs whose recorded pass would supply it.
+    pending_atomic_evidence: tuple[dict, ...] = ()
 
     def as_dict(self) -> dict:
         return {
@@ -72,6 +75,7 @@ class Obligation:
             "reasons": list(self.reasons),
             "step_decisions": list(self.step_decisions),
             "verification_points": list(self.verification_points),
+            "pending_atomic_evidence": list(self.pending_atomic_evidence),
         }
 
 

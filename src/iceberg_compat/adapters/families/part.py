@@ -148,9 +148,12 @@ class CreatePartitioned(EvolutionAdapter):
             return Decision(Applicability.NOT_APPLICABLE, "table already exists")
         if not state.table.namespace_exists:
             return Decision(Applicability.NOT_APPLICABLE, "namespace does not exist")
-        if int(args.get("format_version", 0)) not in (1, 2, 3):
-            return Decision(Applicability.NOT_APPLICABLE,
-                            "adopted formats only (V1-V3); V4 is the experimental lane")
+        # D20: no format restriction here. V4 is a reporting lane (atomic_suite
+        # LANE_EXPERIMENTAL_V4), not an applicability rule; outside
+        # `evidenced_formats` the adapter has no claim and the V4 cell is a specified
+        # test blocked on capability evidence, never NOT_APPLICABLE.
+        if int(args.get("format_version", 0)) < 1:
+            return Decision(Applicability.NOT_APPLICABLE, "no table format bound")
         return Decision(Applicability.APPLICABLE)
 
     def _model_rows(self) -> list[dict]:

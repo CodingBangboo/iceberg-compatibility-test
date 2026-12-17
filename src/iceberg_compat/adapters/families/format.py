@@ -25,6 +25,8 @@ from typing import Iterable
 
 from ...planner.state import ArtifactExpectation, SchemaModel, TypedMultiset
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq, _literal
+from ._dataplane import DataPlaneAdapter
+from ._v3 import DEFAULT_SPECS, HELPER_SPECS_FORMAT, LINEAGE_SPEC
 from ._evolution import EvoTableState, EvolutionAdapter, needs_table, negative_effect, set_property
 
 FAMILY = "FORMAT"
@@ -339,4 +341,6 @@ ADAPTERS = (
     MorDeleteAfterFormat("FORMAT.v2_delete_after_upgrade", 2, needs_upgrade_from_v1=True),
     MorDeleteAfterFormat("FORMAT.v3_dv", 3, needs_upgrade_from_v1=False),
     OlderReader(),
+    # D20 gap closure: V3 probes, no prior claim (families/_v3.py).
+    *(DataPlaneAdapter(spec) for spec in DEFAULT_SPECS + (LINEAGE_SPEC,) + HELPER_SPECS_FORMAT),
 )

@@ -1,11 +1,11 @@
 {
   "accounting": "Phase 4 Step 4: every inventory operation has an adapter or an evidence-backed disposition (gate P4-02)",
   "after": {
-    "ADAPTER": 318,
-    "BLOCKED_FIXTURE": 12,
+    "ADAPTER": 331,
+    "BLOCKED_FIXTURE": 2,
     "KNOWN_UNSUPPORTED": 3,
     "NOT_APPLICABLE": 5,
-    "UNKNOWN": 4
+    "UNKNOWN": 1
   },
   "before": {
     "ADAPTER": 14,
@@ -18,10 +18,10 @@
       "NOT_APPLICABLE": 2
     },
     "B": {
-      "ADAPTER": 63,
-      "BLOCKED_FIXTURE": 11,
+      "ADAPTER": 76,
+      "BLOCKED_FIXTURE": 1,
       "KNOWN_UNSUPPORTED": 3,
-      "UNKNOWN": 4
+      "UNKNOWN": 1
     },
     "C": {
       "ADAPTER": 46
@@ -334,18 +334,14 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "evidence": "Whether the pinned Spark 3.5 + Iceberg 1.10-1.12 client can set an initial-default (ALTER TABLE ADD COLUMN ... DEFAULT) on a V3 table is not established; Spark 3.5 accepts DEFAULT only for catalogs declaring column-default support. Needs a probe adapter run; until then UNKNOWN, never an expected rejection.",
       "operation_id": "FORMAT.v3_default_read",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "UNKNOWN"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "FORMAT",
-      "evidence": "As FORMAT.v3_default_read, for write-default.",
       "operation_id": "FORMAT.v3_default_write",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "UNKNOWN"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -380,10 +376,8 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "evidence": "Reading _row_id / _last_updated_sequence_number through Spark 3.5 with these pins is not established, and 'across rewrites' needs MAINT (Batch D). The metadata half (next-row-id / first-row-id) is checkable by metadata_facts (key next_row_id_delta) once an adapter is written.",
       "operation_id": "FORMAT.v3_row_lineage",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "UNKNOWN"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -396,10 +390,8 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "evidence": "An 'unknown'-typed column cannot be created through Spark SQL; it needs a non-Spark producer (Step 6 / fixture helper). SOURCE FINDING (not measured): the read side differs by client pin: TypeToSparkType at apache-iceberg-1.10.1 has no UNKNOWN case and throws UnsupportedOperationException('Cannot convert unknown type to Spark: ...') from its default branch, while 1.11.0 and 1.12.0 map UNKNOWN to Spark NullType (line 128). A 1.10.x reader of such a V3 table is therefore expected to fail where 1.11+ reads nulls; this is a candidate cross-version difference for Phase 5, recorded here so it is not lost.",
       "operation_id": "FORMAT.v3_unknown",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1388,10 +1380,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement.",
       "operation_id": "SCHEMA.add_array_element_field",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1410,10 +1400,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement.",
       "operation_id": "SCHEMA.add_map_value_field",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1425,10 +1413,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement.",
       "operation_id": "SCHEMA.add_nested",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1454,10 +1440,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement.",
       "operation_id": "SCHEMA.drop_nested",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1476,10 +1460,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Needs two REQUIRED primitive columns; base has one (id). Fixture 'typed' needs columns the base fixture cannot be evolved into with Spark DDL: Iceberg refuses to add a REQUIRED column to an existing table without a default or allowIncompatibleChanges (SchemaUpdate.addColumn, Preconditions at line 161, apache-iceberg-1.12.0: 'defaultValue != null || isOptional || allowIncompatibleChanges'), and optional -> required is refused (Spark CheckAnalysis 1499-1504, _LEGACY_ERROR_TEMP_2330; Iceberg SchemaUpdate 253-254). The table must be created with that schema: owner Step 6 fixture recipe (or a CREATE-with-schema root in prepare_root).",
       "operation_id": "SCHEMA.identifier_composite",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1491,10 +1473,9 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Needs a REQUIRED float/double column: an OPTIONAL float would be refused by the earlier 'not a required field' check (Schema.validateIdentifierField, line 176 vs 180 at 1.12.0), which would not test the float guard. Fixture 'typed' needs columns the base fixture cannot be evolved into with Spark DDL: Iceberg refuses to add a REQUIRED column to an existing table without a default or allowIncompatibleChanges (SchemaUpdate.addColumn, Preconditions at line 161, apache-iceberg-1.12.0: 'defaultValue != null || isOptional || allowIncompatibleChanges'), and optional -> required is refused (Spark CheckAnalysis 1499-1504, _LEGACY_ERROR_TEMP_2330; Iceberg SchemaUpdate 253-254). The table must be created with that schema: owner Step 6 fixture recipe (or a CREATE-with-schema root in prepare_root).",
       "operation_id": "SCHEMA.identifier_float",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "registered_expected_rejections": 1,
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1550,10 +1531,8 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement. Curated INT.nested_rename also needs READ.nested_projection (Batch A).",
       "operation_id": "SCHEMA.rename_nested",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1982,10 +1961,8 @@
     {
       "batch": "B",
       "category": "TYPE",
-      "evidence": "Fixture 'nested' (struct / list<struct> / map<.., struct>) has no recipe: planner/workloads.MODELLED_FIXTURES = {empty, base}, and Batch B's AddColumn binds primitive types only. Second, independent blocker: the row oracle cannot compare nested values at all: services/attest._multiset hashes each row's values, and a struct/list/map read back through to_json is a dict/list (unhashable, TypeError). Owner: Step 6 (fixture recipe) + a shared row-oracle change (coordinator). Not an Iceberg capability statement.",
       "operation_id": "TYPE.nested_null",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "B",
@@ -1997,10 +1974,8 @@
     {
       "batch": "B",
       "category": "TYPE",
-      "evidence": "Spark SQL has no UUID type and Iceberg's Spark schema conversion never produces one (SparkTypeToType), so a uuid column cannot be created through the client under test; Iceberg reads UUID as Spark STRING (TypeToSparkType 'case UUID: return StringType', apache-iceberg-1.10.1 and 1.12.0). Reading one needs a table written by a non-Spark producer: owner Step 6 fixture recipe (infra/fixture-helper/ can write it with the public Java API).",
       "operation_id": "TYPE.uuid",
-      "source": "spec/reconciliation/batches/batch-b-dispositions.json",
-      "status": "BLOCKED_FIXTURE"
+      "status": "ADAPTER"
     },
     {
       "batch": "A",
@@ -2317,7 +2292,7 @@
     }
   ],
   "operations_with_measured_evidence": 71,
-  "registered_expected_rejection_entries": 35,
+  "registered_expected_rejection_entries": 36,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",
     "NO_ADAPTER is unfinished work, never a blocker.",

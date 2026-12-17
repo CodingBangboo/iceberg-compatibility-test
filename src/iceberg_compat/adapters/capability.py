@@ -148,6 +148,7 @@ def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
             f"{decision.reason or 'unstated'})",
             evidence="D11 / A-P4-1: stateful and dynamic admission need a measured "
                      "spec/capability entry",
+            pending_measurement=True,  # D20: pending atomic evidence, not a real unknown
         )
     return decision
 

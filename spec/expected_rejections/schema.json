@@ -204,6 +204,37 @@
         "note": "Registered from the pinned Spark source before any schema_merge run (harness-gap work after Step 4)."
       },
       "exception_note": "TYPE TOKEN as ER-SCHEMA-001: the bracketed Spark error class is the observable type identity (D15)."
+    },
+    {
+      "id": "ER-SCHEMA-007",
+      "feature": "SCHEMA.identifier_float",
+      "description": "ALTER TABLE ... SET IDENTIFIER FIELDS f where f is a REQUIRED double. SetIdentifierFieldsExec calls table.updateSchema().setIdentifierFields(...).commit(); SchemaUpdate.applyChanges validates every identifier with Schema.validateIdentifierField before any commit request is built.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.identifier_float"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot add field f as an identifier field: must not be float or double field"
+      },
+      "request_boundary": "client-local (Iceberg SchemaUpdate.apply inside the Spark client), as ER-SCHEMA-005: no commit request is sent.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0 (the four stable client pins), read from the attested client jars infra/jars/<release>/iceberg-spark-runtime-3.5_2.12-<release>.jar",
+        "path": "api/src/main/java/org/apache/iceberg/Schema.java (validateIdentifierField), called from core/src/main/java/org/apache/iceberg/SchemaUpdate.java",
+        "line": "Schema.java checkArgument(... \"Cannot add field %s as an identifier field: must not be float or double field\") spans lines 172-175 (1.10.1, 1.10.2) and 178-181 (1.11.0, 1.12.0), from the compiled class's LineNumberTable (javap -l: the ldc of the message at bytecode offset 94 lies between the entries for those lines). The message string is present in all five client builds, including main-3c9c63e64aea.",
+        "precondition_order": "field exists, is primitive and is required (f DOUBLE NOT NULL) precede it, so this is the first failing check",
+        "exception_construction": "relocated Guava Preconditions.checkArgument throws java.lang.IllegalArgumentException"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the compiled pinned sources before any run of the new adapter; type and message are derived, not observed."
+      }
     }
   ]
 }

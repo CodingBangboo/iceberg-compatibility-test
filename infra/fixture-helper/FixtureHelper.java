@@ -58,7 +58,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "1");
+    out.put("helper_version", "2");
     try {
       switch (command) {
         case "equality-delete":
@@ -69,6 +69,9 @@ public final class FixtureHelper {
           break;
         case "capabilities":
           out.putAll(capabilities());
+          break;
+        case "add-column":
+          out.putAll(addColumn(opts));
           break;
         default:
           out.put("status", "USAGE_ERROR");
@@ -110,6 +113,48 @@ public final class FixtureHelper {
     String namespace = require(opts, "namespace");
     String name = require(opts, "table");
     return catalog.loadTable(TableIdentifier.of(Namespace.of(namespace), name));
+  }
+
+  // ----------------------------------------------------------- add column
+
+  /**
+   * Add one optional column of a type Spark SQL cannot express, through the Iceberg
+   * schema API of the release under test (D20 Step 5): ``uuid`` (Spark has no UUID type
+   * and never produces one) and ``unknown`` (V3; no Spark DDL creates it).
+   *
+   * Only the two types named here are accepted; anything else is a USAGE_ERROR rather
+   * than a guess. The result reports the field id and type Iceberg assigned; the Python
+   * harness re-reads metadata.json to verify it independently.
+   */
+  private static Map<String, Object> addColumn(Map<String, String> opts) {
+    Map<String, Object> out = new LinkedHashMap<>();
+    String column = require(opts, "column");
+    String typeName = require(opts, "type");
+    org.apache.iceberg.types.Type type;
+    switch (typeName) {
+      case "uuid":
+        type = Types.UUIDType.get();
+        break;
+      case "unknown":
+        type = Types.UnknownType.get();
+        break;
+      default:
+        out.put("status", "USAGE_ERROR");
+        out.put("message", "add-column supports only uuid and unknown, got " + typeName);
+        return out;
+    }
+    RESTCatalog catalog = catalog(opts);
+    Table table = loadTable(opts, catalog);
+    table.updateSchema().addColumn(column, type).commit();
+    table.refresh();
+    Types.NestedField field = table.schema().findField(column);
+    out.put("status", "OK");
+    out.put("column", column);
+    out.put("field_id", field.fieldId());
+    out.put("type", field.type().toString());
+    out.put("format_version", ((org.apache.iceberg.HasTableOperations) table)
+        .operations().current().formatVersion());
+    return out;
   }
 
   // ------------------------------------------------------- equality deletes

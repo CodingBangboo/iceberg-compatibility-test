@@ -942,6 +942,7 @@ FIXTURE_COMPONENTS: tuple[tuple[str, bool, Callable | None], ...] = (
     ("main_diverged", True, None),
     ("wap", True, None),
     ("tagged", True, _rule_ref_free(TAG)),
+    ("helper_column(", True, _rule_base_root),  # D20: column added by the fixture helper
     ("history", True, _rule_base_root),
     ("expired", True, _rule_base_root),
     ("append", True, None),   # only after "history" (base root)

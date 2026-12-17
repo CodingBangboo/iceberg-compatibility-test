@@ -43,6 +43,8 @@ from ._evolution import (
     with_schema,
 )
 from ...planner.state import SchemaField
+from ._dataplane import DataPlaneAdapter
+from ._nested import KEY_SPECS, NESTED_SPECS
 
 FAMILY = "SCHEMA"
 
@@ -1017,4 +1019,6 @@ ADAPTERS = (
     SchemaMerge("SCHEMA.schema_merge_add", "add"),
     SchemaMerge("SCHEMA.schema_merge_missing", "missing"),
     SchemaMerge("SCHEMA.schema_merge_disabled", "disabled"),
+    # D20 gap closure: nested-schema and typed-key adapters (families/_nested.py).
+    *(DataPlaneAdapter(spec) for spec in NESTED_SPECS + KEY_SPECS),
 )

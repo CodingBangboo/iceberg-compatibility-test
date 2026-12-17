@@ -607,6 +607,46 @@ def generator_settings(ctx: Context, spec_freeze: dict | None,
 
 
 # ---------------------------------------------------------------------------------
+# D20: links from a pending stateful/dynamic step to the atomic obligations
+# ---------------------------------------------------------------------------------
+
+_LINK_CONTEXTS: dict = {}
+
+
+def link_context(repo: Path, inputs: PlanInputs) -> Context:
+    """The atomic generator context used to name unblocking atomic obligations.
+
+    Built once per inputs object. The atomic tier is fixed by D13 (probes), so the
+    capability policy only affects atomic *statuses*, never the candidate IDs linked.
+    """
+    key = id(inputs)
+    ctx = _LINK_CONTEXTS.get(key)
+    if ctx is None or ctx.inputs is not inputs:
+        ctx = build_context(repo, inputs, Settings(capability_policy="measured"))
+        _LINK_CONTEXTS.clear()
+        _LINK_CONTEXTS[key] = ctx
+    return ctx
+
+
+def atomic_links(ctx: Context, operation_id: str, client: str, server: str,
+                 table_format: int | None) -> list[str]:
+    """Atomic candidate IDs whose recorded pass supplies the measured evidence key
+    (operation x client x server x format) a pending step waits for.
+
+    Every binding of the cell is listed: `capability-record` keys evidence per cell,
+    not per binding, so any of them unblocks the key. A format-independent operation
+    links to its N/A cell. Empty means no atomic test can supply that key (the cell
+    is refused); the caller reports that, never invents a link.
+    """
+    cell = None if scope_of(ctx, operation_id) == SCOPE_FORMAT_INDEPENDENT else table_format
+    out = []
+    for t in templates(ctx, operation_id, cell):
+        if t.action is not None:
+            out.append(_candidate(ctx, t, client, server))
+    return out
+
+
+# ---------------------------------------------------------------------------------
 # replay
 # ---------------------------------------------------------------------------------
 
@@ -614,15 +654,25 @@ class ReplayMismatch(RuntimeError):
     """A manifest line no longer rebuilds to the same identity."""
 
 
-def materialize(ctx: Context, record: dict) -> dict:
-    """An executable atomic plan from one manifest line (re-derived, then checked).
+class NoTest(ValueError):
+    """The obligation has no test: a refusal (inapplicable, unsupported, blocked
+    fixture or artifact) with its recorded reason. Never an implementation gap
+    hidden as a test."""
 
-    The plan is rebuilt from the spec and the adapters, never from the line's own
+
+class NotAdmitted(ValueError):
+    """The test is fully specified but not admitted for execution (D20)."""
+
+
+def specify(ctx: Context, record: dict) -> dict:
+    """The fully specified test for one manifest line, admitted or not (D20).
+
+    The test is rebuilt from the spec and the adapters, never from the line's own
     fields; the line only selects it. If the rebuilt identity differs, the manifest is
-    stale for this code and the case is refused.
+    stale for this code and the case is refused (`ReplayMismatch`). Specification is
+    independent of admission: a blocked test is returned with its status; an
+    obligation with no test raises `NoTest`.
     """
-    if record["status"] not in ADMITTED_STATUSES:
-        raise ValueError(f"{record['candidate_id']} is {record['status']}, not admitted")
     pair_kind = "main" if ctx.main_release in (record["client"], record["server"]) else "stable"
     candidates = templates(ctx, record["operation_id"], record["initial_format"])
     if record["binding_index"] >= len(candidates):
@@ -634,9 +684,121 @@ def materialize(ctx: Context, record: dict) -> dict:
         if rebuilt[key] != record[key]:
             raise ReplayMismatch(f"{record['candidate_id']}: {key} rebuilt as "
                                  f"{rebuilt[key]!r}, manifest has {record[key]!r}")
+    if t.action is None:
+        raise NoTest(f"{record['candidate_id']} is {record['status']}: {record['reason']}")
     return {"record": rebuilt, "template": t,
             "schedule": (("operation", t.action),),
-            "workload": _workload(t)}
+            "workload": _workload(t),
+            "executable": rebuilt["status"] in ADMITTED_STATUSES and bool(rebuilt["case_id"])}
+
+
+def materialize(ctx: Context, record: dict) -> dict:
+    """An *executable* atomic plan: `specify`, then execution admission (D11/D13)."""
+    spec = specify(ctx, record)
+    if not spec["executable"]:
+        raise NotAdmitted(f"{record['candidate_id']} is {record['status']}, not admitted "
+                          "(fully specified: see `atomic-suite export`)")
+    return spec
+
+
+def export_record(ctx: Context, record: dict, refs: dict) -> dict:
+    """One standalone, deterministic test record (planner/export.py, D20).
+
+    ``refs`` holds the static indexes the export cites: ``inventory`` and
+    ``rejections`` (see `export_refs`).
+    """
+    from . import export
+    from ..runner.execute import root_statements
+
+    base = {
+        "export_version": export.EXPORT_VERSION,
+        "suite": "atomic",
+        "candidate_id": record["candidate_id"],
+        "case_id": record["case_id"],
+        "lane": record["lane"],
+        "scope": record["scope"],
+        "family": record["family"],
+        "operation_id": record["operation_id"],
+        "initial_format": record["initial_format"],
+        "fixture_format": record["fixture_format"],
+        "binding_index": record["binding_index"],
+        "bindings_total": record["bindings_total"],
+        "status": record["status"],
+        "reason": record["reason"],
+        "capability": record.get("capability"),
+        "version_bindings": {
+            "client": {"release": record["client"],
+                       "pin": _pins(ctx, record["client"], record["server"])["client"][record["client"]]},
+            "server": {"release": record["server"],
+                       "pin": _pins(ctx, record["client"], record["server"])["server"][record["server"]]},
+        },
+    }
+    try:
+        spec = specify(ctx, record)
+    except NoTest:
+        return dict(base, executable=False, test=None,
+                    no_test_reason=record["reason"],
+                    disposition_source=record.get("disposition_source"))
+    t = spec["template"]
+    registry = ctx.registry
+    # Fixture: root SQL, then recipe setup (fixture production, never coverage).
+    state = t.base_state
+    setup = []
+    for i, action in enumerate(t.setup, start=1):
+        step, state = export.operation_step(registry, state, action, index=i,
+                                            role="fixture_setup", step_status="ADMITTED")
+        step["assertions"] = [{"kind": "fixture_validation",
+                               "name": "validated against the model by the step's "
+                                       "metadata oracle 'before' facts"}]
+        setup.append(step)
+    decision_status = {
+        S_ADMITTED: "ADMITTED", S_PROBE: "ADMITTED_AS_PROBE", S_NEGATIVE: "EXPECTED_NEGATIVE",
+    }.get(record["status"])
+    if decision_status is None:
+        # Blocked but fully specified: export what the test asserts once admitted.
+        adapter = registry.get(t.operation_id)
+        structural = adapter.structural_precondition(t.fixture_state, dict(t.action.args))
+        decision_status = ("EXPECTED_NEGATIVE" if structural.is_expected_negative
+                           else "ADMITTED_AS_PROBE")
+    target, _ = export.operation_step(
+        registry, t.fixture_state, t.action, index=len(setup) + 1, role="target",
+        step_status=decision_status, reason=record["reason"],
+        inventory=refs["inventory"].get(t.operation_id),
+        rejection_registry=refs["rejections"])
+    return dict(
+        base,
+        executable=spec["executable"],
+        admission={"status": record["status"], "reason": record["reason"],
+                   "tier": ctx.tier,
+                   "blocked_for_execution": not spec["executable"]},
+        test={
+            "fixture": {
+                "name": t.fixture_name,
+                "root": t.fixture_root,
+                "root_format": t.fixture_format,
+                "root_sql": root_statements(t.base_state, table_format=t.fixture_format),
+                "root_state": export.model_summary(t.base_state),
+                "setup": setup,
+                "inventory_fixture": record.get("inventory_fixture"),
+            },
+            "steps": [target],
+            "transitions": [],
+            "isolation": "disposable per-case table under the run's namespace; the root "
+                         "drops any leftover table before creation",
+        },
+    )
+
+
+def export_refs(repo: Path) -> dict:
+    from . import export
+    return {"inventory": export.inventory_index(repo),
+            "rejections": export.rejection_index(repo)}
+
+
+def iter_export(ctx: Context, repo: Path) -> Iterator[dict]:
+    refs = export_refs(repo)
+    for record in iter_obligations(ctx):
+        yield export_record(ctx, record, refs)
 
 
 def read_manifest(path: Path) -> Iterator[dict]:

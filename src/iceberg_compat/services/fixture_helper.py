@@ -89,15 +89,22 @@ def build(
     A compile failure is returned as evidence rather than raised: "this release's API
     does not accept the helper" is a legitimate measurement about that release.
     """
+    import hashlib
+
     target = f"{CONTAINER_DIR}/{release}"
     marker = f"{target}/classes/FixtureHelper.class"
+    # The cache is keyed on the source too: classes compiled from an older helper
+    # (fewer commands) must never be reused for a newer one.
+    source_sha = hashlib.sha256(Path(source).read_bytes()).hexdigest()
     if not force:
         probe = subprocess.run(
-            ["docker", "exec", container, "sh", "-c", f"test -f {marker} && echo present"],
+            ["docker", "exec", container, "sh", "-c",
+             f"test -f {marker} && cat {target}/source.sha256"],
             capture_output=True, text=True, timeout=60,
         )
-        if "present" in probe.stdout:
-            return {"release": release, "status": "CACHED", "compiled": True}
+        if probe.stdout.strip() == source_sha:
+            return {"release": release, "status": "CACHED", "compiled": True,
+                    "source_sha256": source_sha}
 
     subprocess.run(
         ["docker", "exec", container, "sh", "-c",
@@ -118,8 +125,15 @@ def build(
          f"FixtureHelper.java"],
         capture_output=True, text=True, timeout=600,
     )
+    if compiled.returncode == 0:
+        subprocess.run(
+            ["docker", "exec", container, "sh", "-c",
+             f"echo {source_sha} > {target}/source.sha256"],
+            capture_output=True, text=True, timeout=60,
+        )
     return {
         "release": release,
+        "source_sha256": source_sha,
         "status": "COMPILED" if compiled.returncode == 0 else "COMPILE_FAILED",
         "compiled": compiled.returncode == 0,
         "compiler_output": (compiled.stderr or compiled.stdout or "").strip()[-1500:],
