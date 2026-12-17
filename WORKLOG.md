@@ -1377,3 +1377,22 @@ releases. The STREAM controls.
 **Limitation.** Every adapter declares one atomic binding, so the binding axis has
 width 1. Parameter variation lives in the inventory variant IDs. Widening it is the
 Step 4 open item "declared-parameter map".
+
+## D20: Step 5 completed as an executor-consumable Atomic suite (2026-12-16)
+
+Branch `phase4/d20-generation-vs-admission`. Write-up: `docs/phase4/STEP5_D20_COMPLETION.md`.
+Decision D20; ledger RL-0058–RL-0067.
+
+**Offline (MEASURED by `scripts/atomic_completeness.py`):**
+- 34,575 obligations; 32,150 are fully specified tests.
+- Of those tests, 28,764 are admitted and 3,386 are specified but blocked.
+- Of the obligations with no test: 2,075 are inapplicable, 150 are unsupported by the client, and 200 are technically blocked.
+- 0 implementation gaps.
+
+**Live, limited (server 1.12.0 × client 1.12.0, stack `icebergcompat-d20`):**
+- run-d20-validate: 36 PASS_SUPPORTED, 2 PASS_EXPECTED_REJECTION, 2 BLOCKED. The BLOCKED pair is the default-value probes; Iceberg's Spark 3.5 integration rejects DEFAULT.
+- run-d20-mutation: 4 of 4 wrong expectations detected.
+
+**Not run:** the full Atomic suite (Phase 5), slow tests, `scripts/check.sh`, STATUS.md.
+
+**Process defect found (RL-0065).** Tests run from a worktree imported the main checkout's package. Worktree runs must use `PYTHONPATH=src`; a test now guards this.
