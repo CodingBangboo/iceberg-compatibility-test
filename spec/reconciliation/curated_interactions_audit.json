@@ -1,7 +1,7 @@
 {
   "after": {
-    "compiled": 23,
-    "retained": 21
+    "compiled": 24,
+    "retained": 20
   },
   "audit": "Phase 4 Step 1 curated interaction re-audit (gate P4-01 input to P4-04)",
   "before": {
@@ -14,13 +14,13 @@
     "FIXTURE_NOT_MODELLED": 5,
     "FIXTURE_UNPRODUCIBLE": 1,
     "LANE_REQUIRED": 8,
-    "MODEL_CONTRACT": 5,
+    "MODEL_CONTRACT": 4,
     "NOT_APPLICABLE": 1,
     "NO_ADAPTER": 1
   },
   "dispositions": {
-    "COMPILED": 23,
-    "UNFINISHED_PHASE4_WORK": 21
+    "COMPILED": 24,
+    "UNFINISHED_PHASE4_WORK": 20
   },
   "generator": "scripts/curated_audit.py",
   "interactions": [
@@ -122,14 +122,15 @@
       "transition_family": "client_forward"
     },
     {
-      "blockers": [
-        {
-          "class": "MODEL_CONTRACT",
-          "detail": "PARTITION_LAYOUT: fixture 'evolved_partition' needs an unpartitioned table; current spec [('p_trunc_1', 'truncate[1]', 2, 1001)]"
-        }
-      ],
       "classification": "core_history",
-      "disposition": "UNFINISHED_PHASE4_WORK",
+      "compiled_actions": [
+        "PART.add_identity(source=p,transform=identity)",
+        "WRITE.insert_values(batch=1,start_id=5)",
+        "PART.replace(name=p,source=p,transform=truncate[1])",
+        "WRITE.insert_values(batch=1,start_id=6)",
+        "MERGE.partition_evolved(fixture=inherited)"
+      ],
+      "disposition": "COMPILED",
       "fixture_id": "partitioned",
       "history": [
         "PART.replace",
@@ -141,10 +142,8 @@
       },
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.partition_merge",
-      "owners": [
-        "Step 6: adapter model contract (D19; PARTITION_LAYOUT)"
-      ],
       "phase3_compiled": false,
+      "root_fixture": "partitioned",
       "target_operation_id": "MERGE.partition_evolved",
       "transition_family": "server_forward"
     },

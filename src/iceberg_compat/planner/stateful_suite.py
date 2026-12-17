@@ -375,3 +375,70 @@ def read_manifest(path: Path) -> Iterator[dict]:
         for line in handle:
             if line.strip():
                 yield json.loads(line)
+
+
+# ------------------------------------------------------------- representative runs
+
+def revalidate_record(ctx: Context, record: dict) -> dict:
+    """D20: the same test re-admitted under the evidence ``ctx`` was built with. The
+    candidate ID cannot change (it does not depend on evidence); status, case ID and
+    pending links may."""
+    if not record.get("actions"):
+        return dict(record)
+    workload = workload_of(record)
+    obligation, _root, _schedule = admit(ctx, workload, record["client"], record["server"])
+    assert obligation.candidate_id == record["candidate_id"], "candidate identity moved"
+    return dict(record, case_id=obligation.case_id, status=obligation.status,
+                reasons=list(obligation.reasons),
+                step_statuses=[d["status"] for d in obligation.step_decisions],
+                pending_atomic_evidence=list(obligation.pending_atomic_evidence))
+
+
+#: What each stratum asks for, in selection order. A record matches by predicate.
+def _has(op_prefixes):
+    return lambda r: any(a["operation_id"].startswith(op_prefixes)
+                         for a in r["actions"][r["fixture_steps"]:])
+
+
+def _only_last_negative(r) -> bool:
+    statuses = r.get("step_statuses") or []
+    return all(s != "EXPECTED_NEGATIVE" for s in statuses[:-1])
+
+
+STRATA = (
+    ("pattern:data", 1, lambda r: "data_evolution" in r["patterns"]),
+    ("pattern:schema", 2, lambda r: "schema_evolution" in r["patterns"]),
+    ("pattern:partition", 3, lambda r: "partition_evolution" in r["patterns"]),
+    ("pattern:format", 2, lambda r: "format_evolution" in r["patterns"]),
+    ("pattern:historical", 1, lambda r: "historical_state" in r["patterns"]),
+    ("pattern:maintenance", 3, lambda r: "maintenance" in r["patterns"]),
+    ("root:typed", 2, lambda r: r["root_fixture"] == "typed"),
+    ("nested values", 3, _has(("READ.nested", "SCHEMA.add_nested", "SCHEMA.rename_nested",
+                                "TYPE.nested_null", "UPDATE.nested"))),
+    ("metadata history", 1, _has(("META.", "SNAP.", "REF."))),
+    ("curated:position_deleted recipe", 2, lambda r: "INT.delete_append" in r["origin_ids"]),
+    ("curated:inherited fixture", 2, lambda r: "INT.partition_merge" in r["origin_ids"]),
+    ("curated:format_v3", 2, lambda r: "INT.format_v3" in r["origin_ids"]),
+    ("curated:in-step fixture", 1, lambda r: "INT.tag_expiration" in r["origin_ids"]),
+    ("negative control", 2, lambda r: r["status"] == "ADMITTED_WITH_EXPECTED_NEGATIVE"
+     or (r.get("step_statuses") or [""])[-1] == "EXPECTED_NEGATIVE"),
+)
+
+
+def representative_selection(records, *, client="1.12.0", server="1.12.0") -> list[dict]:
+    """Deterministic, stratified: per stratum the first matching test (patterns
+    covered, then length, then candidate id), on the stratum's preferred format, never
+    a test already chosen; only tests whose rejections all sit at the last step."""
+    pool = [r for r in records if r["client"] == client and r["server"] == server
+            and r["category"] == "test" and r["lane"] == atomic_suite.LANE_ADOPTED
+            and _only_last_negative(r)]
+    chosen: list[tuple[str, dict]] = []
+    taken: set = set()
+    for name, fmt, pred in STRATA:
+        matches = [r for r in pool if pred(r) and r["candidate_id"] not in taken]
+        matches.sort(key=lambda r: (r["initial_format"] != fmt, -len(r["patterns"]),
+                                    -len(r["actions"]), r["candidate_id"]))
+        if matches:
+            chosen.append((name, matches[0]))
+            taken.add(matches[0]["candidate_id"])
+    return [dict(r, stratum=name) for name, r in chosen]

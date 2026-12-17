@@ -138,6 +138,15 @@ def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
         decision = recorded  # rule 3
     else:
         decision = claim  # rule 3 (binding-specific refusal) / rule 4
+    if (tier == MEASURED and recorded is None
+            and decision.capability is Capability.UNKNOWN
+            and probe_admissible(decision, PROBE, last_operation=True, adapter=adapter,
+                                 state=state)):
+        # D20: no claim and no record, but the operation is probe-able here: its atomic
+        # probe is exactly what would supply the measured record. Pending, not a
+        # genuine unknown. (Outside evidenced_formats it stays a genuine unknown.)
+        from dataclasses import replace as _replace
+        return _replace(decision, pending_measurement=True)
     if (tier == MEASURED and decision.capability is Capability.SUPPORTED
             and decision.basis != "measured"):
         return CapabilityDecision(  # rule 4, measured tier

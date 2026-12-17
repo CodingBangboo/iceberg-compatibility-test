@@ -328,12 +328,18 @@ def test_a_genuine_unknown_still_blocks_the_suffix():
     from iceberg_compat.planner.admission import NOT_RUN_BLOCKED_PREFIX
 
     schedule = compile_schedule((bind("FORMAT.v3_row_lineage"), bind("READ.scan")), (), ())
-    result = validate_stepwise(schedule, initial_state(3, seeded=True), Registry(INVENTORY),
+    # V4 is outside the probe adapter's evidenced formats: no standing, a genuine unknown.
+    result = validate_stepwise(schedule, initial_state(4, seeded=True), Registry(INVENTORY),
                                CapabilityEvidence(), client="1.12.0", server="1.12.0",
                                tier="measured")
     assert result.steps[0].status == BLOCKED_CAPABILITY_UNKNOWN
     assert result.steps[1].status == NOT_RUN_BLOCKED_PREFIX
     assert not result.pending_only
+    # Inside them, a no-claim probe is pending: its atomic probe would supply the record.
+    result = validate_stepwise(schedule, initial_state(3, seeded=True), Registry(INVENTORY),
+                               CapabilityEvidence(), client="1.12.0", server="1.12.0",
+                               tier="measured")
+    assert result.steps[0].status == BLOCKED_PENDING_ATOMIC_EVIDENCE
 
 
 def test_known_unsupported_evidence_is_a_safe_negative_obligation_only():
