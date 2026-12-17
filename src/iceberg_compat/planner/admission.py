@@ -273,9 +273,11 @@ def validate_stepwise(
             # blocks the suffix as before.
             effect = adapter.expected_effect(state, args, outcome)
             if effect.state is not None and not effect.is_unknown:
+                keyed = getattr(adapter, "evidence_state", lambda st, a: st)(state, args)
                 key = {"operation_id": action.operation_id,  # type: ignore[union-attr]
                        "client": state.client_pin, "server": state.server_pin,
-                       "table_format": state.table.format_version,
+                       "table_format": (None if getattr(adapter, "format_independent", False)
+                                        else keyed.table.format_version),
                        "step": index}
                 result.pending.append(key)
                 result.steps.append(

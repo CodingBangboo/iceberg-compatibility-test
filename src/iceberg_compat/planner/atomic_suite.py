@@ -650,11 +650,21 @@ def atomic_links(ctx: Context, operation_id: str, client: str, server: str,
     links to its N/A cell. Empty means no atomic test can supply that key (the cell
     is refused); the caller reports that, never invents a link.
     """
-    cell = None if scope_of(ctx, operation_id) == SCOPE_FORMAT_INDEPENDENT else table_format
+    if scope_of(ctx, operation_id) == SCOPE_FORMAT_INDEPENDENT:
+        cells = [None]
+    else:
+        # RL-0069: evidence is keyed by the format AT the operation, so a cell whose
+        # fixture reaches that format (e.g. the V1 cell of FORMAT.v2_delete_after_
+        # upgrade, whose fixture upgrades to V2) supplies the key as well.
+        cells = [table_format] + [f for f in ctx.inputs.formats if f != table_format]
     out = []
-    for t in templates(ctx, operation_id, cell):
-        if t.action is not None:
-            out.append(_candidate(ctx, t, client, server))
+    for cell in cells:
+        for t in templates(ctx, operation_id, cell):
+            if t.action is None:
+                continue
+            at = t.fixture_state.table.format_version if t.fixture_state else cell
+            if cell is None or at == table_format or (at is None and cell == table_format):
+                out.append(_candidate(ctx, t, client, server))
     return out
 
 

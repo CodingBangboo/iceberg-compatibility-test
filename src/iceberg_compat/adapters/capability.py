@@ -128,10 +128,13 @@ def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
     """The capability decision admission and execution use (precedence above)."""
     if tier not in TIERS:
         raise ValueError(f"unknown capability tier {tier!r}")
-    claim = adapter.capability(state, args, evidence)
-    if _below_floor(adapter, state):
+    # RL-0069: key evidence by the format the step acts at (a create: the format it
+    # creates), exactly as the recorder keys it.
+    keyed = getattr(adapter, "evidence_state", lambda s, a: s)(state, args)
+    claim = adapter.capability(keyed, args, evidence)
+    if _below_floor(adapter, keyed):
         return claim  # rule 1
-    recorded = evidence.find(adapter.operation_id, state)
+    recorded = evidence.find(adapter.operation_id, keyed)
     if recorded is not None and recorded.capability is not Capability.SUPPORTED:
         return recorded  # rule 2
     if recorded is not None and claim.capability is Capability.SUPPORTED:
@@ -141,7 +144,7 @@ def resolve(adapter, state, args: dict, evidence: CapabilityEvidence,
     if (tier == MEASURED and recorded is None
             and decision.capability is Capability.UNKNOWN
             and probe_admissible(decision, PROBE, last_operation=True, adapter=adapter,
-                                 state=state)):
+                                 state=keyed)):
         # D20: no claim and no record, but the operation is probe-able here: its atomic
         # probe is exactly what would supply the measured record. Pending, not a
         # genuine unknown. (Outside evidenced_formats it stays a genuine unknown.)
