@@ -171,7 +171,13 @@ and D in parallel. E once D-P4-2 is settled.
   batches A–D at format 4, stable and main. Add helper-written cases per D-P4-4.
 - Keep V4 outside every adopted-format denominator.
 
-### Step 9: Validation, reconciliation, freeze (P4-09, P4-10)
+### Step 9: Final audit
+- Audit the Atomic, Stateful, Dynamic and V4 suites together against the D20 definition
+  (complete, fully specified, executor-consumable tests), using the committed offline
+  completeness audits; every remaining gap is listed with its reason and owner.
+- Scope and acceptance criteria to be set by the user before the step starts.
+
+### Step 10: Validation, reconciliation, freeze (P4-09, P4-10)
 - Run the mutation, failure and replay regressions. Every obligation must map to a plan
   or a disposition, with deterministic counts.
 - Regenerate the report, STATUS and the handover mirrors.
