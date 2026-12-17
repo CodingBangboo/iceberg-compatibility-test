@@ -1,0 +1,140 @@
+{
+  "registry": "expected rejections: REF",
+  "family": "REF",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for REF.* operations graded by runner/execute.py (D9/D10). Same rules as merge.json.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-REF-001",
+      "feature": "REF.branch_missing",
+      "description": "DROP BRANCH fx_missing (no IF EXISTS) on a table without that branch. DropBranchExec calls manageSnapshots().removeBranch when the ref is absent and ifExists is false; removeBranch's precondition refuses it.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "REF.branch_missing"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Branch does not exist: fx_missing",
+        "message_format": "Branch does not exist: %s  (name = the adapter's binding, fx_missing)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/UpdateSnapshotReferencesOperation.java",
+        "line": "73 (removeBranch: Preconditions.checkArgument(ref != null, \"Branch does not exist: %s\", name)); caller spark/v3.5/spark-extensions/.../DropBranchExec.scala lines 42-43",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    },
+    {
+      "id": "ER-REF-002",
+      "feature": "REF.branch_duplicate",
+      "description": "CREATE BRANCH fx_branch (no IF NOT EXISTS, no OR REPLACE) when the branched fixture already has fx_branch. CreateOrReplaceBranchExec reaches safeCreateBranch -> createBranch, whose precondition refuses an existing ref.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "REF.branch_duplicate"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Ref fx_branch already exists",
+        "message_format": "Ref %s already exists  (name = fx_branch)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/UpdateSnapshotReferencesOperation.java",
+        "line": "57 (createBranch: Preconditions.checkArgument(existingRef == null, \"Ref %s already exists\", name)); caller CreateOrReplaceBranchExec.scala lines 60-74",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    },
+    {
+      "id": "ER-REF-003",
+      "feature": "REF.main_drop",
+      "description": "DROP BRANCH main. removeBranch refuses the main branch before looking it up.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "REF.main_drop"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot remove main branch",
+        "message_format": "constant"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/UpdateSnapshotReferencesOperation.java",
+        "line": "71 (removeBranch: Preconditions.checkArgument(!name.equals(SnapshotRef.MAIN_BRANCH), \"Cannot remove main branch\"))",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    },
+    {
+      "id": "ER-REF-004",
+      "feature": "REF.tag_write",
+      "description": "INSERT with spark.wap.branch=fx_tag on a write.wap.enabled table whose fx_tag is a tag. SparkWriteConf.branch() returns the WAP branch; SparkWrite calls operation.toBranch(branch) at commit; SnapshotProducer.targetBranch refuses a tag.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "REF.tag_write"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "fx_tag is a tag, not a branch. Tags cannot be targets for producing snapshots",
+        "message_format": "%s is a tag, not a branch. Tags cannot be targets for producing snapshots  (branch = fx_tag)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark driver, at commit). Data files may already have been written; they are unreferenced orphans, which GLOBAL.NO_COMMIT_ON_REJECTION permits. No commit request is sent, so the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/SnapshotProducer.java",
+        "line": "1.10.1: 184-191 (targetBranch: Preconditions.checkArgument(!refExists || base.ref(branch).isBranch(), \"%s is a tag, not a branch. Tags cannot be targets for producing snapshots\", branch)); 1.12.0: 218-225, same statement. Callers: spark/v3.5/spark/.../SparkWriteConf.java branch() (1.10.1 464-488), SparkWrite.java (1.10.1 229-230: operation.toBranch(branch))",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    }
+  ]
+}

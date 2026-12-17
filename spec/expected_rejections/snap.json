@@ -1,0 +1,109 @@
+{
+  "registry": "expected rejections: SNAP",
+  "family": "SNAP",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for SNAP.* operations graded by runner/execute.py (D9/D10). Same rules as merge.json.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-SNAP-001",
+      "feature": "SNAP.rollback_nonancestor",
+      "description": "CALL rollback_to_snapshot(<audit head>) on the diverged fixture: the audit head is not an ancestor of main. SnapshotManager.rollbackTo -> SetSnapshotOperation.rollbackTo checks ancestry with ValidationException.check.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SNAP.rollback_nonancestor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.ValidationException",
+        "message": "Cannot roll back to snapshot, not an ancestor of the current state:",
+        "message_format": "Cannot roll back to snapshot, not an ancestor of the current state: %s  (snapshot id is runtime; the registered message is the constant prefix)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/SetSnapshotOperation.java",
+        "line": "84-87 (rollbackTo: ValidationException.check(isCurrentAncestor(current, snapshotId), \"Cannot roll back to snapshot, not an ancestor of the current state: %s\", snapshotId)); caller SnapshotManager.java 67-69; procedure RollbackToSnapshotProcedure.java line 88",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    },
+    {
+      "id": "ER-SNAP-002",
+      "feature": "SNAP.cherry_duplicate",
+      "description": "CALL cherrypick_snapshot(<audit head>) on the cherrypicked fixture, where that snapshot was already cherry-picked onto main (an ancestor carries source-snapshot-id = it). CherryPickOperation.validate -> validateNonAncestor -> lookupAncestorBySourceSnapshot throws.",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SNAP.cherry_duplicate"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.CherrypickAncestorCommitException",
+        "message": "already picked to create ancestor",
+        "message_format": "Cannot cherrypick snapshot %s: already picked to create ancestor %s  (both ids are runtime; the registered message is the constant middle)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/CherryPickOperation.java",
+        "line": "1.10.1: 202-211 (validateNonAncestor: throw new CherrypickAncestorCommitException(snapshotId, ancestorId)), called from validate() at 158; 1.12.0: 207-216, validate() at 162. Message: api/src/main/java/org/apache/iceberg/exceptions/CherrypickAncestorCommitException.java 32-36 \"Cannot cherrypick snapshot %s: already picked to create ancestor %s\" (identical at both tags)",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    },
+    {
+      "id": "ER-SNAP-003",
+      "feature": "SNAP.fast_forward_diverged",
+      "description": "CALL fast_forward(table, 'main', 'fx_audit') on the diverged fixture: main's head is not an ancestor of the audit head. FastForwardBranchProcedure -> manageSnapshots().fastForwardBranch -> UpdateSnapshotReferencesOperation.replaceBranch(from, to, fastForward=true).",
+      "scope": {
+        "client": "1.*",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SNAP.fast_forward_diverged"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot fast-forward: main is not an ancestor of fx_audit",
+        "message_format": "Cannot fast-forward: %s is not an ancestor of %s  (from = main, to = fx_audit)"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the catalog, then the precondition fails before any commit request is sent: the verdict says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the corner pins; the source lines below are identical at both)",
+        "path": "core/src/main/java/org/apache/iceberg/UpdateSnapshotReferencesOperation.java",
+        "line": "139-143 (replaceBranch: Preconditions.checkArgument(targetIsAncestor, \"Cannot fast-forward: %s is not an ancestor of %s\", from, to)); procedure FastForwardBranchProcedure.java (1.10.1 line 82)",
+        "pinned_jar_check": "format string present in the pinned client jars iceberg-spark-runtime-3.5_2.12-{1.10.1,1.10.2,1.11.0,1.12.0}.jar (sha256 of 1.10.1: 39ea09e6c03550a300b9d9ab498949836d2d434e441da4c12a943a086e396940; 1.12.0: 8dd8c90e54ed1a20f2461309d047a255ee56382eb7c0a46162b27a4936fd86dc), checked by a byte search of the extracted class file"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the Iceberg source and the pinned jars before any Batch C run executed this operation."
+      }
+    }
+  ]
+}

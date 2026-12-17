@@ -55,7 +55,39 @@ class Policy:
     #: Bound repeated read-only operations rather than declaring them equivalent:
     #: cache and session effects can matter.
     max_consecutive_reads: int = 1
-    policy_version: str = "phase3-default-1"
+    #: Optional search-only cap: at most N steps of an inventory category per
+    #: GENERATED history, never an applicability rule. D17 set MAINT 1 / CDC 1 as a
+    #: stopgap for exhaustive DFS; D19 removed it from the default (expire-then-rewrite
+    #: is valid, RL-0034), since the coverage-guided budget bounds growth instead.
+    max_steps_per_family: tuple[tuple[str, int], ...] = ()
+    #: D19: "coverage" (default) = coverage-guided search under the budgets below
+    #: (planner/coverage_search.py); "exhaustive" = the bounded DFS of `explore`, kept
+    #: for small explicit bounds (unit tests, investigations).
+    search_mode: str = "coverage"
+    #: D19 budget, per root x initial format. Histories kept by the search for each
+    #: workload the plan will select (`generate(max_workloads=...)`), so the search
+    #: is proportionate to what is selected. `max_histories` applies when no
+    #: selection size is given.
+    histories_per_selected: int = 130
+    max_histories: int = 400
+    #: D19 budget: candidate evaluations (precondition + contract + effect of one
+    #: binding in one state) per root x format. Deterministic, unlike wall time;
+    #: calibrated from measured throughput (docs/phase4/STEP6_SEARCH.md: about 25k
+    #: evaluations/s from the base root) to stay under about 60 s per root x format
+    #: on the reference machine; at 50 selected workloads the history budget
+    #: (130 x 50) binds first, at about 45-55 s.
+    max_evaluations: int = 1_400_000
+    #: D19: kept histories per pattern predicate (per root x format) the search tries
+    #: to reach before the pattern stops steering it.
+    pattern_target: int = 3
+    #: D19: stop after this many consecutive histories that cover no new goal.
+    saturation_patience: int = 60
+    #: D19 safety net for one whole plan (every root and format), in seconds. A run
+    #: that hits it says so in the ledger; None disables it.
+    hard_timeout_s: float | None = 900.0
+    #: "phase4-d17-1" -> "phase4-d19-1": the generation policy changed (D19), which
+    #: must be visible in candidate identities.
+    policy_version: str = "phase4-d19-1"
 
 
 @dataclass(frozen=True)
@@ -73,6 +105,21 @@ class Workload:
     tags: tuple[str, ...] = ()
     #: Predicted state after each action, for stepwise checks and oracles.
     predicted_rows: tuple[int, ...] = ()
+    # -- D19 coverage annotations: derived from the model, NOT part of the identity --
+    #: Step classes per action (planner/patterns.py), from predicted before/after.
+    step_classes: tuple[frozenset, ...] = ()
+    #: Pattern predicates this history satisfies (planner/patterns.py).
+    patterns: tuple[str, ...] = ()
+    #: Meaningful interactions: (family, family) where the first step changed state.
+    family_pairs: tuple[tuple[str, str], ...] = ()
+    op_pairs: tuple[tuple[str, str], ...] = ()
+    #: Generation order (lower = generated earlier); a selection tie-breaker only.
+    rank: int = 0
+    #: Step 6: the first ``fixture_steps`` actions produce the root recipe's fixture
+    #: (planner/roots.py). They run and are verified like any step but are never
+    #: counted as coverage of their operations. Not part of the identity (the recipe
+    #: name, ``root_fixture``, is).
+    fixture_steps: int = 0
 
     @property
     def semantic_identity(self) -> str:
@@ -112,6 +159,14 @@ class GenerationLedger:
     unresolved: list[dict] = field(default_factory=list)
     frontier: list[dict] = field(default_factory=list)
     rejected: list[dict] = field(default_factory=list)
+    #: D19 coverage-guided search: counted, not listed (a large run stays bounded).
+    totals: dict = field(default_factory=dict)
+    #: D19: one record per root searched (coverage_search.stats_record).
+    searches: list[dict] = field(default_factory=list)
+
+    def add_totals(self, counts: dict) -> None:
+        for key, value in counts.items():
+            self.totals[key] = self.totals.get(key, 0) + value
 
     def record_expansion(self, history, action, decision) -> None:
         self.expansions.append(
@@ -144,12 +199,15 @@ class GenerationLedger:
         )
 
     def counts(self) -> dict[str, int]:
-        return {
+        out = {
             "expansions_evaluated": len(self.expansions),
             "structurally_rejected": len(self.rejected),
             "unresolved": len(self.unresolved),
             "frontier_nodes": len(self.frontier),
         }
+        for key, value in self.totals.items():
+            out[key] = out.get(key, 0) + value
+        return out
 
 
 #: The `base` fixture from spec/phase1/fixtures.json, whose oracle rows are fixed by
@@ -249,7 +307,13 @@ def explore(
         count = 0
         for action in reversed(history):
             adapter = registry.get(action.operation_id)
-            effect_free = adapter is not None and action.operation_id.startswith("READ.")
+            # READ.* by id, or any adapter that declares itself read-only (Phase 4
+            # Batch C, RL-C-003: metadata-table reads and ancestry listing are
+            # effect-free too, and unbounded they multiply the search).
+            effect_free = adapter is not None and (
+                action.operation_id.startswith("READ.")
+                or getattr(adapter, "read_only", False) is True
+            )
             if effect_free:
                 count += 1
             else:
@@ -262,6 +326,12 @@ def explore(
             return
 
         for adapter in registry.ready_adapters():
+            family = adapter.operation_id.split(".", 1)[0]
+            limit = dict(policy.max_steps_per_family).get(family)
+            if limit is not None and sum(
+                    1 for a in history if a.operation_id.split(".", 1)[0] == family
+            ) >= limit:
+                continue  # search budget, not applicability (D17; reported)
             for args in adapter.parameter_domain(state, policy):
                 action = bind(adapter.operation_id, args)
                 decision = adapter.structural_precondition(state, args)
@@ -284,6 +354,14 @@ def explore(
                 if not decision.is_applicable:
                     continue
 
+                # D19: the adapter's model must hold in this state (justified,
+                # recorded pruning; the same contract the coverage search applies).
+                violation = adapter.model_contract(state, args)
+                if violation:
+                    ledger.record_frontier(history + (action,),
+                                           reason=f"model_contract: {violation}")
+                    continue
+
                 predicted = adapter.expected_effect(state, args, "success")
                 if predicted.is_unknown:
                     # Never invent a successor state.
@@ -299,6 +377,12 @@ def explore(
                 if len(child_history) >= policy.min_emit_depth:
                     record(child_history, child_state)
 
+                limitation = adapter.successor_limitation(state, args)
+                if limitation:
+                    ledger.record_frontier(child_history,
+                                           reason=f"successor_limitation: {limitation}")
+                    continue
+
                 if consecutive_reads(child_history) > policy.max_consecutive_reads:
                     ledger.record_frontier(child_history, reason="consecutive_read_bound")
                     continue
@@ -313,6 +397,93 @@ def explore(
 # Curated lane
 # ---------------------------------------------------------------------------
 
+#: Fixture roots the state model can actually build. Every other declared fixture
+#: (partitioned, position_deleted, tagged, imported, ...) has no recipe yet, and a
+#: history compiled from the base root instead would not exercise the interaction's
+#: intent (Phase 4 reconciliation RL-0009).
+MODELLED_FIXTURES = frozenset({"empty", "base"})
+
+#: Transition families whose intent needs a lane other than one sequential workload.
+#: Compiling them as a single-actor sequence would silently drop the concurrency,
+#: fault or live-session property they exist to test (RL-0009).
+LANE_REQUIRED = {
+    "concurrent": "CONCURRENCY_LANE: two actors committing concurrently",
+    "fault": "FAULT_LANE: needs injected response loss or credential expiry",
+    "server_forward_live": "RETAINED_SESSION_LANE: one client session spans the "
+                           "server replacement",
+}
+
+
+def _declared_parameters(record: dict) -> dict[str, dict]:
+    """operation_id -> declared parameters, for history steps that declare any."""
+    out: dict[str, dict] = {}
+    for step in record.get("history_steps") or []:
+        if step.get("parameters"):
+            out[step["operation_id"]] = dict(step["parameters"])
+    return out
+
+
+#: Canonical inventory fixture ids of an adapter's own runtime fixture components.
+_OWN_FIXTURE_ALIASES = (
+    ("nested_full", "nested"), ("nested", "nested"), ("branched", "branched"),
+    ("tagged", "tagged"), ("history", "history"), ("unregistered", "unregistered"),
+    ("evolved_partition", "evolved_partition"), ("partitioned", "partitioned"),
+    ("typed", "typed"), ("sorted", "sorted"), ("expired", "expired"),
+)
+
+
+def own_fixture_ids(adapter) -> set[str]:
+    """Inventory fixture ids the adapter produces itself, at run time, before its step.
+
+    From a data-plane adapter's declared ``Fixture`` components, a ``fixture`` argument
+    of its binding (Batch C/D history and maintenance adapters), or a ``fixture``
+    attribute. Delete fixtures are recognised by their components: a merge-on-read
+    position delete and/or an equality delete.
+    """
+    names: list[str] = []
+    spec = getattr(adapter, "spec", None)
+    fixture = getattr(spec, "fixture", None)
+    if fixture is not None:
+        names.extend(str(getattr(fixture, "name", fixture)).split("+"))
+    names.extend(getattr(adapter, "produces_fixtures", ()) or ())  # explicit declaration
+    for name in ("fixture", "recipe"):  # Batch C/E attribute; Batch D maintenance recipe
+        attr = getattr(adapter, name, None)
+        if isinstance(attr, str):
+            names.append(attr)
+    try:
+        for args in adapter.atomic_bindings(initial_state(2, seeded=True)) \
+                if hasattr(adapter, "atomic_bindings") else []:
+            if isinstance(args.get("fixture"), str):
+                names.append(args["fixture"])
+    except Exception:
+        pass
+    getter = getattr(adapter, "args", None)
+    if callable(getter):
+        try:
+            value = getter().get("fixture")
+            if isinstance(value, str):
+                names.append(value)
+        except Exception:
+            pass
+    out: set[str] = set()
+    mor = any(n.startswith("mor_delete(") for n in names)
+    eq = any(n.startswith("equality_delete(") for n in names)
+    if mor and eq:
+        out.add("mixed_deleted")
+    elif eq:
+        out.add("equality_deleted")
+    elif mor:
+        out.add("position_deleted")
+    for n in names:
+        if "position_deleted" in n:  # e.g. Batch D's partitioned_position_deleted
+            out.add("position_deleted")
+        for prefix, canonical in _OWN_FIXTURE_ALIASES:
+            if n == prefix or n.startswith(prefix + "(") or n == canonical:
+                out.add(canonical)
+        out.add(n)
+    return out
+
+
 def load_curated(
     interactions: list[dict],
     registry: Registry,
@@ -324,10 +495,18 @@ def load_curated(
     """Convert declared interaction records into the same Workload representation.
 
     Every step is validated against the same state model. An interaction that cannot
-    be expressed as a sequential same-table workload is retained with an explicit
-    reason -- never silently dropped. The addendum warns specifically not to assume
-    each of the 44 records is a valid sequential workload: several declare two actors
-    or concurrency requirements.
+    be expressed faithfully as a sequential same-table workload is retained with
+    explicit reasons -- never silently dropped. The addendum warns specifically not to
+    assume each of the 44 records is a valid sequential workload: several declare two
+    actors or concurrency requirements.
+
+    "Faithfully" (Phase 4, RL-0009): an interaction compiles only if every operation
+    has an adapter, its declared fixture is one the state model builds, its transition
+    family does not need another lane, and any parameters it declares are the ones
+    bound. Before Phase 4 the loader compiled three interactions from the base root or
+    as a single actor although their intent needed a position-deleted fixture, an
+    imported fixture, or two concurrent writers. Each rejection lists every blocker
+    found, not only the first.
     """
     workloads: list[Workload] = []
     rejections: list[dict] = []
@@ -341,42 +520,137 @@ def load_curated(
 
         if not declared:
             rejections.append(
-                {"interaction_id": interaction_id, "reason": "no declared operation sequence"}
+                {"interaction_id": interaction_id, "reason": "no declared operation sequence",
+                 "blockers": [{"class": "NO_SEQUENCE", "detail": "no operations declared"}]}
             )
             continue
 
+        fixture_id = record.get("fixture_id") or "empty"
+        blockers: list[dict] = []
         missing = [op for op in declared if registry.get(op) is None]
         if missing:
-            rejections.append(
-                {
-                    "interaction_id": interaction_id,
-                    "reason": "adapter not implemented in Phase 3",
-                    "fixture_id": fixture_id if (fixture_id := record.get("fixture_id")) else "empty",
-                    "operations": missing,
-                    "classification": "NO_ADAPTER (Phase 4 gap, not unsupported)",
-                }
-            )
+            blockers.append({
+                "class": "NO_ADAPTER",
+                "detail": "adapter not implemented in Phase 3",
+                "operations": missing,
+            })
+        from . import roots as _roots
+
+        self_produced = (not record.get("history") and target is not None
+                         and registry.get(target) is not None
+                         and fixture_id in own_fixture_ids(registry.get(target)))
+        if fixture_id in _roots.UNPRODUCIBLE and not self_produced:
+            blockers.append({
+                "class": "FIXTURE_UNPRODUCIBLE",
+                "detail": f"fixture {fixture_id!r}: {_roots.UNPRODUCIBLE[fixture_id]}",
+                "fixture_id": fixture_id,
+            })
+        elif (fixture_id not in MODELLED_FIXTURES and fixture_id not in _roots.RECIPES
+              and not self_produced):
+            blockers.append({
+                "class": "FIXTURE_NOT_MODELLED",
+                "detail": f"fixture {fixture_id!r} has no recipe (planner/roots.py) and the "
+                          "target does not produce it itself; compiling from the base "
+                          "root would not exercise the declared intent",
+                "fixture_id": fixture_id,
+            })
+        family = record.get("transition_family")
+        if family in LANE_REQUIRED:
+            blockers.append({"class": "LANE_REQUIRED", "detail": LANE_REQUIRED[family],
+                             "transition_family": family})
+        declared_params = _declared_parameters(record)
+        for operation_id, params in declared_params.items():
+            adapter = registry.get(operation_id)
+            mapping = getattr(adapter, "declared_parameter_map", None) if adapter else None
+            if adapter is not None and not mapping:
+                blockers.append({
+                    "class": "PARAMETERS_NOT_BINDABLE",
+                    "detail": f"{operation_id} declares {params} but its adapter has no "
+                              "declared_parameter_map, so the bound arguments could "
+                              "silently differ from the declared ones",
+                    "operation": operation_id,
+                })
+
+        if blockers:
+            first = blockers[0]
+            rejection = {
+                "interaction_id": interaction_id,
+                "reason": first["detail"],
+                "fixture_id": fixture_id,
+                "blockers": blockers,
+            }
+            if missing:
+                rejection["operations"] = missing
+                rejection["classification"] = "NO_ADAPTER (Phase 4 gap, not unsupported)"
+            rejections.append(rejection)
             continue
 
-        # The interaction declares a fixture; its history assumes that state exists.
-        # ASSUMED (A3): Phase 3 models two roots -- an empty catalog and a base-seeded
-        # table. Richer fixture recipes are Phase 4; see DECISIONS.md D7.
-        fixture_id = record.get("fixture_id") or "empty"
         seeded = fixture_id != "empty"
-        state = initial_state(table_format, seeded=seeded)
-        actions: list[BoundAction] = []
+        recipe_name = "base" if seeded else "empty"
+        prefix: tuple[BoundAction, ...] = ()
+        if fixture_id in _roots.RECIPES and not self_produced:
+            try:
+                state, prefix = _roots.build(fixture_id, table_format, registry)
+            except _roots.RecipeError as exc:
+                rejections.append({
+                    "interaction_id": interaction_id, "reason": str(exc),
+                    "fixture_id": fixture_id,
+                    "blockers": [{"class": "FIXTURE_FORMAT", "detail": str(exc)}]})
+                continue
+            recipe_name = fixture_id
+        else:
+            state = initial_state(table_format, seeded=seeded)
+        actions: list[BoundAction] = list(prefix)
         failure: dict | None = None
         for operation_id in declared:
             adapter = registry.get(operation_id)
             assert adapter is not None
-            domain = list(adapter.parameter_domain(state, policy)) or [{}]
-            args = domain[0]
+            if operation_id in declared_params:
+                mapping = adapter.declared_parameter_map  # checked above
+                args = {mapping[k]: v for k, v in declared_params[operation_id].items()
+                        if k in mapping}
+            else:
+                domain = list(adapter.parameter_domain(state, policy)) or [{}]
+                args = domain[0]
             decision = adapter.structural_precondition(state, args)
             if not decision.is_applicable and not decision.is_expected_negative:
                 failure = {
                     "interaction_id": interaction_id,
                     "reason": f"step {operation_id} not applicable: {decision.reason}",
                     "validated_prefix": [a.describe() for a in actions],
+                    "blockers": [{"class": "NOT_APPLICABLE", "detail": decision.reason}],
+                }
+                break
+            # D19: the same per-state model contract the search applies. A curated
+            # step outside it would be predicted wrongly, so the interaction is
+            # retained with the limitation rather than compiled.
+            violation = adapter.model_contract(state, args)
+            inherit = getattr(adapter, "inherited_binding", None)
+            if violation and inherit is not None and actions:
+                # Step 6: the history produced the fixture; use it if the adapter
+                # declares that its statements, model and oracles hold on it.
+                alternative = inherit(state, args)
+                if alternative is not None:
+                    args, violation = alternative, adapter.model_contract(state, alternative)
+            if violation:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id}: model contract: {violation}",
+                    "validated_prefix": [a.describe() for a in actions],
+                    # A fixture that cannot exist at this format makes the interaction
+                    # inapplicable here (RL-0078), not a modelling gap.
+                    "blockers": [{"class": "FIXTURE_FORMAT"
+                                  if violation.startswith("FIXTURE_FORMAT")
+                                  else "MODEL_CONTRACT", "detail": violation}],
+                }
+                break
+            limitation = adapter.successor_limitation(state, args)
+            if limitation and operation_id != declared[-1]:
+                failure = {
+                    "interaction_id": interaction_id,
+                    "reason": f"step {operation_id}: successor not modelled: {limitation}",
+                    "validated_prefix": [a.describe() for a in actions],
+                    "blockers": [{"class": "SUCCESSOR_NOT_MODELLED", "detail": limitation}],
                 }
                 break
             actions.append(bind(operation_id, args))
@@ -387,6 +661,7 @@ def load_curated(
                 failure = {
                     "interaction_id": interaction_id,
                     "reason": f"step {operation_id} effect unknown: {effect.reason}",
+                    "blockers": [{"class": "EFFECT_UNKNOWN", "detail": effect.reason}],
                 }
                 break
             state = effect.state
@@ -399,10 +674,12 @@ def load_curated(
             Workload(
                 actions=tuple(actions),
                 initial_format=state.initial_format or table_format,
-                root_fixture="base" if seeded else "empty",
-                provenance=("curated",),
+                root_fixture=recipe_name,
+                provenance=("curated",) + (("fixture_in_target_step",) if self_produced
+                                           else ()),
                 origin_ids=(interaction_id,),
-                tags=_coverage_tags(registry, tuple(actions)),
+                tags=_coverage_tags(registry, tuple(actions[len(prefix):])),
+                fixture_steps=len(prefix),
             )
         )
     return workloads, rejections
@@ -427,5 +704,11 @@ def union(*pools: Iterable[Workload]) -> list[Workload]:
                 provenance=tuple(sorted(set(existing.provenance) | set(workload.provenance))),
                 origin_ids=tuple(sorted(set(existing.origin_ids) | set(workload.origin_ids))),
                 tags=tuple(sorted(set(existing.tags) | set(workload.tags))),
+                # D19 annotations come from the generated lane; keep them either way.
+                step_classes=existing.step_classes or workload.step_classes,
+                patterns=existing.patterns or workload.patterns,
+                family_pairs=existing.family_pairs or workload.family_pairs,
+                op_pairs=existing.op_pairs or workload.op_pairs,
+                rank=min(existing.rank, workload.rank),
             )
     return [merged[k] for k in sorted(merged)]

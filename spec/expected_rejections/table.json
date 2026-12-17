@@ -1,0 +1,76 @@
+{
+  "registry": "expected rejections: TABLE",
+  "family": "TABLE",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for TABLE.* operations in any lane graded by runner/execute.py (D9, D10, ADR-0008). Batch A, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-TABLE-001",
+      "feature": "TABLE.ctas_failure",
+      "description": "CTAS whose query calls raise_error('batch-a ctas failure').",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "TABLE.ctas_failure"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.RuntimeException",
+        "message": "batch-a ctas failure"
+      },
+      "request_boundary": "client-local (Spark executor). The failure is raised while the client computes the write, before any commit request; it says nothing about the server. The staged create must leave no table (checked in the catalog DB).",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, image apache/spark@sha256:441bae46...)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/misc.scala",
+        "line": "88-90 RaiseError.eval: throw new RuntimeException(value.toString)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.RuntimeException 'batch-a ctas failure'",
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    },
+    {
+      "id": "ER-TABLE-002",
+      "feature": "TABLE.rtas_failure",
+      "description": "REPLACE TABLE AS SELECT whose query calls raise_error('batch-a rtas failure').",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "TABLE.rtas_failure"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.RuntimeException",
+        "message": "batch-a rtas failure"
+      },
+      "request_boundary": "client-local (Spark executor). The failure is raised while the client computes the write, before any commit request; it says nothing about the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, image apache/spark@sha256:441bae46...)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/misc.scala",
+        "line": "88-90 RaiseError.eval: throw new RuntimeException(value.toString)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    }
+  ]
+}

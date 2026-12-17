@@ -51,6 +51,9 @@ class Obligation:
     case_id: str | None = None
     step_decisions: tuple[dict, ...] = ()
     verification_points: tuple[dict, ...] = ()
+    #: D20: per pending step, the measured-evidence key it waits for and the atomic
+    #: candidate IDs whose recorded pass would supply it.
+    pending_atomic_evidence: tuple[dict, ...] = ()
 
     def as_dict(self) -> dict:
         return {
@@ -72,6 +75,7 @@ class Obligation:
             "reasons": list(self.reasons),
             "step_decisions": list(self.step_decisions),
             "verification_points": list(self.verification_points),
+            "pending_atomic_evidence": list(self.pending_atomic_evidence),
         }
 
 
@@ -124,6 +128,14 @@ class CoverageLedger:
     generation_counts: dict[str, int] = field(default_factory=dict)
     curated_rejections: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    #: Which capability evidence planned this ledger: ``spec/capability/`` per-file
+    #: sha256 and entry counts, the admission policy and its tiers (D11).
+    capability_evidence: dict | None = None
+    #: D19 (replaces D17's `search_excluded` list): the generated-history search's
+    #: policy and budget, and per initial format its per-root search records and the
+    #: coverage of the EXPLORED histories and of the SELECTED ones, with every unmet
+    #: goal. A declared bound, never presented as full stateful coverage.
+    search_coverage: dict = field(default_factory=dict)
 
     def add(self, obligation: Obligation) -> None:
         self.obligations.append(obligation)
@@ -200,6 +212,8 @@ class CoverageLedger:
             ],
             "obligations": [o.as_dict() for o in self.obligations],
             "curated_rejections": self.curated_rejections,
+            "capability_evidence": self.capability_evidence,
+            "search_coverage": self.search_coverage,
             "notes": self.notes
             + [
                 "Counts are registered obligations, not executed tests and not results.",

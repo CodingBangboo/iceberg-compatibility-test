@@ -1,0 +1,74 @@
+{
+  "family": "TABLE",
+  "purpose": "Capability evidence for the 25 TABLE.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 25,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "TABLE.drop",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.drop on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.b0d13112798791fa2a59.json",
+        "result_sha256": "5bafb2d68b9f090a3305c90639c1c02354c30c513f45ba0280c5e130c2c5990e",
+        "candidate_id": "AT.b0d13112798791fa2a59",
+        "case_id": "CASE.AT.b0d13112798791fa2a59.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "TABLE.purge",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.purge on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-purge-rerun/execution/atomic_AT.236c1a43190c845f6354.json",
+        "result_sha256": "aad2c5a345e887f7f47ffaa516097135c58d61fa1ca7e7718cf1cf86d8316944",
+        "candidate_id": "AT.236c1a43190c845f6354",
+        "case_id": "CASE.AT.236c1a43190c845f6354.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "TABLE.rename",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.rename on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-xv-c1101-s1120/execution/atomic_AT.010533d15b8dbc0ad9b9.json",
+        "result_sha256": "37c9334a7a14fde86c02c558ca128cb8578b1c1b2dfd0618a9feffcb14eceae8",
+        "candidate_id": "AT.010533d15b8dbc0ad9b9",
+        "case_id": "CASE.AT.010533d15b8dbc0ad9b9.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

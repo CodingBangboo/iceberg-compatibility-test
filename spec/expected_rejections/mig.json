@@ -1,0 +1,48 @@
+{
+  "registry": "expected rejections: MIG",
+  "family": "MIG",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for MIG.* operations graded by runner/execute.py (D9, D10). Phase 4 Batch E. The Spark session catalog that holds the import source is a fixture producer, never a system under test (A-P4-2, RL-0019).",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-MIG-001",
+      "feature": "MIG.add_files_duplicate",
+      "description": "add_files of data files the target table already references, with check_duplicate_files at its default (true), is refused by the client before any commit.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "MIG.add_files_duplicate"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalStateException",
+        "message": "Cannot complete import because data files to be imported already exist within the target table: "
+      },
+      "message_note": "The message continues with up to ten duplicate paths and a fixed suffix; the classifier keeps at most 400 characters per line, so the registered message is the fixed prefix.",
+      "request_boundary": "client-local (SparkTableUtil, after reading the target's files metadata through the catalog). Says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache/iceberg apache-iceberg-1.12.0",
+        "path": "spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/SparkTableUtil.java",
+        "line": "1.10.1: DUPLICATE_FILE_MESSAGE lines 129-133, Preconditions.checkState(duplicates.isEmpty(), ...) lines 708-711 and 867-870; 1.12.0: lines 127-131, 706-709 and 865-868",
+        "supplementary_spec_text": "spec/phase1/operations.json MIG.add_files_duplicate: 'Reject duplicate without adding rows', GLOBAL.NO_COMMIT_ON_REJECTION"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch E exploratory spark-sql probe on client 1.12.0 x server 1.12.0 (not an execute run, no verdict recorded)",
+        "note": "Type and message come from the source at both pinned ends."
+      }
+    }
+  ]
+}

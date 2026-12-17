@@ -1,0 +1,89 @@
+{
+  "family": "MIG",
+  "purpose": "Capability evidence for the 10 MIG.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 10,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "MIG.add_files_filter",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "BLOCKED_ARTIFACT",
+      "reason": "a partitioned add_files writes staging manifests through the Hadoop FileSystem API and the pinned Spark image ships no s3 Hadoop filesystem (no hadoop-aws): 'No FileSystem for scheme \"s3\"'. Hand-reviewed, Batch E RL-E-005. The run's own verdict (FAIL_UNSAFE_REJECTION, RL-E-014) is not changed by this entry.",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-blocked2/execution/atomic_AT.1eb1a9b55c63993f8b53.json",
+        "result_sha256": "a6f4c440b594d96f35f5732e6da74f0da15ed199fc4e054841db8b6ab5aafb8a"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.register_table",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.register_table on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.05150377e5d3b68b82db.json",
+        "result_sha256": "2b170af92e66a6724875a3316f551ff4c94772f14fbdfa0995ec2005caf6f9f6",
+        "candidate_id": "AT.05150377e5d3b68b82db",
+        "case_id": "CASE.AT.05150377e5d3b68b82db.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.snapshot",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.snapshot on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-c1101/execution/atomic_AT.5c71876a015e8ff365c2.json",
+        "result_sha256": "dfed2c99ee92d185d70f1a6d798f782ee6b92a1e373b23cf2b754c87ee07b332",
+        "candidate_id": "AT.5c71876a015e8ff365c2",
+        "case_id": "CASE.AT.5c71876a015e8ff365c2.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.snapshot",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.snapshot on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-mig/execution/atomic_AT.b3a455c0d1ea9c020662.json",
+        "result_sha256": "55f0a9d02f4c496df5b8e31a58740ee005daedad9a94a617a552fa85b6de957e",
+        "candidate_id": "AT.b3a455c0d1ea9c020662",
+        "case_id": "CASE.AT.b3a455c0d1ea9c020662.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

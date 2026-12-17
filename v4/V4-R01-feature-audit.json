@@ -474,5 +474,17 @@
       "note": "Two stable releases writing different physical manifest encodings for the same declared draft format version is the expected condition of a format under active development. Recorded as a measured difference, NOT as a compatibility failure."
     }
   ],
-  "precedence_rule": "This file is a STATIC SOURCE AUDIT and is explicitly not execution evidence. Where the experimental ledger's measurements disagree with it, EXECUTION WINS and the disagreement is recorded in corrections_from_execution rather than argued away. The original audit text is left unedited so the correction stays visible."
+  "precedence_rule": "This file is a STATIC SOURCE AUDIT and is explicitly not execution evidence. Where the experimental ledger's measurements disagree with it, EXECUTION WINS and the disagreement is recorded in corrections_from_execution rather than argued away. The original audit text is left unedited so the correction stays visible.",
+  "corrections_from_review": [
+    {
+      "feature_id": "V4-F12",
+      "date": "2026-12-16",
+      "what_the_audit_claimed": "EXECUTABLE AS AN EXPECTED REJECTION: a Spark SQL surface throws 'Default value expressions are not supported in Iceberg' (spark/v4.2/.../SparkTypeToType.java lines 251-254).",
+      "what_a_recheck_at_the_frozen_commit_found": "The guard exists ONLY in spark/v4.2. SparkTypeToType.java in spark/v3.5, v4.0 and v4.1 at 3c9c63e64aea contains no 'Default value expressions' check. This harness's only client surface is iceberg-spark-runtime-3.5.",
+      "corrected_statement": "For this harness's client there is no pre-declared expectation, so V4-F12 is NOT registered in v4/V4-expected-rejections.json and cannot yield PASS_EXPECTED_REJECTION. Executing it on Spark 3.5 would be an unpredicted probe whose result is BLOCKED_CAPABILITY_UNKNOWN unless it returns wrong data. Not executed.",
+      "why_the_audit_got_it_wrong": "The audit cited the newest Spark module and did not check that the guard exists in the Spark version the harness actually runs.",
+      "classification_change": "none (still specified_not_implemented); harness_relevance 'executable as expected rejection' withdrawn for Spark 3.5",
+      "policy": "DECISIONS.md D9, adr/0007-v4-verdict-classification.md"
+    }
+  ]
 }

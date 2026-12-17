@@ -1,0 +1,38 @@
+{
+  "family": "CDC",
+  "purpose": "Capability evidence for the 5 CDC.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 5,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "CDC.changelog",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CDC.changelog on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4d-smoke2-1120/execution/atomic_AT.c46330520935c2f66f2d.json",
+        "result_sha256": "c010254ce85470bf5ec09e1316a5620db6012bfef80815cbbb96c6c61c5c81d8",
+        "candidate_id": "AT.c46330520935c2f66f2d",
+        "case_id": "CASE.AT.c46330520935c2f66f2d.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

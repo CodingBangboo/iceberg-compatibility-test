@@ -14,14 +14,51 @@ unexecuted obligation may ever appear as progress
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+
+from ..planner.releases import census_from_lock
+
+#: Environment fallback for `--artifacts`. A git worktree has no artifacts/ of its
+#: own (it is gitignored), so a worktree points this at the primary checkout's.
+ARTIFACTS_ENV = "ICEBERG_COMPAT_ARTIFACTS"
+
+
+class MissingArtifacts(Exception):
+    """The run evidence the page is derived from is absent.
+
+    Phase 4 open item O4: `status` used to render anyway and silently drop the
+    attested-combination table (and every count derived from artifacts/), which is
+    how a fresh worktree could commit a STATUS.md that quietly lost rows. It now
+    refuses to render instead.
+    """
+
+
+def resolve_artifacts(repo: Path, artifacts: Path | None = None) -> Path:
+    """`--artifacts`, else $ICEBERG_COMPAT_ARTIFACTS, else <repo>/artifacts."""
+    if artifacts is not None:
+        return Path(artifacts)
+    env = os.environ.get(ARTIFACTS_ENV)
+    return Path(env) if env else repo / "artifacts"
+
+
+def preflight(artifacts: Path) -> list[str]:
+    """What the page needs from the artifacts directory and cannot find."""
+    if not artifacts.is_dir():
+        return [f"artifacts directory does not exist: {artifacts}"]
+    problems = []
+    if not any(artifacts.glob("*/attestation/*.json")):
+        problems.append("no attestation records (artifacts/*/attestation/*.json)")
+    if not any(artifacts.glob("*/coverage-ledger.json")):
+        problems.append("no coverage ledger (artifacts/*/coverage-ledger.json)")
+    return problems
 
 #: The five phases from the v0.6 deck, slide 21 ("DELIVERY PLAN").
 PHASES = (
     ("01 Domain analysis", "Operation inventory", "baseline produced, audit open"),
     ("02 Scenario modeling", "Scenario / coverage spec", "baseline produced, audit open"),
     ("03 Framework", "Quickstart Compose + vertical slice", "COMPLETE"),
-    ("04 Test suite", "Full in-scope coverage (expands to the 342 candidates)", "not started"),
+    ("04 Test suite", "Full in-scope coverage (expands to the 342 candidates)", "IN PROGRESS"),
     ("05 Evaluation", "Reproducible findings", "not started"),
 )
 
@@ -50,7 +87,7 @@ WG_TESTS = (
     ("WG-02", "2x2x4 grid and directed edges", "PASS", "16 configuration-format and 32 edge-format obligations; diagonals and all four directions; full census cross-checked at 64/96/384", "tests/unit/test_wg_generation.py"),
     ("WG-03", "Bounded branching search", "PASS", "histories from both empty and seeded roots; initial INSERT rejected; prefixes emitted; rejections recorded", "tests/unit/test_wg_generation.py"),
     ("WG-04", "Sibling isolation", "PASS", "frozen copy-on-write state; branches cannot alter each other; field id survives rename", "tests/unit/test_wg_generation.py"),
-    ("WG-05", "Curated loading and union", "PASS", "5 of 44 interactions compile, 39 retained with reasons; duplicates keep both origins", "tests/unit/test_wg_generation.py"),
+    ("WG-05", "Curated loading and union", "PASS", "2 of 44 interactions compile faithfully to their intent, 42 retained with every blocker listed; duplicates keep both origins. Phase 4 RL-0009 corrected the Phase 3 figure of 5: three compiled from the base root or as one actor although their intent needs a position-deleted fixture, an imported fixture or two concurrent writers", "tests/unit/test_wg_generation.py"),
     ("WG-06", "History distinction", "PASS", "order and placement change identity; same rows via different routes stay distinct", "tests/unit/test_wg_generation.py"),
     ("WG-07", "Constraint decisions", "PASS", "supported / known-unsupported / unknown / no-adapter separately observable; UNKNOWN never becomes expected rejection", "tests/unit/test_wg_generation.py"),
     ("WG-08", "Boundary interleaving", "PASS", "4 operations -> 3 one-edge placements; 3 distinct-boundary two-edge placements; same-boundary control opt-in", "tests/unit/test_wg_generation.py"),
@@ -67,8 +104,8 @@ WG_TESTS = (
 #: Extra Phase 3 gates tracked separately from the ten.
 EXTRA_GATES = (
     ("Required restart controls", "met", "TPL.CLIENT-RESTART implemented as an explicit linked control: a long-lived session is observed running, terminated, and replaced at the SAME pin; the two are proven distinct by application id, the effective runtime is re-attested, and state plus rows are verified before any new mutation. Contributes zero transitions. TPL.SERVER-RESTART is covered by gate 3 with its empty-volume negative control", "artifacts"),
-    ("Aggregated report", "met", "`iceberg-compat report` builds coverage and compatibility matrices from machine-readable results, projecting canonical verdicts onto the requested display buckets without introducing a competing enum, and keeps planned / executable / executed / empirical strictly separate", "reports"),
-    ("Real V4 experimental", "stable AND pinned-main lanes exercised", "all eight gate-7 representative behaviours EXECUTE and pass on a real format-version=4 table with stable pins (client/server 1.12.0), including a merge-on-read delete writing a Puffin deletion vector. V4-R01 feature audit DONE at frozen commit 3c9c63e64aea (14 features classified; static source audit, explicitly not execution evidence). V4-R02 DONE: client jars and server image built from that commit and sha256-attested. Main-only draft features V4-F05 (RootManifestProducer) and V4-F14 (Parquet manifests) are now executed, not blocked. Reported in a separate experimental ledger, never averaged into adopted V1-V3. Still BLOCKED_CAPABILITY_UNKNOWN: features needing a Java fixture helper (V4-F02 rejection path, F03, F07, F09). V4-F13 deliberately unresolved. ADR-0005 supersedes ADR-0004", "artifacts"),
+    ("Aggregated report", "met", "`iceberg-compat report` builds coverage and compatibility matrices from machine-readable results, projecting canonical verdicts onto the requested display buckets without introducing a competing enum, and keeps planned / executable / executed / empirical strictly separate. Since Phase 4 (O3, RL-0010) it also reads the V4 ledger into its own experimental section, and pin attestations are their own population rather than executed PASS cases", "reports"),
+    ("Real V4 experimental", "stable AND pinned-main lanes exercised", "all eight gate-7 representative behaviours EXECUTE and pass on a real format-version=4 table with stable pins (client/server 1.12.0), including a merge-on-read delete writing a Puffin deletion vector. V4-R01 feature audit DONE at frozen commit 3c9c63e64aea (14 features classified; static source audit, explicitly not execution evidence). V4-R02 DONE: client jars and server image built from that commit and sha256-attested. Main-only draft features V4-F05 (RootManifestProducer) and V4-F14 (Parquet manifests) are now executed, not blocked. Reported in a separate experimental ledger, never averaged into adopted V1-V3. Still BLOCKED_CAPABILITY_UNKNOWN: features needing a Java fixture helper (V4-F02 rejection path, F03, F07, F09). V4-F13 deliberately unresolved. ADR-0005 supersedes ADR-0004. Verdicts follow D9/ADR-0007: PASS_EXPECTED_REJECTION only from v4/V4-expected-rejections.json committed before the run; unknown commits reconciled from catalog DB + storage (INCONCLUSIVE_COMMIT until then); a violated adopted contract (REST OpenAPI) is FAIL_* even at format 4", "v4/V4-R05-experimental-ledger.json"),
     ("Architecture control", "met", "an isolated NATIVE arm64 lane, rendered with `render-env --platform linux/arm64 --server-image ...` and marked CONTROL LANE in its generated .env, runs the whole stack as aarch64 while the attested lane runs x86_64 under emulation. Gate 8 reproduces across them assertion for assertion: 3 cases, 22 assertions, all three delete representations. Supporting images use their multi-arch INDEX digest in this lane, which is still immutable and still not a floating tag. It is a CONTROL, not a third version axis -- the census stays at 64 cells", "artifacts/arch-control-arm64"),
     ("Independent catalog controls", "met", "the `control` Compose profile adds two controls on the SAME Postgres and warehouse, neither of them a version axis: a SECOND Apache fixture release (`rest-b`) so one client reads one table through two server releases simultaneously, with no container replacement in between to confound the comparison; and a second REST IMPLEMENTATION (Lakekeeper, Rust/axum, digest-pinned) so an HTTP-layer behaviour can be attributed to the Apache fixture rather than to the Iceberg REST protocol. This resolved T1a and re-scoped F-01's attribution without changing its verdict. The client x server census is unchanged at 64 cells and a guard test asserts it", "findings"),
     ("Synthetic extensibility", "met", "synthetic format 99 parsed from a registry entry, planned with mock capability plus mock fixture-builder and validator, reported in its own experimental lane, with V1-V4 denominators byte-identical to baseline and no core module referencing the format. Framework extensibility only -- explicitly not evidence about any Iceberg format, and not a substitute for the real V4 lane", "artifacts"),
@@ -86,7 +123,9 @@ GAP_MOVEMENT = {
 
 #: Gaps we know we introduced and have not closed.
 OWN_GAPS = (
-    ("Operation adapter coverage is 14 of 342", "the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). What is NOT built is an execution adapter for every inventory operation: 14 are READY, 328 are NO_ADAPTER and are registered as such rather than silently skipped. Building the remaining 328 is Phase 4, not Phase 3", "Phase 4 scope"),
+    # Counted at render time from the adapter registry (Phase 4: batches add adapters,
+    # so a hand-written count goes stale at every merge).
+    ("Operation adapter coverage is {ready} of {total}", "the planner, state model, curated loader, bounded search, placement enumeration and coverage ledger are all implemented (gate 1, WG-01..WG-15). Counted from the adapter registry: {ready} READY, {no_adapter} NO_ADAPTER, registered as such rather than silently skipped. Phase 3 ended at 14 READY; Phase 4 Step 4 batches add the rest. A READY adapter is not a compatibility result", "Phase 4 scope"),
     ("V4 features needing a Java fixture helper", "V4-F02 (rejection path), F03, F07 and F09 are not reachable through Spark SQL, which is this harness's only client surface. A genuine harness limitation, recorded as BLOCKED_CAPABILITY_UNKNOWN rather than proxied with a weak test. Distinct from V4-F10/F11, which are unimplemented upstream and therefore NOT a gap in our coverage", "V4 / G08"),
     ("Replay is host-simulated (accepted)", "replay runs in an isolated Compose project (own containers, network, named volumes), not on a different physical host; recorded in every manifest. Every dependency has an audited reconstruction route, one was rebuilt from source for real, and gate 8 reproduces identically on a native arm64 lane. Kernel, Docker daemon and hardware are not varied and are out of scope by user decision D8, so this no longer holds gate 10 open", "gate 10 (closed)"),
 )
@@ -101,7 +140,33 @@ def _count_json_array(path: Path, key: str | None = None) -> int | None:
     return len(data) if isinstance(data, (list, dict)) else None
 
 
-def collect(repo: Path) -> dict[str, object]:
+def _evidence_path(repo: Path, artifacts: Path, evidence: str) -> Path:
+    """Declared evidence under artifacts/ is looked up in the resolved directory."""
+    if evidence == "artifacts":
+        return artifacts
+    if evidence.startswith("artifacts/"):
+        return artifacts / evidence[len("artifacts/"):]
+    return repo / evidence
+
+
+def _census_pairs(lockfile: dict) -> list[tuple[str, str]]:
+    axes = lockfile.get("axes") or {}
+    clients = [p["iceberg_version"] for p in axes.get("iceberg_client_release") or []]
+    servers = [p["iceberg_version"] for p in axes.get("iceberg_catalog_server_release") or []]
+    return [(c, s) for c in clients for s in servers]
+
+
+def collect(repo: Path, artifacts: Path | None = None) -> dict[str, object]:
+    """Gather everything the page shows. Raises `MissingArtifacts` rather than
+    rendering from an incomplete evidence directory (O4)."""
+    artifacts = resolve_artifacts(repo, artifacts)
+    problems = preflight(artifacts)
+    if problems:
+        raise MissingArtifacts(
+            "refusing to derive status from incomplete evidence: "
+            + "; ".join(problems)
+            + f". Pass --artifacts <primary checkout>/artifacts or set {ARTIFACTS_ENV}."
+        )
     spec = repo / "spec"
     lock_path = repo / "resolved-lock.json"
     lockfile = json.loads(lock_path.read_text()) if lock_path.exists() else {}
@@ -116,22 +181,40 @@ def collect(repo: Path) -> dict[str, object]:
     }
 
     counts = lockfile.get("counts") or {}
-    formats = lockfile.get("table_format_versions") or []
     n_c = counts.get("client_candidates") or 0
     n_s = counts.get("server_candidates") or 0
-    # Directed single-component edges: each direction is (other axis) x C(n,2).
-    per_direction = n_c * (n_s * (n_s - 1) // 2)
+    # Recomputed from the locked axes (Phase 4 Step 2). The old derivation,
+    # n_c * C(n_s, 2) per direction, was right only while the two axes had equal
+    # length; `census_from_lock` counts the enumerated edges instead.
+    census = census_from_lock(lockfile)
+    per_direction_counts = set(census["edges_per_direction"].values())
     obligations = {
         "configuration_cells": counts.get("configuration_obligations"),
-        "directed_edges": per_direction * 4,
-        "edges_per_direction": per_direction,
-        "edge_format_cells": per_direction * 4 * len(formats),
+        "configuration_cells_recomputed": census["configuration_format_cells"],
+        "directed_edges": census["directed_edges"],
+        "edges_per_direction": (
+            per_direction_counts.pop() if len(per_direction_counts) == 1
+            else census["edges_per_direction"]
+        ),
+        "edge_format_cells": census["edge_format_cells"],
     }
 
-    # Attested combinations, read from the evidence files themselves.
-    attestations = []
-    for record_path in sorted((repo / "artifacts").glob("*/attestation/*.json")):
+    # Attested combinations, read from the evidence files themselves. One row per
+    # (client, server, format): the most recent record decides, and every earlier
+    # record is still counted, so re-attesting a pair neither duplicates the row nor
+    # hides an earlier result.
+    by_key: dict[tuple, list[tuple[float, str, dict]]] = {}
+    for record_path in sorted(artifacts.glob("*/attestation/*.json")):
         record = json.loads(record_path.read_text())
+        key = (record.get("client_release"), record.get("server_release"),
+               record.get("table_format"))
+        by_key.setdefault(key, []).append(
+            (record_path.stat().st_mtime, str(record_path), record)
+        )
+    attestations = []
+    for key in sorted(by_key, key=lambda k: tuple(str(x) for x in k)):
+        records = sorted(by_key[key])
+        record = records[-1][2]
         attestations.append(
             {
                 "client": record.get("client_release"),
@@ -139,15 +222,21 @@ def collect(repo: Path) -> dict[str, object]:
                 "format": record.get("table_format"),
                 "attested": bool(record.get("attested")),
                 "effective_runtime": (record.get("checks", {}).get("effective_client_runtime") or {}).get("reported"),
+                "records": len(records),
+                "records_attested": sum(1 for _, _, r in records if r.get("attested")),
             }
         )
+    census = _census_pairs(lockfile)
+    attested_pairs = {
+        (a["client"], a["server"]) for a in attestations if a["attested"]
+    }
 
     # Executed obligations. A coverage ledger records PLANNED obligations; executed
     # stays zero until a runtime result ledger exists. Planning is not execution, and
     # this is the one number that must never be inflated.
     executed = 0
     planned = 0
-    for ledger_path in sorted((repo / "artifacts").glob("*/coverage-ledger.json")):
+    for ledger_path in sorted(artifacts.glob("*/coverage-ledger.json")):
         summary = json.loads(ledger_path.read_text()).get("summary") or {}
         planned = max(planned, int(summary.get("raw_obligations") or 0))
         executed = max(executed, int(summary.get("executed") or 0))
@@ -161,7 +250,9 @@ def collect(repo: Path) -> dict[str, object]:
                 "status": state,
                 "note": note,
                 "evidence": evidence,
-                "evidence_present": bool(evidence and (repo / evidence).exists()),
+                "evidence_present": bool(
+                    evidence and _evidence_path(repo, artifacts, evidence).exists()
+                ),
             }
         )
 
@@ -177,13 +268,16 @@ def collect(repo: Path) -> dict[str, object]:
             "server_candidates": n_s,
         },
         "attestations": attestations,
+        "census_pairs": len(census),
+        "census_pairs_attested": sum(1 for pair in census if pair in attested_pairs),
         "gates": gates_verified,
         "v4": lockfile.get("experimental_v4") or {},
     }
 
 
-def render_markdown(repo: Path) -> str:
-    data = collect(repo)
+def render_markdown(repo: Path, artifacts: Path | None = None) -> str:
+    artifacts = resolve_artifacts(repo, artifacts)
+    data = collect(repo, artifacts)
     inv = data["inventory"]
     obl = data["obligations"]
     pins = data["pins"]
@@ -235,19 +329,23 @@ def render_markdown(repo: Path) -> str:
         "",
         f"- Iceberg client releases: **{pins['client_resolved']}/{pins['client_candidates']}** resolved",
         f"- Iceberg catalog server releases: **{pins['server_resolved']}/{pins['server_candidates']}** resolved",
-        f"- Attested combinations: **{len(attested)}/{len(data['attestations'])}**",
+        f"- Attested client x server pairs: **{data['census_pairs_attested']}/"
+        f"{data['census_pairs']}** (census from the lockfile)",
+        f"- Attestation rows (client x server x format): "
+        f"**{len(attested)}/{len(data['attestations'])}** attested by their latest record",
         "",
     ]
 
     if data["attestations"]:
         lines += [
-            "| Client | Server | Format | Effective runtime | Attested |",
-            "|---|---|---|---|---|",
+            "| Client | Server | Format | Effective runtime | Attested | Records (attested/total) |",
+            "|---|---|---|---|---|---|",
         ]
         for a in data["attestations"]:
             lines.append(
                 f"| {a['client']} | {a['server']} | V{a['format']} | "
-                f"{a['effective_runtime'] or '-'} | {'yes' if a['attested'] else 'no'} |"
+                f"{a['effective_runtime'] or '-'} | {'yes' if a['attested'] else 'no'} | "
+                f"{a['records_attested']}/{a['records']} |"
             )
         lines.append("")
 
@@ -281,7 +379,8 @@ def render_markdown(repo: Path) -> str:
         "|---|---|---|---|",
     ]
     for wg_id, name, state, note, evidence in WG_TESTS:
-        flag = "" if (evidence and (repo / evidence).exists()) else " **(evidence missing)**"
+        present = evidence and _evidence_path(repo, artifacts, evidence).exists()
+        flag = "" if present else " **(evidence missing)**"
         lines.append(f"| {wg_id} | {name} | {state}{flag} | {note} |")
 
     lines += ["", "### Additional Phase 3 gates — DECLARED", "", "| Gate | Status | Note |", "|---|---|---|"]
@@ -310,8 +409,18 @@ def render_markdown(repo: Path) -> str:
     lines += ["", "Gaps not listed are untouched.", ""]
 
     lines += ["## Known gaps in what we built — DECLARED", "", "| Gap | Detail | Affects |", "|---|---|---|"]
+    from ..planner.operations import Registry
+
+    readiness = Registry(
+        [o["operation_id"] for o in json.loads((repo / "spec/phase1/operations.json").read_text())]
+    ).readiness()
+    counts = {
+        "ready": sum(1 for r in readiness.values() if r == "READY"),
+        "no_adapter": sum(1 for r in readiness.values() if r == "NO_ADAPTER"),
+        "total": len(readiness),
+    }
     for name, detail, affects in OWN_GAPS:
-        lines.append(f"| {name} | {detail} | {affects} |")
+        lines.append(f"| {name.format(**counts)} | {detail.format(**counts)} | {affects} |")
 
     lines += [
         "",

@@ -1,0 +1,56 @@
+{
+  "family": "META",
+  "purpose": "Capability evidence for the 16 META.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 16,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "META.files",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.files(fixture=position_deleted) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v2-c1120-s1120-missing/execution/atomic_AT.9634c4e9dce7b390dd7f.json",
+        "result_sha256": "84248ac8822a6bdccc9baddab8b14e517f203ca2035fb7b73b9361a11ff475f5",
+        "candidate_id": "AT.9634c4e9dce7b390dd7f",
+        "case_id": "CASE.AT.9634c4e9dce7b390dd7f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.files_v1",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.files_v1(fixture=history) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4c-v1-c1120-s1120-files_v1/execution/atomic_AT.75dbed0920ae92025bd5.json",
+        "result_sha256": "c0a45169feae05e3f436830ce14aa037d25ba7a8681ee7ed8ced85797924d941",
+        "candidate_id": "AT.75dbed0920ae92025bd5",
+        "case_id": "CASE.AT.75dbed0920ae92025bd5.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

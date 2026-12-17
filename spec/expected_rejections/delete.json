@@ -1,0 +1,48 @@
+{
+  "registry": "expected rejections: DELETE",
+  "family": "DELETE",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for DELETE.* operations in any lane graded by runner/execute.py (D9, D10, ADR-0008). Batch A, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-DELETE-001",
+      "feature": "DELETE.row_mor",
+      "description": "DELETE.row_mor with write mode merge-on-read on a V1 table, after the adapter's validated single-data-file layout (F-03): Spark takes the position-delta path, writes a position delete file, and Iceberg core refuses the RowDelta before any commit request.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": 1,
+        "operations": [
+          "DELETE.row_mor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Deletes are supported in V2 and above"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the server, but the commit is refused before a commit request is sent: the verdict says nothing about server behaviour. The position delete file written before the refusal is an orphan, which GLOBAL.NO_COMMIT_ON_REJECTION permits.",
+      "layout_dependence": "Layout-dependent (F-03): if every row of a data file matches the predicate, the same SQL becomes a whole-file metadata operation and is NOT refused. The adapter forces and validates a single-file layout so the merge-on-read path is the one exercised; a success would be graded as capability drift, never as a pass.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the pinned client releases; the guard is in iceberg-core, shaded into iceberg-spark-runtime-3.5_2.12)",
+        "path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java",
+        "line": "1.10.1: 284 (validateNewDeleteFile, case 1: throw new IllegalArgumentException(\"Deletes are supported in V2 and above\")); 1.12.0: 298 (validateDeleteFileForVersion, same throw). Confirmed against the pinned runtime jars by javap LineNumberTable (MergingSnapshotProducer.class, same lines)",
+        "supplementary_spec_text": "spec/phase1/operations.json format_constraint.minimum_candidate = 2; Iceberg spec: row-level delete files are a v2 feature"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A probe on client 1.12.0 and 1.10.1 x server 1.12.0 (scratch table, not a graded run): RC 1, 'java.lang.IllegalArgumentException: Deletes are supported in V2 and above', snapshot set unchanged, one orphan -deletes.parquet. RL-0014.",
+        "note": "Type and message come from the source guard at both pinned client tags; the probe only established which path Spark takes (position delta, not a copy-on-write fallback). Earlier runs are not relabelled."
+      }
+    }
+  ]
+}

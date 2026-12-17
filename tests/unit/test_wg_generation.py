@@ -73,6 +73,28 @@ def registry(inventory):
     return Registry(inventory)
 
 
+#: The 14 Phase 3 adapters. The bounded-search tests below check search PROPERTIES
+#: (depth bound, prefixes, sibling isolation, order independence, rejected expansions
+#: recorded); those hold for any adapter set, and over the full Phase 4 registry each
+#: search took 15-35 s. The full registry is still searched by
+#: tests/unit/test_search_bound.py (depth 1) and by the Step 5-6 benchmark.
+SEARCH_ADAPTERS = frozenset({
+    "DELETE.row_cow", "DELETE.row_mor", "FORMAT.upgrade_2_3", "MAINT.rewrite_binpack",
+    "MERGE.duplicate_source", "NS.create", "PART.add_identity", "READ.scan",
+    "READ.snapshot_id_sql", "REF.tag_create", "SCHEMA.rename_top", "TABLE.create_empty",
+    "WRITE.conditional_overwrite", "WRITE.insert_values",
+})
+
+
+def _search_adapters():
+    return [a for a in PHASE3_ADAPTERS if a.operation_id in SEARCH_ADAPTERS]
+
+
+@pytest.fixture
+def search_registry(inventory):
+    return Registry(inventory, _search_adapters())
+
+
 @pytest.fixture
 def evidence():
     return CapabilityEvidence()
@@ -92,8 +114,10 @@ class TestWG01InventoryAndReadiness:
         readiness = registry.readiness()
         assert set(readiness.values()) <= {"READY", "NO_ADAPTER"}
         assert readiness["WRITE.insert_values"] == "READY"
-        # Something real but unimplemented stays visible as a gap, not as unsupported.
-        assert readiness["STREAM.read_start"] == "NO_ADAPTER"
+        # An operation without an adapter stays visible as NO_ADAPTER, not as
+        # unsupported. (STREAM.read_start was the example until Phase 4 Batch E gave it
+        # an adapter; MIG.migrate has none, by an evidence-backed disposition.)
+        assert readiness["MIG.migrate"] == "NO_ADAPTER"
 
     def test_no_adapter_is_not_a_runtime_verdict(self, registry, evidence, inventory):
         """A missing adapter must never look like a compatibility result."""
@@ -175,16 +199,16 @@ class TestWG02ConfigurationGridAndEdges:
 # ---------------------------------------------------------------------------
 
 class TestWG03BoundedSearch:
-    def test_search_from_empty_root_produces_histories(self, registry, evidence):
+    def test_search_from_empty_root_produces_histories(self, search_registry, evidence):
         workloads, ledger = explore(
-            initial_state(2, seeded=False), registry, SMALL, evidence, table_format=2
+            initial_state(2, seeded=False), search_registry, SMALL, evidence, table_format=2
         )
         assert len(workloads) >= 2
         assert len({w.semantic_identity for w in workloads}) == len(workloads)
 
-    def test_search_from_seeded_root_produces_histories(self, registry, evidence):
+    def test_search_from_seeded_root_produces_histories(self, search_registry, evidence):
         workloads, _ = explore(
-            initial_state(2, seeded=True), registry, SMALL, evidence,
+            initial_state(2, seeded=True), search_registry, SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         assert len(workloads) >= 2
@@ -199,9 +223,9 @@ class TestWG03BoundedSearch:
         assert decision.applicability is Applicability.NOT_APPLICABLE
         assert "table does not exist" in decision.reason
 
-    def test_rejected_expansions_are_recorded_not_silently_skipped(self, registry, evidence):
+    def test_rejected_expansions_are_recorded_not_silently_skipped(self, search_registry, evidence):
         _, ledger = explore(
-            initial_state(2, seeded=False), registry, SMALL, evidence, table_format=2
+            initial_state(2, seeded=False), search_registry, SMALL, evidence, table_format=2
         )
         counts = ledger.counts()
         assert counts["expansions_evaluated"] > 0
@@ -209,26 +233,26 @@ class TestWG03BoundedSearch:
         assert counts["frontier_nodes"] > 0
         assert any("table does not exist" in r["reason"] for r in ledger.rejected)
 
-    def test_useful_prefixes_are_emitted_not_only_leaves(self, registry, evidence):
+    def test_useful_prefixes_are_emitted_not_only_leaves(self, search_registry, evidence):
         """A prefix is itself a complete workload."""
         workloads, _ = explore(
-            initial_state(2, seeded=True), registry, SMALL, evidence,
+            initial_state(2, seeded=True), search_registry, SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         lengths = {len(w) for w in workloads}
         assert min(lengths) < SMALL.max_semantic_operations
 
-    def test_depth_bound_is_respected(self, registry, evidence):
+    def test_depth_bound_is_respected(self, search_registry, evidence):
         workloads, _ = explore(
-            initial_state(2, seeded=True), registry, SMALL, evidence,
+            initial_state(2, seeded=True), search_registry, SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         assert max(len(w) for w in workloads) <= SMALL.max_semantic_operations
 
-    def test_unknown_effects_never_invent_a_successor(self, registry, evidence):
+    def test_unknown_effects_never_invent_a_successor(self, search_registry, evidence):
         """An adapter with an unknown effect model must not advance the search."""
         _, ledger = explore(
-            initial_state(2, seeded=True), registry, SMALL, evidence,
+            initial_state(2, seeded=True), search_registry, SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         # Unresolved entries carry a reason rather than a fabricated child state.
@@ -297,10 +321,10 @@ class TestWG05CuratedLoadingAndUnion:
         # The dominant reason must be a declared Phase 4 gap, not "unsupported".
         assert any("adapter not implemented" in r["reason"] for r in rejections)
 
-    def test_curated_and_search_share_one_representation(self, registry, evidence, interactions):
-        curated, _ = load_curated(interactions, registry, SMALL, table_format=2)
+    def test_curated_and_search_share_one_representation(self, search_registry, evidence, interactions):
+        curated, _ = load_curated(interactions, search_registry, SMALL, table_format=2)
         generated, _ = explore(
-            initial_state(2, seeded=True), registry, SMALL, evidence,
+            initial_state(2, seeded=True), search_registry, SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         assert all(isinstance(w, Workload) for w in curated + generated)
@@ -380,11 +404,12 @@ class TestWG07ConstraintDecisions:
 
         # UNKNOWN by default -- no evidence recorded.
         from iceberg_compat.planner.operations import (
-            ConditionalOverwrite,
             DeleteRowsMor,
             InsertValues,
             MergeDuplicateSource,
         )
+
+        from ._emulated_overwrite import ConditionalOverwrite  # test-only since D16
 
         assert ConditionalOverwrite().capability(state, {}, evidence).capability is Capability.UNKNOWN
         assert InsertValues().capability(state, {}, evidence).capability is Capability.SUPPORTED
@@ -691,10 +716,10 @@ class TestWG11FormatEvolution:
 
 class TestWG14DeterminismAndIdentity:
     def test_shuffled_adapter_order_yields_identical_output(self, inventory, evidence):
-        shuffled = list(PHASE3_ADAPTERS)
+        shuffled = _search_adapters()
         random.Random(7).shuffle(shuffled)
         a, _ = explore(
-            initial_state(2, seeded=True), Registry(inventory), SMALL, evidence,
+            initial_state(2, seeded=True), Registry(inventory, _search_adapters()), SMALL, evidence,
             table_format=2, root_fixture="base",
         )
         b, _ = explore(

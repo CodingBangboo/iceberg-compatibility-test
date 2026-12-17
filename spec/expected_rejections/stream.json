@@ -1,0 +1,85 @@
+{
+  "registry": "expected rejections: STREAM",
+  "family": "STREAM",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for STREAM.* operations graded by runner/execute.py (D9, D10, ADR-0008). Phase 4 Batch E.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-STREAM-001",
+      "feature": "STREAM.read_overwrite_reject",
+      "description": "A streaming read (streaming-skip-overwrite-snapshots=false, the default) that reaches an overwrite snapshot refuses it in the client's micro-batch planner, before emitting any row of that snapshot.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "STREAM.read_overwrite_reject"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalStateException",
+        "message": "Cannot process overwrite snapshot: "
+      },
+      "message_note": "The full message is 'Cannot process overwrite snapshot: <snapshot id>, to ignore overwrites, set streaming-skip-overwrite-snapshots=true'; the snapshot id is a runtime value, so the registered message is the fixed text before it.",
+      "request_boundary": "client-local (Iceberg's Spark micro-batch planner, after the table metadata is loaded from the catalog). Says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache/iceberg apache-iceberg-1.12.0 (the two ends of the pinned client axis)",
+        "path": "1.10.1: spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/source/SparkMicroBatchStream.java; 1.12.0: spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/source/BaseSparkMicroBatchPlanner.java",
+        "line": "1.10.1 lines 277-281, 1.12.0 lines 69-73: case DataOperations.OVERWRITE -> Preconditions.checkState(skipOverwrite, \"Cannot process overwrite snapshot: %s, to ignore overwrites, set %s=true\", ...) (checkState throws IllegalStateException)",
+        "jar_confirmation": "javap -c on org.apache.iceberg.spark.source.SparkMicroBatchStream (1.10.1) and BaseSparkMicroBatchPlanner (1.12.0) in the pinned iceberg-spark-runtime-3.5_2.12 jars: the ldc string and the Preconditions.checkState call are present",
+        "supplementary_spec_text": "spec/phase1/operations.json STREAM.read_overwrite_reject: 'Documented failure without incorrect emitted data', GLOBAL.NO_COMMIT_ON_REJECTION"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch E development run dev-stream1 (client 1.12.0 x server 1.12.0, V2), graded BLOCKED_CAPABILITY_UNKNOWN EXPLICIT_UNSUPPORTED_NOT_PREDECLARED; not relabelled",
+        "note": "Type and message come from the source at both pinned ends and the jars, not from the observation."
+      }
+    },
+    {
+      "id": "ER-STREAM-002",
+      "feature": "STREAM.read_delete_reject",
+      "description": "A streaming read (streaming-skip-delete-snapshots=false, the default) that reaches a delete snapshot refuses it in the client's micro-batch planner.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": [
+          2,
+          3
+        ],
+        "operations": [
+          "STREAM.read_delete_reject"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalStateException",
+        "message": "Cannot process delete snapshot: "
+      },
+      "message_note": "Full message 'Cannot process delete snapshot: <snapshot id>, to ignore deletes, set streaming-skip-delete-snapshots=true'.",
+      "request_boundary": "client-local (Iceberg's Spark micro-batch planner). Says nothing about server behaviour.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache/iceberg apache-iceberg-1.12.0",
+        "path": "1.10.1: spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/source/SparkMicroBatchStream.java; 1.12.0: spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/source/BaseSparkMicroBatchPlanner.java",
+        "line": "1.10.1 lines 270-274, 1.12.0 lines 62-66: case DataOperations.DELETE -> Preconditions.checkState(skipDelete, \"Cannot process delete snapshot: %s, to ignore deletes, set %s=true\", ...)",
+        "jar_confirmation": "javap -c on the same classes in the pinned runtime jars",
+        "supplementary_spec_text": "spec/phase1/operations.json STREAM.read_delete_reject (format_constraint minimum 2, fixture position_deleted): 'Documented failure without incorrect emitted data'"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch E development run dev-stream1 executed STREAM.read_delete_reject before this entry existed; whatever it observed is not relabelled",
+        "note": "Type and message come from the source and the jars."
+      }
+    }
+  ]
+}

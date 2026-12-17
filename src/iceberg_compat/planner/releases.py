@@ -72,8 +72,19 @@ class Transition:
         return self.target.client if self.component == "client" else self.target.server
 
     def describe(self) -> str:
-        arrow = "^" if self.direction.endswith("upgrade") else "v"
+        arrow = ("^" if self.direction.endswith("upgrade")
+                 else "v" if self.direction.endswith("rollback")
+                 # Step 7: controls and the multi-actor lane are not binary transitions.
+                 else "=" if self.direction.endswith("restart_control")
+                 else "+" if self.direction.endswith("actor_join")
+                 else "-" if self.direction.endswith("actor_return")
+                 else "v")
         return f"{self.direction}[{self.from_pin}{arrow}{self.to_pin}]"
+
+    @property
+    def is_binary(self) -> bool:
+        """One of the four binary transition directions (not a control or actor)."""
+        return self.direction in ALL_DIRECTIONS
 
 
 def configuration_grid(
@@ -120,6 +131,60 @@ def directed_edges(clients: Iterable[str], servers: Iterable[str]) -> list[Trans
             )
 
     return sorted(edges, key=lambda e: (e.direction, e.source.describe(), e.target.describe()))
+
+
+def census_from_lock(lockfile: dict) -> dict:
+    """The release-format census, recomputed from the locked manifests (guide 5.1).
+
+    Stable axes only: pinned-main artifacts live under ``experimental_v4`` and are
+    reported in their own block, never added to the stable totals. Edges come from
+    `directed_edges`, so the per-direction count is measured rather than derived
+    from a formula that assumes the client and server axes have equal length.
+    These are census checks, not executable case counts.
+    """
+    axes = lockfile.get("axes") or {}
+
+    def resolved(axis: str) -> list[str]:
+        return sorted(
+            (p["iceberg_version"] for p in axes.get(axis) or []
+             if p.get("status") == "RESOLVED"),
+            key=release_sort_key,
+        )
+
+    clients = resolved("iceberg_client_release")
+    servers = resolved("iceberg_catalog_server_release")
+    formats = sorted(lockfile.get("table_format_versions") or [])
+    edges = directed_edges(clients, servers)
+    per_direction = {d: sum(1 for e in edges if e.direction == d) for d in ALL_DIRECTIONS}
+    census = {
+        "clients": clients,
+        "servers": servers,
+        "table_formats": formats,
+        "release_pairs": len(clients) * len(servers),
+        "configuration_format_cells": len(configuration_grid(clients, servers, formats)),
+        "directed_edges": len(edges),
+        "edges_per_direction": per_direction,
+        "adjacent_edges": sum(1 for e in edges if e.adjacent),
+        "skip_edges": sum(1 for e in edges if not e.adjacent),
+        "edge_format_cells": len(edges) * len(formats),
+    }
+    v4 = lockfile.get("experimental_v4") or {}
+    main = v4.get("release_id") or (
+        f"main-{v4['client_source_commit'][:12]}" if v4.get("client_source_commit") else None
+    )
+    if main:
+        # Distinct experimental bindings: every pair with main on at least one side.
+        main_clients, main_servers = clients + [main], servers + [main]
+        pairs = [(c, s) for c in main_clients for s in main_servers
+                 if main in (c, s)]
+        census["experimental_main"] = {
+            "release": main,
+            "pairs_with_main": len(pairs),
+            "pairs": [f"{c} x {s}" for c, s in pairs],
+            "note": "experimental bindings (stable/main and main/main); reported "
+                    "separately and never added to the stable census",
+        }
+    return census
 
 
 def edges_from(edges: Iterable[Transition], node: Node) -> list[Transition]:
@@ -185,6 +250,12 @@ def compile_schedule(workload_actions, path: tuple[Transition, ...], placements:
             f"path has {len(path)} transitions but {len(placements)} placements"
         )
     schedule: list[tuple[str, object]] = []
+    # Boundary 0 (Step 7, D21): after the root is built by the starting binaries and
+    # before the first operation. `placement_vectors` never yields it; the dynamic
+    # suite uses it only for a non-empty root.
+    for transition, boundary in zip(path, placements):
+        if boundary == 0:
+            schedule.append(("transition", transition))
     for position, action in enumerate(workload_actions, start=1):
         schedule.append(("operation", action))
         for transition, boundary in zip(path, placements):

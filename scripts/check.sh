@@ -9,7 +9,13 @@ PY=".venv/bin/python"
 FAST="${1:-}"
 
 echo "== tests =="
-$PY -m pytest tests -q
+# Parallel when pytest-xdist is installed (dev dependency since Phase 4): the planner
+# tests dominate and run independently. Falls back to a serial run without it.
+if $PY -c "import xdist" 2>/dev/null; then
+  $PY -m pytest tests -q -n auto
+else
+  $PY -m pytest tests -q
+fi
 
 if [ "$FAST" != "--fast" ]; then
   echo "== spec validation =="
@@ -17,6 +23,8 @@ if [ "$FAST" != "--fast" ]; then
 fi
 
 echo "== status page =="
+# Refuses (non-zero, nothing written) if artifacts/ lacks attestations or a coverage
+# ledger (O4). In a git worktree, export ICEBERG_COMPAT_ARTIFACTS=<primary>/artifacts.
 .venv/bin/iceberg-compat status >/dev/null && echo "PASS: STATUS.md regenerated"
 
 echo "== reconstruction audit =="

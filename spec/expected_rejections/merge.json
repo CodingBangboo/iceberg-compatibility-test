@@ -1,0 +1,111 @@
+{
+  "registry": "expected rejections: MERGE",
+  "family": "MERGE",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for MERGE.* operations in the adopted lane (V1-V3) and any lane graded by runner/execute.py. Generalised from v4/V4-expected-rejections.json under the same rules (decision D9, ADR-0007; Phase 4 reconciliation RL-0006).",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-MERGE-001",
+      "feature": "MERGE.duplicate_source",
+      "description": "MERGE whose ON condition matches one target row with several source rows, with a WHEN MATCHED UPDATE action. Spark's MergeRowsExec cardinality validator throws before any write is committed.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "MERGE.duplicate_source"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.spark.SparkRuntimeException",
+        "message": "[MERGE_CARDINALITY_VIOLATION] The ON search condition of the MERGE statement matched a single row from the target table with multiple rows of the source table."
+      },
+      "request_boundary": "client-local (Spark executor). The guard is in Spark, not in Iceberg or the catalog server: the verdict says nothing about server behaviour, and its scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/core/src/main/scala/org/apache/spark/sql/execution/datasources/v2/MergeRowsExec.scala",
+        "line": "157-164 BitmapCardinalityValidator throws QueryExecutionErrors.mergeCardinalityViolationError()",
+        "exception_construction": "sql/catalyst/src/main/scala/org/apache/spark/sql/errors/QueryExecutionErrors.scala lines 2701-2705: new SparkRuntimeException(errorClass = \"MERGE_CARDINALITY_VIOLATION\"); confirmed in the pinned jar spark-catalyst_2.12-3.5.10.jar by javap (QueryExecutionErrors$.mergeCardinalityViolationError returns org.apache.spark.SparkRuntimeException)",
+        "message_source": "error/error-classes.json in spark-common-utils_2.12-3.5.10.jar (sha256 33bcd49c2d8b3d7d6ad3f6eab534b938d2f5387c1fbcdec28d12cda3b5998b32), key MERGE_CARDINALITY_VIOLATION, first sentence; Spark prefixes the error class in brackets",
+        "supplementary_spec_text": "spec/phase1/operations.json MERGE.duplicate_source: expected.when_supported = 'reject', assertions 'Reject; prior snapshot and rows unchanged', GLOBAL.NO_COMMIT_ON_REJECTION; deck slide 6 lists the case as an expected safe rejection"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "artifacts/run-20261215T040552Z/gates/gate7-operation-granularity.json behaviour merge_duplicate_rejection: a rejection was observed (exit code 1, no commit), but its exception type and message were NOT captured",
+        "note": "The type and message come from the Spark source and the pinned jars, not from the observation, which recorded neither. Gate 7's PASS_EXPECTED_REJECTION was graded on the exit code alone (RL-0005); it is not relabelled by this entry."
+      }
+    },
+    {
+      "id": "ER-MERGE-002",
+      "feature": "MERGE.mor",
+      "description": "MERGE.mor with write mode merge-on-read on a V1 table, after the adapter's validated single-data-file layout (F-03): Spark takes the position-delta path, writes a position delete file, and Iceberg core refuses the RowDelta before any commit request.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": 1,
+        "operations": [
+          "MERGE.mor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Deletes are supported in V2 and above"
+      },
+      "request_boundary": "client-local (Iceberg core in the Spark client). The client loads the table from the server, but the commit is refused before a commit request is sent: the verdict says nothing about server behaviour. The position delete file written before the refusal is an orphan, which GLOBAL.NO_COMMIT_ON_REJECTION permits.",
+      "layout_dependence": "Layout-dependent (F-03): if every row of a data file matches the predicate, the same SQL becomes a whole-file metadata operation and is NOT refused. The adapter forces and validates a single-file layout so the merge-on-read path is the one exercised; a success would be graded as capability drift, never as a pass.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the pinned client releases; the guard is in iceberg-core, shaded into iceberg-spark-runtime-3.5_2.12)",
+        "path": "core/src/main/java/org/apache/iceberg/MergingSnapshotProducer.java",
+        "line": "1.10.1: 284 (validateNewDeleteFile, case 1: throw new IllegalArgumentException(\"Deletes are supported in V2 and above\")); 1.12.0: 298 (validateDeleteFileForVersion, same throw). Confirmed against the pinned runtime jars by javap LineNumberTable (MergingSnapshotProducer.class, same lines)",
+        "supplementary_spec_text": "spec/phase1/operations.json format_constraint.minimum_candidate = 2; Iceberg spec: row-level delete files are a v2 feature"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Predicted from the same guard: a merge-on-read MERGE is a RowDelta with position deletes. Not yet observed when registered."
+      }
+    },
+    {
+      "id": "ER-MERGE-003",
+      "feature": "MERGE.fail_expression",
+      "description": "MERGE whose UPDATE SET expression calls raise_error('batch-a merge failure').",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "MERGE.fail_expression"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.RuntimeException",
+        "message": "batch-a merge failure"
+      },
+      "request_boundary": "client-local (Spark executor). The failure is raised while the client computes the write, before any commit request; it says nothing about the server.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, image apache/spark@sha256:441bae46...)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/expressions/misc.scala",
+        "line": "88-90 RaiseError.eval: throw new RuntimeException(value.toString)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.RuntimeException 'batch-a merge failure'",
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    }
+  ]
+}

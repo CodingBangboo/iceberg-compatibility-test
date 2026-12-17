@@ -1,0 +1,92 @@
+{
+  "family": "UPDATE",
+  "purpose": "Capability evidence for the 8 UPDATE.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 8,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "UPDATE.branch",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.branch on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.c97f2f767dc731bec70d.json",
+        "result_sha256": "7afc70bdaff0e26217b716814cbdd78b27e6ad6a15b359ba0ebbc6d94057cd72",
+        "candidate_id": "AT.c97f2f767dc731bec70d",
+        "case_id": "CASE.AT.c97f2f767dc731bec70d.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.cow",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.cow on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4a-xv-c1101-s1120/execution/atomic_AT.72587540648a56384ff9.json",
+        "result_sha256": "e684f9e52aa959c54f5d03722f26f899b7b5d924e1d0fb41cf52aefd94b746a6",
+        "candidate_id": "AT.72587540648a56384ff9",
+        "case_id": "CASE.AT.72587540648a56384ff9.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.cow",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.cow on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.48a9c4c7c80d982e74dd.json",
+        "result_sha256": "cf85603dcc011880ead21ee270a18138452e98daab74b0a9bb307073dfb3b1af",
+        "candidate_id": "AT.48a9c4c7c80d982e74dd",
+        "case_id": "CASE.AT.48a9c4c7c80d982e74dd.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.nested",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.nested on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.69a2a8d458bc4235a716.json",
+        "result_sha256": "9d49b7ca74e5a90e9875272872f9cf17bd65f7081ee95811fbf6f1f091d7fd2b",
+        "candidate_id": "AT.69a2a8d458bc4235a716",
+        "case_id": "CASE.AT.69a2a8d458bc4235a716.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

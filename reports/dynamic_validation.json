@@ -1,0 +1,1595 @@
+{
+  "by_verdict": {
+    "BLOCKED_CAPABILITY_UNKNOWN": 3,
+    "BLOCKED_FIXTURE": 1,
+    "PASS_EXPECTED_REJECTION": 4,
+    "PASS_SUPPORTED": 9
+  },
+  "coverage_kind": "executed (representative validation; never suite coverage)",
+  "executed": 17,
+  "executions_including_reruns": 17,
+  "generator": "scripts/dynamic_validation.py",
+  "harness_defects_found": [
+    {
+      "fixed": true,
+      "found_by": "session smoke test (main build reports version '3c9c63e.dirty')",
+      "ledger": "RL-0075",
+      "regression": "tests/unit/test_step7_dynamic.py::test_runtime_matches_by_version_or_commit; run-s7-dynamic server_upgrade to main"
+    },
+    {
+      "fixed": true,
+      "found_by": "Step 7 design (no retained / multi-actor lane, no in-plan restart control, no boundary 0)",
+      "ledger": "RL-0076",
+      "regression": "run-s7-dynamic retained, multi-actor and restart-control tests; test_boundary_zero_places_the_transition_before_the_first_operation"
+    },
+    {
+      "fixed": true,
+      "found_by": "run-s7-dynamic DY.98e8f4041f36a8e45c74 BLOCKED_FIXTURE ('Deletes are supported in V2 and above')",
+      "ledger": "RL-0078",
+      "regression": "test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable; suites regenerated"
+    },
+    {
+      "fixed": false,
+      "found_by": "run-s7-pooled DY.5194448a3670cec7150c BLOCKED_FIXTURE pooled, PASS fresh (run-s7-ab-fresh)",
+      "ledger": "RL-0079",
+      "note": "pooled applications (D22) deferred to Phase 4.5 by the user; not used by any Step 7 result"
+    }
+  ],
+  "history": [],
+  "mutation": {
+    "detected": 2,
+    "runs": [
+      "run-s7-mutation"
+    ],
+    "tests": [
+      {
+        "candidate_id": "DY.0386c3083aec5890f1b4",
+        "detected": true,
+        "run": "run-s7-mutation",
+        "verdict": "FAIL_CORRECTNESS"
+      },
+      {
+        "candidate_id": "DY.790bbe5fd45e5d1fe5b3",
+        "detected": true,
+        "run": "run-s7-mutation",
+        "verdict": "FAIL_CORRECTNESS"
+      }
+    ],
+    "total": 2
+  },
+  "pool_equivalence": {
+    "compared": 2,
+    "fresh_runs": [
+      "run-s7-dynamic",
+      "run-s7-ab-fresh"
+    ],
+    "identical": 1,
+    "pooled_mode_recorded": [
+      "pooled applications (D22)"
+    ],
+    "pooled_run": "run-s7-pooled",
+    "rows": [
+      {
+        "candidate_id": "DY.1c2a12317f199a78dbed",
+        "equal": true,
+        "fresh": "PASS_EXPECTED_REJECTION",
+        "pooled": "PASS_EXPECTED_REJECTION",
+        "steps_equal": true
+      },
+      {
+        "candidate_id": "DY.5194448a3670cec7150c",
+        "equal": false,
+        "fresh": "PASS_EXPECTED_REJECTION",
+        "fresh_steps": [
+          "PASS_SUPPORTED",
+          "PASS_SUPPORTED",
+          "PASS_SUPPORTED",
+          "PASS_SUPPORTED",
+          "PASS_SUPPORTED",
+          "PASS_EXPECTED_REJECTION"
+        ],
+        "pooled": "BLOCKED_FIXTURE",
+        "pooled_steps": [
+          "PASS_SUPPORTED",
+          "PASS_SUPPORTED",
+          "BLOCKED_FIXTURE",
+          "NOT_RUN",
+          "NOT_RUN",
+          "NOT_RUN"
+        ],
+        "steps_equal": false
+      }
+    ],
+    "wall_clock_s": {
+      "run-s7-ab-fresh": null,
+      "run-s7-dynamic": 2763.1,
+      "run-s7-pooled": 98.3
+    }
+  },
+  "record": "reports/dynamic_validation.json",
+  "runs": [
+    "run-s7-dynamic",
+    "run-s7-ab-fresh"
+  ],
+  "strata_covered": [
+    "control:client_restart",
+    "control:server_restart",
+    "direction:client_rollback",
+    "direction:client_upgrade",
+    "direction:server_rollback",
+    "direction:server_upgrade",
+    "main:transition",
+    "multi_actor",
+    "negative_control",
+    "order:mixed_client_first",
+    "order:mixed_server_first",
+    "placement:after_fixture",
+    "rollback_after_format_evolution",
+    "round_trip_with_writes",
+    "session:retained",
+    "v4:client_transition",
+    "v4:server_transition"
+  ],
+  "strata_missing": [
+    "placement:interior"
+  ],
+  "tests": [
+    {
+      "candidate_id": "DY.0386c3083aec5890f1b4",
+      "case_id": "CASE.DY.0386c3083aec5890f1b4.1061968a4001",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.0386c3083aec5890f1b4.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 3,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "client_upgrade[1.11.0^1.12.0]",
+        "server_rollback[1.12.0v1.11.0]"
+      ],
+      "placements": [
+        0,
+        1
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.11.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "WRITE.insert_values(batch=1,start_id=5)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "transition",
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "READ.scan",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "order:mixed_client_first"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": "1.12.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        },
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.0782fe8e63a405069544",
+      "case_id": "CASE.DY.0782fe8e63a405069544.0564fa830e18",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.0782fe8e63a405069544.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 1,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "client_upgrade[1.11.0^1.12.0]"
+      ],
+      "placements": [
+        0
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.11.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_1_2(to=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "FORMAT.v2_delete_after_upgrade(start_id=504)",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "direction:client_upgrade"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": "1.12.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.08c6aa408b4b562493d8",
+      "case_id": "CASE.DY.08c6aa408b4b562493d8.2adca65496f0",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.08c6aa408b4b562493d8.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 3,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_rollback[1.12.0v1.10.1]",
+        "server_upgrade[1.10.1^1.12.0]"
+      ],
+      "placements": [
+        3,
+        3
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "retained",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "NS.create",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "PART.create_bucket(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_2_3(to=3)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "transition",
+          "label": "server_rollback[1.12.0v1.10.1]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "transition",
+          "label": "server_upgrade[1.10.1^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "FORMAT.v3_dv(start_id=504)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "PART.add_identity(source=p,transform=identity)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 8,
+          "kind": "operation",
+          "label": "PART.multi_spec_write(start_id=105)",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "rollback_after_format_evolution",
+        "session:retained"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": true,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_rollback[1.12.0v1.10.1]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        },
+        {
+          "both_actors_live": null,
+          "client_application_retained": true,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_upgrade[1.10.1^1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.0a444cb40326376f8959",
+      "case_id": "CASE.DY.0a444cb40326376f8959.fa15b7438243",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.0a444cb40326376f8959.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 3,
+      "kind": "restart_control",
+      "lane": "adopted",
+      "path": [
+        "client_restart_control[1.12.0=1.12.0]"
+      ],
+      "placements": [
+        3
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "NS.create",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "PART.create_bucket(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_2_3(to=3)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "transition",
+          "label": "client_restart_control[1.12.0=1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "FORMAT.v3_dv(start_id=504)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "PART.add_identity(source=p,transform=identity)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "PART.multi_spec_write(start_id=105)",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "control:client_restart"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_restart_control[1.12.0=1.12.0]",
+          "reported_runtime": "1.12.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.0cbf57900f8a13bfa665",
+      "case_id": "CASE.DY.0cbf57900f8a13bfa665.c7d3352ec928",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.0cbf57900f8a13bfa665.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_upgrade[1.11.0^1.12.0]",
+        "client_rollback[1.12.0v1.10.1]"
+      ],
+      "placements": [
+        0,
+        1
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.11.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "SCHEMA.drop_readd(name=note)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "transition",
+          "label": "client_rollback[1.12.0v1.10.1]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "READ.scan",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "order:mixed_server_first"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        },
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_rollback[1.12.0v1.10.1]",
+          "reported_runtime": "1.10.1",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.1c2a12317f199a78dbed",
+      "case_id": "CASE.DY.1c2a12317f199a78dbed.aba7f2125d4f",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.1c2a12317f199a78dbed.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 4,
+      "kind": "transition",
+      "lane": "experimental_v4",
+      "path": [
+        "client_rollback[1.11.0v1.10.2]"
+      ],
+      "placements": [
+        0
+      ],
+      "reason": "every executed step passed and at least one was a registered expected rejection; this does NOT establish feature support",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.11.0",
+        "1.11.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "client_rollback[1.11.0v1.10.2]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "MERGE.duplicate_source",
+          "verdict": "PASS_EXPECTED_REJECTION"
+        }
+      ],
+      "strata": [
+        "direction:client_rollback",
+        "negative_control",
+        "v4:client_transition"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_rollback[1.11.0v1.10.2]",
+          "reported_runtime": "1.10.2",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_EXPECTED_REJECTION"
+    },
+    {
+      "candidate_id": "DY.211848e2d73e16adb6dc",
+      "case_id": "CASE.DY.211848e2d73e16adb6dc.0564fa830e18",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.211848e2d73e16adb6dc.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 3,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "client_rollback[1.12.0v1.11.0]"
+      ],
+      "placements": [
+        1
+      ],
+      "reason": "every executed step passed and at least one was a registered expected rejection; this does NOT establish feature support",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "WRITE.insert_values(batch=1,start_id=5)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "transition",
+          "label": "client_rollback[1.12.0v1.11.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "TABLE.rtas_failure",
+          "verdict": "PASS_EXPECTED_REJECTION"
+        }
+      ],
+      "strata": [
+        "direction:client_rollback",
+        "placement:after_fixture",
+        "negative_control"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_rollback[1.12.0v1.11.0]",
+          "reported_runtime": "1.11.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_EXPECTED_REJECTION"
+    },
+    {
+      "candidate_id": "DY.23684e69627d5822d578",
+      "case_id": "CASE.DY.23684e69627d5822d578.20e56725dbb6",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.23684e69627d5822d578.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 4,
+      "kind": "transition",
+      "lane": "experimental_v4",
+      "path": [
+        "server_rollback[1.12.0v1.11.0]"
+      ],
+      "placements": [
+        0
+      ],
+      "reason": "every executed step passed and at least one was a registered expected rejection; this does NOT establish feature support",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.11.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "MERGE.duplicate_source",
+          "verdict": "PASS_EXPECTED_REJECTION"
+        }
+      ],
+      "strata": [
+        "direction:server_rollback",
+        "negative_control",
+        "v4:server_transition"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_EXPECTED_REJECTION"
+    },
+    {
+      "candidate_id": "DY.3a79e8935921bda54595",
+      "case_id": "CASE.DY.3a79e8935921bda54595.2adca65496f0",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.3a79e8935921bda54595.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_rollback[1.12.0v1.10.1]"
+      ],
+      "placements": [
+        11
+      ],
+      "reason": "blocked on unknown capability; suffix not executed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_dec,type=decimal(9,2))",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_flt,type=float)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_long,type=long)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_bin,type=binary)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_tz,type=timestamptz)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_ntz,type=timestamp)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "REF.tag_create(name=audit)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 8,
+          "kind": "operation",
+          "label": "TYPE.binary(column=c_bin)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 9,
+          "kind": "operation",
+          "label": "TABLE.drop",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 10,
+          "kind": "operation",
+          "label": "FORMAT.create_v2(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 11,
+          "kind": "operation",
+          "label": "MERGE.combined",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 12,
+          "kind": "transition",
+          "label": "server_rollback[1.12.0v1.10.1]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 13,
+          "kind": "operation",
+          "label": "FORMAT.v3_default_read",
+          "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+        }
+      ],
+      "strata": [
+        "direction:server_rollback",
+        "negative_control"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_rollback[1.12.0v1.10.1]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+    },
+    {
+      "candidate_id": "DY.3bc1fef1a74cc00414e1",
+      "case_id": "CASE.DY.3bc1fef1a74cc00414e1.0564fa830e18",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.3bc1fef1a74cc00414e1.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "client_rollback[1.12.0v1.11.0]"
+      ],
+      "placements": [
+        11
+      ],
+      "reason": "blocked on unknown capability; suffix not executed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_dec,type=decimal(9,2))",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_flt,type=float)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_long,type=long)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_bin,type=binary)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_tz,type=timestamptz)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_ntz,type=timestamp)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "REF.tag_create(name=audit)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 8,
+          "kind": "operation",
+          "label": "TYPE.binary(column=c_bin)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 9,
+          "kind": "operation",
+          "label": "TABLE.drop",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 10,
+          "kind": "operation",
+          "label": "FORMAT.create_v2(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 11,
+          "kind": "operation",
+          "label": "MERGE.combined",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 12,
+          "kind": "transition",
+          "label": "client_rollback[1.12.0v1.11.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 13,
+          "kind": "operation",
+          "label": "FORMAT.v3_default_read",
+          "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+        }
+      ],
+      "strata": [
+        "direction:client_rollback",
+        "negative_control"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_rollback[1.12.0v1.11.0]",
+          "reported_runtime": "1.11.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+    },
+    {
+      "candidate_id": "DY.568212eeda526fc5bb37",
+      "case_id": "CASE.DY.568212eeda526fc5bb37.81a4eca1fb7b",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.568212eeda526fc5bb37.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 3,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_upgrade[1.11.0^1.12.0]",
+        "server_rollback[1.12.0v1.11.0]"
+      ],
+      "placements": [
+        0,
+        1
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "retained",
+      "start": [
+        "1.12.0",
+        "1.11.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "WRITE.insert_values(batch=1,start_id=5)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "transition",
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "READ.scan",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "round_trip_with_writes",
+        "session:retained"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": true,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        },
+        {
+          "both_actors_live": null,
+          "client_application_retained": true,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_rollback[1.12.0v1.11.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.68187ea21d108de9b7a2",
+      "case_id": "CASE.DY.68187ea21d108de9b7a2.3f9fd46b1c34",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.68187ea21d108de9b7a2.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "transition",
+      "lane": "experimental_main",
+      "path": [
+        "server_upgrade[1.12.0^main-3c9c63e64aea]"
+      ],
+      "placements": [
+        11
+      ],
+      "reason": "blocked on unknown capability; suffix not executed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_dec,type=decimal(9,2))",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_flt,type=float)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_long,type=long)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_bin,type=binary)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_tz,type=timestamptz)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "SCHEMA.add_optional(name=c_ntz,type=timestamp)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "REF.tag_create(name=audit)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 8,
+          "kind": "operation",
+          "label": "TYPE.binary(column=c_bin)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 9,
+          "kind": "operation",
+          "label": "TABLE.drop",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 10,
+          "kind": "operation",
+          "label": "FORMAT.create_v2(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 11,
+          "kind": "operation",
+          "label": "MERGE.combined",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 12,
+          "kind": "transition",
+          "label": "server_upgrade[1.12.0^main-3c9c63e64aea]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 13,
+          "kind": "operation",
+          "label": "FORMAT.v3_default_read",
+          "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+        }
+      ],
+      "strata": [
+        "direction:server_upgrade",
+        "negative_control",
+        "main:transition"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_upgrade[1.12.0^main-3c9c63e64aea]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "BLOCKED_CAPABILITY_UNKNOWN"
+    },
+    {
+      "candidate_id": "DY.790bbe5fd45e5d1fe5b3",
+      "case_id": "CASE.DY.790bbe5fd45e5d1fe5b3.a523d5842908",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.790bbe5fd45e5d1fe5b3.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "multi_actor",
+      "lane": "adopted",
+      "path": [
+        "client_actor_join[1.12.0+1.10.1]",
+        "client_actor_return[1.10.1-1.12.0]"
+      ],
+      "placements": [
+        1,
+        2
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "multi_actor",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "WRITE.insert_values(batch=1,start_id=5)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "transition",
+          "label": "client_actor_join[1.12.0+1.10.1]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "READ.scan",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "transition",
+          "label": "client_actor_return[1.10.1-1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "multi_actor"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": true,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_actor_join[1.12.0+1.10.1]",
+          "reported_runtime": null,
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        },
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": true,
+          "container_replaced": null,
+          "label": "client_actor_return[1.10.1-1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.98e8f4041f36a8e45c74",
+      "case_id": "CASE.DY.98e8f4041f36a8e45c74.81a4eca1fb7b",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.98e8f4041f36a8e45c74.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": false,
+      "initial_format": 1,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_upgrade[1.11.0^1.12.0]"
+      ],
+      "placements": [
+        3
+      ],
+      "reason": "a fixture did not validate before use; suffix not executed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.11.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "DELETE.equality_read",
+          "verdict": "BLOCKED_FIXTURE"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "MERGE.insert",
+          "verdict": "NOT_RUN"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "DELETE.row_mor(column=p,value=b)",
+          "verdict": "NOT_RUN"
+        },
+        {
+          "index": 4,
+          "kind": "transition",
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "verdict": "NOT_RUN"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "DELETE.position_read",
+          "verdict": "NOT_RUN"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "NS.create_properties",
+          "verdict": "NOT_RUN"
+        }
+      ],
+      "strata": [],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": null,
+          "verdict": "NOT_RUN",
+          "volumes": null
+        }
+      ],
+      "verdict": "BLOCKED_FIXTURE"
+    },
+    {
+      "candidate_id": "DY.c94b4447863ae4fcbe7a",
+      "case_id": "CASE.DY.c94b4447863ae4fcbe7a.fa15b7438243",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.c94b4447863ae4fcbe7a.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 2,
+      "kind": "restart_control",
+      "lane": "adopted",
+      "path": [
+        "server_restart_control[1.12.0=1.12.0]"
+      ],
+      "placements": [
+        3
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "operation",
+          "label": "NS.create",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "PART.create_bucket(format_version=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_2_3(to=3)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "transition",
+          "label": "server_restart_control[1.12.0=1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "FORMAT.v3_dv(start_id=504)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "PART.add_identity(source=p,transform=identity)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 7,
+          "kind": "operation",
+          "label": "PART.multi_spec_write(start_id=105)",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "control:server_restart"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_restart_control[1.12.0=1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.d4aedca29b182553d079",
+      "case_id": "CASE.DY.d4aedca29b182553d079.81a4eca1fb7b",
+      "evidence": "artifacts/run-s7-dynamic/execution/dynamic_DY.d4aedca29b182553d079.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 1,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "server_upgrade[1.11.0^1.12.0]"
+      ],
+      "placements": [
+        0
+      ],
+      "reason": "every step passed",
+      "run": "run-s7-dynamic",
+      "session_mode": "fresh",
+      "start": [
+        "1.12.0",
+        "1.11.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_1_2(to=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "FORMAT.v2_delete_after_upgrade(start_id=504)",
+          "verdict": "PASS_SUPPORTED"
+        }
+      ],
+      "strata": [
+        "direction:server_upgrade"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": true,
+          "label": "server_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": null,
+          "runtime_matches_pin": null,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": {
+            "icebergcompat-s7_catalog_db_data": "preserved",
+            "icebergcompat-s7_warehouse_data": "preserved"
+          }
+        }
+      ],
+      "verdict": "PASS_SUPPORTED"
+    },
+    {
+      "candidate_id": "DY.5194448a3670cec7150c",
+      "case_id": "CASE.DY.5194448a3670cec7150c.0564fa830e18",
+      "evidence": "artifacts/run-s7-ab-fresh/execution/dynamic_DY.5194448a3670cec7150c.json",
+      "execution_mode": "a new spark-sql process per call",
+      "in_final_suite": true,
+      "initial_format": 1,
+      "kind": "transition",
+      "lane": "adopted",
+      "path": [
+        "client_upgrade[1.11.0^1.12.0]"
+      ],
+      "placements": [
+        0
+      ],
+      "reason": "every executed step passed and at least one was a registered expected rejection; this does NOT establish feature support",
+      "run": "run-s7-ab-fresh",
+      "session_mode": "fresh",
+      "start": [
+        "1.11.0",
+        "1.12.0"
+      ],
+      "steps": [
+        {
+          "index": 1,
+          "kind": "transition",
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 2,
+          "kind": "operation",
+          "label": "FORMAT.upgrade_1_2(to=2)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 3,
+          "kind": "operation",
+          "label": "META.files(fixture=position_deleted)",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 4,
+          "kind": "operation",
+          "label": "DELETE.mixed_delete",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 5,
+          "kind": "operation",
+          "label": "DELETE.equality_sequence",
+          "verdict": "PASS_SUPPORTED"
+        },
+        {
+          "index": 6,
+          "kind": "operation",
+          "label": "FORMAT.format_downgrade(to=1)",
+          "verdict": "PASS_EXPECTED_REJECTION"
+        }
+      ],
+      "strata": [
+        "direction:client_upgrade",
+        "negative_control"
+      ],
+      "transitions": [
+        {
+          "both_actors_live": null,
+          "client_application_retained": null,
+          "closing_read_by_first_actor": null,
+          "container_replaced": null,
+          "label": "client_upgrade[1.11.0^1.12.0]",
+          "reported_runtime": "1.12.0",
+          "runtime_matches_pin": true,
+          "state_preserved": true,
+          "verdict": "PASS_SUPPORTED",
+          "volumes": null
+        }
+      ],
+      "verdict": "PASS_EXPECTED_REJECTION"
+    }
+  ]
+}

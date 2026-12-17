@@ -100,7 +100,8 @@ def volume_exists(name: str) -> bool:
     return result.returncode == 0
 
 
-def logs(container: str, tail: int = 200) -> str:
+def logs(container: str, tail: int | str = 200) -> str:
+    """``docker logs --tail <tail>``; ``tail="all"`` returns the whole log."""
     result = subprocess.run(
         ["docker", "logs", "--tail", str(tail), container],
         capture_output=True, text=True, timeout=60,

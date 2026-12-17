@@ -121,7 +121,7 @@ working correctly; none was suppressed to make a gate pass.
 
 | # | Finding | Classification |
 |---|---|---|
-| F-01 | Old client + new server: **all six** metadata tables rejected. Jetty 12.1.13 rejects the REST spec's default `%1F` namespace separator before Iceberg sees the request; server 1.12.0 advertises a `%2E` override that only newer clients honour | **FAIL_COMPATIBILITY**, scoped to `META.*` on this catalog. Mechanism proven by two independent discriminators |
+| F-01 | Old client + new server: **all 16** inventory `META.*` operations rejected, each executed (six in the first run; scope corrected after review 2026-12-16). Jetty 12.1.13 rejects the REST spec's default `%1F` namespace separator before Iceberg sees the request; server 1.12.0 advertises a `%2E` override that only newer clients honour | **FAIL_COMPATIBILITY**, scoped to the 16 executed `META.*` operations on client 1.10.1 × server 1.12.0, this catalog. Mechanism proven by two independent discriminators |
 | F-V4-02 | Client rollback at format 4 makes previously written data unreadable: 1.10.1 cannot read a v4 table written by 1.12.0 | **Genuine backward incompatibility**, scoped to format 4. Controlled: both baselines and the upgrade direction pass; only the writer varies |
 | F-V4-01 | At format 4, 1.12.0 writes Parquet **leaf** manifests, 1.10.1 writes Avro, main writes a Parquet root-manifest tree | Measured difference, **not** a failure. **Corrects our own V4-R01 audit** |
 | F-V4-04 | `UPDATE` at format 4 is rejected on main (`Cannot remove data files in v4`) but **works** on stable 1.12.0 | Expected unsupported behaviour; the new v4 write path is currently less capable than the legacy one |
@@ -156,7 +156,7 @@ Named explicitly, as required. **None is a Phase 3 acceptance criterion.**
   did not have; that was wrong, and the correction is worth recording. It needed a
   second *process*, not a second machine. A second, independent REST implementation
   (Lakekeeper 0.9.3, Rust/axum) now runs digest-pinned on the same Postgres container
-  under the `control` Compose profile, and serves client 1.10.1 all six metadata tables
+  under the `control` Compose profile, and serves client 1.10.1 all sixteen `META.*` operations
   over the identical `%1F` request. F-01's *verdict* is unchanged — the cell genuinely
   fails — but its *attribution* is now the Apache fixture's embedded Jetty rather than
   the Iceberg REST protocol, and the finding is stated no more widely than that.

@@ -21,6 +21,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from .adapters import capability as capability_files
 from .model.pins import canonical_json
 from .reports import blockers as blockers_report
 from .reports import manifest as run_manifest
@@ -31,6 +32,7 @@ from .planner import plan as planner
 from .planner.workloads import Policy
 from .runner import controls
 from .runner import execute as executor
+from .runner import expected_rejections
 from .runner import extensibility
 from .runner import extensions
 from .runner import interactions
@@ -351,18 +353,30 @@ def cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def cmd_status(args: argparse.Namespace) -> int:
-    """Regenerate STATUS.md from spec/, the lockfile and run artifacts."""
-    content = status_report.render_markdown(REPO)
+    """Regenerate STATUS.md from spec/, the lockfile and run artifacts.
+
+    Refuses (exit 2, nothing written) when the artifacts it derives from are absent,
+    instead of silently dropping rows (O4). `--artifacts` or $ICEBERG_COMPAT_ARTIFACTS
+    points a worktree at the primary checkout's evidence.
+    """
+    artifacts = status_report.resolve_artifacts(REPO, args.artifacts)
+    try:
+        content = status_report.render_markdown(REPO, artifacts)
+        data = status_report.collect(REPO, artifacts)
+    except status_report.MissingArtifacts as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        print(f"  {args.output} was NOT written", file=sys.stderr)
+        return EXIT_USAGE
     args.output.write_text(content + "\n")
-    data = status_report.collect(REPO)
     print(f"wrote {args.output}")
     print(
         f"  pins: client {data['pins']['client_resolved']}/{data['pins']['client_candidates']}"
         f"  server {data['pins']['server_resolved']}/{data['pins']['server_candidates']}"
     )
     print(
-        f"  attested combinations: "
-        f"{sum(1 for a in data['attestations'] if a['attested'])}/{len(data['attestations'])}"
+        f"  attested pairs: {data['census_pairs_attested']}/{data['census_pairs']}"
+        f"  (rows attested: {sum(1 for a in data['attestations'] if a['attested'])}/"
+        f"{len(data['attestations'])})"
     )
     print(f"  executed obligations: {data['executed_obligations']}")
     missing = [g['gate'] for g in data['gates'] if g['evidence'] and not g['evidence_present']]
@@ -414,13 +428,40 @@ def cmd_plan(args: argparse.Namespace) -> int:
         max_semantic_operations=args.max_operations,
         max_binary_transitions=args.max_transitions,
     )
-    ledger, obligations = planner.generate(
-        inputs,
-        policy=policy,
-        max_workloads=args.max_workloads,
-        max_transitions_for_paths=args.max_transitions,
-        full_atomic=args.full_atomic,
-    )
+    export_handle = export_digest = None
+    exported = 0
+    on_plan = None
+    if getattr(args, "export", None):
+        import hashlib
+
+        from .planner import export as plan_export
+        from .planner import atomic_suite as _atomic
+
+        refs = _atomic.export_refs(REPO)
+        args.export.parent.mkdir(parents=True, exist_ok=True)
+        export_handle = args.export.open("wb")
+        export_digest = hashlib.sha256()
+
+        def on_plan(obligation, root, schedule):
+            nonlocal exported
+            line = (canonical_json(planner.export_plan_record(
+                inputs, obligation, root, schedule, refs)) + "\n").encode()
+            export_digest.update(line)
+            export_handle.write(line)
+            exported += 1
+    try:
+        ledger, obligations = planner.generate(
+            inputs,
+            policy=policy,
+            max_workloads=args.max_workloads,
+            max_transitions_for_paths=args.max_transitions,
+            full_atomic=args.full_atomic,
+            capability_policy=args.capability_policy,
+            on_plan=on_plan,
+        )
+    finally:
+        if export_handle is not None:
+            export_handle.close()
 
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id
@@ -446,8 +487,43 @@ def cmd_plan(args: argparse.Namespace) -> int:
     print(f"  {'by_provenance':38} {summary['by_provenance']}")
     print(f"  {'admitted / with_case_id':38} {summary['admitted']} / {summary['with_case_id']}")
     print(f"  {'executed':38} {summary['executed']}   <- planning is not execution")
+    record = ledger.capability_evidence or {}
+    print(f"  {'capability evidence':38} {record.get('entries_total')} entries in "
+          f"{len(record.get('files') or {})} files, policy={record.get('policy')} "
+          f"tiers={record.get('tiers')}")
     print(f"  wrote {ledger_path}")
     if args.output:
+        print(f"  wrote {args.output}")
+    if export_handle is not None:
+        print(f"  exported {exported} fully specified stateful/dynamic plans "
+              f"sha256 {export_digest.hexdigest()} -> {args.export}")
+    return EXIT_OK
+
+
+def cmd_revalidate(args: argparse.Namespace) -> int:
+    """D20: re-decide execution admission of a registered plan suite under current
+    evidence (after `capability-record`). Candidate IDs never change; a different
+    candidate set is suite drift and is refused."""
+    from .planner import revalidate
+
+    registered = [json.loads(line) for line in args.registered.read_text().splitlines()
+                  if line.strip()]
+    inputs = planner.load_inputs(REPO, execution_subset=args.execution_subset)
+    policy = Policy(max_semantic_operations=args.max_operations,
+                    max_binary_transitions=args.max_transitions)
+    _ledger, obligations = planner.generate(
+        inputs, policy=policy, max_workloads=args.max_workloads,
+        max_transitions_for_paths=args.max_transitions, full_atomic=args.full_atomic,
+        capability_policy=args.capability_policy)
+    regenerated = [o.as_dict() for o in obligations]
+    result = revalidate.diff(registered, regenerated)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    if not result["same_candidate_set"]:
+        print("REFUSED: the regenerated candidate set differs from the registered one "
+              "(suite drift: regenerate and re-register, do not revalidate)", file=sys.stderr)
+        return EXIT_VALIDATION
+    if args.output:
+        args.output.write_text("\n".join(canonical_json(o) for o in regenerated) + "\n")
         print(f"  wrote {args.output}")
     return EXIT_OK
 
@@ -461,7 +537,18 @@ def cmd_execute(args: argparse.Namespace) -> int:
         server=args.server,
         upgrade_to_server=args.upgrade_to_server,
         table_format=args.format,
+        capability_policy=args.capability_policy,
+        operations=tuple(args.operation) if args.operation else None,
     )
+    if args.operation:
+        # Say which asked-for operation produced no admitted plan, rather than
+        # silently running fewer (Batch A).
+        planned = {e["workload"].actions[0].operation_id for e in selected}
+        for operation_id in dict.fromkeys(args.operation):
+            if operation_id not in planned:
+                print(f"  [NO PLAN] {operation_id}: no adapter, or no admitted binding "
+                      f"at client {args.client} x server {args.server} V{args.format}",
+                      file=sys.stderr)
     if args.kind:
         selected = [e for e in selected if e["kind"] == args.kind]
     if not selected:
@@ -471,6 +558,12 @@ def cmd_execute(args: argparse.Namespace) -> int:
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id / "execution"
     out_dir.mkdir(parents=True, exist_ok=True)
+    # The expected-rejection registry, bound to HEAD at run start (O1, D9). An
+    # uncommitted registry is loaded EMPTY, so nothing can be graded as expected.
+    expectations, expectation_provenance = expected_rejections.load_for_run(REPO)
+    if not expectation_provenance["registry_committed_at_head"]:
+        print("WARNING: spec/expected_rejections/ differs from HEAD; no rejection "
+              "will be graded as expected in this run", file=sys.stderr)
 
     results = []
     for entry in selected:
@@ -479,25 +572,44 @@ def cmd_execute(args: argparse.Namespace) -> int:
             project=args.project, rest_url=args.rest_url,
             client_release=args.client, server_release=args.server,
         )
-        prepared = executor.prepare_root(
-            ctx, entry["root"], args.jars_dir, table_format=args.format
-        )
-        result = executor.execute_plan(
-            ctx,
-            candidate_id=obligation.candidate_id,
-            case_id=obligation.case_id,
-            mode=obligation.mode,
-            schedule=entry["schedule"],
-            root=entry["root"],
-            registry=entry["registry"],
-            evidence=entry["evidence"],
-            jars_dir=args.jars_dir,
-            repo=REPO,
-            initial_format=args.format,
-            inject_wrong_expectation=args.mutate,
-        )
+        try:
+            prepared = executor.prepare_root(
+                ctx, entry["root"], args.jars_dir, table_format=args.format
+            )
+            result = executor.execute_plan(
+                ctx,
+                candidate_id=obligation.candidate_id,
+                case_id=obligation.case_id,
+                mode=obligation.mode,
+                schedule=entry["schedule"],
+                root=entry["root"],
+                registry=entry["registry"],
+                evidence=entry["evidence"],
+                jars_dir=args.jars_dir,
+                repo=REPO,
+                initial_format=args.format,
+                inject_wrong_expectation=args.mutate,
+                expectations=expectations,
+                expectation_provenance=expectation_provenance,
+                capability_tier=entry["capability_tier"],
+                capability_provenance=capability_files.run_provenance(
+                    REPO, entry["capability_evidence"]),
+            )
+        except subprocess.TimeoutExpired as exc:
+            # RL-0029, second layer: a client timeout anywhere in a case (root
+            # preparation, a read-back) is that case's INCONCLUSIVE_INFRA; the run
+            # continues with the next case instead of aborting.
+            prepared = {"prepared": None, "timeout_s": exc.timeout}
+            result = executor.ExecutionResult(
+                case_id=obligation.case_id, candidate_id=obligation.candidate_id,
+                mode=obligation.mode, client=args.client, server=args.server,
+                initial_format=args.format, verdict=executor.INCONCLUSIVE_INFRA,
+                reason=f"a client call did not finish within {exc.timeout}s; case not graded",
+            )
         payload = result.as_dict()
         payload["kind"] = entry["kind"]
+        # Recorded so `capability-record` can refuse a mutation run (WG-13).
+        payload["mutation_test"] = bool(args.mutate)
         payload["root_preparation"] = prepared
         payload["workload"] = entry["workload"].describe()
         payload["provenance"] = list(entry["workload"].provenance)
@@ -527,6 +639,32 @@ def cmd_execute(args: argparse.Namespace) -> int:
         print(f"mutation test: {len(detected)}/{len(results)} plans detected the wrong expectation")
         return EXIT_OK if detected else EXIT_VALIDATION
     return EXIT_BLOCKED if failed else EXIT_OK
+
+
+def cmd_capability_record(args: argparse.Namespace) -> int:
+    """Turn an execute run's atomic evidence into spec/capability entries (D11)."""
+    from .adapters import capability_recorder
+
+    artifacts = status_report.resolve_artifacts(REPO, args.artifacts)
+    try:
+        outcome = capability_recorder.record_run(
+            REPO, artifacts, args.run, write=not args.dry_run)
+    except capability_recorder.RecorderError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        print("  nothing was written", file=sys.stderr)
+        return EXIT_VALIDATION
+    for item in outcome["recorded"]:
+        print(f"  [RECORD] {item['file']}: {item['key']}  <- {item['run']}")
+    for item in outcome["already_recorded"]:
+        print(f"  [SAME  ] {item['key']} already recorded")
+    for item in outcome["skipped"]:
+        print(f"  [SKIP  ] {item['file']}: {item['reason']}")
+    print(f"recorded {len(outcome['recorded'])}, already {len(outcome['already_recorded'])}, "
+          f"skipped {len(outcome['skipped'])}"
+          + ("  (dry run: nothing written)" if args.dry_run else ""))
+    if outcome["recorded"] and not args.dry_run:
+        print("spec/ changed: re-freeze with scripts/spec_freeze.py before committing")
+    return EXIT_OK
 
 
 def cmd_gate5(args: argparse.Namespace) -> int:
@@ -561,6 +699,7 @@ def cmd_gate5(args: argparse.Namespace) -> int:
         project=args.project, rest_url=args.rest_url,
         table_format=args.format, only=args.only,
         bring_up=bring_up,
+        capability_policy=args.capability_policy,
     )
 
     run_id = args.run_id or _run_id()
@@ -774,6 +913,7 @@ def cmd_q2(args: argparse.Namespace) -> int:
     evidence = metadata_tables.run(
         ctx, jars_dir=args.jars_dir, repo=REPO,
         oldest=args.oldest, newest=args.newest,
+        control_catalog_port=args.control_catalog_port,
     )
 
     run_id = args.run_id or _run_id()
@@ -796,6 +936,8 @@ def cmd_q2(args: argparse.Namespace) -> int:
         if cell.get("metadata_tables_failed") is not None:
             print(f"            ok={cell['metadata_tables_ok']}")
             print(f"            failed={cell['metadata_tables_failed']}")
+            if cell.get("metadata_tables_not_run"):
+                print(f"            not run={cell['metadata_tables_not_run']}")
             iv = cell.get("independent_verification") or {}
             if iv.get("ok"):
                 print(f"            storage shows {iv['snapshot_count']} snapshots "
@@ -858,9 +1000,10 @@ def cmd_q2(args: argparse.Namespace) -> int:
 def cmd_v4_slice(args: argparse.Namespace) -> int:
     """V4-R03/R04/R05: the experimental vertical slice and its separate ledger."""
     ctx = StackContext(project=args.project, rest_url=args.rest_url)
+    only = set(args.only.split(",")) if args.only else None
     ledger = v4_slice.run(
         ctx, jars_dir=args.jars_dir, repo=REPO,
-        oldest=args.oldest, newest=args.newest,
+        oldest=args.oldest, newest=args.newest, only=only,
     )
 
     run_id = args.run_id or _run_id()
@@ -870,9 +1013,12 @@ def cmd_v4_slice(args: argparse.Namespace) -> int:
         json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
     )
     # The durable copy, kept beside the feature audit rather than inside a run dir.
-    (REPO / "v4" / "V4-R05-experimental-ledger.json").write_text(
-        json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
-    )
+    # Only a FULL run may replace it: a targeted rerun (--only) lives in its run dir,
+    # so a partial ledger can never masquerade as the whole slice.
+    if only is None:
+        (REPO / "v4" / "V4-R05-experimental-ledger.json").write_text(
+            json.dumps(ledger, indent=2, sort_keys=True, default=str) + "\n"
+        )
 
     print("V4 experimental ledger (format 4, UNADOPTED draft format)")
     print(f"  pinned main: {ledger['pinned_main_release'] or 'NOT AVAILABLE'}")
@@ -898,7 +1044,16 @@ def cmd_v4_slice(args: argparse.Namespace) -> int:
     if ledger["observations_requiring_investigation"]:
         print(f"\n  {len(ledger['observations_requiring_investigation'])} observation(s) "
               "need investigation; none classified as a compatibility finding")
-    print(f"\n  wrote v4/V4-R05-experimental-ledger.json and {out_dir}/")
+    for rec in ledger.get("commit_reconciliations") or []:
+        print(f"  reconciled {rec['case_id']}::{rec['step']}: {rec['outcome']} "
+              f"-> {rec['step_verdict']}")
+    for probe in ledger.get("rest_contract_probes") or []:
+        statuses = {k: v.get("http_status") for k, v in (probe.get("probes") or {}).items()}
+        print(f"  REST probe server {probe['server']}: {statuses} "
+              f"conform={probe.get('all_conform')} nothing_committed="
+              f"{probe.get('nothing_committed')}")
+    where = "v4/V4-R05-experimental-ledger.json and " if only is None else ""
+    print(f"\n  wrote {where}{out_dir}/")
     print("  This ledger is NOT a pass and is kept separate from adopted V1-V3 results.")
     failures = [c for c in ledger["cases"] if str(c["verdict"]).startswith("FAIL")]
     return EXIT_VALIDATION if failures else EXIT_OK
@@ -1095,6 +1250,32 @@ def cmd_report(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_rest_contract(args: argparse.Namespace) -> int:
+    """REST.BAD_REQUEST_IS_400 on adopted formats V1-V3 (Phase 4 open item O2)."""
+    from .runner import rest_contract_adopted
+
+    ctx = StackContext(
+        project=args.project, rest_url=args.rest_url,
+        client_release=args.client, server_release=args.server,
+    )
+    formats = tuple(int(f) for f in args.formats.split(","))
+    evidence = rest_contract_adopted.run(
+        ctx, jars_dir=args.jars_dir, client=args.client, formats=formats,
+    )
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "gates"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / f"rest-contract-adopted_server-{args.server}.json"
+    out_path.write_text(json.dumps(evidence, indent=2, sort_keys=True, default=str) + "\n")
+    print(f"REST.BAD_REQUEST_IS_400 -- server {args.server}, formats {list(formats)}")
+    for case in evidence["cases"]:
+        print(f"  [{case['verdict']:24}] {case['key']:40} HTTP {case.get('http_status')}"
+              f"  committed={((case.get('reconciliation') or {}).get('outcome'))}")
+    print(f"  evidence: {out_path}")
+    graded = [c["verdict"] for c in evidence["cases"]]
+    return EXIT_BLOCKED if any(v.startswith(("BLOCKED", "INCONCLUSIVE")) for v in graded) else EXIT_OK
+
+
 def cmd_controls(args: argparse.Namespace) -> int:
     """Required same-version restart controls (TPL.CLIENT-RESTART / TPL.SERVER-RESTART)."""
     ctx = StackContext(
@@ -1126,6 +1307,295 @@ def cmd_controls(args: argparse.Namespace) -> int:
     print(f"  => controls: {'PASSED' if evidence['passed'] else 'NOT PASSED'}")
     print(f"  evidence: {out_path}")
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
+
+
+ATOMIC_SUMMARY = REPO / "reports" / "atomic_suite.json"
+DYNAMIC_SUMMARY = REPO / "reports" / "dynamic_suite.json"
+
+
+def _atomic_context(args: argparse.Namespace):
+    from .planner import atomic_suite
+
+    inputs = planner.load_inputs(REPO)
+    return atomic_suite, atomic_suite.build_context(
+        REPO, inputs, atomic_suite.Settings(capability_policy=args.capability_policy))
+
+
+def _measured_operations() -> set[str]:
+    measured = set()
+    for path in sorted((REPO / "spec" / "capability").glob("*.json")):
+        for entry in json.loads(path.read_text()).get("entries") or []:
+            if (entry.get("evidence") or {}).get("basis") == "measured":
+                measured.add(entry["key"]["operation_id"])
+    return measured
+
+
+#: Keys of the committed summary that `atomic-suite verify` compares. The generator
+#: block also records the spec revision at generation time, which a later freeze of an
+#: unrelated spec file changes without changing a single obligation.
+ATOMIC_COMPARED = ("sha256", "lines", "summary", "census", "bindings")
+
+
+def cmd_atomic_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 5 (P4-03): generate, verify, select or run the Atomic suite."""
+    atomic_suite, ctx = _atomic_context(args)
+    if args.action == "generate":
+        run_id = args.run_id or _run_id()
+        out_dir = REPO / "artifacts" / run_id / "atomic"
+        manifest = args.output or out_dir / "atomic-manifest.jsonl"
+        freeze_path = REPO / "spec" / "reconciliation" / "spec-freeze.json"
+        freeze = json.loads(freeze_path.read_text()) if freeze_path.exists() else {}
+        freeze = {"revision": freeze.get("revision"), "sha256": freeze.get("spec_sha256")}
+        summary = atomic_suite.write_manifest(ctx, manifest, spec_freeze=freeze)
+        summary["generator"]["regenerate"] = (
+            "iceberg-compat atomic-suite generate --capability-policy "
+            f"{args.capability_policy}")
+        (manifest.parent / "atomic-summary.json").write_text(
+            json.dumps(summary, indent=2, sort_keys=True) + "\n")
+        if args.write_summary:
+            ATOMIC_SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+            ATOMIC_SUMMARY.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+        s = summary["summary"]
+        print("atomic suite (planning only; nothing executed)")
+        print(f"  obligations {summary['lines']}  sha256 {summary['sha256']}")
+        for lane, counts in s["by_lane"].items():
+            print(f"  {lane:18} total {counts['total']:6}  admitted {counts['admitted']:6}  "
+                  f"{counts['by_status']}")
+        print(f"  by_initial_format {s['by_initial_format']}")
+        print(f"  operations registered {s['operations_registered']}, admitted in the "
+              f"adopted lane {s['operations_admitted_in_adopted_lane']}")
+        print(f"  wrote {manifest}")
+        if args.write_summary:
+            print(f"  wrote {ATOMIC_SUMMARY}")
+        return EXIT_OK
+
+    if args.action == "export":
+        from .planner import export as plan_export
+
+        run_id = args.run_id or _run_id()
+        path = args.output or REPO / "artifacts" / run_id / "atomic" / "atomic-export.jsonl"
+        refs = atomic_suite.export_refs(REPO)
+        wanted = set(args.candidate_id or ())
+        counts: dict = {}
+
+        def records():
+            for record in atomic_suite.iter_obligations(ctx):
+                if wanted and record["candidate_id"] not in wanted:
+                    continue
+                out = atomic_suite.export_record(ctx, record, refs)
+                kind = ("executable" if out["executable"] else
+                        "specified_blocked" if out["test"] else "no_test")
+                counts[kind] = counts.get(kind, 0) + 1
+                yield out
+        digest, lines = plan_export.write(records(), path)
+        print(f"  exported {lines} atomic records sha256 {digest} -> {path}")
+        print(f"  {counts}")
+        return EXIT_OK
+
+    if args.action == "revalidate":
+        from .planner import revalidate
+
+        if args.manifest is None:
+            print("--manifest (the registered atomic manifest) is required", file=sys.stderr)
+            return EXIT_USAGE
+        result = revalidate.diff(atomic_suite.read_manifest(args.manifest),
+                                 atomic_suite.iter_obligations(ctx))
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+
+    if args.action == "verify":
+        committed = json.loads((args.summary or ATOMIC_SUMMARY).read_text())
+        digest, lines = atomic_suite.checksum(ctx)
+        ok = digest == committed["sha256"] and lines == committed["lines"]
+        print(f"  regenerated {lines} obligations sha256 {digest}")
+        print(f"  committed   {committed['lines']} obligations sha256 {committed['sha256']}")
+        print(f"  => {'IDENTICAL' if ok else 'DIFFERS: regenerate the summary'}")
+        return EXIT_OK if ok else EXIT_VALIDATION
+
+    records = list(atomic_suite.read_manifest(args.manifest))
+    if args.action == "select" or args.representative:
+        clients = tuple(args.client) if args.client else ("1.12.0", "1.10.1")
+        selected = atomic_suite.representative_selection(
+            records, seed=args.seed, server=args.server, clients=clients,
+            formats=tuple(args.formats), measured_ops=_measured_operations())
+    else:
+        wanted = set(args.case_id or ())
+        selected = [r for r in records if r["case_id"] in wanted]
+        missing = wanted - {r["case_id"] for r in selected}
+        if missing:
+            print(f"not in the manifest (or not admitted): {sorted(missing)}", file=sys.stderr)
+            return EXIT_USAGE
+    if args.action == "select":
+        for r in selected:
+            fmt = "N/A" if r["initial_format"] is None else f"V{r['initial_format']}"
+            print(f"{r['case_id']}  {r['client']} x {r['server']} {fmt:3} "
+                  f"{r['operation_id']} {r['binding']}  [{r['status']}]")
+        return EXIT_OK
+
+    from .runner import atomic_run
+
+    wrong = [r["case_id"] for r in selected if r["server"] != args.server]
+    if wrong:
+        print(f"cases for another server release than the stack's {args.server}: {wrong}",
+              file=sys.stderr)
+        return EXIT_USAGE
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    payloads = atomic_run.run_records(
+        REPO, selected, project=args.project, rest_url=args.rest_url,
+        jars_dir=args.jars_dir, out_dir=out_dir, capability_policy=args.capability_policy,
+        mutate=args.mutate)
+    (out_dir.parent / "atomic-run.json").write_text(json.dumps({
+        "manifest": str(args.manifest), "selection_seed": args.seed,
+        "representative": bool(args.representative), "mutation_test": bool(args.mutate),
+        "cases": [{"case_id": p["case_id"], "operation": p["workload"],
+                   "client": p["client"], "server": p["server"],
+                   "initial_format": p["manifest_record"]["initial_format"],
+                   "planned_status": p["manifest_record"]["status"],
+                   "verdict": p["verdict"]} for p in payloads],
+    }, indent=2, sort_keys=True) + "\n")
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} cases detected the wrong expectation")
+        return EXIT_OK if detected else EXIT_VALIDATION
+    return EXIT_OK
+
+
+def cmd_stateful_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 6: select / revalidate / export / run Stateful-suite tests."""
+    from .planner import revalidate as reval
+    from .planner import stateful_suite as S
+
+    records = list(S.read_manifest(args.manifest))
+    ctx = S.build_context(REPO, planner.load_inputs(REPO), pools=False)
+    if args.action == "select":
+        for r in S.representative_selection(records, client=args.client, server=args.server):
+            print(f"{r['candidate_id']}  V{r['initial_format']} {r['root_fixture']:16} "
+                  f"[{r['status']}] {r['stratum']}: "
+                  f"{' -> '.join(a['operation_id'] for a in r['actions'])}")
+        return EXIT_OK
+    if args.action == "revalidate":
+        fresh = [S.revalidate_record(ctx, r) for r in records]
+        result = reval.diff(records, fresh)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if args.output:
+            args.output.write_text("".join(canonical_json(r) + "\n" for r in fresh))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+    if args.action == "export":
+        from .planner import atomic_suite as _atomic
+        from .planner import export as plan_export
+
+        out = args.output or args.manifest.with_name("stateful-export.jsonl")
+        digest, lines = plan_export.write(
+            (S.export_record(ctx, r, _atomic.export_refs(REPO)) for r in records), out)
+        print(f"exported {lines} records sha256 {digest} -> {out}")
+        return EXIT_OK
+    from .runner import stateful_run
+
+    wanted = set(args.candidate_id or ())
+    selected = [S.revalidate_record(ctx, r) for r in records if r["candidate_id"] in wanted]
+    missing = wanted - {r["candidate_id"] for r in selected}
+    if missing:
+        print(f"not in the manifest: {sorted(missing)}", file=sys.stderr)
+        return EXIT_USAGE
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    from .runner import sql_pool
+
+    with sql_pool.pooled(args.session_pool):
+        payloads = stateful_run.run_records(
+            REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} detected")
+    return EXIT_OK
+
+
+def cmd_dynamic_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 7: generate / verify / select / export / revalidate / run."""
+    from .planner import dynamic_suite as D
+    from .planner import revalidate as reval
+
+    out = args.dir
+    if args.action == "generate":
+        index = D.generate(REPO, out, stateful_manifest=args.stateful_manifest,
+                           workers=args.workers)
+        if args.write_summary:
+            DYNAMIC_SUMMARY.write_text(json.dumps(D.committed_summary(index), indent=1,
+                                                  sort_keys=True) + "\n")
+        s = index["summary"]
+        print(f"generated {index['lines']} dynamic candidates sha256 {index['sha256'][:16]} "
+              f"in {index['measurement']['generation_s']}s; admitted {s['admitted']}, "
+              f"pending atomic evidence {s['pending_atomic_evidence']}, "
+              f"blocked {s['blocked_other']}")
+        return EXIT_OK
+    if args.action == "verify":
+        committed = json.loads(DYNAMIC_SUMMARY.read_text())
+        index = json.loads((out / "index.json").read_text())
+        same = D.committed_summary(index) == committed
+        print("dynamic suite matches reports/dynamic_suite.json" if same else
+              "dynamic suite DIFFERS from reports/dynamic_suite.json")
+        return EXIT_OK if same else EXIT_VALIDATION
+    workloads = D.read_workloads(out)
+    ctx = D.build_context(REPO, planner.load_inputs(REPO))
+    wanted = set(args.candidate_id or ())
+    if args.action == "select":
+        pairs = set(D.REPRESENTATIVE_PAIRS)
+        records = [r for r in D.iter_manifest(out) if (r["client"], r["server"]) in pairs]
+        from .planner import export as plan_export
+
+        registered = frozenset(plan_export.rejection_index(REPO))
+        for r in D.representative_selection(records, workloads, registered=registered):
+            print(f"{r['candidate_id']}  {r['client']} x {r['server']} V{r['initial_format']} "
+                  f"{r['kind']}/{r['session_mode']} [{r['status']}] {'+'.join(r['strata'])}: "
+                  f"{' '.join(r['path'])} @{r['placements']}")
+        return EXIT_OK
+    records = [r for r in D.iter_manifest(out) if not wanted or r["candidate_id"] in wanted]
+    if wanted and len(records) != len(wanted):
+        print(f"not in the manifest: {sorted(wanted - {r['candidate_id'] for r in records})}",
+              file=sys.stderr)
+        return EXIT_USAGE
+    if args.action == "export":
+        from .planner import export as plan_export
+
+        refs = D.export_refs(REPO, out)
+        path = args.output or out / "dynamic-export.jsonl"
+        digest, lines = plan_export.write(
+            (D.export_record(ctx, r, workloads, refs) for r in records), path)
+        print(f"exported {lines} records sha256 {digest} -> {path}")
+        return EXIT_OK
+    if args.action == "revalidate":
+        fresh = [D.revalidate_record(ctx, r, workloads) for r in records]
+        result = reval.diff(records, fresh)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if args.output:
+            args.output.write_text("".join(canonical_json(r) + "\n" for r in fresh))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+    from .runner import dynamic_run
+
+    if not wanted:
+        print("run needs --candidate-id (the complete suite is never run here)",
+              file=sys.stderr)
+        return EXIT_USAGE
+    selected = [D.revalidate_record(ctx, r, workloads) for r in records]
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    from .runner import sql_pool
+
+    with sql_pool.pooled(args.session_pool) as pool:
+        payloads = dynamic_run.run_records(
+            REPO, ctx, selected, workloads, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    if pool is not None:
+        print(f"pooled applications: {pool.started} started for {pool.calls} calls")
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} detected")
+    return EXIT_OK
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1234,7 +1704,34 @@ def build_parser() -> argparse.ArgumentParser:
         "--full-atomic", action="store_true",
         help="materialise atomic obligations for the entire inventory (Phase 4 scale)",
     )
+    plan_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
+    plan_cmd.add_argument(
+        "--export", type=Path, default=None,
+        help="D20: also write every stateful/dynamic plan as a fully specified, "
+             "standalone test record (planner/export.py)")
     plan_cmd.set_defaults(func=cmd_plan)
+
+    reval = sub.add_parser(
+        "revalidate",
+        help="D20: re-decide execution admission of a registered plan suite under "
+             "current capability evidence (same generator settings)")
+    reval.add_argument("--registered", type=Path, required=True,
+                       help="the registered plan JSONL (plan --output)")
+    reval.add_argument("--output", type=Path, default=None)
+    reval.add_argument("--max-operations", type=int, default=4)
+    reval.add_argument("--max-transitions", type=int, default=2)
+    reval.add_argument("--max-workloads", type=int, default=4)
+    reval.add_argument("--execution-subset", type=int, default=2)
+    reval.add_argument("--full-atomic", action="store_true")
+    reval.add_argument("--capability-policy", choices=sorted(capability_files.POLICIES),
+                       default="measured")
+    reval.set_defaults(func=cmd_revalidate)
 
     execute_cmd = sub.add_parser("execute", help="execute representative generated plans")
     execute_cmd.add_argument("--client", required=True)
@@ -1245,12 +1742,117 @@ def build_parser() -> argparse.ArgumentParser:
     execute_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     execute_cmd.add_argument("--format", type=int, default=2)
     execute_cmd.add_argument("--kind", default=None)
+    execute_cmd.add_argument(
+        "--operation", action="append", default=None,
+        help="atomic probe(s) for this inventory operation, one per adapter binding, "
+             "from the seeded root (repeatable; Phase 4 batches). Without it the single "
+             "representative atomic plan is selected as before",
+    )
     execute_cmd.add_argument("--run-id", default=None)
     execute_cmd.add_argument(
         "--mutate", action="store_true",
         help="inject a deliberately wrong expected row; the oracle must detect it",
     )
+    execute_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    atomic_cmd = sub.add_parser(
+        "atomic-suite",
+        help="Phase 4 Step 5: generate / verify / select / run the full Atomic suite",
+    )
+    atomic_cmd.add_argument("action", choices=["generate", "verify", "select", "run",
+                                               "export", "revalidate"])
+    atomic_cmd.add_argument("--candidate-id", action="append", default=None,
+                            help="export only these candidates (repeatable)")
+    atomic_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES), default="measured",
+        help="D11: the suites are generated under 'measured' (atomic cases are capability "
+             "probes under either policy)")
+    atomic_cmd.add_argument("--run-id", default=None)
+    atomic_cmd.add_argument("--output", type=Path, default=None, help="manifest JSONL path")
+    atomic_cmd.add_argument("--write-summary", action="store_true",
+                            help="also write the committed summary reports/atomic_suite.json")
+    atomic_cmd.add_argument("--summary", type=Path, default=None,
+                            help="summary to verify against (default: the committed one)")
+    atomic_cmd.add_argument("--manifest", type=Path, default=None,
+                            help="manifest JSONL to select or run from")
+    atomic_cmd.add_argument("--case-id", action="append", default=None)
+    atomic_cmd.add_argument("--representative", action="store_true",
+                            help="run the deterministic representative selection")
+    atomic_cmd.add_argument("--seed", default="phase4-step5")
+    atomic_cmd.add_argument("--server", default="1.12.0",
+                            help="server release of the running stack")
+    atomic_cmd.add_argument("--client", action="append", default=None,
+                            help="client release(s) for the selection (repeatable)")
+    atomic_cmd.add_argument("--formats", type=int, nargs="+", default=[1, 2, 3])
+    atomic_cmd.add_argument("--project", default="icebergcompat")
+    atomic_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    atomic_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    atomic_cmd.add_argument("--mutate", action="store_true")
+    atomic_cmd.set_defaults(func=cmd_atomic_suite)
+
+    st_cmd = sub.add_parser("stateful-suite",
+                            help="Phase 4 Step 6: select / revalidate / export / run")
+    st_cmd.add_argument("action", choices=["select", "revalidate", "export", "run"])
+    st_cmd.add_argument("--manifest", type=Path,
+                        default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
+    st_cmd.add_argument("--output", type=Path, default=None)
+    st_cmd.add_argument("--candidate-id", action="append", default=None)
+    st_cmd.add_argument("--client", default="1.12.0")
+    st_cmd.add_argument("--server", default="1.12.0")
+    st_cmd.add_argument("--run-id", default=None)
+    st_cmd.add_argument("--project", default="icebergcompat")
+    st_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    st_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    st_cmd.add_argument("--mutate", action="store_true")
+    st_cmd.add_argument("--session-pool", action="store_true",
+                        help="run spark-sql calls in pooled applications (D22)")
+    st_cmd.set_defaults(func=cmd_stateful_suite)
+
+    dy_cmd = sub.add_parser("dynamic-suite",
+                            help="Phase 4 Step 7: generate / verify / select / export / "
+                                 "revalidate / run")
+    dy_cmd.add_argument("action", choices=["generate", "verify", "select", "export",
+                                           "revalidate", "run"])
+    dy_cmd.add_argument("--dir", type=Path, default=REPO / "artifacts" / "dynamic")
+    dy_cmd.add_argument("--stateful-manifest", type=Path,
+                        default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
+    dy_cmd.add_argument("--workers", type=int, default=None)
+    dy_cmd.add_argument("--write-summary", action="store_true")
+    dy_cmd.add_argument("--output", type=Path, default=None)
+    dy_cmd.add_argument("--candidate-id", action="append", default=None)
+    dy_cmd.add_argument("--run-id", default=None)
+    dy_cmd.add_argument("--project", default="icebergcompat")
+    dy_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    dy_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    dy_cmd.add_argument("--mutate", action="store_true")
+    dy_cmd.add_argument("--fresh-processes", action="store_true",
+                        help="the default: a new spark-sql process per call (kept so "
+                             "older command lines still parse)")
+    dy_cmd.add_argument("--session-pool", action="store_true",
+                        help="EXPLORATORY (D22, deferred to Phase 4.5): run spark-sql "
+                             "calls in pooled applications; not validated as equivalent")
+    dy_cmd.set_defaults(func=cmd_dynamic_suite)
+
+    record_cmd = sub.add_parser(
+        "capability-record",
+        help="record measured SUPPORTED capability from an execute run's atomic cases",
+    )
+    record_cmd.add_argument("--run", required=True, help="run id under artifacts/")
+    record_cmd.add_argument(
+        "--artifacts", type=Path, default=None,
+        help="artifacts directory (default: $ICEBERG_COMPAT_ARTIFACTS, else ./artifacts)",
+    )
+    record_cmd.add_argument(
+        "--dry-run", action="store_true", help="report what would be recorded; write nothing",
+    )
+    record_cmd.set_defaults(func=cmd_capability_record)
 
     controls_cmd = sub.add_parser("controls", help="required same-version restart controls")
     controls_cmd.add_argument("--client", default="1.12.0")
@@ -1308,6 +1910,12 @@ def build_parser() -> argparse.ArgumentParser:
     q2.add_argument("--newest", default="1.12.0")
     q2.add_argument("--project", default="icebergcompat")
     q2.add_argument("--rest-url", default="http://localhost:8181")
+    q2.add_argument(
+        "--control-catalog-port", default="8183",
+        help="host port of this project's `control-catalog` (Lakekeeper); must match "
+             "the CONTROL_CATALOG_PORT rendered into .env, or the control is read "
+             "from another project's stack",
+    )
     q2.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     q2.add_argument("--run-id", default=None)
     q2.set_defaults(func=cmd_q2)
@@ -1319,6 +1927,11 @@ def build_parser() -> argparse.ArgumentParser:
     v4s.add_argument("--rest-url", default="http://localhost:8181")
     v4s.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     v4s.add_argument("--run-id", default=None)
+    v4s.add_argument(
+        "--only", default=None,
+        help="comma-separated sections for a targeted rerun (atomic, stateful, delete, "
+             "dynamic, server_transitions, client_transitions, rest_probe); the "
+             "durable ledger is only rewritten by a full run")
     v4s.set_defaults(func=cmd_v4_slice)
 
     gate8 = sub.add_parser("gate8", help="run Phase 3 acceptance gate 8 (physical state)")
@@ -1364,6 +1977,13 @@ def build_parser() -> argparse.ArgumentParser:
     gate5.add_argument("--format", type=int, default=2)
     gate5.add_argument("--only", default=None, help="run a single path by key")
     gate5.add_argument("--run-id", default=None)
+    gate5.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES),
+        default=capability_files.DEFAULT_POLICY,
+        help="capability admission policy (D11): 'observe' (default during Phase 4 "
+             "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
+             "measured spec/capability entry; the policy from Step 5)",
+    )
     gate5.set_defaults(func=cmd_gate5)
 
     gate6 = sub.add_parser("gate6", help="run Phase 3 acceptance gate 6 (interactions)")
@@ -1378,8 +1998,28 @@ def build_parser() -> argparse.ArgumentParser:
     gate6.add_argument("--run-id", default=None)
     gate6.set_defaults(func=cmd_gate6)
 
+    rest = sub.add_parser(
+        "rest-contract",
+        help="grade REST.BAD_REQUEST_IS_400 on adopted formats V1-V3 (O2)",
+    )
+    rest.add_argument("--server", required=True)
+    rest.add_argument("--client", required=True,
+                      help="Spark client pin for the Spark-anchored cases")
+    rest.add_argument("--formats", default="1,2,3")
+    rest.add_argument("--project", default="icebergcompat")
+    rest.add_argument("--rest-url", default="http://localhost:8181")
+    rest.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    rest.add_argument("--run-id")
+    rest.set_defaults(func=cmd_rest_contract)
+
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")
+    status.add_argument(
+        "--artifacts", type=Path, default=None,
+        help="run evidence directory (default: $ICEBERG_COMPAT_ARTIFACTS, else "
+             "./artifacts). A worktree passes the primary checkout's artifacts/; "
+             "status refuses to render if attestations or a coverage ledger are missing",
+    )
     status.set_defaults(func=cmd_status)
 
     return parser

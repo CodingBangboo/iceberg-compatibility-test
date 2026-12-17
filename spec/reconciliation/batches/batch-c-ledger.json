@@ -1,0 +1,221 @@
+{
+ "ledger": "Phase 4 Step 4 Batch C (SNAP, REF, META) correction ledger",
+ "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (guide section 2; same columns as spec/reconciliation/correction_ledger.json)",
+ "entries": [
+  {
+   "id": "RL-C-001",
+   "classification": "harness defect",
+   "record_ids": [
+    "P4-08",
+    "runner/execute.py"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "prior_claim": "execute.py verifies a successful step by reading the table back and comparing rows with the model.",
+   "current_evidence_or_decision": "Rows cannot show a ref move, a rollback to an equal-rows snapshot, a cherry-pick's source-snapshot-id, or a metadata-table row. Snapshot ids are runtime identities the planner deliberately never predicts, so SNAP/REF SQL cannot be compiled before execution. The DataFrame surface (META.metadata_df) is not spark-sql.",
+   "resolution": "Three optional adapter hooks, used only when an adapter defines them: prepare_runtime (produce and validate the fixture, bind snapshot ids from metadata.json; a fixture that does not validate makes the step BLOCKED_FIXTURE and the suffix NOT_RUN), verify_runtime (an independent state oracle that can only make a step stricter), run_statements (non-spark-sql surface). Adapters without them are byte-for-byte unaffected. FRAMEWORK CHANGE, flagged.",
+   "affected_artifacts": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "verification_test": "tests/unit/test_batch_c_history.py::test_hook_a_fixture_that_does_not_validate_blocks_the_step_and_the_suffix, ::test_hook_a_failed_state_oracle_fails_the_step_even_when_rows_match, ::test_hook_a_passing_state_oracle_is_recorded_with_the_verdict, ::test_hook_run_statements_replaces_spark_sql_only_for_that_adapter",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-C-002",
+   "classification": "harness defect",
+   "record_ids": [
+    "A-P4-3",
+    "iceberg-compat execute"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/planner/plan.py",
+    "src/iceberg_compat/cli.py"
+   ],
+   "prior_claim": "`iceberg-compat execute` runs the representative plans.",
+   "current_evidence_or_decision": "representative_plans selects exactly ONE atomic plan (the first single-action workload in the pool), so a family's adapters could not be run atomically through execute as A-P4-3 requires.",
+   "resolution": "Opt-in representative_plans(operations=...) and `execute --operation OP` (repeatable): one atomic probe per adapter binding from the seeded root. operations=None is unchanged. FRAMEWORK CHANGE, flagged; Batch A/B/D/E will likely need the same.",
+   "affected_artifacts": [
+    "src/iceberg_compat/planner/plan.py",
+    "src/iceberg_compat/cli.py"
+   ],
+   "verification_test": "tests/unit/test_batch_c_history.py::test_representative_plans_without_operations_is_unchanged, ::test_representative_plans_with_operations_gives_one_probe_per_binding",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-C-003",
+   "classification": "harness defect",
+   "record_ids": [
+    "Policy.max_consecutive_reads",
+    "WG-03"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/planner/workloads.py"
+   ],
+   "prior_claim": "Consecutive read-only steps are bounded by max_consecutive_reads.",
+   "current_evidence_or_decision": "Only READ.* ids counted. 15 META reads and SNAP.ancestors are effect-free and leave the seeded root unchanged, so every fixture-bound probe re-applied after them. MEASURED (seeded root, V2, depth 3): 21027 workloads before the change, 12422 after; depth 4: 139921. Unit suite 6.7 s on ai_main, 63 s before the change, 38 s after.",
+   "resolution": "An adapter may declare read_only = True; explore counts it as a read. No existing adapter declares it. FRAMEWORK CHANGE, flagged. The remaining growth is real fan-out at the seeded root (46 new root bindings); Step 5 streaming must account for it.",
+   "affected_artifacts": [
+    "src/iceberg_compat/planner/workloads.py"
+   ],
+   "verification_test": "tests/unit/test_batch_c_history.py::test_read_only_adapters_count_as_reads_in_the_search",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-C-004",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "spec/phase1/fixtures.json: history, tagged, branched, diverged, cherrypicked, staged, position_deleted, evolved_partition",
+    "curated: FIXTURE_NOT_MODELLED"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/_history.py"
+   ],
+   "prior_claim": "Only the empty and base roots are modelled (workloads.MODELLED_FIXTURES).",
+   "current_evidence_or_decision": "Batch C operations need the history fixtures. Rows per snapshot are not tracked by TableState, so they are known only from the seeded base root.",
+   "resolution": "Each fixture is produced per adapter binding from the seeded base root (model + SQL), and every step is validated from metadata.json before the target runs (FixtureStep.validate). Fixture-bound bindings are applicable only at the base root. Labelled deviations: `history` = the base root's two commits (the recipe's 'append id 5' is not done); `branched`/`diverged` write to the branch through spark.wap.branch (needs write.wap.enabled), never the .branch_ suffix (F-01 mechanism); `evolved_partition` evolves unpartitioned -> identity(p) because the base root is unpartitioned.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_history.py"
+   ],
+   "verification_test": "tests/unit/test_batch_c_history.py::test_fixture_models_match_their_recipes, ::test_fixture_validation_refuses_a_fixture_that_did_not_take",
+   "status": "RESOLVED (deviations labelled)"
+  },
+  {
+   "id": "RL-C-005",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "META.files",
+    "META.all_delete_files",
+    "fixture mixed_deleted"
+   ],
+   "source_paths": [
+    "spec/phase1/fixtures.json"
+   ],
+   "prior_claim": "META.files and META.all_delete_files run on mixed_deleted (position AND equality delete).",
+   "current_evidence_or_decision": "Spark cannot write an equality delete (T5); the Java fixture helper can, but it is not wired into the generic executor.",
+   "resolution": "Both run on position_deleted only. The equality-delete half of the fixture is not produced; that part of the obligation stays open (BLOCKED_FIXTURE for the equality half), not claimed.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/meta.py"
+   ],
+   "verification_test": "n/a (disclosure)",
+   "status": "OPEN"
+  },
+  {
+   "id": "RL-C-006",
+   "classification": "unresolved capability",
+   "record_ids": [
+    "REF.tag_write"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/ref.py"
+   ],
+   "prior_claim": "REF.tag_write: 'Attempt write directly to tag'.",
+   "current_evidence_or_decision": "The `INSERT INTO <t>.tag_<name>` surface reaches the fixture's Jetty %1F rejection on client 1.10.1 x server 1.12.0 before Iceberg (F-01 mechanism, WORKLOG gate 4), which would grade a ref result on a path-encoding failure.",
+   "resolution": "The adapter writes with spark.wap.branch = <tag> (SnapshotProducer.targetBranch guard, ER-REF-004). The suffix-form variant is not exercised; its obligation is retained.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/ref.py",
+    "spec/expected_rejections/ref.json"
+   ],
+   "verification_test": "n/a",
+   "status": "OPEN (variant)"
+  },
+  {
+   "id": "RL-C-007",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "SNAP.cherry_overwrite"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/snap.py"
+   ],
+   "prior_claim": "Cherry-pick a supported overwrite snapshot.",
+   "current_evidence_or_decision": "Base root is unpartitioned. CherryPickOperation (1.10.1/1.12.0): a dynamic overwrite staged on the current snapshot is a fast-forward; a non-fast-forward one is refused once main has new files in the replaced (single) partition.",
+   "resolution": "The adapter covers the fast-forward variant; the non-fast-forward dynamic-overwrite pick needs a partitioned fixture and is not exercised.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/snap.py"
+   ],
+   "verification_test": "n/a",
+   "status": "OPEN (variant)"
+  },
+  {
+   "id": "RL-C-008",
+   "classification": "stale documentation",
+   "record_ids": [
+    "INT.branch_fast_forward",
+    "INT.rollback_snapshot",
+    "spec/reconciliation/curated_interactions_audit.json"
+   ],
+   "source_paths": [
+    "scripts/curated_audit.py"
+   ],
+   "prior_claim": "Both Batch C curated interactions are blocked by NO_ADAPTER (SNAP.fast_forward / SNAP.rollback_id) and FIXTURE_NOT_MODELLED.",
+   "current_evidence_or_decision": "The NO_ADAPTER blocker is gone. Regenerating the audit changes exactly that (NO_ADAPTER 39 -> 37) and leaves FIXTURE_NOT_MODELLED. The audit file is shared (not edited by a batch), so tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing reports it STALE on this branch.",
+   "resolution": "Regenerate the audit after merging (scripts/curated_audit.py). Proposed for Step 6: the loader can treat a fixture an adapter produces and validates itself (SNAP.fast_forward binds `branched`, SNAP.rollback_id binds `history`) as modelled.",
+   "affected_artifacts": [
+    "spec/reconciliation/curated_interactions_audit.json"
+   ],
+   "verification_test": "tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing",
+   "status": "OPEN (merge step)"
+  },
+  {
+   "id": "RL-C-009",
+   "classification": "stale documentation",
+   "record_ids": [
+    "Step 3 pure-move tests"
+   ],
+   "source_paths": [
+    "tests/unit/test_adapter_families.py",
+    "tests/unit/test_execute_grading.py"
+   ],
+   "prior_claim": "Readiness stays 14 READY / 328 NO_ADAPTER; SNAP.rollback_id has no adapter.",
+   "current_evidence_or_decision": "Step 4 adds adapters by design.",
+   "resolution": "test_readiness_is_unchanged_by_the_split now pins the 14 Phase 3 operations as still READY and READY = discovered adapters; the family-set test is a superset of the Step 3 set and a subset of inventory categories. The no-adapter executor test builds its registry without SNAP.rollback_id, so it still tests a step with NO adapter. No assertion was relaxed in substance.",
+   "affected_artifacts": [
+    "tests/unit/test_adapter_families.py",
+    "tests/unit/test_execute_grading.py"
+   ],
+   "verification_test": "those tests",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-C-010",
+   "classification": "harness defect",
+   "record_ids": [
+    "fixture position_deleted",
+    "META.files",
+    "META.position_deletes",
+    "META.all_delete_files"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/_history.py"
+   ],
+   "prior_claim": "A merge-on-read DELETE of base row id 1 writes a position delete.",
+   "current_evidence_or_decision": "MEASURED (run-p4c-v2-c1101-s1120, run-p4c-v2-c1120-s1120): Spark committed a metadata delete (deleted-data-files=1, total-position-deletes=0), because the row filled its data file (finding F-03). The fixture validation refused it: 3 BLOCKED_FIXTURE per cell. Our defect, caught before use.",
+   "resolution": "Recipe: append a two-row pair as ONE file (COALESCE(1)), then delete one row of it. Defective-run evidence kept.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_history.py"
+   ],
+   "verification_test": "tests/unit/test_batch_c_history.py::test_position_deleted_fixture_refuses_a_metadata_delete_regression",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-C-011",
+   "classification": "harness defect",
+   "record_ids": [
+    "runner/execute.py _observe_request_boundary",
+    "capability-record"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "prior_claim": "request_observed_at_server says whether the catalog saw a request.",
+   "current_evidence_or_decision": "MEASURED: it compared `docker logs --tail 400` line counts; the Batch C REST log had 12239 lines, so every step read 0 added lines and 'no catalog request observed'. capability-record refused all 90 probes of the first two runs, and every rejection carried the client-local note. Pre-existing in the shared executor; it affects every batch once a stack's log exceeds 400 lines.",
+   "resolution": "Superseded by the coordinator's merged fix RL-0025 (ai_main a08a7a8, REQUEST_LOG_TAIL='all'); this branch rebased onto it and dropped its own copy. Runs before the fix are kept and not relabelled.",
+   "affected_artifacts": [
+    "src/iceberg_compat/runner/execute.py (ai_main, RL-0025)"
+   ],
+   "verification_test": "ai_main's regression test for RL-0025 (tests/unit/test_execute_grading.py)",
+   "status": "RESOLVED (by RL-0025)"
+  }
+ ]
+}

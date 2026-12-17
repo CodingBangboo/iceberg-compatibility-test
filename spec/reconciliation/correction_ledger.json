@@ -1,0 +1,1855 @@
+{
+  "classifications": [
+    "stale documentation",
+    "factual correction",
+    "harness defect",
+    "fixture limitation",
+    "known unsupported",
+    "unresolved capability",
+    "scope conflict",
+    "approved decision"
+  ],
+  "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (guide section 2)",
+  "counts_before_after": {
+    "adapter_readiness": {
+      "after": {
+        "NO_ADAPTER": 328,
+        "READY": 14
+      },
+      "before": {
+        "NO_ADAPTER": 328,
+        "READY": 14
+      }
+    },
+    "attested_pairs_v2": {
+      "after": 16,
+      "before": 4,
+      "census": 16
+    },
+    "census": {
+      "configuration_format_cells": 64,
+      "directed_edges": 96,
+      "edge_format_cells": 384,
+      "pairs": 16,
+      "unchanged": true
+    },
+    "curated_interactions": {
+      "after": {
+        "compiled": 2,
+        "retained": 42
+      },
+      "before": {
+        "compiled": 5,
+        "retained": 39
+      }
+    },
+    "expected_rejection_entries": {
+      "after": {
+        "adopted": 1,
+        "v4": 3
+      },
+      "before": {
+        "adopted": 0,
+        "v4": 3
+      }
+    },
+    "graded_adopted_rest_contract_cases": {
+      "after": "36 (4 servers x 3 formats x 3 cases)",
+      "before": 0
+    },
+    "inventory_operations": {
+      "after": 342,
+      "before": 342
+    },
+    "suites_grading_through_the_d9_classifier": {
+      "after": "V4 slice + execute.py (atomic/stateful/dynamic, gate 5 extensions)",
+      "before": "V4 slice only"
+    }
+  },
+  "entries": [
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/cli.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Every Phase 4 suite runs through execute.py, so two grading rules would put two meanings on one verdict (PLAN.md O1). execute.py also issued PASS_EXPECTED_REJECTION for any rejection of an expected-negative step without a registered type/message.",
+      "id": "RL-0001",
+      "prior_claim": "ADR-0007 Consequences: execute.py 'did not share this root cause and is unchanged'; it folded supported+expected-rejection steps to PASS_SUPPORTED and graded an expected rejection that succeeded as FAIL_COMPATIBILITY.",
+      "record_ids": [
+        "O1",
+        "gate:P4-01"
+      ],
+      "resolution": "execute.py now calls v4_verdicts.classify_step/fold with claimed=supported|rejection; expectations come only from spec/expected_rejections/ committed at HEAD. Decision D10, ADR-0008.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "adr/0007-v4-verdict-classification.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/rest_contract_adopted.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/reports/matrix.py",
+        "findings/README.md"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED (run-p4-rest400, isolated project icebergcompat-p4): fixtures 1.10.1, 1.10.2, 1.11.0 and 1.12.0 answer unknown_update and wrong_field_type with HTTP 500 HTML on V1, V2 and V3 tables; reconciliation from the catalog DB, metadata.json and object listing shows nothing committed. Spark-anchored cases: a Spark-written V1/V2/V3 table reads back identically afterwards.",
+      "id": "RL-0002",
+      "prior_claim": "The fixture's 500-for-bad-request was graded only on V4 cells (F-V4-03); 'no adopted-lane (V1-V3) case is graded on it'.",
+      "record_ids": [
+        "O2",
+        "CONTRACT-REST-400"
+      ],
+      "resolution": "New command `iceberg-compat rest-contract` grades REST.BAD_REQUEST_IS_400 on V1-V3; FAIL_COMPATIBILITY attributed to the fixture's request handling, recorded in findings/README.md (F-P4-01).",
+      "source_paths": [
+        "v4/V4-R05-experimental-ledger.json",
+        "WORKLOG.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_rest_contract_adopted.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/rest_contract_adopted.py"
+      ],
+      "classification": "factual correction",
+      "current_evidence_or_decision": "MEASURED from the pinned client jars (javap over MetadataUpdateParser, UpdateRequirementParser, SnapshotParser, StatisticsFileParser, PartitionStatisticsFileParser, PartitionSpecParser, SortOrderParser, SnapshotRefParser, SchemaParser): the request wire format is identical across 1.10.1-1.12.0 apart from compiler-level changes (string concatenation, Locale.ROOT). No stable Spark client sends a body another stable server cannot parse, so there is no Spark-SQL route to the defect on the stable pins. Version skew reaches it only with pinned main at format 4.",
+      "id": "RL-0003",
+      "prior_claim": "ADR-0007/CONTRACTS attribution: 'version skew is only what makes a real client send an unparseable body'; PLAN.md O2 asks for 'one Spark-level case'.",
+      "record_ids": [
+        "O2",
+        "F-V4-03"
+      ],
+      "resolution": "The Spark-level O2 case is Spark-anchored: Spark creates, populates and re-reads a real V1/V2/V3 table; the invalid commit itself is sent client-free and labelled so. Not presented as a Spark-generated request.",
+      "source_paths": [
+        "adr/0007-v4-verdict-classification.md",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "status": "RESOLVED (scope of the Spark-level case narrowed, disclosed)",
+      "verification_test": "tests/unit/test_rest_contract_adopted.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Latent: no committed V4 case changes verdict under the corrected fold (checked against all 22 ledger cases); execute.py's own fold treated NOT_RUN correctly.",
+      "id": "RL-0004",
+      "prior_claim": "fold() ignored NOT_RUN, so a case with a passing prefix and an unexecuted suffix folded to PASS; execute.py recorded a no-adapter step as NOT_APPLICABLE, which a final-position no-adapter step would also have folded to PASS.",
+      "record_ids": [
+        "O1"
+      ],
+      "resolution": "NOT_RUN outranks every pass in fold; a no-adapter step is NOT_RUN with reason NO_ADAPTER.",
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_fold_not_run_outranks_passes"
+    },
+    {
+      "affected_artifacts": [
+        "PHASE3_ACCEPTANCE.md (gate 7)"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "It graded on the exit code alone and captured neither the exception type nor the message, which D9 requires for PASS_EXPECTED_REJECTION. Phase 3 evidence, not reopened (guide sections 1, 7).",
+      "id": "RL-0005",
+      "prior_claim": "Gate 7 graded merge_duplicate_rejection PASS_EXPECTED_REJECTION.",
+      "record_ids": [
+        "gate 7",
+        "MERGE.duplicate_source"
+      ],
+      "resolution": "Not relabelled. Phase 4 suites grade MERGE.duplicate_source through execute.py against ER-MERGE-001; Batch A's representative run re-measures it. gate7 itself is a Phase 3 gate harness and is left as-is.",
+      "source_paths": [
+        "src/iceberg_compat/runner/granularity.py",
+        "artifacts/run-20261215T040552Z/gates/gate7-operation-granularity.json"
+      ],
+      "status": "RECORDED; re-measure in Batch A",
+      "verification_test": "tests/unit/test_execute_grading.py::test_rejection_without_registry_entry_is_not_expected"
+    },
+    {
+      "affected_artifacts": [
+        "spec/expected_rejections/merge.json",
+        "src/iceberg_compat/runner/expected_rejections.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "PLAN.md Step 1: generalise to spec/expected_rejections/<family>.json, same rules.",
+      "id": "RL-0006",
+      "prior_claim": "PASS_EXPECTED_REJECTION had a registry only for the V4 lane.",
+      "record_ids": [
+        "D9",
+        "spec/expected_rejections"
+      ],
+      "resolution": "runner/expected_rejections.py loads one file per inventory category with the V4 rules plus inventory/family checks; first entry ER-MERGE-001 grounded in Spark v3.5.10 MergeRowsExec.scala 157-164. The V4 file is not moved (its path and sha256 are bound into the V4 ledger).",
+      "source_paths": [
+        "v4/V4-expected-rejections.json",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_expected_rejections.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/matrix.py",
+        "reports/report.md",
+        "reports/report.json",
+        "reports/results.csv"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "The aggregate report undercounted the experimental lane by 22 cases.",
+      "id": "RL-0007",
+      "prior_claim": "`iceberg-compat report` aggregated artifacts/ only; the committed V4 ledger was not read.",
+      "record_ids": [
+        "O3",
+        "P4-09"
+      ],
+      "resolution": "report reads v4/V4-R05-experimental-ledger.json into its own section, never folded into populations, buckets or the adopted matrix.",
+      "source_paths": [
+        "src/iceberg_compat/reports/matrix.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_report.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/status.py",
+        "src/iceberg_compat/cli.py",
+        "scripts/check.sh"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Every parallel Phase 4 agent regenerates STATUS.md; a silent drop corrupts it on merge.",
+      "id": "RL-0008",
+      "prior_claim": "`iceberg-compat status` rendered whatever artifacts/ held; in a fresh worktree it silently dropped the attested-combination table (WORKLOG F-01 entry).",
+      "record_ids": [
+        "O4"
+      ],
+      "resolution": "status refuses (exit 2, nothing written) without attestations or a coverage ledger; --artifacts / $ICEBERG_COMPAT_ARTIFACTS points a worktree at the primary checkout's evidence.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py",
+        "scripts/check.sh"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/workloads.py",
+        "spec/reconciliation/curated_interactions_audit.json",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Three of the five did not express their intent: compiled from the base root although they declare position_deleted / imported fixtures, or as one actor although the family is concurrent. The loader also ignored declared history_steps parameters.",
+      "id": "RL-0009",
+      "prior_claim": "WG-05: '5 of 44 interactions compile, 39 retained with reasons'.",
+      "record_ids": [
+        "WG-05",
+        "WG-12",
+        "INT.delete_append",
+        "INT.import_rename",
+        "INT.append_nonconflicting",
+        "INT.partition_rename"
+      ],
+      "resolution": "load_curated rejects FIXTURE_NOT_MODELLED, LANE_REQUIRED and PARAMETERS_NOT_BINDABLE and lists every blocker: 2 compile, 42 retained. The WG-12 curated execution of SCHEMA.rename_top->READ.scan is not relabelled (valid stateful run, also search provenance) but does not cover INT.import_rename.",
+      "source_paths": [
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_curated_fidelity.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/matrix.py",
+        "reports/report.md"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "An attestation is a precondition for execution, not a compatibility result; with 16 attested pairs every cell would have read as a pass.",
+      "id": "RL-0010",
+      "prior_claim": "report counted each pin attestation as an executed PASS_SUPPORTED case in the adopted compatibility matrix.",
+      "record_ids": [
+        "report",
+        "P4-09"
+      ],
+      "resolution": "Attestations are their own population (pin_attestations), excluded from executed cases, buckets and the matrix.",
+      "source_paths": [
+        "src/iceberg_compat/reports/matrix.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_report.py::test_attestation_is_not_a_compatibility_result"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/releases.py",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Correct only while the client and server axes have equal length (they do today: 4 and 4), so no published number was wrong.",
+      "id": "RL-0011",
+      "prior_claim": "status derived edges per direction as n_c * C(n_s, 2) for all four directions.",
+      "record_ids": [
+        "census"
+      ],
+      "resolution": "planner/releases.census_from_lock counts the enumerated edges per direction from the locked axes; status uses it.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_census.py"
+    },
+    {
+      "affected_artifacts": [
+        "STATUS.md",
+        "WORKLOG.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "MEASURED (run-p4-attest16, isolated project icebergcompat-p4, 2026-12-16): all 16 client x server pairs attested at V2; every record has matching jar checksums, /v1/config 200, effective runtime = pin, base smoke 4/4 rows, metadata oracle pass, and the running server image id equals infra/server/built-images.json.",
+      "id": "RL-0012",
+      "prior_claim": "PLAN.md section 0: 'Attested combinations: 4 of 16'.",
+      "record_ids": [
+        "Step 2",
+        "DECK-11"
+      ],
+      "resolution": "16/16 attested. Recorded in STATUS.md (regenerated) and WORKLOG.md. Attestation is not a compatibility result.",
+      "source_paths": [
+        "docs/phase4/PLAN.md",
+        "STATUS.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_census.py, tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "STATUS.md",
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "4 records of 16 pairs read as 4/4.",
+      "id": "RL-0013",
+      "prior_claim": "STATUS.md 'Attested combinations: 4/4' -- the denominator was the number of records, not the census.",
+      "record_ids": [
+        "STATUS"
+      ],
+      "resolution": "STATUS shows attested pairs against the 16-pair census and one row per (client, server, format) with record counts.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "spec/expected_rejections/"
+      ],
+      "classification": "unresolved capability",
+      "current_evidence_or_decision": "No registered type/message exists. The source has 'Cannot write delete files in a v1 table' (ManifestFiles), but whether Spark reaches it or falls back to copy-on-write is not established, so registering it would grade an unknown as expected.",
+      "id": "RL-0014",
+      "prior_claim": "execute.py treated a planner KNOWN_UNSUPPORTED (format floor) rejection as PASS_EXPECTED_REJECTION.",
+      "record_ids": [
+        "format floor",
+        "DELETE.row_mor on V1"
+      ],
+      "resolution": "Under the unified classifier such a rejection is BLOCKED_CAPABILITY_UNKNOWN (EXPLICIT_UNSUPPORTED_NOT_PREDECLARED) until Batch A registers a source-grounded expectation for the path Spark actually takes.",
+      "source_paths": [
+        "src/iceberg_compat/planner/operations.py"
+      ],
+      "status": "OPEN (Batch A)",
+      "verification_test": "tests/unit/test_execute_grading.py::test_unregistered_expected_negative_success_is_drift"
+    },
+    {
+      "affected_artifacts": [
+        "spec/reconciliation/spec-freeze.json"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "validate_package.py PASS: 23 active JSON/CSV handover mirrors byte-equal; spec/PROVENANCE.json verified by validate-spec. The v0.6 package is read-never-edit (PACKAGE_CORRECTIONS.md).",
+      "id": "RL-0015",
+      "prior_claim": "Guide P4-01: all canonical JSON/CSV copied into handover paths; index and hashes regenerated.",
+      "record_ids": [
+        "handover mirrors"
+      ],
+      "resolution": "Package mirrors unchanged and verified. New Phase 4 canonical files under spec/ (expected_rejections, reconciliation, capability) are indexed with SHA-256 by spec/reconciliation/spec-freeze.json instead of being written into the v0.6 package (assumption A-P4-5, DECISIONS.md).",
+      "source_paths": [
+        "docs/iceberg_compatibility_research_v0.6/validate_package.py",
+        "docs/iceberg_compatibility_research_v0.6/handover/MACHINE_READABLE_INDEX.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_reconciliation.py"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md",
+        "adr/0008-one-classifier-for-every-suite.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "Superseded by O1.",
+      "id": "RL-0016",
+      "prior_claim": "D9 'Not changed': 'The gate-level executor (runner/execute.py) did not share the root cause and is untouched.'",
+      "record_ids": [
+        "D9",
+        "ADR-0007"
+      ],
+      "resolution": "New decision D10 and ADR-0008; D9 and ADR-0007 are not edited (working agreement: add a new dated entry).",
+      "source_paths": [
+        "DECISIONS.md",
+        "adr/0007-v4-verdict-classification.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/reconciliation.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A rejection that committed a snapshot without changing visible rows would have passed.",
+      "id": "RL-0017",
+      "prior_claim": "execute.py checked 'no forbidden mutation' after a rejection by comparing rows only.",
+      "record_ids": [
+        "O1",
+        "GLOBAL.NO_COMMIT_ON_REJECTION"
+      ],
+      "resolution": "Rejections are graded with the authoritative catalog row, metadata.json and an object listing (runner/reconciliation.py), as in the V4 lane.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_rejection_that_only_moved_the_pointer_is_unsafe"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/reports/status.py",
+        "STATUS.md"
+      ],
+      "classification": "stale documentation",
+      "current_evidence_or_decision": "Phase 4 Steps 1-3 executed.",
+      "id": "RL-0018",
+      "prior_claim": "STATUS.md: '04 Test suite | not started'.",
+      "record_ids": [
+        "Phase table"
+      ],
+      "resolution": "Phase 4 marked IN PROGRESS in the declared phase table.",
+      "source_paths": [
+        "src/iceberg_compat/reports/status.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_status.py"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md"
+      ],
+      "classification": "scope conflict",
+      "current_evidence_or_decision": "That table lives in a second catalog (the Spark session catalog). The deck excludes another catalog product as an axis; as a fixture producer it is not an axis, but the reading must stay visible.",
+      "id": "RL-0019",
+      "prior_claim": "PLAN.md D-P4-2 default: MIG uses a Spark session-catalog parquet table as a fixture producer.",
+      "record_ids": [
+        "D-P4-2",
+        "MIG"
+      ],
+      "resolution": "Flagged, not resolved: applied as labelled assumption A-P4-2; Batch E must keep the session catalog out of every census and record it as a fixture producer.",
+      "source_paths": [
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "FLAGGED",
+      "verification_test": "tests/unit/test_honesty_guards.py (census guards)"
+    },
+    {
+      "affected_artifacts": [
+        "findings/README.md"
+      ],
+      "classification": "fixture limitation",
+      "current_evidence_or_decision": "They are the fixture's, not Iceberg's (F-01, F-V4-03, RL-0002); Lakekeeper controls exist for attribution.",
+      "id": "RL-0020",
+      "prior_claim": "The fixture's 500-for-bad-request and Jetty path rejection are known fixture behaviours.",
+      "record_ids": [
+        "F-01",
+        "REST fixture"
+      ],
+      "resolution": "No change; restated so Phase 4 batches attribute new REST failures through the control catalog before calling them Iceberg results.",
+      "source_paths": [
+        "findings/README.md"
+      ],
+      "status": "RECORDED",
+      "verification_test": "tests/unit/test_f01_scope.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/adapters/registry.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "spec/capability/",
+        "scripts/step3_snapshot.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "PLAN.md Step 3: five parallel batches editing that tuple would conflict on every merge. Split into adapters/families/<family>.py discovered by adapters/registry.py, plus spec/capability/<family>.json keyed by CapabilityKey.",
+      "id": "RL-0021",
+      "prior_claim": "All adapters lived in planner/operations.py in one hand-maintained PHASE3_ADAPTERS tuple.",
+      "record_ids": [
+        "Step 3",
+        "WG-01",
+        "WG-14"
+      ],
+      "resolution": "Pure move, proven byte-identical (docs/phase4/STEP3_PURE_MOVE.md): readiness 14 READY / 328 NO_ADAPTER, both plan ledgers and obligation sets, representative plans, curated compilation and test ids unchanged; 348 existing tests pass unedited. Capability files exist for all 21 categories with no entries and are not loaded by default.",
+      "source_paths": [
+        "src/iceberg_compat/planner/operations.py",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_adapter_families.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/registry.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A discovered tuple ordered by module name would reorder whenever a family module is added. No output depends on the order (all derived outputs identical; WG-14 plans with a shuffled list).",
+      "id": "RL-0022",
+      "prior_claim": "PHASE3_ADAPTERS iterated in a hand-written order.",
+      "record_ids": [
+        "PHASE3_ADAPTERS"
+      ],
+      "resolution": "discover() returns adapters in canonical operation_id order. The only difference the Step 3 snapshot shows (adapters.json order); set and per-adapter metadata identical.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/registry.py"
+      ],
+      "status": "RESOLVED (disclosed)",
+      "verification_test": "tests/unit/test_adapter_families.py::test_discovery_finds_every_family_module_and_nothing_else"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/planner/ledger.py",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/extensions.py",
+        "src/iceberg_compat/runner/extensibility.py",
+        "src/iceberg_compat/cli.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D11 (2026-12-16): measured-only Stateful/Dynamic admission starts at Step 5. During Step 4 the default 'observe' policy keeps adapter documentation claims admissible while the batches measure. The 'measured' policy (atomic=observe, stateful/dynamic=measured) is implemented, tested and off by default. Measured on ai_main 3e001a5 with empty evidence files: at the CLI plan defaults it would drop 4880 of 4896 admitted obligations (56 stateful, 4824 dynamic; the 16 admitted atomic stay); representative plans 21 -> 9.",
+      "id": "RL-0023",
+      "prior_claim": "spec/capability/<family>.json existed (Step 3) but plan.generate, representative_plans, cmd_execute and extensions.run all started from an empty CapabilityEvidence(); A-P4-1 said Stateful/Dynamic admission uses only measured evidence while the Phase 3 adapters claim SUPPORTED from documentation.",
+      "record_ids": [
+        "D11",
+        "A-P4-1",
+        "D-P4-1",
+        "G02",
+        "Step 4"
+      ],
+      "resolution": "Every planner/executor entry point loads spec/capability/ (adapters/capability.load_with_provenance via planner.load_inputs; extensions.run directly); a malformed file or missing directory raises CapabilityFileError. Ledgers and execution results record capability_evidence (per-file sha256, entry counts, combined sha256, policy, tiers; execution adds git HEAD and committed_at_head). Precedence (adapters/capability.resolve): format floor > recorded non-SUPPORTED > recorded SUPPORTED replacing an adapter SUPPORTED claim (never overriding a binding-specific refusal) > tier rule for no entry. Recorder: iceberg-compat capability-record. With empty files and the default policy all planner outputs are byte-identical; ledgers differ only by the added capability_evidence field (WORKLOG).",
+      "source_paths": [
+        "docs/phase4/PLAN.md",
+        "DECISIONS.md",
+        "src/iceberg_compat/adapters/capability.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_capability_wiring.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "Most Phase 3 adapters' declare_capability returns SUPPORTED without consulting the evidence ledger, so once evidence was loaded a recorded KNOWN_UNSUPPORTED or BLOCKED_* entry for e.g. WRITE.insert_values would have been silently ignored. Latent only: no entry existed and nothing loaded the files.",
+      "id": "RL-0024",
+      "prior_claim": "A recorded capability entry is consulted by admission.",
+      "record_ids": [
+        "A-P4-1",
+        "BaseAdapter.declare_capability"
+      ],
+      "resolution": "Admission and execution resolve capability through adapters/capability.resolve, where a recorded non-SUPPORTED entry beats an adapter SUPPORTED claim (rule 2). No adapter was edited.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_capability_wiring.py::test_rule2_a_recorded_limitation_beats_an_adapter_supported_claim"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/services/compose.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED independently by Phase 4 Batches A, B and C: once the REST log passes 400 lines both counts are 400, so every step read as client-local (Batch C: 12,239-line log, 0 lines added). Since O1 this mislabelled every rejection as 'not evidence about server behaviour', and the capability recorder refused every probe.",
+      "id": "RL-0025",
+      "prior_claim": "execute.py decided 'request observed at server' from the line count of `docker logs --tail 400` before and after each step.",
+      "record_ids": [
+        "request boundary",
+        "DECK-15",
+        "O1"
+      ],
+      "resolution": "Count the whole log (REQUEST_LOG_TAIL = 'all'). Merged once on ai_main; the three batch copies are dropped on rebase.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_request_boundary_is_observed_on_a_long_server_log"
+    },
+    {
+      "affected_artifacts": [
+        "DECISIONS.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D12 (2026-12-16): running the suites is Phase 5's job; Phase 4 only proves adapters work.",
+      "id": "RL-0026",
+      "prior_claim": "A-P4-3: each adapter runs live on the 4 corner pairs x its applicable formats in Phase 4.",
+      "record_ids": [
+        "D12",
+        "A-P4-3",
+        "D-P4-3"
+      ],
+      "resolution": "One live execution per adapter on 1.12.0 x 1.12.0 at V2 (V1/V3 only where behaviour is format-dependent), positive/negative controls, one mutation test per family. Corner pairs and format sweeps move to Phase 5; results already produced are kept.",
+      "source_paths": [
+        "DECISIONS.md",
+        "docs/phase4/PLAN.md"
+      ],
+      "status": "APPROVED (user decision; no test applies)",
+      "verification_test": "none: a scope decision"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py",
+        "tests/unit/test_capability_wiring.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D13 (2026-12-16). Reported independently by Batch A (WRITE.conditional_overwrite) and Batch D (MAINT.rewrite_binpack).",
+      "id": "RL-0027",
+      "prior_claim": "Atomic cases were admitted in the observe tier, which keeps the adapter's claim; an adapter that defers to the evidence ledger stayed UNKNOWN and blocked, so it could never earn measured evidence.",
+      "record_ids": [
+        "D13",
+        "D-P4-1",
+        "A-P4-1",
+        "MAINT.rewrite_binpack",
+        "WRITE.conditional_overwrite"
+      ],
+      "resolution": "New `probe` tier for atomic obligations under every policy: an UNKNOWN last operation, on a format inside the adapter's evidenced_formats and with a success model, runs graded with no prior claim. No change to admitted counts at the `plan` CLI defaults (3864 of 7544 before and after); stateful/dynamic unchanged; the synthetic-format extensibility guard still holds without edit.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_atomic_probe.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/reports/status.py",
+        "spec/capability/",
+        "spec/expected_rejections/"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch C merged under D14: 46/46 adapters; 44 with a passing live run on 1.12.0 x 1.12.0 V2; 7 registered expected rejections, all matched live; mutation 3/3 detected; cross-version smoke on 1.10.1 x 1.12.0: SNAP and REF pass, META reproduces F-01 as a control. Per-operation detail and RL-C-001..011 in the batch ledger.",
+      "id": "RL-0028",
+      "prior_claim": "SNAP 12 / REF 18 / META 16: 1 READY (REF.tag_create), 45 NO_ADAPTER.",
+      "record_ids": [
+        "Batch C",
+        "SNAP",
+        "REF",
+        "META",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. Shared changes reviewed: opt-in executor hooks prepare_runtime/run_statements/verify_runtime (can only make a verdict stricter; BLOCKED_FIXTURE on a fixture that does not validate) become the standard hook mechanism; `execute --operation` becomes the standard runner; read_only adapters count toward max_consecutive_reads. Shared-test edits checked: none weakens its property. Curated audit regenerated (NO_ADAPTER blockers 39 -> 37). STATUS adapter count now derived from the registry.",
+      "source_paths": [
+        "docs/phase4/batches/batch-c.md",
+        "spec/reconciliation/batches/batch-c-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_c_history.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED by Batch C: META.position_deletes hit spark-sql's 420 s timeout under VM load; subprocess.TimeoutExpired escaped execute_plan and aborted the whole run, so the next case (META.all_delete_files) never ran.",
+      "id": "RL-0029",
+      "prior_claim": "A spark-sql call that exceeds its timeout is graded like any other step.",
+      "record_ids": [
+        "execute",
+        "META.position_deletes"
+      ],
+      "resolution": "A subprocess.TimeoutExpired from the operation's client call is caught per step: the step is INCONCLUSIVE_INFRA, the commit state at the timeout is recorded but NOT graded (only the docker-exec client was killed; the in-container spark-sql may still be running and could commit later), and the dependent suffix is NOT_RUN. Second layer: cmd_execute guards each case (root preparation and read-backs included), so a timeout fails only that case and the run continues.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/spark.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_timeout_is_inconclusive_infra_and_the_case_completes"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/oracles/metadata_facts.py",
+        "src/iceberg_compat/runner/execute.py",
+        "spec/capability/",
+        "spec/expected_rejections/"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch B merged under D14: 60 adapters + 21 evidence-backed dispositions (3 NO_ADAPTER schema_merge_*, 11 BLOCKED_FIXTURE, 3 KNOWN_UNSUPPORTED, 4 UNKNOWN); 35 live-smoked on 1.12.0 x 1.12.0 V2; 5/5 cross-version pass on 1.10.1 x 1.12.0; 34 measured capability entries; 9 expected rejections. New independent oracle oracles/metadata_facts.py. Found and fixed a Phase 3 defect: FORMAT.upgrade_2_3 performed the 1->2 upgrade on V1 tables (RL-B-001).",
+      "id": "RL-0030",
+      "prior_claim": "SCHEMA 32 / TYPE 8 / PART 16 / SORT 7 / FORMAT 18: 3 READY, 78 NO_ADAPTER.",
+      "record_ids": [
+        "Batch B",
+        "SCHEMA",
+        "TYPE",
+        "PART",
+        "SORT",
+        "FORMAT",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. Opt-in metadata_expectation hook kept beside C's hooks (stricter-only; perturbed by --mutate); to be consolidated after all merges. Curated audit regenerated: 4 compiled, 40 retained. B's proposed audit file removed as superseded.",
+      "source_paths": [
+        "docs/phase4/batches/batch-b.md",
+        "spec/reconciliation/batches/batch-b-ledger.json",
+        "spec/reconciliation/batches/batch-b-dispositions.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_b_families.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/expected_rejections.py",
+        "spec/expected_rejections/schema.json",
+        "spec/expected_rejections/type.json"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D15 (2026-12-16).",
+      "id": "RL-0031",
+      "prior_claim": "D9: an expected rejection matches exception type AND message; spark-sql prints analysis/parse errors with no Java class, so such rejections could never be expected.",
+      "record_ids": [
+        "D15",
+        "D9",
+        "RL-A-006",
+        "RL-B-005"
+      ],
+      "resolution": "The loader accepts a fully qualified Java class or a bracketed upper-case Spark error class as the type; an error-class type requires an explicit_guard_in_source basis; type and exact message still both match.",
+      "source_paths": [
+        "src/iceberg_compat/runner/expected_rejections.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_expected_rejections.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "infra/compose/spark/stream_driver.py",
+        "findings/README.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch E merged under D14: 41 adapters + 4 dispositions (MIG.migrate, MIG.migrate_backup and CAT.multi_commit NOT_APPLICABLE; CAT.credential_expiry BLOCKED_FIXTURE). Live smoke on server 1.12.0 V2: CAT.purge_owner and MIG.snapshot pass on client 1.12.0; VIEW.create, STREAM.write_append and MIG.snapshot pass on client 1.10.1; CAT.config_defaults FAIL_COMPATIBILITY on 1.10.1 (finding F-P4-03, F-01 beyond META, controlled via Lakekeeper); MIG.add_files_filter FAIL_UNSAFE_REJECTION (F-P4-02). MIG's session catalog is a fixture producer only (A-P4-2), census guard added. exception_summary keeps Spark error-class lines; all 9 committed V4 steps with a recorded summary regrade identically.",
+      "id": "RL-0032",
+      "prior_claim": "VIEW 13 / STREAM 12 / MIG 10 / CAT 10: 45 NO_ADAPTER.",
+      "record_ids": [
+        "Batch E",
+        "VIEW",
+        "STREAM",
+        "MIG",
+        "CAT",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. E's hooks already run through C's standard hooks; its one executor addition, opt-in verify_rejection, can only add a mutation. E's empty parameter_domain search opt-out replaced by the D17 flag (RL-0033).",
+      "source_paths": [
+        "docs/phase4/batches/batch-e.md",
+        "spec/reconciliation/batches/batch-e-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_e.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/ledger.py",
+        "src/iceberg_compat/adapters/families/_special.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D17 (2026-12-16): an explicit, reported search-exclusion flag as a stopgap; coverage-guided search with a budget in Step 6.",
+      "id": "RL-0033",
+      "prior_claim": "Batch E kept its adapters out of the bounded search by returning an empty parameter_domain, which also made atomic generation and `execute --operation` produce nothing for them.",
+      "record_ids": [
+        "D17",
+        "RL-E-003",
+        "RL-A-010"
+      ],
+      "resolution": "BaseAdapter.search_excluded; the bounded DFS skips flagged adapters; the coverage ledger lists them in `search_excluded` with a note that this is a declared bound. Batch E's adapters set the flag and bind default arguments again, so `execute --operation` builds probes for them.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_search_bound.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "tests/unit/test_batch_d_maint_cdc.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "A second maintenance step (e.g. expire then rewrite) is valid Iceberg. As an applicability rule it would also have wrongly blocked curated and dynamic histories, including the mandatory maintenance pattern followed by further maintenance.",
+      "id": "RL-0034",
+      "prior_claim": "Batch D bounded the search by declaring any second maintenance step in a history structurally NOT_APPLICABLE.",
+      "record_ids": [
+        "Batch D",
+        "D17",
+        "MAINT",
+        "CDC"
+      ],
+      "resolution": "Removed from applicability. Replaced by the search-only Policy.max_steps_per_family = {MAINT: 1, CDC: 1}, applied by the bounded search and reported in the coverage ledger (D17). policy_version bumped to phase4-d17-1 so the policy change shows in candidate identities.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_the_bounded_search_takes_at_most_one_maintenance_step"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/maint.py",
+        "src/iceberg_compat/adapters/families/cdc.py",
+        "spec/capability/",
+        "spec/expected_rejections/maint.json",
+        "findings/README.md"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch D merged under D14: 30 adapters (2 safe negatives, ER-MAINT-001/002 committed first), each graded on rows AND physical evidence (catalog pointer, metadata.json, Avro manifests, object listing with timestamps, Puffin footers). Live smoke on server 1.12.0 V2: 7/8 pass incl. rewrite_binpack as a D13 probe; CDC.changelog on client 1.10.1 FAIL_COMPATIBILITY, Suspicious Path Character (F-P4-03, signature-only). 6 measured capability entries.",
+      "id": "RL-0035",
+      "prior_claim": "MAINT 25 / CDC 5: 1 READY (MAINT.rewrite_binpack), 29 NO_ADAPTER.",
+      "record_ids": [
+        "Batch D",
+        "MAINT",
+        "CDC",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged. D's branch changed no shared file (uses C's hooks and execute --operation). Its in-adapter search bound moved to the search policy (RL-0034).",
+      "source_paths": [
+        "docs/phase4/batches/batch-d.md",
+        "spec/reconciliation/batches/batch-d-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_d_maint_cdc.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED by Batch D: a Jetty 400 (`Suspicious Path Character`) is rejected before the REST application logs anything, so the server-side rejection was labelled 'client-local, NOT evidence about server behaviour'. Verdict unaffected.",
+      "id": "RL-0036",
+      "prior_claim": "A rejection with no new REST-application log line is labelled client-local.",
+      "record_ids": [
+        "RL-D-013",
+        "request boundary"
+      ],
+      "resolution": "If the client's error carries the server's HTTP answer (the Iceberg REST client's renderings: 'Malformed request:' (400), 'Service failed: NNN' (5xx), 'Service unavailable:', 'Not authorized:', 'Forbidden:'), the request is marked observed at the server even when the REST application log shows nothing, and the matching line is recorded as server_response_in_client_error. A rejection without such a line keeps the client-local label. Verdicts are unchanged; only the attribution label is corrected.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_execute_grading.py::test_a_jetty_400_is_not_labelled_client_local"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "read.py line 373 nested the same quote type inside an f-string (valid from Python 3.12, PEP 701). pyproject declares requires-python >= 3.11 and the primary .venv is 3.11.15, so the module failed to import at merge; Batch A's worktree ran 3.12 under uv, so its tests never saw it.",
+      "id": "RL-0037",
+      "prior_claim": "Batch A's adapters import under the project's Python.",
+      "record_ids": [
+        "Batch A",
+        "READ.nested_projection",
+        "requires-python"
+      ],
+      "resolution": "Projection built outside the f-string. Every src/ and tests/ module now byte-compiles under 3.11.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py",
+        "pyproject.toml"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "tests/unit/test_batch_a.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User approved the shim approach (2026-12-16): one hook vocabulary in the executor; Batch A's adapter exposes its own hooks through a shim instead of a second mechanism.",
+      "id": "RL-0038",
+      "prior_claim": "Four batches each added executor hooks: C (prepare_runtime/run_statements/verify_runtime), B (metadata_expectation), E (verify_rejection), A (prepare_fixture/bind_statements/run_statements/observe_success/observe_rejection).",
+      "record_ids": [
+        "Batch A",
+        "ADAPTER_HOOKS",
+        "RL-C-001",
+        "RL-E-001",
+        "RL-A-001"
+      ],
+      "resolution": "execute.ADAPTER_HOOKS documents the one vocabulary: prepare_runtime, run_statements, observe_success (new, from A: replaces the default read-back; unestablished -> INCONCLUSIVE_INFRA), verify_runtime, metadata_expectation, verify_rejection. A's DataPlaneAdapter maps prepare_fixture -> prepare_runtime (continuing from the ORIGINAL state, because it applies its fixture inside its own models), bind_statements -> compile reading args['_runtime'], observe_rejection -> verify_rejection. A's rejection baseline (the adapter's rejection effect) adopted for every adapter; it equals the state for all non-A adapters. A's hook tests now drive the unified vocabulary with the same switchable outcomes and assertions.",
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/write.py",
+        "src/iceberg_compat/planner/operations.py",
+        "tests/unit/_emulated_overwrite.py",
+        "tests/unit/test_atomic_probe.py",
+        "tests/unit/test_wg_generation.py",
+        "tests/unit/test_capability_wiring.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "User decision D16 (2026-12-16).",
+      "id": "RL-0039",
+      "prior_claim": "WRITE.conditional_overwrite was Phase 3's DELETE+INSERT emulation (two commits), not the inventory's DataFrame overwrite(condition) (one commit).",
+      "record_ids": [
+        "D16",
+        "WRITE.conditional_overwrite",
+        "RL-A-004"
+      ],
+      "resolution": "The DataFrame adapter (CONDITIONAL_OVERWRITE_DF, PySpark driver on the pinned client) is registered for the operation; it makes no support claim, so it is UNKNOWN until a D13 probe measures it. The emulation moved verbatim to tests/unit/_emulated_overwrite.py; the D13 probe tests and WG-07 use it explicitly. Not yet run live.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_atomic_probe.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/",
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/cli.py",
+        "spec/capability/",
+        "spec/expected_rejections/",
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Batch A merged under D14: 138 adapters on one parameterised DataPlaneAdapter + 2 NOT_APPLICABLE (READ.path_df, MERGE.df). 40 live-smoked on 1.12.0 x 1.12.0 V2; 7/7 cross-version pass on 1.10.1 x 1.12.0; 26 measured capability entries; 11 expected rejections incl. ER-DELETE-001 resolving RL-0014 (MoR DELETE on V1: IllegalArgumentException 'Deletes are supported in V2 and above'). Its one FAIL_CORRECTNESS was its own purge oracle (fixed, rerun passes). Findings RL-A-003 (Phase 3 DELETE adapters were whole-file metadata deletes, now representation-checked), RL-A-005 (Phase 3 READ.snapshot_id_sql read by ref name).",
+      "id": "RL-0040",
+      "prior_claim": "TABLE 25 / NS 14 / WRITE 30 / READ 30 / DELETE 14 / UPDATE 8 / MERGE 19: 9 READY, 131 NO_ADAPTER.",
+      "record_ids": [
+        "Batch A",
+        "TABLE",
+        "NS",
+        "WRITE",
+        "READ",
+        "DELETE",
+        "UPDATE",
+        "MERGE",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Merged by taking A's own files onto ai_main and integrating its shared-file changes by hand (RL-0037..0039). `execute --operation`: one implementation, A's (atomic_root, atomic_bindings, probes only, [NO PLAN] reporting) in place of C's. A's adapters carry the D17 search flag. Curated audit regenerated: 6 compiled, 38 retained.",
+      "source_paths": [
+        "docs/phase4/batches/batch-a.md",
+        "spec/reconciliation/batches/batch-a-ledger.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_batch_a.py"
+    },
+    {
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/delete.py",
+        "src/iceberg_compat/adapters/families/ns.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED: Batch A's re-implementations of Phase 3 operations (NS.create, DELETE.row_cow/row_mor, READ.snapshot_id_sql) inherited the exclusion, so the search from the empty root produced no histories (WG-03 failed; it passes on ai_main). Batch A had kept them searchable through a non-empty parameter_domain. Re-adding D16's new DataFrame conditional_overwrite to the search crashed its model (KeyError 'p' after a rename/drop), because A's new adapters were never written for arbitrary search states.",
+      "id": "RL-0041",
+      "prior_claim": "At the Batch A merge the D17 search flag was set on the whole DataPlaneAdapter class.",
+      "record_ids": [
+        "D17",
+        "Batch A merge",
+        "NS.create",
+        "DELETE.row_cow",
+        "DELETE.row_mor",
+        "READ.snapshot_id_sql",
+        "WRITE.conditional_overwrite"
+      ],
+      "resolution": "The four Phase 3 re-implementations set search_excluded = False (as in Phase 3); D16's DataFrame conditional_overwrite stays excluded like A's other new adapters. WG-03 passes again.",
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/delete.py",
+        "src/iceberg_compat/adapters/families/ns.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_wg_generation.py"
+    },
+    {
+      "affected_artifacts": [
+        "scripts/check.sh",
+        "pyproject.toml",
+        "tests/unit/test_wg_generation.py"
+      ],
+      "classification": "harness defect",
+      "current_evidence_or_decision": "MEASURED: serial suite > 20 min after Batches B-E; parallel (-n 6) 5.6 min. The time sits in ~18 planner tests running the bounded search or plan generation over the full registry: extensibility setup 274 s, capability_wiring setup 236 s + 137 + 73 + 15 s, batch_a 40 + 20 s, batch_c 39 + 20 + 18 s, WG-14 36 s, batch_e 34 s, WG-03/05 ~17 s each; every other test < 0.5 s.",
+      "id": "RL-0042",
+      "prior_claim": "The unit suite ran in about 3 s at the end of Phase 3.",
+      "record_ids": [
+        "check.sh",
+        "test runtime"
+      ],
+      "resolution": "pytest-xdist added as a dev dependency; check.sh runs tests in parallel when it is installed. WG-03/04/05/14 search-property tests now use the 14 Phase 3 adapters (properties unchanged; the full registry is still searched by test_search_bound at depth 1). Open: the generate-based tests (extensibility, capability_wiring, batch_a/c/e) need a planner API to choose the adapter set; a separate agent is profiling them.",
+      "source_paths": [
+        "scripts/check.sh",
+        "tests/unit/test_wg_generation.py",
+        "pyproject.toml"
+      ],
+      "status": "RESOLVED (partly; generate-based tests open)",
+      "verification_test": "tests/unit/test_wg_generation.py"
+    },
+    {
+      "affected_artifacts": [
+        "spec/reconciliation/step4_accounting.json",
+        "docs/phase4/STEP4_SUMMARY.md",
+        "scripts/step4_accounting.py"
+      ],
+      "classification": "approved decision",
+      "current_evidence_or_decision": "Step 4 complete under D14: 315 ADAPTER, 12 BLOCKED_FIXTURE, 5 NOT_APPLICABLE, 4 UNKNOWN, 3 KNOWN_UNSUPPORTED, 3 NO_ADAPTER; every operation has exactly one adapter or evidence-backed disposition. ~141 adapters run live at least once; 79 measured SUPPORTED cells over 71 operations; 34 registered expected rejections.",
+      "id": "RL-0043",
+      "prior_claim": "End of Step 3: 14 ADAPTER, 328 NO_ADAPTER.",
+      "record_ids": [
+        "Step 4",
+        "P4-02",
+        "P4-08"
+      ],
+      "resolution": "Accounting generated from the registry, code-declared dispositions, batch disposition files, capability and expected-rejection files (scripts/step4_accounting.py), kept current by a test. Gate summary and open items in docs/phase4/STEP4_SUMMARY.md.",
+      "source_paths": [
+        "docs/phase4/STEP4_SUMMARY.md",
+        "spec/reconciliation/step4_accounting.json"
+      ],
+      "status": "RESOLVED",
+      "verification_test": "tests/unit/test_reconciliation.py::test_step4_accounting_is_current_and_complete"
+    },
+    {
+      "id": "RL-0044",
+      "classification": "approved decision",
+      "record_ids": [
+        "D19",
+        "D17",
+        "D18",
+        "P4-05",
+        "RL-0033",
+        "RL-A-010",
+        "RL-E-003"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/planner/coverage_search.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "D17/D18: 171 READY adapters (Batch A's new data-plane variants, Batch E's VIEW/STREAM/MIG/CAT), plus 3 schema_merge adapters added later (174 in all), are excluded from the generated-history search by a blanket `search_excluded` flag; maintenance and CDC are capped at one step per generated history; the search is exhaustive bounded DFS and the plan keeps the first max_workloads histories by identity hash.",
+      "current_evidence_or_decision": "User decision D19 (2026-12-16): limiting the number of generated histories is approved; excluding operation types is not. Every adapter with valid state semantics is eligible; growth is controlled by budgets, prioritisation and justified pruning; operation variants are not assumed equivalent; modelling limitations and unexplored coverage are recorded. Follow-up (same day): 30-60 s per root x format, a configurable 15-minute hard timeout, a deterministic budget calibrated from measured throughput, priority to operation diversity, the six patterns and meaningful interactions (adjacent pairs not required exhaustively), coverage reported separately for explored and selected histories, budget proportionate to max_workloads.",
+      "resolution": "The flag is removed from every adapter (318 eligible). Per-state model contracts (RL-0045) and successor limitations prune with a recorded class. The default search is coverage-guided (planner/coverage_search.py) under Policy budgets: histories_per_selected x max_workloads histories and 1.1M evaluations per root x format (about 44 s for the base root at about 25k evaluations/s), saturation_patience 60, hard_timeout_s 900. Selection picks the max_workloads histories that cover the most goals. The per-family cap default is removed (expire-then-rewrite is valid, RL-0034) and remains an explicit option. policy_version phase4-d17-1 -> phase4-d19-1. Coverage of explored and selected histories, every pruned step by class, and every unmet goal: spec/reconciliation/search_coverage.json and the coverage ledger's search_coverage.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/",
+        "src/iceberg_compat/planner/",
+        "spec/reconciliation/search_coverage.json",
+        "docs/phase4/STEP6_SEARCH.md"
+      ],
+      "verification_test": "tests/unit/test_search_bound.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0045",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "RL-0041",
+        "Batch A",
+        "Batch E"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "prior_claim": "Batch A's adapters were 'written for atomic probes rather than arbitrary search states' (RL-0041) and that was handled by excluding them.",
+      "current_evidence_or_decision": "MEASURED (model audit over 6,458 states reachable in two steps from both roots at V1-V3): 24 data-plane models raised (KeyError 'p'/'id' after a column rename), and the rest would silently mispredict where their SQL (positional four-column VALUES, BASE_SCHEMA DataFrames), fixture (ADD PARTITION FIELD on an already-partitioned table, fixed branch/tag names, base-root snapshot ids, a one-file layout with no rows) or physical oracle (a rewrite with no matching row) does not hold.",
+      "resolution": "Each adapter now states where its model holds (BaseAdapter.model_contract): the base-column binding, derived from its statements and fixture (SCHEMA_BINDING), a declared contract per fixture component (FIXTURE_COMPONENTS: PARTITION_LAYOUT, NAME_IN_USE, BASE_ROOT_ONLY, NEEDS_ROWS; an undeclared component fails at import), the row change a physical oracle needs (NO_PHYSICAL_CHANGE), and per-operation contracts. VIEW and STREAM.write_append carry the base-column binding; operations on their own objects are valid in any state with the table. The search records every pruned step by class (MODEL_ERROR if a model raises: zero in the calibration runs). No contract prunes any adapter at its atomic root (formats 1-4), so atomic probes are unchanged. The curated loader applies the same contracts: INT.schema_rename_read is no longer compiled (its target's fixture repeats the history's rename, a defect WORKLOG had recorded).",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/",
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0046",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "MERGE.insert",
+        "MERGE.combined",
+        "MERGE.conditional_insert",
+        "MERGE.existing_deletes"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/merge.py"
+      ],
+      "prior_claim": "The MERGE models append their insert rows unconditionally.",
+      "current_evidence_or_decision": "WHEN NOT MATCHED inserts a source row only when no target row has its id (ON t.id = s.id). The models held only at the base root (id 2 present, id 7 absent); after an earlier MERGE.insert or a delete of id 2 they mispredicted.",
+      "resolution": "The models compute the not-matched source rows from the target's keys. Base-root predictions are unchanged.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/merge.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_merge_not_matched_follows_the_key_not_the_root",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0047",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "WRITE.multi_spec_overwrite"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "prior_claim": "Dynamic overwrite after partition evolution removes every p='a' row with id >= 5.",
+      "current_evidence_or_decision": "It replaces the current-spec partition p='a', i.e. the fixture's own rows; spec-0 rows with p='a' and id >= 5 (from an earlier append in the history) stay. 'id >= 5' held only at the base root.",
+      "resolution": "The model selects the fixture's appended rows; the fixture requires an unpartitioned table, so every earlier row is in spec 0. Base-root prediction unchanged.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_multi_spec_overwrite_keeps_earlier_rows_of_the_same_value",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0048",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "fixture partitioned",
+        "fixture evolved_partition",
+        "fixture partitioned(bucket[2](id))",
+        "Batch B EvoTableState"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "The data-plane partition fixtures model ADD PARTITION FIELD by evolving the bare PartitionModel.",
+      "current_evidence_or_decision": "Batch B's evolution state (spec ids, partition field ids) was left stale, so a later PART/SCHEMA metadata oracle in the same history would have asserted default spec id 0 after the fixture partitioned the table.",
+      "resolution": "add_partition_field goes through _evolution.set_spec / new_partition_field with Iceberg's ADD PARTITION FIELD default name.",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_data_plane_partition_fixtures_keep_the_evolution_state_consistent",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0049",
+      "classification": "harness defect",
+      "record_ids": [
+        "D19",
+        "READ.snapshot_id_sql",
+        "Phase 3"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "Phase 3 semantics: a ref read returns the current rows, 'the ref was created at the current state in the histories the search builds'.",
+      "current_evidence_or_decision": "Not true once main moves after the tag (tag -> insert -> read the tag), which the Phase 3 search could already build: the prediction was the post-insert rows.",
+      "resolution": "Contract ROWS_AT_SNAPSHOT: the ref read is generated only while the ref points at main's current snapshot; the first-snapshot binding only at the base root (BASE_ROOT_ONLY).",
+      "affected_artifacts": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_ref_read_is_predicted_only_while_the_ref_is_current",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0050",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "D19",
+        "P4-05",
+        "unexplored coverage"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "spec/reconciliation/search_coverage.json"
+      ],
+      "prior_claim": "(new) What the D19 search cannot explore, and why.",
+      "current_evidence_or_decision": "Genuine modelling limitations, each a contract or successor class with counts per operation in search_coverage.json: SCHEMA_BINDING (data-plane, VIEW and STREAM.write_append statements are bound to the base columns by name; re-binding through field ids is not implemented, so after any schema evolution these operations are not explored); BASE_ROOT_ONLY and ROWS_AT_SNAPSHOT (TableState keeps current rows, not rows per snapshot; Batch C's rows_at is the precedent to extend); PARTITION_LAYOUT (the partition and one-file fixtures need an unpartitioned table); STORAGE_PREFIX (after TABLE.rename/rename_cross_namespace/location, object-listing oracles look under the wrong prefix: these steps only end histories); REPLACE_RESETS (TABLE.rtas, create_or_replace_existing, WRITE.df_replace, df_create_or_replace reset nullability, spec and sort order, which the model does not track: they only end histories). Operations never viable in the search from either root (empty parameter domain in every reached state, e.g. TYPE.* and SCHEMA.promote_* need typed columns no root has) are listed with reasons. Single-step-only operations (a base-root-only safe negative) are atomic, not stateful.",
+      "resolution": "Recorded, not hidden: each is unexplored stateful coverage with its cause. Lifting them is model work (field-id re-binding, per-snapshot rows, location tracking, replace semantics, typed roots), owned by Step 6 alongside the fixture recipes.",
+      "affected_artifacts": [
+        "spec/reconciliation/search_coverage.json"
+      ],
+      "verification_test": "tests/unit/test_search_bound.py",
+      "status": "OPEN (Step 6 model work)"
+    },
+    {
+      "id": "RL-0051",
+      "classification": "harness defect",
+      "record_ids": [
+        "CAT.pagination",
+        "TABLE.list",
+        "P4-03",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/cat.py",
+        "src/iceberg_compat/adapters/families/table.py"
+      ],
+      "prior_claim": "CAT.pagination and TABLE.list read SHOW TABLES output as tab-separated namespace/tableName/isTemporary rows (unit-tested with that shape; neither had run live).",
+      "current_evidence_or_decision": "MEASURED in Step 5's representative atomic run (run-s5-representative, 1.12.0 x 1.12.0): the spark-sql CLI prints SHOW TABLES as bare table names, one per line (Spark's Hive-style result formatting of ShowTablesExec); stdout was 't0\\nt1\\nt2\\nt3\\nt4\\n' for the five fixture tables, while SHOW VIEWS printed 's5probe\\tv1\\tfalse'. Same on client 1.10.1. CAT.pagination graded FAIL_CORRECTNESS with an empty listing although the fixture validated and the server paginated: an oracle defect, not an Iceberg result.",
+      "resolution": "show_tables_names() reads the bare-name form (and the three-column form, filtered by namespace); CAT.pagination keeps every stdout line. The FAIL_CORRECTNESS record is kept as defect evidence and not relabelled; the case is re-run after the fix.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "artifacts/run-s5-postfix"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0052",
+      "classification": "harness defect",
+      "record_ids": [
+        "P4-03",
+        "DELETE.*",
+        "MAINT.rewrite_position_*",
+        "STREAM.read_*_delete",
+        "FORMAT.v3_*"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/atomic_suite.py",
+        "spec/phase1/fixtures.json"
+      ],
+      "prior_claim": "(first Step 5 manifest) An operation below its inventory format floor was admitted as an expected-negative atomic case, including reads and maintenance whose fixture (delete files, a deletion vector, a V3 table) cannot exist below that format.",
+      "current_evidence_or_decision": "MEASURED: DELETE.deletion_vector at V2 (run-s5-representative) was planned ADMITTED_EXPECTED_NEGATIVE and ended BLOCKED_FIXTURE ('dv written (object storage)' failed: a V2 merge-on-read delete writes a position delete). spec/phase1/fixtures.json defines position_deleted 'base format 2+', equality_deleted 'base format 2', mixed/dangling_deleted on top of position_deleted, dv_deleted 'v3', v3 'base format 3'.",
+      "resolution": "The generator registers a cell below its fixture's format floor as NOT_APPLICABLE with that citation (FIXTURE_FORMAT_FLOORS), before admission and before a disposition. Format-floor negatives on a producible fixture (DELETE.row_mor, UPDATE.mor, MERGE.mor on a V1 base table) stay expected negatives. Per release pair: 16 cells moved from ADMITTED_EXPECTED_NEGATIVE, plus the disposition cells below the floor.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_atomic_suite.py::test_fixture_format_floor_cells_are_not_applicable",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0053",
+      "classification": "factual correction",
+      "record_ids": [
+        "P4-03",
+        "plan --full-atomic"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/atomic_suite.py"
+      ],
+      "prior_claim": "`iceberg-compat plan --full-atomic` 'materialises atomic obligations for the entire inventory (Phase 4 scale)'.",
+      "current_evidence_or_decision": "It registers the Phase 3 execution subset only (2 clients x 2 servers), one binding per operation, every operation multiplied by every table format (namespace operations included), with status REGISTERED/NO_ADAPTER and no admission, fixture or disposition. P4-03 needs all 16 pairs, the frozen-main experimental pairs, N/A for non-table operations, fixtures and bindings, admission, and a deterministic manifest.",
+      "resolution": "New generator planner/atomic_suite.py (`iceberg-compat atomic-suite`), streaming JSONL with SHA-256, summary reports/atomic_suite.json, replay check. plan.generate is unchanged (its atomic block still serves the Phase 3 subset and the WG tests). Non-table operations: BaseAdapter.format_independent, set for NS (14), VIEW except VIEW.query (12), CAT.config_defaults and CAT.pagination.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "docs/phase4/STEP5_ATOMIC.md"
+      ],
+      "verification_test": "tests/unit/test_atomic_suite.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0054",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG.rewrite_path_full",
+        "MIG.rewrite_path_incremental",
+        "MIG.register_table",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "The MIG history fixture (rewrite_path_*, register) writes one data file per commit; its validation requires data files == commits.",
+      "current_evidence_or_decision": "MEASURED in run-s5-representative (client 1.10.1 x server 1.12.0, V1): the two-row VALUES insert was split across two Spark tasks, giving 3 data files for 2 commits; the fixture failed validation and the case was BLOCKED_FIXTURE (correctly not graded). The inserts lacked the COALESCE(1) layout control the session-source path of the same adapter already used.",
+      "resolution": "The history inserts use SELECT /*+ COALESCE(1) */ * FROM VALUES, as the session-source inserts do. The BLOCKED_FIXTURE record is kept; the case is re-run after the fix.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "artifacts/run-s5-postfix"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_mig_history_fixture_controls_its_file_layout",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0055",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "STREAM.read_start",
+        "STREAM.read_*",
+        "P4-03"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/stream.py"
+      ],
+      "prior_claim": "STREAM reads pass (Batch E dev runs, client 1.12.0 x server 1.12.0); cross-version only STREAM.write_append was run on client 1.10.1.",
+      "current_evidence_or_decision": "MEASURED in run-s5-representative: STREAM.read_start on client 1.10.1 x server 1.12.0, V2, fails in the client: 'ValidationException: Invalid S3 URI, cannot determine scheme: file:/tmp/p4e/stream/read_start-.../checkpoint/sources/0/offsets/0' (the Iceberg streaming source writes its initial offset through the table's S3FileIO, and the harness puts the checkpoint on the client's local disk). Graded FAIL_COMPATIBILITY under the D9 rules (claimed supported, rejected, no mutation); the server logs show only ordinary loads, so the failure is client-local and says nothing about the server.",
+      "resolution": "Verdict kept as graded, not relabelled. Attribution OPEN: whether this is a client-release capability difference (1.10.1 vs 1.12.0, independent of the server) or an artefact of the harness checkpoint location needs two controls not run in Step 5: the 1.10.1 x 1.10.1 diagonal, and the same case with the checkpoint under s3://warehouse/. Step 6/Phase 5.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "findings/README.md"
+      ],
+      "verification_test": "(pending controls)",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0056",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG.rewrite_path_full",
+        "MIG.rewrite_path_incremental",
+        "MIG.register_table",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "The MIG history fixture's data files are every object under <ns>/<table>/data/.",
+      "current_evidence_or_decision": "MEASURED in run-s5-postfix after the RL-0054 fix: the fixture wrote exactly 2 new data files, but the listing held 5: DROP TABLE does not purge and the table is re-created at the same location, so an earlier run's objects remain. The fixture failed (BLOCKED_FIXTURE) and its oracle compared the rewrite listing with the same polluted set.",
+      "resolution": "Objects under the data prefix are recorded before fixture production and excluded from the fixture's data_objects (count, and the rewrite oracle's comparison).",
+      "affected_artifacts": [
+        "artifacts/run-s5-postfix",
+        "artifacts/run-s5-postfix2"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_mig_history_fixture_ignores_objects_of_an_earlier_run",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0057",
+      "classification": "harness defect",
+      "record_ids": [
+        "TABLE.list",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/table.py"
+      ],
+      "prior_claim": "TABLE.list's expected listing is every iceberg_tables row of the namespace.",
+      "current_evidence_or_decision": "MEASURED in run-s5-postfix: with the RL-0051 parse fixed, SHOW TABLES returned the 4 tables of namespace wg; the expectation also held p4e_describe, a VIEW left by VIEW.describe. iceberg_tables stores views too (iceberg_type = 'VIEW'); SHOW TABLES excludes them (measured earlier: SHOW TABLES IN s5probe printed only the table).",
+      "resolution": "probe.table_names() excludes views and is the TABLE.list expectation. probe.tables() keeps its meaning for the other callers (fixture resets).",
+      "affected_artifacts": [
+        "artifacts/run-s5-postfix",
+        "artifacts/run-s5-postfix2"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_table_list_expectation_excludes_views",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0058",
+      "classification": "approved decision",
+      "record_ids": [
+        "SCHEMA.add_nested",
+        "SCHEMA.add_array_element_field",
+        "SCHEMA.add_map_value_field",
+        "SCHEMA.drop_nested",
+        "SCHEMA.rename_nested",
+        "TYPE.nested_null",
+        "SCHEMA.identifier_composite",
+        "SCHEMA.identifier_float",
+        "FORMAT.v3_default_read",
+        "FORMAT.v3_default_write",
+        "FORMAT.v3_row_lineage",
+        "FORMAT.v3_unknown",
+        "TYPE.uuid",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_nested.py",
+        "src/iceberg_compat/adapters/families/_v3.py",
+        "infra/fixture-helper/FixtureHelper.java",
+        "spec/reconciliation/batches/batch-b-dispositions.json",
+        "spec/expected_rejections/schema.json"
+      ],
+      "prior_claim": "Step 4 dispositions: the nested fixture had no recipe; the identifier fixtures needed columns the base fixture lacks; four V3 features and UUID were UNKNOWN or unproducible through Spark SQL.",
+      "current_evidence_or_decision": "D20 (user, 2026-12-16): close every Step 5 implementation gap that is technically feasible. The blockers were in the harness: the row oracle compares nested values since RL-B-007, an auxiliary table can carry the inventory fixture's exact columns, and the pinned Java fixture helper can add uuid/unknown columns through the Iceberg API of the release under test (Types.UUIDType / Types.UnknownType exist in all five client builds, checked in the attested jars).",
+      "resolution": "13 adapters. The V3 features and UUID are probes with no prior claim (D13); SCHEMA.identifier_float is a safe negative with ER-SCHEMA-007, registered pre-observation from Schema.validateIdentifierField (lines 172-175 / 178-181 from the compiled LineNumberTable). The five dispositions left are client-inexpressible types, a KMS, and a transform with no Spark syntax.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0059",
+      "classification": "factual correction",
+      "record_ids": [
+        "DELETE.position_read",
+        "DELETE.position_sequence",
+        "D20"
+      ],
+      "source_paths": [
+        "spec/capability/delete.json",
+        "src/iceberg_compat/adapters/families/delete.py"
+      ],
+      "prior_claim": "V3 cells BLOCKED_FIXTURE: no producer writes the position-delete fixture on a V3 table; inherited position deletes were called a FORMAT-path fixture.",
+      "current_evidence_or_decision": "The Iceberg spec forbids ADDING position delete files to a V3 table but V3 readers must apply existing ones. A V2 table with a real position delete, explicitly upgraded to V3, is a spec-valid V3 fixture.",
+      "resolution": "The V3 cell's binding is inherited_from=2: the fixture rebuilds the base root at V2, writes a Spark merge-on-read position delete (strict representation check), upgrades to V3 and checks the UUID and the delete file survive. The two BLOCKED_FIXTURE capability entries are removed. Atomic format cells mean the format at the operation; fixture production, including an explicit upgrade, is recorded in the binding and the export.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0060",
+      "classification": "harness defect",
+      "record_ids": [
+        "PART.create_identity",
+        "PART.create_year",
+        "PART.create_month",
+        "PART.create_day",
+        "PART.create_hour",
+        "PART.create_bucket",
+        "PART.create_truncate",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/part.py"
+      ],
+      "prior_claim": "PART.create_* structural precondition: 'adopted formats only (V1-V3); V4 is the experimental lane' (NOT_APPLICABLE at V4).",
+      "current_evidence_or_decision": "V4 is a reporting lane, not an applicability rule; the restriction made 175 V4 obligations untestable.",
+      "resolution": "Removed. V4 cells are tests in the experimental_v4 lane, admitted or blocked by capability evidence like every other V4 cell.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0061",
+      "classification": "harness defect",
+      "record_ids": [
+        "P4-03",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/atomic_suite.py",
+        "src/iceberg_compat/planner/export.py"
+      ],
+      "prior_claim": "atomic_suite.materialize refused every non-admitted manifest line: a blocked test could not be rebuilt or exported.",
+      "current_evidence_or_decision": "D20: missing evidence blocks execution admission, not test implementation; blocked but fully specified tests must stay materializable and exportable.",
+      "resolution": "specify() rebuilds any test regardless of admission; materialize() = specify() + admission (NotAdmitted); export_record() writes the standalone test (plan-export/1). Obligations with no test raise NoTest and export their reason.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0062",
+      "classification": "harness defect",
+      "record_ids": [
+        "D11",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "Under the measured tier a documented claim without a measured record became the generic BLOCKED_CAPABILITY_UNKNOWN and blocked the suffix: only the first missing operation of a plan was named.",
+      "current_evidence_or_decision": "D20 agreed items 1-3 (user, 2026-12-16).",
+      "resolution": "capability.resolve marks such decisions pending_measurement; admission records BLOCKED_PENDING_ATOMIC_EVIDENCE, keeps modelling the success path and lists every pending key; plans blocked by nothing else get status BLOCKED_PENDING_ATOMIC_EVIDENCE with the atomic candidate IDs that would unblock each key; `iceberg-compat revalidate` / `atomic-suite revalidate` re-decide admission under current evidence and refuse a changed candidate set.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_capability_wiring.py::test_measured_tier_blocks_and_never_turns_unknown_into_expected_negative",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0063",
+      "classification": "approved decision",
+      "record_ids": [
+        "P4-03",
+        "Step 4 open item: declared-parameter map",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/parameter_map.py",
+        "spec/reconciliation/parameter_map.json",
+        "spec/expected_rejections/format.json",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "Every adapter declared one atomic binding (binding axis width 1), accepted as a limitation.",
+      "current_evidence_or_decision": "D20: resolve the parameter map against the approved specification; do not assume one binding per operation. The spec puts most meaningful values into variant IDs; the remaining spec-grounded axes are source types of partition transforms (Appendix B, verified against the spec's test vectors), downgrade targets (adjacent and skip), sort direction x null order, and add_bucket's source type.",
+      "resolution": "Every parameter key is classified (8 classes, none unclassified) with the record generated from the live adapters; 10 domain axes expanded. Expected-rejection entries may be scoped to a binding (scope.args), most specific wins: ER-FORMAT-003 covers the V3 -> V1 skip downgrade.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0064",
+      "classification": "harness defect",
+      "record_ids": [
+        "fixture helper"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/fixture_helper.py"
+      ],
+      "prior_claim": "The helper's compiled classes were cached per release only.",
+      "current_evidence_or_decision": "A changed helper source (new add-column command) would have reused stale classes without it.",
+      "resolution": "The cache is keyed on the source sha256 as well.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0065",
+      "classification": "harness defect",
+      "record_ids": [
+        "unit test runs in side worktrees"
+      ],
+      "source_paths": [
+        "tests/unit/test_d20_step5.py"
+      ],
+      "prior_claim": "A full non-slow pytest run in a side worktree tests that worktree's code.",
+      "current_evidence_or_decision": "MEASURED (D20 work): the shared venv's editable install points at the main checkout's src/, so pytest in a worktree imported ai_main's package; the first D20 run reported 748 passed while the branch had 10 failures.",
+      "resolution": "Worktree runs use PYTHONPATH=src and confirm iceberg_compat.__file__. Results quoted for this branch come from such runs only.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py::test_tests_import_this_checkout",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0066",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "META.position_deletes",
+        "META.files",
+        "META.all_delete_files",
+        "MAINT.rewrite_position_deletes",
+        "MAINT.rewrite_position_filter"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_history.py",
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+      ],
+      "prior_claim": "Their position_deleted fixture is produced by a Spark merge-on-read delete and validated as 'one position delete recorded (file or DV)'.",
+      "current_evidence_or_decision": "At V3 that producer writes a deletion vector, so the V3 cells of these operations exercise DVs under the position_deleted fixture name. Found by the D20 audit; not introduced by it.",
+      "resolution": "Open: either take the inherited V2 -> V3 fixture (RL-0059) at V3, or rename the V3 cell's fixture to dv_deleted and say so. Until then the deviation is listed here and in the completeness report.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0067",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "PART.create_identity"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/parameter_map.py"
+      ],
+      "prior_claim": "Identity partitioning is a domain axis over source types.",
+      "current_evidence_or_decision": "The identity partition path of a timestamp/timestamptz source is not modelled (its human string is not derived here), so those two source types are not generated.",
+      "resolution": "Open: model Identity.toHumanString for timestamps from the pinned sources, then add the two bindings.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0068",
+      "classification": "approved decision",
+      "record_ids": [
+        "P4-04",
+        "P4-05",
+        "curated interactions"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/roots.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "The stateful planner modelled two roots (empty, base); 29 curated interactions were FIXTURE_NOT_MODELLED and 7 operations never entered the search (RL-0050).",
+      "current_evidence_or_decision": "Step 6 instructions (user, 2026-12-17): complete the missing stateful fixture recipes wherever technically feasible.",
+      "resolution": "Root recipes: a physical root plus modelled fixture-production steps (never coverage). Curated fixtures compile through them, or as one self-producing target step when the history is empty; a data-plane target may use the fixture the history built (binding fixture=inherited) only where it declares that its statements, model and oracles hold. A typed search root reaches the 7 type operations. Curated compiled at V2: 5 -> 24.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_curated_fidelity.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0069",
+      "classification": "harness defect",
+      "record_ids": [
+        "capability evidence keying",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "src/iceberg_compat/planner/atomic_suite.py"
+      ],
+      "prior_claim": "Measured evidence is keyed by (operation, client, server, table format); the recorder took the atomic cell's initial format, the lookup the table's current format.",
+      "current_evidence_or_decision": "Found while unblocking the Step 6 representative selection: a create step (no table, format None) and a step after a fixture upgrade (FORMAT.v2_delete_after_upgrade at V2 in its V1 cell) could never match a recorded entry, so their stateful plans could never be admitted; format-independent operations were recorded at V2 only.",
+      "resolution": "Evidence is keyed by the format AT the operation: the classifier records it, the recorder writes it (any format for format-independent operations), creates are keyed by the format they create, and atomic links include cells whose fixture reaches that format.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0070",
+      "classification": "harness defect",
+      "record_ids": [
+        "READ.snapshot_id_sql",
+        "ROWS_AT_SNAPSHOT",
+        "run-s6-stateful"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/state.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/_history.py"
+      ],
+      "prior_claim": "A ref read was predicted whenever the ref pointed at main's current snapshot.",
+      "current_evidence_or_decision": "MEASURED in run-s6-stateful: ST.e582c1cde52668a4e9e4 added columns after REF.branch_retention, then READ.snapshot_id_sql projected the current columns at the ref; Iceberg time travel reads the snapshot's schema, so Spark raised UNRESOLVED_COLUMN and the classifier graded FAIL_COMPATIBILITY from measured atomic evidence. A harness defect, not an Iceberg result; that verdict is invalid.",
+      "resolution": "Snapshots keep the schema they were written under (signature of field id, name, type); the contract refuses the read when the schema changed since. The history is no longer generated.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0071",
+      "classification": "approved decision",
+      "record_ids": [
+        "A-P4-11",
+        "D11"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "In the measured tier a structural safe-negative step became 'pending atomic evidence'.",
+      "current_evidence_or_decision": "capability-record records SUPPORTED only, so no atomic run could unblock such a step: the pending link would be false.",
+      "resolution": "A-P4-11 (labelled assumption): safe-negative steps resolve in the observe tier in admission and execution; still graded only through the D9 registry.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0072",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "INT.schema_rename_read",
+        "INT.partition_rename",
+        "INT.tag_schema",
+        "INT.partition_overwrite",
+        "INT.nested_rename",
+        "INT.branch_schema",
+        "INT.view_source",
+        "INT.registered",
+        "INT.namespace_properties"
+      ],
+      "source_paths": [
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "prior_claim": "Curated interactions are compiled or retained with blockers.",
+      "current_evidence_or_decision": "Nine remain implementation gaps after Step 6: four need model work (field-id re-binding after a rename; rows and schema per snapshot; per-fixture row tracking for the multi-spec overwrite), five need a target to address the object the history created instead of its own (nested table, branch, view, registered table, namespace).",
+      "resolution": "Open: listed with their blockers in reports/stateful_completeness.json; owners: model work (re-binding, per-snapshot state) and inherited-object bindings for the VIEW/NS/TABLE/READ targets.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_curated_fidelity.py",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0073",
+      "classification": "harness defect",
+      "record_ids": [
+        "MAINT recipe adapters",
+        "CDC.changelog",
+        "SCHEMA.schema_merge_disabled",
+        "run-s6-stateful2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "src/iceberg_compat/adapters/families/schema.py"
+      ],
+      "prior_claim": "Batch D maintenance/CDC adapters with a fixture recipe had no model contract; schema_merge_disabled took the prefix base-column contract.",
+      "current_evidence_or_decision": "MEASURED in run-s6-stateful2: MAINT.rewrite_mor after SCHEMA.add_first and MAINT.expire_branch on a table created by PART.create_hour were BLOCKED_FIXTURE (the recipe inserts base rows by position into a table with other columns; its own fixture validation refused it); SCHEMA.schema_merge_disabled on the typed root failed with CANNOT_FIND_DATA, not ER-SCHEMA-006's TOO_MANY_DATA_COLUMNS (graded BLOCKED, correctly).",
+      "resolution": "Recipe-backed adapters are bound to the exact base columns (SCHEMA_BINDING); the disabled merge is bound exactly, the add/missing merges keep the prefix binding. Histories violating them are no longer generated.",
+      "affected_artifacts": [
+        "artifacts/run-s6-stateful2"
+      ],
+      "verification_test": "tests/unit/test_step6_stateful.py::test_maintenance_recipes_and_disabled_merge_need_the_base_columns",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0074",
+      "classification": "approved decision",
+      "record_ids": [
+        "D21",
+        "workload_transition_contract.json#/bounds"
+      ],
+      "source_paths": [
+        "DECISIONS.md",
+        "src/iceberg_compat/planner/dynamic_suite.py"
+      ],
+      "prior_claim": "Dynamic bounds were 'proposed_initial_finite_contract_review_before_full_enumeration' (6 operations, 4 transitions); literal enumeration over the Step 6 pool is ~120M plans.",
+      "current_evidence_or_decision": "User, 2026-12-17: tiers on a reduced multi-transition pool (T1 complete; T2 and closed adjacent T4 on curated + one search history per pattern per pair and format; retained/fresh, restart controls, multi-actor). Preserve the candidate pool and its coverage metadata for Phase 4.5's cost-aware selection; keep generated, selected, admitted and executed coverage apart.",
+      "resolution": "Implemented in planner/dynamic_suite.py; 1,111,410 candidates measured before implementation and generated as such (reports/dynamic_suite.json).",
+      "affected_artifacts": [
+        "reports/dynamic_suite.json",
+        "reports/dynamic_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_tiers_lanes_and_controls_are_counted_exactly",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0075",
+      "classification": "harness defect",
+      "record_ids": [
+        "runner/execute.py client transition attestation",
+        "main-3c9c63e64aea"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/services/jars.py",
+        "src/iceberg_compat/adapters/spark.py"
+      ],
+      "prior_claim": "A client transition is attested by `effective_iceberg_version(...) == to_pin`.",
+      "current_evidence_or_decision": "MEASURED (session smoke test, icebergcompat-s7): the frozen main build reports IcebergBuild.version() = '3c9c63e.dirty' and gitCommitId = 3c9c63e64aea7c51fc8d824cf27e14a312fccba6. The equality can never hold for 'main-3c9c63e64aea', so every client transition into or out of main would have been FAIL_CORRECTNESS: a harness defect, not an Iceberg finding. Never exercised before Step 7 (no dynamic plan had run a main client transition).",
+      "resolution": "Runtime attested by version for stable releases and by commit (MANIFEST.json source_commit, leading hex of the reported commit, >= 7 digits) for builds from a pinned commit (jars.expected_runtime / runtime_matches; spark.effective_iceberg_build).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_runtime_matches_by_version_or_commit",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0076",
+      "classification": "harness defect",
+      "record_ids": [
+        "execute_plan lanes",
+        "compile_schedule placements"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/sessions.py",
+        "infra/compose/spark/session_server.py",
+        "src/iceberg_compat/planner/releases.py"
+      ],
+      "prior_claim": "The executor serves atomic, stateful and dynamic plans alike; transitions replace a component in place.",
+      "current_evidence_or_decision": "execute_plan ran every step in a fresh spark-sql process: no retained-session lane (contract: 'retained client process for server-only transitions, with fresh-session control'), no multi-actor lane, and a same-pin restart control was not executable inside a plan. compile_schedule could not place a transition after the root and before the first operation, the seed shape of most curated interactions (history by the old binary, target by the new).",
+      "resolution": "session_server.py (one SparkSession, batches on request) and runner/sessions.py (retained and multi-actor drivers, application ids as evidence); execute_plan runs operation statements in the lane's live application, checks it survives server replacements, executes restart controls and actor join/return (with a closing read by the first actor); boundary 0 in compile_schedule.",
+      "affected_artifacts": [
+        "artifacts/run-s7-dynamic"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_boundary_zero_places_the_transition_before_the_first_operation",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0077",
+      "classification": "scope conflict",
+      "record_ids": [
+        "INT.server_live_session",
+        "INT.stale_commit",
+        "INT.unknown_commit",
+        "INT.append_nonconflicting",
+        "INT.merge_conflict",
+        "INT.merge_append",
+        "INT.drop_rename_conflict",
+        "INT.credential_refresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/dynamic_suite.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "prior_claim": "Step 6: 8 curated interactions are other_lane (LANE_REQUIRED), 800 Stateful obligations with no test.",
+      "current_evidence_or_decision": "INT.server_live_session needs one client session across a server replacement: the Dynamic suite's retained lane. The 5 concurrent and 2 fault interactions need concurrent commits or injected response loss / credential expiry, which a boundary placement is not (guide 5.4: no mid-RPC fault injection is implied; use the existing failure-semantics tests).",
+      "resolution": "INT.server_live_session is compiled as a Dynamic lane seed (dynamic_suite.LANE_SEED_FAMILIES) at every pair and format, retained and fresh. The other 7 remain other_lane, carried to the Phase 4 exit as such (gates 6 and 9 hold their lanes).",
+      "affected_artifacts": [
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_the_live_session_interaction_is_seeded_into_the_retained_lane",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0078",
+      "classification": "harness defect",
+      "record_ids": [
+        "DY.98e8f4041f36a8e45c74",
+        "ST.ce84c0e89fc1097cfff3",
+        "DELETE.equality_read",
+        "DELETE.position_read",
+        "DELETE.equality_null",
+        "DELETE.equality_sequence",
+        "DELETE.position_sequence",
+        "DELETE.mixed_delete",
+        "DELETE.deletion_vector",
+        "MERGE.existing_deletes",
+        "INT.equality_newer",
+        "INT.mixed_merge"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "prior_claim": "An operation whose own runtime fixture writes a delete file is, on a V1 table, an expected-negative step (format floor -> KNOWN_UNSUPPORTED); the Step 6 search generated such V1 histories (275 V1 Stateful tests) and the curated loader compiled INT.equality_newer / INT.mixed_merge at V1.",
+      "current_evidence_or_decision": "MEASURED in run-s7-dynamic (DY.98e8f4041f36a8e45c74, server_upgrade 1.11.0->1.12.0, V1): step 1 DELETE.equality_read was BLOCKED_FIXTURE: the fixture helper's equality-delete write raised java.lang.IllegalArgumentException 'Deletes are supported in V2 and above'. The precondition cannot be produced at V1, so the step is neither a support test nor a rejection test; the atomic suite already registers these cells NOT_APPLICABLE (RL-0052). Stateful/Dynamic disagreed with it.",
+      "resolution": "New D19 contract class FIXTURE_FORMAT: the mor_delete(...) and equality_delete(...) fixture components refuse format < 2, so the search no longer generates these steps and the curated loader dispositions such interactions as FIXTURE_FORMAT (category inapplicable). Stateful and Dynamic suites regenerated; the atomic suite is unchanged by the contract (only the three new evidence entries changed its reasons).",
+      "affected_artifacts": [
+        "artifacts/run-s7-dynamic",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0079",
+      "classification": "harness defect",
+      "record_ids": [
+        "D22",
+        "DY.5194448a3670cec7150c",
+        "run-s7-pooled",
+        "run-s7-ab-fresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sql_pool.py",
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "Pooled client applications (catalog cache off, reset after every call, new applications per catalog server) keep the meaning of a new spark-sql process per call.",
+      "current_evidence_or_decision": "MEASURED: DY.5194448a3670cec7150c (client_upgrade 1.11.0->1.12.0, V1 table upgraded to V2) was BLOCKED_FIXTURE pooled: the position_deleted fixture's INSERT ... COALESCE(1) wrote 2 data files, so the DELETE removed a whole file. With fresh processes the same test PASSED every step. The fixture's statements on a scratch V2 table behaved identically fresh, pooled, after RESET and with the cache on, so the trigger depends on the history.",
+      "resolution": "Not fixed: the user deferred the optimisation to Phase 4.5 (D22). The pool is opt-in only and no Step 7 result uses it.",
+      "affected_artifacts": [
+        "artifacts/run-s7-pooled"
+      ],
+      "verification_test": "none yet (Phase 4.5: pooled/fresh equivalence over a larger set)",
+      "status": "OPEN"
+    }
+  ],
+  "id_mapping": {
+    "new": [
+      "ER-MERGE-001 (spec/expected_rejections/merge.json)",
+      "CONTRACT-REST-400 (crosswalk row)"
+    ],
+    "note": "No operation, fixture, template, interaction or scenario id was added, split or retired. New identifiers: ER-MERGE-001 and the CONTRACT-REST-400 crosswalk row.",
+    "retired": [],
+    "split": []
+  },
+  "ledger": "Phase 4 Step 1 correction ledger (gate P4-01)",
+  "rules": [
+    "History and original identifiers are preserved; no obligation or ID is discarded.",
+    "Historical results are never relabelled; corrections apply to later runs.",
+    "Each RESOLVED entry names the test that verifies it."
+  ]
+}

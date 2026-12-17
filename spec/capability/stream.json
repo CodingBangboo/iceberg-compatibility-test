@@ -1,0 +1,56 @@
+{
+  "family": "STREAM",
+  "purpose": "Capability evidence for the 12 STREAM.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 12,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "STREAM.maintenance",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe STREAM.maintenance on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.613fd975204c592f49f7.json",
+        "result_sha256": "1aeac8cd5a3df4f4806ce48bef4ee72a7a88e2a7758e4dac851217ff4c9e299f",
+        "candidate_id": "AT.613fd975204c592f49f7",
+        "case_id": "CASE.AT.613fd975204c592f49f7.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "STREAM.write_append",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe STREAM.write_append on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-c1101/execution/atomic_AT.b1d1616ced691dba0fe6.json",
+        "result_sha256": "c32eff875eb5d61b0b7c1586de1a5881ceb483058484473cf5093c38742dedb9",
+        "candidate_id": "AT.b1d1616ced691dba0fe6",
+        "case_id": "CASE.AT.b1d1616ced691dba0fe6.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

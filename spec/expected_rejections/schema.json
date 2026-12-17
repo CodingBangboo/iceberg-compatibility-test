@@ -1,0 +1,240 @@
+{
+  "registry": "expected rejections: SCHEMA",
+  "family": "SCHEMA",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for SCHEMA.* operations graded by runner/execute.py (adopted formats V1-V3). Phase 4 Step 4 Batch B. Same rules as spec/expected_rejections/merge.json (D9, D10).",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-SCHEMA-001",
+      "feature": "SCHEMA.add_duplicate",
+      "description": "ALTER TABLE ... ADD COLUMN p STRING on a table that already has p (the adapter binds name=p). Spark's analyzer refuses an add whose name resolves to an existing field.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.add_duplicate"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[FIELDS_ALREADY_EXISTS]",
+        "message": "Cannot add column, because `p` already exists in"
+      },
+      "request_boundary": "client-local (Spark analyzer, CheckAnalysis). Iceberg's catalog and the REST server are never asked to change anything; the table LOAD that precedes analysis does reach the server, so the log-derived request observation may be true. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/CheckAnalysis.scala",
+        "line": "1420-1429 checkColumnNotExists -> failAnalysis(FIELDS_ALREADY_EXISTS); 1438-1442 AddColumns calls checkColumnNotExists(\"add\", colToAdd.name, table.schema)",
+        "message_source": "common/utils/src/main/resources/error/error-classes.json (v3.5.10) line 823, key FIELDS_ALREADY_EXISTS; parameters rendered by DataTypeErrorsBase.toSQLId (backticks) and toSQLType (double-quoted DataType.sql), sql/api/.../errors/DataTypeErrorsBase.scala 28-55, 88-90",
+        "printed_form": "SparkSQLCLIDriver.scala 507-517 and SparkThrowableHelper.scala 49-56 (v3.5.10)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      },
+      "exception_note": "TYPE TOKEN: Spark raises org.apache.spark.sql.AnalysisException (CheckAnalysis failAnalysis), but the spark-sql CLI never prints that class name for an AnalysisException without a cause: SparkSQLDriver.scala 82-84 (v3.5.10) logs a SparkThrowable at DEBUG only, and SparkSQLCLIDriver.scala 507-517 prints SparkThrowableHelper.getMessage(e, PRETTY) and skips printStackTrace for such an AnalysisException. What is printed is '[<ERROR_CLASS>] <message>' (SparkThrowableHelper.scala 55: the bracketed prefix for every non-legacy error class). The bracketed error class is therefore the observable, and more specific, type identity; it is what 'exception' holds here. A legacy class (_LEGACY_ERROR_TEMP_*) prints no token, so such a guard is NOT registered (SCHEMA.tighten_required)."
+    },
+    {
+      "id": "ER-SCHEMA-002",
+      "feature": "SCHEMA.rename_conflict",
+      "description": "ALTER TABLE ... RENAME COLUMN p TO v where v exists (the adapter binds from=p, to=v).",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.rename_conflict"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[FIELDS_ALREADY_EXISTS]",
+        "message": "Cannot rename column, because `v` already exists in"
+      },
+      "request_boundary": "client-local (Spark analyzer, CheckAnalysis). Iceberg's catalog and the REST server are never asked to change anything; the table LOAD that precedes analysis does reach the server, so the log-derived request observation may be true. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/CheckAnalysis.scala",
+        "line": "1420-1429 checkColumnNotExists; 1447-1449 RenameColumn calls checkColumnNotExists(\"rename\", col.path :+ newName, table.schema)",
+        "message_source": "common/utils/src/main/resources/error/error-classes.json (v3.5.10) line 823, key FIELDS_ALREADY_EXISTS; parameters rendered by DataTypeErrorsBase.toSQLId (backticks) and toSQLType (double-quoted DataType.sql), sql/api/.../errors/DataTypeErrorsBase.scala 28-55, 88-90",
+        "printed_form": "SparkSQLCLIDriver.scala 507-517 and SparkThrowableHelper.scala 49-56 (v3.5.10)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      },
+      "exception_note": "TYPE TOKEN: Spark raises org.apache.spark.sql.AnalysisException (CheckAnalysis failAnalysis), but the spark-sql CLI never prints that class name for an AnalysisException without a cause: SparkSQLDriver.scala 82-84 (v3.5.10) logs a SparkThrowable at DEBUG only, and SparkSQLCLIDriver.scala 507-517 prints SparkThrowableHelper.getMessage(e, PRETTY) and skips printStackTrace for such an AnalysisException. What is printed is '[<ERROR_CLASS>] <message>' (SparkThrowableHelper.scala 55: the bracketed prefix for every non-legacy error class). The bracketed error class is therefore the observable, and more specific, type identity; it is what 'exception' holds here. A legacy class (_LEGACY_ERROR_TEMP_*) prints no token, so such a guard is NOT registered (SCHEMA.tighten_required)."
+    },
+    {
+      "id": "ER-SCHEMA-003",
+      "feature": "SCHEMA.narrow_int",
+      "description": "ALTER TABLE ... ALTER COLUMN c_long TYPE INT on a BIGINT column (the Batch B case adds c_long BIGINT as its typed fixture). Cast.canUpCast(LongType, IntegerType) is false (UpCastRule.scala 40-44, 80-82: numeric precedence), so the analyzer refuses before Iceberg's own promotion check.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.narrow_int"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[NOT_SUPPORTED_CHANGE_COLUMN]",
+        "message": "column `c_long` with type \"BIGINT\" to `c_long` with type \"INT\""
+      },
+      "request_boundary": "client-local (Spark analyzer, CheckAnalysis). Iceberg's catalog and the REST server are never asked to change anything; the table LOAD that precedes analysis does reach the server, so the log-derived request observation may be true. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/CheckAnalysis.scala",
+        "line": "1481-1497 canAlterColumnType -> Cast.canUpCast; failAnalysis(NOT_SUPPORTED_CHANGE_COLUMN) with originName/originType/newName/newType",
+        "message_source": "common/utils/src/main/resources/error/error-classes.json (v3.5.10) line 2182, key NOT_SUPPORTED_CHANGE_COLUMN; parameters rendered by DataTypeErrorsBase.toSQLId (backticks) and toSQLType (double-quoted DataType.sql), sql/api/.../errors/DataTypeErrorsBase.scala 28-55, 88-90",
+        "printed_form": "SparkSQLCLIDriver.scala 507-517 and SparkThrowableHelper.scala 49-56 (v3.5.10)",
+        "upcast_rule": "sql/api/src/main/scala/org/apache/spark/sql/types/UpCastRule.scala 40-44 and 80-82 (v3.5.10)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      },
+      "exception_note": "TYPE TOKEN: Spark raises org.apache.spark.sql.AnalysisException (CheckAnalysis failAnalysis), but the spark-sql CLI never prints that class name for an AnalysisException without a cause: SparkSQLDriver.scala 82-84 (v3.5.10) logs a SparkThrowable at DEBUG only, and SparkSQLCLIDriver.scala 507-517 prints SparkThrowableHelper.getMessage(e, PRETTY) and skips printStackTrace for such an AnalysisException. What is printed is '[<ERROR_CLASS>] <message>' (SparkThrowableHelper.scala 55: the bracketed prefix for every non-legacy error class). The bracketed error class is therefore the observable, and more specific, type identity; it is what 'exception' holds here. A legacy class (_LEGACY_ERROR_TEMP_*) prints no token, so such a guard is NOT registered (SCHEMA.tighten_required)."
+    },
+    {
+      "id": "ER-SCHEMA-004",
+      "feature": "SCHEMA.change_decimal_scale",
+      "description": "ALTER TABLE ... ALTER COLUMN c_dec TYPE DECIMAL(9,3) on a DECIMAL(9,2) column (the Batch B case adds c_dec DECIMAL(9,2)). Neither isWiderThan nor isTighterThan holds (DecimalType.scala 72-78), so Cast.canUpCast is false.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.change_decimal_scale"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[NOT_SUPPORTED_CHANGE_COLUMN]",
+        "message": "column `c_dec` with type \"DECIMAL(9,2)\" to `c_dec` with type \"DECIMAL(9,3)\""
+      },
+      "request_boundary": "client-local (Spark analyzer, CheckAnalysis). Iceberg's catalog and the REST server are never asked to change anything; the table LOAD that precedes analysis does reach the server, so the log-derived request observation may be true. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime: apache/spark@sha256:441bae46927bf1226a697b56a6a6a56f5bf26af4abcae5b1ad2183d7857330ba, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/CheckAnalysis.scala",
+        "line": "1481-1497 canAlterColumnType -> Cast.canUpCast; failAnalysis(NOT_SUPPORTED_CHANGE_COLUMN)",
+        "message_source": "common/utils/src/main/resources/error/error-classes.json (v3.5.10) line 2182, key NOT_SUPPORTED_CHANGE_COLUMN; parameters rendered by DataTypeErrorsBase.toSQLId (backticks) and toSQLType (double-quoted DataType.sql), sql/api/.../errors/DataTypeErrorsBase.scala 28-55, 88-90",
+        "printed_form": "SparkSQLCLIDriver.scala 507-517 and SparkThrowableHelper.scala 49-56 (v3.5.10)",
+        "upcast_rule": "UpCastRule.scala 42-43 (v3.5.10); DecimalType.scala 72-78 isWiderThan, 84-ff isTighterThan"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      },
+      "exception_note": "TYPE TOKEN: Spark raises org.apache.spark.sql.AnalysisException (CheckAnalysis failAnalysis), but the spark-sql CLI never prints that class name for an AnalysisException without a cause: SparkSQLDriver.scala 82-84 (v3.5.10) logs a SparkThrowable at DEBUG only, and SparkSQLCLIDriver.scala 507-517 prints SparkThrowableHelper.getMessage(e, PRETTY) and skips printStackTrace for such an AnalysisException. What is printed is '[<ERROR_CLASS>] <message>' (SparkThrowableHelper.scala 55: the bracketed prefix for every non-legacy error class). The bracketed error class is therefore the observable, and more specific, type identity; it is what 'exception' holds here. A legacy class (_LEGACY_ERROR_TEMP_*) prints no token, so such a guard is NOT registered (SCHEMA.tighten_required)."
+    },
+    {
+      "id": "ER-SCHEMA-005",
+      "feature": "SCHEMA.identifier_optional",
+      "description": "ALTER TABLE ... SET IDENTIFIER FIELDS p where p is optional. SetIdentifierFieldsExec calls table.updateSchema().setIdentifierFields(...).commit(); SchemaUpdate.applyChanges validates every identifier with Schema.validateIdentifierField before any commit request is built.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.identifier_optional"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot add field p as an identifier field: not a required field"
+      },
+      "request_boundary": "client-local (Iceberg SchemaUpdate.apply inside the Spark client). No commit request is sent; the table load before it reaches the server. The exec does not wrap the exception (SetIdentifierFieldsExec.scala run(), apache-iceberg-1.10.1 and 1.12.0), and the CLI prints its stack trace (not a SparkThrowable).",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0 (the four stable client pins)",
+        "path": "api/src/main/java/org/apache/iceberg/Schema.java (validateIdentifierField), called from core/src/main/java/org/apache/iceberg/SchemaUpdate.java",
+        "line": "Schema.java Preconditions.checkArgument(field.isRequired(), \"Cannot add field %s as an identifier field: not a required field\") at line 170 (1.10.1, 1.10.2) and 176 (1.11.0, 1.12.0); SchemaUpdate.java 583 (1.10.x) / 585 (1.11.0, 1.12.0) calls Schema.validateIdentifierField",
+        "precondition_order": "the primitive-type check precedes it; p is a primitive string, so this is the first failing check",
+        "exception_construction": "relocated Guava Preconditions.checkArgument throws java.lang.IllegalArgumentException"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from source before any Batch B run; type and message are derived from the pinned sources, not from an observation."
+      }
+    },
+    {
+      "id": "ER-SCHEMA-006",
+      "feature": "SCHEMA.schema_merge_disabled",
+      "description": "DataFrameWriterV2 append (PySpark, same pinned Spark runtime) of a DataFrame with one column more than the table (id, p, v, note, extra), on a table WITHOUT write.spark.accept-any-schema and with no mergeSchema option. The table does not skip schema resolution, so Spark's analyzer resolves the write's output columns and refuses a query with more columns than the table.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.schema_merge_disabled"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "[INSERT_COLUMN_ARITY_MISMATCH.TOO_MANY_DATA_COLUMNS]",
+        "message": "the reason is too many data columns"
+      },
+      "request_boundary": "client-local (Spark analyzer, ResolveOutputRelation). The table LOAD that precedes analysis reaches the REST server, so a request may be observed; no catalog change is requested. Scope is every client pin because all pins run the same pinned Spark runtime.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/spark v3.5.10 (the pinned Spark runtime, tag 3.5.10-scala2.12-java17-python3-ubuntu)",
+        "path": "sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/Analyzer.scala; .../analysis/TableOutputResolver.scala; .../plans/logical/v2Commands.scala",
+        "line": "Analyzer.scala 3423-3430 ResolveOutputRelation calls TableOutputResolver.resolveOutputColumns for a V2WriteCommand whose output is not resolved; v2Commands.scala 58-62 outputResolved is table.skipSchemaResolution || sizes and names match (skipSchemaResolution needs ACCEPT_ANY_SCHEMA, which Iceberg reports only with write.spark.accept-any-schema=true); TableOutputResolver.scala 50-52 throws cannotWriteTooManyColumnsToTableError when the table has fewer columns than the query, BEFORE the by-name reordering",
+        "message_source": "sql/catalyst/.../errors/QueryCompilationErrors.scala 2105-2115 (v3.5.10), error class INSERT_COLUMN_ARITY_MISMATCH.TOO_MANY_DATA_COLUMNS; common/utils/src/main/resources/error/error-classes.json 1098-1116: 'Cannot write to <tableName>, the reason is' + 'too many data columns:'",
+        "printed_form": "PySpark re-raises the captured JVM AnalysisException as pyspark.errors.exceptions.captured.AnalysisException whose str() is '[<ERROR_CLASS>] <message>'; the error class token and the reason text are matched, never the table name (its catalog prefix is rendered by toSQLId)"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the pinned Spark source before any schema_merge run (harness-gap work after Step 4)."
+      },
+      "exception_note": "TYPE TOKEN as ER-SCHEMA-001: the bracketed Spark error class is the observable type identity (D15)."
+    },
+    {
+      "id": "ER-SCHEMA-007",
+      "feature": "SCHEMA.identifier_float",
+      "description": "ALTER TABLE ... SET IDENTIFIER FIELDS f where f is a REQUIRED double. SetIdentifierFieldsExec calls table.updateSchema().setIdentifierFields(...).commit(); SchemaUpdate.applyChanges validates every identifier with Schema.validateIdentifierField before any commit request is built.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "SCHEMA.identifier_float"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "Cannot add field f as an identifier field: must not be float or double field"
+      },
+      "request_boundary": "client-local (Iceberg SchemaUpdate.apply inside the Spark client), as ER-SCHEMA-005: no commit request is sent.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0 (the four stable client pins), read from the attested client jars infra/jars/<release>/iceberg-spark-runtime-3.5_2.12-<release>.jar",
+        "path": "api/src/main/java/org/apache/iceberg/Schema.java (validateIdentifierField), called from core/src/main/java/org/apache/iceberg/SchemaUpdate.java",
+        "line": "Schema.java checkArgument(... \"Cannot add field %s as an identifier field: must not be float or double field\") spans lines 172-175 (1.10.1, 1.10.2) and 178-181 (1.11.0, 1.12.0), from the compiled class's LineNumberTable (javap -l: the ldc of the message at bytecode offset 94 lies between the entries for those lines). The message string is present in all five client builds, including main-3c9c63e64aea.",
+        "precondition_order": "field exists, is primitive and is required (f DOUBLE NOT NULL) precede it, so this is the first failing check",
+        "exception_construction": "relocated Guava Preconditions.checkArgument throws java.lang.IllegalArgumentException"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "pre_observation",
+        "note": "Registered from the compiled pinned sources before any run of the new adapter; type and message are derived, not observed."
+      }
+    }
+  ]
+}

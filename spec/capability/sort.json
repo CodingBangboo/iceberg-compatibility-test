@@ -1,0 +1,146 @@
+{
+  "family": "SORT",
+  "purpose": "Capability evidence for the 7 SORT.* inventory operations, keyed by CapabilityKey. Loaded by src/iceberg_compat/adapters/capability.py. No entry means UNKNOWN.",
+  "key_fields": [
+    "operation_id",
+    "client",
+    "server",
+    "table_format"
+  ],
+  "key_note": "null means any; the most specific matching key wins (CapabilityEvidence.lookup)",
+  "rules": [
+    "SUPPORTED needs evidence.basis = measured and evidence.run (an artifacts/ path); citations cannot claim support (A-P4-1).",
+    "KNOWN_UNSUPPORTED / BLOCKED_* need a basis (measured, spec_text, explicit_guard_in_source) and evidence.reference or evidence.run.",
+    "An explicit UNKNOWN entry is refused; absence is the honest default.",
+    "KNOWN_UNSUPPORTED never yields PASS_EXPECTED_REJECTION; only spec/expected_rejections/ does."
+  ],
+  "inventory_operations": 7,
+  "entries": [
+    {
+      "key": {
+        "operation_id": "SORT.clear",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.clear on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.4c4a03db49b978b5324e.json",
+        "result_sha256": "4f2b0f0c30f36e5a90dc316d0d4ef30ccc6fb3441090c80298d379fe828e4c96",
+        "candidate_id": "AT.4c4a03db49b978b5324e",
+        "case_id": "CASE.AT.4c4a03db49b978b5324e.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.global",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.global(order=id) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_SORT-global_AT.df683165992b0bd50c8d.json",
+        "result_sha256": "97d9bb5bfb88cf6160c8329d3e2ee3b232052ad7462d25a7661269511d1c7fb1",
+        "candidate_id": "AT.df683165992b0bd50c8d",
+        "case_id": "CASE.AT.df683165992b0bd50c8d.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.global",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.global(order=id) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-global_AT.4def60d13257f2579692.json",
+        "result_sha256": "d00abad98699765cef114d6ef22e48ebc7781ec617a7880fc9133fd30fc135ff",
+        "candidate_id": "AT.4def60d13257f2579692",
+        "case_id": "CASE.AT.4def60d13257f2579692.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.global",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.global(order=id) on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.8240f6b608915a7babe2.json",
+        "result_sha256": "7fb549dc6ac418bb5717adcced1e55579374f716f70bcca2bfcab9cbb42b277c",
+        "candidate_id": "AT.8240f6b608915a7babe2",
+        "case_id": "CASE.AT.8240f6b608915a7babe2.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.local",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.local(order=id) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0870213d30551c7349da.json",
+        "result_sha256": "4a276bfc2cb129c13b6a0d412a8467584b9870e773899e24de1c869d494a6f97",
+        "candidate_id": "AT.0870213d30551c7349da",
+        "case_id": "CASE.AT.0870213d30551c7349da.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.replace",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.replace(order=v:desc) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.2d800a8ebaf63e8107b9.json",
+        "result_sha256": "423025980c55c5c4aa934d12a1ab6429748eae316fef1b9767eee11dba4b3b28",
+        "candidate_id": "AT.2d800a8ebaf63e8107b9",
+        "case_id": "CASE.AT.2d800a8ebaf63e8107b9.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SORT.replace",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SORT.replace(order=v:desc) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-replace_AT.695608f123c05ae76667.json",
+        "result_sha256": "aad155ac1146ba45bd96f4ac227001d9c3c44b841489bc69251fb157d0d910ce",
+        "candidate_id": "AT.695608f123c05ae76667",
+        "case_id": "CASE.AT.695608f123c05ae76667.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    }
+  ]
+}

@@ -1,0 +1,249 @@
+{
+ "ledger": "Batch D (MAINT 25, CDC 5) correction-ledger entries",
+ "columns": "id, classification, record_ids, source_paths, prior_claim, current_evidence_or_decision, resolution, affected_artifacts, verification_test, status (same columns as spec/reconciliation/correction_ledger.json)",
+ "entries": [
+  {
+   "id": "RL-D-001",
+   "classification": "harness defect",
+   "record_ids": [
+    "MAINT.*",
+    "CDC.*"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "prior_claim": "The executor's row comparison is an adequate oracle for every operation.",
+   "current_evidence_or_decision": "A maintenance procedure that does nothing leaves the rows equal, so rows alone would grade a no-op PASS_SUPPORTED (negative controls in the test file show exactly this).",
+   "resolution": "Every MAINT/CDC adapter adds a physical oracle over client-independent sources (catalog DB pointer, metadata.json, Avro manifests decoded by _maint_physical.read_avro, object listing with LastModified, Puffin footers), through Batch C's standard executor hooks (prepare_runtime / args['_runtime'] / verify_runtime, RL-C-001). Batch D's own physical_* executor hook was ported onto them; execute.py, plan.py and cli.py are ai_main's unchanged.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_maint_physical.py",
+    "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+    "src/iceberg_compat/adapters/families/maint.py",
+    "src/iceberg_compat/adapters/families/cdc.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_negative_control_a_no_op_is_caught, ::test_executor_physical_hook",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-002",
+   "classification": "harness defect",
+   "record_ids": [
+    "MAINT.*",
+    "CDC.*"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/planner/workloads.py"
+   ],
+   "prior_claim": "Adding adapters grows the bounded search modestly.",
+   "current_evidence_or_decision": "MEASURED at 77b5b84 (depth 4, seeded root, V2): 24 MAINT adapters took explore() from 7,017 to 534,187 histories (72 s); the unit suite from ~6 s to 126 s.",
+   "resolution": "Search bound in _maint_fixtures.maintained(): at most one maintenance step (or fixture recipe) per generated history; effect-free steps (statistics, orphan cleanup, metadata retention) leave a modelled ArtifactExpectation so they are visible to the state. Result 86,218 histories (6.5 s). Curated and atomic lanes are not bounded by it. Step 5 still needs a framework-level budget as all batches merge.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_one_maintenance_step_per_generated_history",
+   "status": "OPEN (Step 5 budget)"
+  },
+  {
+   "id": "RL-D-003",
+   "classification": "factual correction",
+   "record_ids": [
+    "MAINT.orphan_dry",
+    "MAINT.orphan_delete",
+    "MAINT.orphan_recent",
+    "MAINT.orphan_mismatch"
+   ],
+   "source_paths": [],
+   "prior_claim": "remove_orphan_files can be exercised on a fresh orphan with a recent older_than.",
+   "current_evidence_or_decision": "MEASURED 1.12.0 x 1.12.0: the procedure refuses older_than within 24 h ('Cannot remove orphan files with an interval less than 24 hours'); its default Hadoop listing fails ('No FileSystem for scheme \"s3\"'). prefix_listing => true lists through S3FileIO; an s3a:// location is matched to s3:// metadata by the default equal_schemes.",
+   "resolution": "Orphan fixtures are planted in object storage backdated to 2020-01-01 (MinIO X-Minio-Source-Replication-Request + X-Minio-Source-Mtime, root credentials; fixture validation re-lists and refuses if the timestamp did not take) and the adapters pass prefix_listing => true with a fixed cutoff 2021-01-01. Eligible set = unreferenced AND older than the cutoff, computed beforehand.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/maint.py",
+    "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_positive_control[MAINT.orphan_*]",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-004",
+   "classification": "harness defect",
+   "record_ids": [
+    "MAINT.orphan_delete"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/_maint_physical.py"
+   ],
+   "prior_claim": "put_object plants the orphan.",
+   "current_evidence_or_decision": "MEASURED run-p4d-smoke-1120 (pre-port HEAD): curl -T - streamed chunked and MinIO answered 411 Length Required; the fixture validated as failed and the step was BLOCKED_FIXTURE (correctly not attempted). Evidence kept under artifacts/run-p4d-smoke-1120.",
+   "resolution": "PUT with --data-binary @- (Content-Length). Re-run in run-p4d-smoke2-1120.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_maint_physical.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_orphan_put_sends_a_content_length",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-005",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "MAINT.stats_partition"
+   ],
+   "source_paths": [],
+   "prior_claim": "compute_partition_stats runs on the base fixture.",
+   "current_evidence_or_decision": "MEASURED 1.12.0: 'java.lang.IllegalArgumentException: Table must be partitioned' on the unpartitioned base table.",
+   "resolution": "Fixture recipe 'partitioned' (ADD PARTITION FIELD p + insert) as the inventory declares.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py",
+   "status": "RESOLVED (not live-run)"
+  },
+  {
+   "id": "RL-D-006",
+   "classification": "fixture limitation",
+   "record_ids": [
+    "CDC.*"
+   ],
+   "source_paths": [],
+   "prior_claim": "A changelog can be read over any history.",
+   "current_evidence_or_decision": "MEASURED 1.12.0: a changelog scan over a table with delete files fails: 'java.lang.UnsupportedOperationException: Delete files are currently not supported in changelog scans'.",
+   "resolution": "CDC fixture overwrite_history is copy-on-write. Not registered as an expected rejection (no CDC adapter attempts it); candidate for a future registered negative with a source basis.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/cdc.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-007",
+   "classification": "known unsupported",
+   "record_ids": [
+    "MAINT.rewrite_hilbert"
+   ],
+   "source_paths": [
+    "spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/procedures/RewriteDataFilesProcedure.java"
+   ],
+   "prior_claim": "Hilbert rewrite 'where supported'.",
+   "current_evidence_or_decision": "Source: the procedure accepts only binpack or sort (1.10.1 L185-186 ... 1.12.0 L201-202); the sort-order grammar has only zorder. 1.12.0 core adds RewriteDataFiles.hilbert() as an interface default that the Spark 3.5 runtime does not implement (javap).",
+   "resolution": "Adapter claims KNOWN_UNSUPPORTED (explicit_guard_in_source); expected rejection ER-MAINT-002 committed before any execution. Not live-run in Step 4.",
+   "affected_artifacts": [
+    "spec/expected_rejections/maint.json",
+    "src/iceberg_compat/adapters/families/maint.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_hilbert_is_known_unsupported_with_a_registered_rejection",
+   "status": "RESOLVED (not live-run)"
+  },
+  {
+   "id": "RL-D-008",
+   "classification": "known unsupported",
+   "record_ids": [
+    "MAINT.expire_current"
+   ],
+   "source_paths": [
+    "core/src/main/java/org/apache/iceberg/RemoveSnapshots.java"
+   ],
+   "prior_claim": "'Safe rejection or documented skip'.",
+   "current_evidence_or_decision": "Source guard (RemoveSnapshots 1.10.1 L199-204, 1.12.0 L216-221): IllegalArgumentException 'Cannot expire <id>. Still referenced by refs: [main]'. Client-local guard.",
+   "resolution": "EXPECTED_NEGATIVE adapter (only when main alone holds the current snapshot) + ER-MAINT-001, committed before execution; live PASS_EXPECTED_REJECTION on 1.12.0 x 1.12.0 (see batch doc).",
+   "affected_artifacts": [
+    "spec/expected_rejections/maint.json"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_expire_current_is_a_registered_safe_negative",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-009",
+   "classification": "scope conflict",
+   "record_ids": [
+    "MAINT.rewrite_binpack"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/adapters/families/maint.py",
+    "tests/unit/test_wg_generation.py"
+   ],
+   "prior_claim": "Every adapter makes a documentation claim.",
+   "current_evidence_or_decision": "WG-10 relies on rewrite_binpack being evidence-only. Kept as is (coordinator); under D13 it runs as an atomic probe.",
+   "resolution": "No claim added. Live probe result in the batch doc.",
+   "affected_artifacts": [
+    "src/iceberg_compat/adapters/families/maint.py"
+   ],
+   "verification_test": "tests/unit/test_batch_d_maint_cdc.py::test_rewrite_binpack_keeps_its_evidence_only_capability",
+   "status": "RESOLVED"
+  },
+  {
+   "id": "RL-D-010",
+   "classification": "unresolved capability",
+   "record_ids": [
+    "MAINT.*",
+    "CDC.*"
+   ],
+   "source_paths": [],
+   "prior_claim": "All 30 adapters are live-validated.",
+   "current_evidence_or_decision": "Under D14 only a smoke subset ran live. Adapters, fixtures and oracles for the rest are unit-tested (positive/negative controls on synthetic observations of the recorded shape); their fixture recipes (notably mixed_deleted with the Java helper's equality delete, dangling_deleted, partitioned_position_deleted, branched, tagged) have NOT been validated against a live stack.",
+   "resolution": "Left for Steps 5-7 / Phase 5. A recipe that does not validate will surface as BLOCKED_FIXTURE, never as a pass.",
+   "affected_artifacts": [],
+   "verification_test": "(live, later)",
+   "status": "OPEN"
+  },
+  {
+   "id": "RL-D-011",
+   "classification": "stale documentation",
+   "record_ids": [
+    "INT.compact_delete",
+    "INT.manifest_delete",
+    "INT.tag_expiration",
+    "INT.branch_expiration",
+    "INT.orphan_after_failure",
+    "INT.delete_manifest_filter",
+    "INT.cdc_after_upgrade"
+   ],
+   "source_paths": [
+    "spec/reconciliation/curated_interactions_audit.json"
+   ],
+   "prior_claim": "Curated audit lists Batch D adapters as missing.",
+   "current_evidence_or_decision": "test_curated_audit_is_current_and_drops_nothing fails on this branch: regenerating removes the NO_ADAPTER blockers for the Batch D operations (fixture blockers remain).",
+   "resolution": "Coordinator merge step (regenerate scripts/curated_audit.py); not edited here per instruction.",
+   "affected_artifacts": [
+    "spec/reconciliation/curated_interactions_audit.json"
+   ],
+   "verification_test": "tests/unit/test_reconciliation.py::test_curated_audit_is_current_and_drops_nothing",
+   "status": "OPEN (merge)"
+  },
+  {
+   "id": "RL-D-012",
+   "classification": "unresolved capability",
+   "record_ids": [
+    "CDC.changelog"
+   ],
+   "source_paths": [
+    "artifacts/run-p4d-smoke2-1101/execution/atomic_AT.bf5667a551daaa341d4f.json",
+    "findings/README.md (F-01)"
+   ],
+   "prior_claim": "create_changelog_view works on every client x server cell.",
+   "current_evidence_or_decision": "MEASURED (HEAD a2a629d): client 1.10.1 x server 1.12.0, V2: CALL system.create_changelog_view fails with org.apache.iceberg.exceptions.BadRequestException: Malformed request: {\"message\":\"Suspicious Path Character\"}; graded FAIL_COMPATIBILITY, no forbidden mutation (pointer and snapshots unchanged). Control: the same adapter on 1.12.0 x 1.12.0 PASS_SUPPORTED (run-p4d-smoke2-1120). MAINT.expire_time on the same failing cell PASS_SUPPORTED, so the stack itself works.",
+   "resolution": "Same error signature as F-01 (old client, new server: the REST fixture's Jetty rejects the request path the 1.10.1 client builds for a derived table identifier). Attributed to F-01 by signature only; the request path was not captured here. Not recorded as capability (the recorder writes SUPPORTED only).",
+   "affected_artifacts": [
+    "spec/capability/cdc.json (no entry for this cell)"
+   ],
+   "verification_test": "(live) run-p4d-smoke2-1101",
+   "status": "OPEN (finding, F-01 family)"
+  },
+  {
+   "id": "RL-D-013",
+   "classification": "harness defect",
+   "record_ids": [
+    "CDC.changelog"
+   ],
+   "source_paths": [
+    "src/iceberg_compat/runner/execute.py (_observe_request_boundary)"
+   ],
+   "prior_claim": "request_observed_at_server distinguishes client-local from server rejections.",
+   "current_evidence_or_decision": "MEASURED run-p4d-smoke2-1101: the step's reason says 'client-local rejection: no catalog request was observed', yet the exception is a BadRequestException parsed from the server's 400 body; the Jetty-level rejection does not reach the REST server's log, which the heuristic counts.",
+   "resolution": "Reported, not fixed here (shared file). The verdict is unaffected; only the attribution note is wrong for Jetty-level rejections.",
+   "affected_artifacts": [
+    "src/iceberg_compat/runner/execute.py"
+   ],
+   "verification_test": "(pending)",
+   "status": "OPEN (coordinator)"
+  }
+ ]
+}

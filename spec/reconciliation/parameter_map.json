@@ -1,0 +1,7988 @@
+{
+  "classes": {
+    "domain": "a meaningful parameter: one binding per spec-distinct value (DOMAIN_AXES)",
+    "fixture_path": "how a fixture is produced in a cell where it can only be inherited (e.g. inherited_from=2: written at V2, explicitly upgraded)",
+    "fixture_selector": "selects the inventory fixture of the operation (one per operation in spec/phase1/fixtures.json)",
+    "format_cell": "the table format: bound by the suite's format axis (V1-V4, N/A), not by the binding",
+    "identifier": "a name for an object the step creates or addresses; Iceberg's rules do not depend on it (names with special meaning are their own variants, e.g. REF.main_drop, TYPE.case_collision)",
+    "runtime_reference": "a snapshot/ref token bound at run time from the validated fixture ({{placeholders}} in the export); which snapshot it is (ancestor, non-ancestor, expired, unknown) is the variant",
+    "value_literal": "a data or retention value whose particular number selects no different rule; boundary behaviour is covered by separate variants (e.g. MAINT.expire_retain, WRITE.append_null)",
+    "variant_fixed": "the inventory variant ID fixes the semantic value (one operation per value class, e.g. PART.create_year vs create_bucket); the binding names the column/transform/order the variant asks for"
+  },
+  "decision": "D20 (user, 2026-12-16): resolve the Step 4 parameter-map gap against the approved specification; do not assume one binding per operation",
+  "domain_axes": {
+    "FORMAT.format_downgrade": {
+      "basis": "spec/phase2/workload_transition_contract.json distinguishes adjacent and skip format edges; every lower target reaches the guard",
+      "key": "to"
+    },
+    "PART.add_bucket": {
+      "basis": "Iceberg spec Appendix B hashes int and string sources differently",
+      "key": "source"
+    },
+    "PART.create_bucket": {
+      "basis": "Iceberg spec Appendix B: the bucket hash is defined per type (int/long, decimal, date, timestamp, timestamptz, string, binary); verified against the spec's own test vectors",
+      "key": "source_type"
+    },
+    "PART.create_day": {
+      "basis": "as PART.create_year",
+      "key": "source_type"
+    },
+    "PART.create_hour": {
+      "basis": "Iceberg spec: hour applies to timestamp and timestamptz",
+      "key": "source_type"
+    },
+    "PART.create_identity": {
+      "basis": "Iceberg spec partition transforms: identity applies to any primitive; partition values are serialised per type (int, long, decimal, date)",
+      "key": "source_type"
+    },
+    "PART.create_month": {
+      "basis": "as PART.create_year",
+      "key": "source_type"
+    },
+    "PART.create_truncate": {
+      "basis": "Iceberg spec partition transforms: truncate is defined separately for int/long, decimal (unscaled), string (code points) and binary (bytes)",
+      "key": "source_type"
+    },
+    "PART.create_year": {
+      "basis": "Iceberg spec: year/month/day apply to date, timestamp (local fields) and timestamptz (UTC)",
+      "key": "source_type"
+    },
+    "SORT.null_order": {
+      "basis": "inventory behaviour 'Set ascending/descending and null order': all four direction x null-order combinations",
+      "key": "order"
+    }
+  },
+  "generator": "scripts/parameter_map.py from planner/parameter_map.py and the live adapters",
+  "operations": {
+    "CAT.cached_reload": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.commit_conflict": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.commit_unknown": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.config_defaults": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.credential_expiry": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "CAT.credentials": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.endpoint_discovery": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.multi_commit": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "CAT.pagination": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CAT.purge_owner": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CDC.carryover": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CDC.changelog": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CDC.changelog_range": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CDC.net_changes": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "CDC.update_images": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.all": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.branch": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.deletion_vector": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.equality_null": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.equality_read": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.equality_sequence": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.metadata_partition": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.mixed_delete": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.no_match": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.null_predicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "DELETE.position_read": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {
+            "inherited_from": 2
+          }
+        ],
+        "V4": [
+          {
+            "inherited_from": 2
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "inherited_from": "fixture_path"
+      }
+    },
+    "DELETE.position_sequence": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {
+            "inherited_from": 2
+          }
+        ],
+        "V4": [
+          {
+            "inherited_from": 2
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "inherited_from": "fixture_path"
+      }
+    },
+    "DELETE.row_cow": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V2": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V3": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V4": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed",
+        "value": "variant_fixed"
+      }
+    },
+    "DELETE.row_mor": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V2": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V3": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V4": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed",
+        "value": "variant_fixed"
+      }
+    },
+    "FORMAT.create_v1": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          }
+        ],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "format_version": "format_cell"
+      }
+    },
+    "FORMAT.create_v2": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "format_version": 2
+          }
+        ],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "format_version": "format_cell"
+      }
+    },
+    "FORMAT.create_v3": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {
+            "format_version": 3
+          }
+        ],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "format_version": "format_cell"
+      }
+    },
+    "FORMAT.format_downgrade": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "to": 1
+          }
+        ],
+        "V3": [
+          {
+            "to": 2
+          },
+          {
+            "to": 1
+          }
+        ],
+        "V4": [
+          {
+            "to": 3
+          },
+          {
+            "to": 2
+          },
+          {
+            "to": 1
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "spec/phase2/workload_transition_contract.json distinguishes adjacent and skip format edges; every lower target reaches the guard",
+        "key": "to"
+      },
+      "max_bindings_per_cell": 3,
+      "parameter_classes": {
+        "to": "domain"
+      }
+    },
+    "FORMAT.older_reader": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "FORMAT.upgrade_1_2": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "to": 2
+          }
+        ],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "to": "variant_fixed"
+      }
+    },
+    "FORMAT.upgrade_2_3": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "to": 3
+          }
+        ],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "to": "variant_fixed"
+      }
+    },
+    "FORMAT.v2_delete_after_upgrade": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "start_id": 504
+          }
+        ],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "start_id": "value_literal"
+      }
+    },
+    "FORMAT.v3_default_read": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_default_write": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_dv": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {
+            "start_id": 504
+          }
+        ],
+        "V4": [
+          {
+            "start_id": 504
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "start_id": "value_literal"
+      }
+    },
+    "FORMAT.v3_encryption": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_geo": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_multi_transform": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_row_lineage": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_timestamp_ns": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_unknown": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "FORMAT.v3_variant": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "MAINT.expire_branch": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.expire_current": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.expire_ids": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "token": "s1"
+          }
+        ],
+        "V2": [
+          {
+            "token": "s1"
+          }
+        ],
+        "V3": [
+          {
+            "token": "s1"
+          }
+        ],
+        "V4": [
+          {
+            "token": "s1"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "token": "runtime_reference"
+      }
+    },
+    "MAINT.expire_protected": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.expire_retain": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.expire_time": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.metadata_cleanup": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.orphan_delete": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.orphan_dry": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.orphan_mismatch": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.orphan_recent": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.remove_dangling": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_binpack": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_delete_manifests": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_hilbert": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_manifests": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_mor": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_partial": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_position_deletes": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_position_filter": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_sort": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.rewrite_zorder": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.stats_partition": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MAINT.stats_table": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.branch": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.clause_order": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.combined": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.conditional": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.conditional_insert": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.cow": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.delete": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.df": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "MERGE.duplicate_source": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.existing_deletes": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.fail_expression": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.insert": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.mor": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.not_matched_by_source": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.null_keys": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.partition_evolved": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.partition_move": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.schema_evolved": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MERGE.update": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "META.all_data_files": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.all_delete_files": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "position_deleted"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.all_entries": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.all_manifests": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.entries": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.files": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "position_deleted"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.files_v1": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.history": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.manifests": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.metadata_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.metadata_log": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.metadata_time_travel": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "at": "s1",
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "at": "s1",
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "at": "s1",
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "at": "s1",
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "at": "runtime_reference",
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.partitions": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "evolved_partition"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "evolved_partition"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "evolved_partition"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "evolved_partition"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.position_deletes": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "position_deleted"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "position_deleted"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.refs": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "META.snapshots": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "MIG.add_files_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.add_files_filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.add_files_path": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.add_files_table": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.migrate": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "MIG.migrate_backup": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "MIG.register_table": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.rewrite_path_full": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.rewrite_path_incremental": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "MIG.snapshot": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.create": {
+      "bindings_by_cell": {
+        "N/A": [
+          {
+            "namespace": "ba_ns_create"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "namespace": "identifier"
+      }
+    },
+    "NS.create_duplicate": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.create_if_exists": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.create_properties": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.drop_empty": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.drop_missing": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.drop_nonempty": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.exists": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.list": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.list_nested": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.load": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.nested": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.set": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "NS.unset": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "PART.add_bucket": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "source": "id",
+            "transform": "bucket[4]"
+          },
+          {
+            "source": "p",
+            "transform": "bucket[4]"
+          }
+        ],
+        "V2": [
+          {
+            "source": "id",
+            "transform": "bucket[4]"
+          },
+          {
+            "source": "p",
+            "transform": "bucket[4]"
+          }
+        ],
+        "V3": [
+          {
+            "source": "id",
+            "transform": "bucket[4]"
+          },
+          {
+            "source": "p",
+            "transform": "bucket[4]"
+          }
+        ],
+        "V4": [
+          {
+            "source": "id",
+            "transform": "bucket[4]"
+          },
+          {
+            "source": "p",
+            "transform": "bucket[4]"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec Appendix B hashes int and string sources differently",
+        "key": "source"
+      },
+      "max_bindings_per_cell": 2,
+      "parameter_classes": {
+        "source": "domain",
+        "transform": "variant_fixed"
+      }
+    },
+    "PART.add_identity": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "source": "p",
+            "transform": "identity"
+          }
+        ],
+        "V2": [
+          {
+            "source": "p",
+            "transform": "identity"
+          }
+        ],
+        "V3": [
+          {
+            "source": "p",
+            "transform": "identity"
+          }
+        ],
+        "V4": [
+          {
+            "source": "p",
+            "transform": "identity"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "source": "variant_fixed",
+        "transform": "variant_fixed"
+      }
+    },
+    "PART.add_named": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "p_initial",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V2": [
+          {
+            "name": "p_initial",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V3": [
+          {
+            "name": "p_initial",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V4": [
+          {
+            "name": "p_initial",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier",
+        "source": "variant_fixed",
+        "transform": "variant_fixed"
+      }
+    },
+    "PART.create_bucket": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "long"
+          },
+          {
+            "format_version": 1,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 1,
+            "source_type": "date"
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamp_ntz"
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamptz"
+          },
+          {
+            "format_version": 1,
+            "source_type": "string"
+          },
+          {
+            "format_version": 1,
+            "source_type": "binary"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "long"
+          },
+          {
+            "format_version": 2,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 2,
+            "source_type": "date"
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamp_ntz"
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamptz"
+          },
+          {
+            "format_version": 2,
+            "source_type": "string"
+          },
+          {
+            "format_version": 2,
+            "source_type": "binary"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "long"
+          },
+          {
+            "format_version": 3,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 3,
+            "source_type": "date"
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamp_ntz"
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamptz"
+          },
+          {
+            "format_version": 3,
+            "source_type": "string"
+          },
+          {
+            "format_version": 3,
+            "source_type": "binary"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "long"
+          },
+          {
+            "format_version": 4,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 4,
+            "source_type": "date"
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamp_ntz"
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamptz"
+          },
+          {
+            "format_version": 4,
+            "source_type": "string"
+          },
+          {
+            "format_version": 4,
+            "source_type": "binary"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec Appendix B: the bucket hash is defined per type (int/long, decimal, date, timestamp, timestamptz, string, binary); verified against the spec's own test vectors",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 8,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_day": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "date"
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "date"
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "date"
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "date"
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamp_ntz"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "as PART.create_year",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 3,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_hour": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamp_ntz"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec: hour applies to timestamp and timestamptz",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 2,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_identity": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "int"
+          },
+          {
+            "format_version": 1,
+            "source_type": "long"
+          },
+          {
+            "format_version": 1,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 1,
+            "source_type": "date"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "int"
+          },
+          {
+            "format_version": 2,
+            "source_type": "long"
+          },
+          {
+            "format_version": 2,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 2,
+            "source_type": "date"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "int"
+          },
+          {
+            "format_version": 3,
+            "source_type": "long"
+          },
+          {
+            "format_version": 3,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 3,
+            "source_type": "date"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "int"
+          },
+          {
+            "format_version": 4,
+            "source_type": "long"
+          },
+          {
+            "format_version": 4,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 4,
+            "source_type": "date"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec partition transforms: identity applies to any primitive; partition values are serialised per type (int, long, decimal, date)",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 5,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_month": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "date"
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "date"
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "date"
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "date"
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamp_ntz"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "as PART.create_year",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 3,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_truncate": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "long"
+          },
+          {
+            "format_version": 1,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 1,
+            "source_type": "string"
+          },
+          {
+            "format_version": 1,
+            "source_type": "binary"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "long"
+          },
+          {
+            "format_version": 2,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 2,
+            "source_type": "string"
+          },
+          {
+            "format_version": 2,
+            "source_type": "binary"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "long"
+          },
+          {
+            "format_version": 3,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 3,
+            "source_type": "string"
+          },
+          {
+            "format_version": 3,
+            "source_type": "binary"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "long"
+          },
+          {
+            "format_version": 4,
+            "source_type": "decimal"
+          },
+          {
+            "format_version": 4,
+            "source_type": "string"
+          },
+          {
+            "format_version": 4,
+            "source_type": "binary"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec partition transforms: truncate is defined separately for int/long, decimal (unscaled), string (code points) and binary (bytes)",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 5,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.create_year": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          },
+          {
+            "format_version": 1,
+            "source_type": "date"
+          },
+          {
+            "format_version": 1,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          },
+          {
+            "format_version": 2,
+            "source_type": "date"
+          },
+          {
+            "format_version": 2,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          },
+          {
+            "format_version": 3,
+            "source_type": "date"
+          },
+          {
+            "format_version": 3,
+            "source_type": "timestamp_ntz"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          },
+          {
+            "format_version": 4,
+            "source_type": "date"
+          },
+          {
+            "format_version": 4,
+            "source_type": "timestamp_ntz"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "Iceberg spec: year/month/day apply to date, timestamp (local fields) and timestamptz (UTC)",
+        "key": "source_type"
+      },
+      "max_bindings_per_cell": 3,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source_type": "domain"
+      }
+    },
+    "PART.drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "p"
+          }
+        ],
+        "V2": [
+          {
+            "name": "p"
+          }
+        ],
+        "V3": [
+          {
+            "name": "p"
+          }
+        ],
+        "V4": [
+          {
+            "name": "p"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier"
+      }
+    },
+    "PART.invalid_transform": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1,
+            "source": "p",
+            "transform": "year"
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2,
+            "source": "p",
+            "transform": "year"
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3,
+            "source": "p",
+            "transform": "year"
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4,
+            "source": "p",
+            "transform": "year"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "format_version": "format_cell",
+        "source": "variant_fixed",
+        "transform": "variant_fixed"
+      }
+    },
+    "PART.multi_spec_read": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V2": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V3": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ],
+        "V4": [
+          {
+            "column": "p",
+            "value": "b"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed",
+        "value": "variant_fixed"
+      }
+    },
+    "PART.multi_spec_write": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "start_id": 104
+          }
+        ],
+        "V2": [
+          {
+            "start_id": 104
+          }
+        ],
+        "V3": [
+          {
+            "start_id": 104
+          }
+        ],
+        "V4": [
+          {
+            "start_id": 104
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "start_id": "value_literal"
+      }
+    },
+    "PART.rename_source": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "from": "p",
+            "to": "p_src"
+          }
+        ],
+        "V2": [
+          {
+            "from": "p",
+            "to": "p_src"
+          }
+        ],
+        "V3": [
+          {
+            "from": "p",
+            "to": "p_src"
+          }
+        ],
+        "V4": [
+          {
+            "from": "p",
+            "to": "p_src"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "from": "variant_fixed",
+        "to": "variant_fixed"
+      }
+    },
+    "PART.replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "p",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V2": [
+          {
+            "name": "p",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V3": [
+          {
+            "name": "p",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ],
+        "V4": [
+          {
+            "name": "p",
+            "source": "p",
+            "transform": "truncate[1]"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier",
+        "source": "variant_fixed",
+        "transform": "variant_fixed"
+      }
+    },
+    "READ.branch_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.branch_sql": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.case_sensitive": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.catalog_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.expired_snapshot": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.format_avro": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.format_orc": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.format_parquet": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.incremental_bounded": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.incremental_nonappend": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.incremental_open": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.metadata_cache": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.metadata_projection": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.multi_spec_filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.nested_projection": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.null_filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.partition_filter": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.path_df": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [],
+        "V3": [],
+        "V4": []
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 0,
+      "parameter_classes": {}
+    },
+    "READ.projection": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.scan": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.snapshot_id_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.snapshot_id_sql": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "snapshot": "first"
+          }
+        ],
+        "V2": [
+          {
+            "snapshot": "first"
+          }
+        ],
+        "V3": [
+          {
+            "snapshot": "first"
+          }
+        ],
+        "V4": [
+          {
+            "snapshot": "first"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "snapshot": "runtime_reference"
+      }
+    },
+    "READ.snapshot_time_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.snapshot_time_sql": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.system_functions": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.tag_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.tag_sql": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.unknown_snapshot": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "READ.vectorized": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "REF.branch_at": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "b_at"
+          }
+        ],
+        "V2": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "b_at"
+          }
+        ],
+        "V3": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "b_at"
+          }
+        ],
+        "V4": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "b_at"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "at": "runtime_reference",
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_create": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "name": "b_new"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "name": "b_new"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "name": "b_new"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "name": "b_new"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_if": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_missing": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "name": "fx_missing"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "name": "fx_missing"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "name": "fx_missing"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "name": "fx_missing"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch",
+            "to": "s1"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch",
+            "to": "s1"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch",
+            "to": "s1"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch",
+            "to": "s1"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier",
+        "to": "runtime_reference"
+      }
+    },
+    "REF.branch_replace_create": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "name": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.branch_retention": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "min_snapshots": 2,
+            "name": "b_ret",
+            "retain_days": 7,
+            "snapshot_days": 3
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "min_snapshots": 2,
+            "name": "b_ret",
+            "retain_days": 7,
+            "snapshot_days": 3
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "min_snapshots": 2,
+            "name": "b_ret",
+            "retain_days": 7,
+            "snapshot_days": 3
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "min_snapshots": 2,
+            "name": "b_ret",
+            "retain_days": 7,
+            "snapshot_days": 3
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "min_snapshots": "value_literal",
+        "name": "identifier",
+        "retain_days": "value_literal",
+        "snapshot_days": "value_literal"
+      }
+    },
+    "REF.main_drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "name": "main"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "name": "main"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "name": "main"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "name": "main"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.tag_at": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "t_at"
+          }
+        ],
+        "V2": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "t_at"
+          }
+        ],
+        "V3": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "t_at"
+          }
+        ],
+        "V4": [
+          {
+            "at": "s1",
+            "fixture": "history",
+            "name": "t_at"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "at": "runtime_reference",
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.tag_create": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "audit"
+          }
+        ],
+        "V2": [
+          {
+            "name": "audit"
+          }
+        ],
+        "V3": [
+          {
+            "name": "audit"
+          }
+        ],
+        "V4": [
+          {
+            "name": "audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier"
+      }
+    },
+    "REF.tag_drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.tag_if": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "REF.tag_replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier",
+        "to": "runtime_reference"
+      }
+    },
+    "REF.tag_replace_create": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "tagged",
+            "name": "fx_tag",
+            "to": "s2"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier",
+        "to": "runtime_reference"
+      }
+    },
+    "REF.tag_retention": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "name": "t_ret",
+            "retain_days": 5
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "name": "t_ret",
+            "retain_days": 5
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "name": "t_ret",
+            "retain_days": 5
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "name": "t_ret",
+            "retain_days": 5
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier",
+        "retain_days": "value_literal"
+      }
+    },
+    "REF.tag_write": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "tagged_wap",
+            "name": "fx_tag"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "tagged_wap",
+            "name": "fx_tag"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "tagged_wap",
+            "name": "fx_tag"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "tagged_wap",
+            "name": "fx_tag"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "name": "identifier"
+      }
+    },
+    "SCHEMA.add_after": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "after": "id",
+            "name": "c_after",
+            "type": "string"
+          }
+        ],
+        "V2": [
+          {
+            "after": "id",
+            "name": "c_after",
+            "type": "string"
+          }
+        ],
+        "V3": [
+          {
+            "after": "id",
+            "name": "c_after",
+            "type": "string"
+          }
+        ],
+        "V4": [
+          {
+            "after": "id",
+            "name": "c_after",
+            "type": "string"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "after": "variant_fixed",
+        "name": "identifier",
+        "type": "variant_fixed"
+      }
+    },
+    "SCHEMA.add_array_element_field": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.add_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "p"
+          }
+        ],
+        "V2": [
+          {
+            "name": "p"
+          }
+        ],
+        "V3": [
+          {
+            "name": "p"
+          }
+        ],
+        "V4": [
+          {
+            "name": "p"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier"
+      }
+    },
+    "SCHEMA.add_first": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "c_first",
+            "type": "string"
+          }
+        ],
+        "V2": [
+          {
+            "name": "c_first",
+            "type": "string"
+          }
+        ],
+        "V3": [
+          {
+            "name": "c_first",
+            "type": "string"
+          }
+        ],
+        "V4": [
+          {
+            "name": "c_first",
+            "type": "string"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier",
+        "type": "variant_fixed"
+      }
+    },
+    "SCHEMA.add_map_value_field": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.add_multiple": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "columns": "c_m1:string,c_m2:int"
+          }
+        ],
+        "V2": [
+          {
+            "columns": "c_m1:string,c_m2:int"
+          }
+        ],
+        "V3": [
+          {
+            "columns": "c_m1:string,c_m2:int"
+          }
+        ],
+        "V4": [
+          {
+            "columns": "c_m1:string,c_m2:int"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "columns": "variant_fixed"
+      }
+    },
+    "SCHEMA.add_nested": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.add_optional": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "c_add",
+            "type": "string"
+          }
+        ],
+        "V2": [
+          {
+            "name": "c_add",
+            "type": "string"
+          }
+        ],
+        "V3": [
+          {
+            "name": "c_add",
+            "type": "string"
+          }
+        ],
+        "V4": [
+          {
+            "name": "c_add",
+            "type": "string"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier",
+        "type": "variant_fixed"
+      }
+    },
+    "SCHEMA.change_decimal_scale": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_dec"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.comment": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "v",
+            "comment": "batch-b comment"
+          }
+        ],
+        "V2": [
+          {
+            "column": "v",
+            "comment": "batch-b comment"
+          }
+        ],
+        "V3": [
+          {
+            "column": "v",
+            "comment": "batch-b comment"
+          }
+        ],
+        "V4": [
+          {
+            "column": "v",
+            "comment": "batch-b comment"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed",
+        "comment": "identifier"
+      }
+    },
+    "SCHEMA.drop_nested": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.drop_readd": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "note"
+          }
+        ],
+        "V2": [
+          {
+            "name": "note"
+          }
+        ],
+        "V3": [
+          {
+            "name": "note"
+          }
+        ],
+        "V4": [
+          {
+            "name": "note"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier"
+      }
+    },
+    "SCHEMA.drop_top": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "name": "note"
+          }
+        ],
+        "V2": [
+          {
+            "name": "note"
+          }
+        ],
+        "V3": [
+          {
+            "name": "note"
+          }
+        ],
+        "V4": [
+          {
+            "name": "note"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "name": "identifier"
+      }
+    },
+    "SCHEMA.identifier_composite": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.identifier_drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "id"
+          }
+        ],
+        "V2": [
+          {
+            "column": "id"
+          }
+        ],
+        "V3": [
+          {
+            "column": "id"
+          }
+        ],
+        "V4": [
+          {
+            "column": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.identifier_float": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.identifier_optional": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "p"
+          }
+        ],
+        "V2": [
+          {
+            "column": "p"
+          }
+        ],
+        "V3": [
+          {
+            "column": "p"
+          }
+        ],
+        "V4": [
+          {
+            "column": "p"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.identifier_single": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "id"
+          }
+        ],
+        "V2": [
+          {
+            "column": "id"
+          }
+        ],
+        "V3": [
+          {
+            "column": "id"
+          }
+        ],
+        "V4": [
+          {
+            "column": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.narrow_int": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_long"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_long"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_long"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_long"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.promote_decimal": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_dec"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.promote_float": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_flt"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.promote_int": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "v"
+          }
+        ],
+        "V2": [
+          {
+            "column": "v"
+          }
+        ],
+        "V3": [
+          {
+            "column": "v"
+          }
+        ],
+        "V4": [
+          {
+            "column": "v"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.relax_required": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "id"
+          }
+        ],
+        "V2": [
+          {
+            "column": "id"
+          }
+        ],
+        "V3": [
+          {
+            "column": "id"
+          }
+        ],
+        "V4": [
+          {
+            "column": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.rename_conflict": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "from": "p",
+            "to": "v"
+          }
+        ],
+        "V2": [
+          {
+            "from": "p",
+            "to": "v"
+          }
+        ],
+        "V3": [
+          {
+            "from": "p",
+            "to": "v"
+          }
+        ],
+        "V4": [
+          {
+            "from": "p",
+            "to": "v"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "from": "variant_fixed",
+        "to": "variant_fixed"
+      }
+    },
+    "SCHEMA.rename_nested": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.rename_top": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "from": "v",
+            "to": "value"
+          }
+        ],
+        "V2": [
+          {
+            "from": "v",
+            "to": "value"
+          }
+        ],
+        "V3": [
+          {
+            "from": "v",
+            "to": "value"
+          }
+        ],
+        "V4": [
+          {
+            "from": "v",
+            "to": "value"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "from": "variant_fixed",
+        "to": "variant_fixed"
+      }
+    },
+    "SCHEMA.reorder_after": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "after": "id",
+            "column": "note"
+          }
+        ],
+        "V2": [
+          {
+            "after": "id",
+            "column": "note"
+          }
+        ],
+        "V3": [
+          {
+            "after": "id",
+            "column": "note"
+          }
+        ],
+        "V4": [
+          {
+            "after": "id",
+            "column": "note"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "after": "variant_fixed",
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.reorder_first": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "note"
+          }
+        ],
+        "V2": [
+          {
+            "column": "note"
+          }
+        ],
+        "V3": [
+          {
+            "column": "note"
+          }
+        ],
+        "V4": [
+          {
+            "column": "note"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SCHEMA.schema_merge_add": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.schema_merge_disabled": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.schema_merge_missing": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SCHEMA.tighten_required": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "note"
+          }
+        ],
+        "V2": [
+          {
+            "column": "note"
+          }
+        ],
+        "V3": [
+          {
+            "column": "note"
+          }
+        ],
+        "V4": [
+          {
+            "column": "note"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "SNAP.ancestors": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector"
+      }
+    },
+    "SNAP.cherry_append": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "diverged",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "diverged",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "diverged",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "diverged",
+            "snapshot": "x4_fx_audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "snapshot": "runtime_reference"
+      }
+    },
+    "SNAP.cherry_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "cherrypicked",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "cherrypicked",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "cherrypicked",
+            "snapshot": "x4_fx_audit"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "cherrypicked",
+            "snapshot": "x4_fx_audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "snapshot": "runtime_reference"
+      }
+    },
+    "SNAP.cherry_overwrite": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "staged_overwrite",
+            "snapshot": "w_fxow"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "staged_overwrite",
+            "snapshot": "w_fxow"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "staged_overwrite",
+            "snapshot": "w_fxow"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "staged_overwrite",
+            "snapshot": "w_fxow"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "snapshot": "runtime_reference"
+      }
+    },
+    "SNAP.fast_forward": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "branch": "main",
+            "fixture": "branched",
+            "to": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "branch": "main",
+            "fixture": "branched",
+            "to": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "branch": "main",
+            "fixture": "branched",
+            "to": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "branch": "main",
+            "fixture": "branched",
+            "to": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "branch": "identifier",
+        "fixture": "fixture_selector",
+        "to": "identifier"
+      }
+    },
+    "SNAP.fast_forward_diverged": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "branch": "main",
+            "fixture": "diverged",
+            "to": "fx_audit"
+          }
+        ],
+        "V2": [
+          {
+            "branch": "main",
+            "fixture": "diverged",
+            "to": "fx_audit"
+          }
+        ],
+        "V3": [
+          {
+            "branch": "main",
+            "fixture": "diverged",
+            "to": "fx_audit"
+          }
+        ],
+        "V4": [
+          {
+            "branch": "main",
+            "fixture": "diverged",
+            "to": "fx_audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "branch": "identifier",
+        "fixture": "fixture_selector",
+        "to": "identifier"
+      }
+    },
+    "SNAP.publish_wap": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "staged",
+            "wap_id": "fxwap"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "staged",
+            "wap_id": "fxwap"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "staged",
+            "wap_id": "fxwap"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "staged",
+            "wap_id": "fxwap"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "wap_id": "identifier"
+      }
+    },
+    "SNAP.rollback_id": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "history",
+            "to": "s1"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "history",
+            "to": "s1"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "history",
+            "to": "s1"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "history",
+            "to": "s1"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "to": "runtime_reference"
+      }
+    },
+    "SNAP.rollback_nonancestor": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "to": "runtime_reference"
+      }
+    },
+    "SNAP.rollback_time": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "after": "s1",
+            "before": "s2",
+            "fixture": "history"
+          }
+        ],
+        "V2": [
+          {
+            "after": "s1",
+            "before": "s2",
+            "fixture": "history"
+          }
+        ],
+        "V3": [
+          {
+            "after": "s1",
+            "before": "s2",
+            "fixture": "history"
+          }
+        ],
+        "V4": [
+          {
+            "after": "s1",
+            "before": "s2",
+            "fixture": "history"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "after": "runtime_reference",
+        "before": "runtime_reference",
+        "fixture": "fixture_selector"
+      }
+    },
+    "SNAP.set_current": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "diverged",
+            "to": "x4_fx_audit"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "to": "runtime_reference"
+      }
+    },
+    "SNAP.set_ref": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "fixture": "branched",
+            "ref": "fx_branch"
+          }
+        ],
+        "V2": [
+          {
+            "fixture": "branched",
+            "ref": "fx_branch"
+          }
+        ],
+        "V3": [
+          {
+            "fixture": "branched",
+            "ref": "fx_branch"
+          }
+        ],
+        "V4": [
+          {
+            "fixture": "branched",
+            "ref": "fx_branch"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "fixture": "fixture_selector",
+        "ref": "runtime_reference"
+      }
+    },
+    "SORT.clear": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SORT.combined": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "order": "id"
+          }
+        ],
+        "V2": [
+          {
+            "order": "id"
+          }
+        ],
+        "V3": [
+          {
+            "order": "id"
+          }
+        ],
+        "V4": [
+          {
+            "order": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "order": "variant_fixed"
+      }
+    },
+    "SORT.global": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "order": "id"
+          }
+        ],
+        "V2": [
+          {
+            "order": "id"
+          }
+        ],
+        "V3": [
+          {
+            "order": "id"
+          }
+        ],
+        "V4": [
+          {
+            "order": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "order": "variant_fixed"
+      }
+    },
+    "SORT.local": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "order": "id"
+          }
+        ],
+        "V2": [
+          {
+            "order": "id"
+          }
+        ],
+        "V3": [
+          {
+            "order": "id"
+          }
+        ],
+        "V4": [
+          {
+            "order": "id"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "order": "variant_fixed"
+      }
+    },
+    "SORT.null_order": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "order": "v:desc:first,id:asc:last"
+          },
+          {
+            "order": "v:asc:first,id:desc:last"
+          }
+        ],
+        "V2": [
+          {
+            "order": "v:desc:first,id:asc:last"
+          },
+          {
+            "order": "v:asc:first,id:desc:last"
+          }
+        ],
+        "V3": [
+          {
+            "order": "v:desc:first,id:asc:last"
+          },
+          {
+            "order": "v:asc:first,id:desc:last"
+          }
+        ],
+        "V4": [
+          {
+            "order": "v:desc:first,id:asc:last"
+          },
+          {
+            "order": "v:asc:first,id:desc:last"
+          }
+        ]
+      },
+      "domain_axis": {
+        "basis": "inventory behaviour 'Set ascending/descending and null order': all four direction x null-order combinations",
+        "key": "order"
+      },
+      "max_bindings_per_cell": 2,
+      "parameter_classes": {
+        "order": "domain"
+      }
+    },
+    "SORT.partition_distribution": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "SORT.replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "order": "v:desc"
+          }
+        ],
+        "V2": [
+          {
+            "order": "v:desc"
+          }
+        ],
+        "V3": [
+          {
+            "order": "v:desc"
+          }
+        ],
+        "V4": [
+          {
+            "order": "v:desc"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "order": "variant_fixed"
+      }
+    },
+    "STREAM.maintenance": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_delete_reject": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_overwrite_reject": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_rate": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_skip_delete": {
+      "bindings_by_cell": {
+        "V1": [],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_skip_overwrite": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.read_start": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.restart_checkpoint": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.upgrade_checkpoint": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.write_append": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.write_complete": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "STREAM.write_partitioned": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_empty": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "format_version": 1
+          }
+        ],
+        "V2": [
+          {
+            "format_version": 2
+          }
+        ],
+        "V3": [
+          {
+            "format_version": 3
+          }
+        ],
+        "V4": [
+          {
+            "format_version": 4
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "format_version": "format_cell"
+      }
+    },
+    "TABLE.create_if_not_exists": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_location": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_or_replace_existing": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_or_replace_missing": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_partitioned": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.create_properties": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.ctas": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.ctas_failure": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.drop": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.drop_missing_guard": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.list": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.load": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.location": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.purge": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.register": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.register_conflict": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.rename": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.rename_conflict": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.rename_cross_namespace": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.rtas": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.rtas_failure": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.set_property": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TABLE.unset_property": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TYPE.binary": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_bin"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_bin"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_bin"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_bin"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "TYPE.case_collision": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "collides_with": "p",
+            "name": "P"
+          }
+        ],
+        "V2": [
+          {
+            "collides_with": "p",
+            "name": "P"
+          }
+        ],
+        "V3": [
+          {
+            "collides_with": "p",
+            "name": "P"
+          }
+        ],
+        "V4": [
+          {
+            "collides_with": "p",
+            "name": "P"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "collides_with": "variant_fixed",
+        "name": "identifier"
+      }
+    },
+    "TYPE.decimal": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_dec"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_dec"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "TYPE.float_special": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_flt"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_flt"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "TYPE.local_timestamp": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_ntz"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_ntz"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_ntz"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_ntz"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "TYPE.nested_null": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "TYPE.utc_timestamp": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "column": "c_tz"
+          }
+        ],
+        "V2": [
+          {
+            "column": "c_tz"
+          }
+        ],
+        "V3": [
+          {
+            "column": "c_tz"
+          }
+        ],
+        "V4": [
+          {
+            "column": "c_tz"
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "column": "variant_fixed"
+      }
+    },
+    "TYPE.uuid": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.branch": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.cow": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.mor": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.nested": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.no_match": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.null": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.partition_move": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "UPDATE.required_null": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.create": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.create_location": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.create_properties": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.describe": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.drop": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.invalid_replace": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.query": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.rename": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.replace": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.set_properties": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.show": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.show_create": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "VIEW.unset_properties": {
+      "bindings_by_cell": {
+        "N/A": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_bad_type": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_duplicate": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_empty": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_invalid_required": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_null": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.append_reordered": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.branch_df": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.branch_insert": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.branch_wap": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.conditional_outside": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.conditional_overwrite": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.df_create": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.df_create_or_replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.df_replace": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.distribution_hash": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.distribution_none": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.distribution_range": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.dynamic_empty": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.dynamic_overwrite": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.file_avro": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.file_orc": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.file_parquet": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.file_size": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.insert_select": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.insert_values": {
+      "bindings_by_cell": {
+        "V1": [
+          {
+            "batch": 1,
+            "start_id": 5
+          }
+        ],
+        "V2": [
+          {
+            "batch": 1,
+            "start_id": 5
+          }
+        ],
+        "V3": [
+          {
+            "batch": 1,
+            "start_id": 5
+          }
+        ],
+        "V4": [
+          {
+            "batch": 1,
+            "start_id": 5
+          }
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {
+        "batch": "value_literal",
+        "start_id": "value_literal"
+      }
+    },
+    "WRITE.multi_spec_overwrite": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.snapshot_summary": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.static_overwrite_all": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    },
+    "WRITE.static_overwrite_partition": {
+      "bindings_by_cell": {
+        "V1": [
+          {}
+        ],
+        "V2": [
+          {}
+        ],
+        "V3": [
+          {}
+        ],
+        "V4": [
+          {}
+        ]
+      },
+      "domain_axis": null,
+      "max_bindings_per_cell": 1,
+      "parameter_classes": {}
+    }
+  },
+  "record": "spec/reconciliation/parameter_map.json",
+  "reviewed_not_expanded": [
+    {
+      "gap": false,
+      "key": "column",
+      "operation_id": "DELETE.row_cow",
+      "reason": "predicate shapes are variants (DELETE.no_match, all, null_predicate, metadata_partition); the binding targets a non-partition column so the delete is row-level"
+    },
+    {
+      "gap": false,
+      "key": "column",
+      "operation_id": "DELETE.row_mor",
+      "reason": "as DELETE.row_cow"
+    },
+    {
+      "gap": false,
+      "key": "source",
+      "operation_id": "PART.add_identity",
+      "reason": "per-type identity serialisation is PART.create_identity's domain; add_identity tests the evolution of the spec"
+    },
+    {
+      "gap": true,
+      "key": "source_type=timestamp|timestamptz",
+      "operation_id": "PART.create_identity",
+      "reason": "the identity partition path of a timestamp source is not modelled by the oracle (its human string is not derived here)"
+    },
+    {
+      "gap": false,
+      "key": "retain_days",
+      "operation_id": "REF.branch_retention",
+      "reason": "retention outcomes are exercised by the MAINT.expire_* variants"
+    },
+    {
+      "gap": false,
+      "key": "type",
+      "operation_id": "SCHEMA.add_after",
+      "reason": "as SCHEMA.add_optional"
+    },
+    {
+      "gap": false,
+      "key": "type",
+      "operation_id": "SCHEMA.add_first",
+      "reason": "as SCHEMA.add_optional"
+    },
+    {
+      "gap": false,
+      "key": "type",
+      "operation_id": "SCHEMA.add_optional",
+      "reason": "adding an optional column reads null for old rows whatever its type; type-specific behaviour is the TYPE.* variants"
+    },
+    {
+      "gap": false,
+      "key": "order",
+      "operation_id": "SORT.global",
+      "reason": "direction and null order are SORT.null_order's domain"
+    },
+    {
+      "gap": false,
+      "key": "order",
+      "operation_id": "SORT.local",
+      "reason": "as SORT.global"
+    }
+  ],
+  "summary": {
+    "operations": 342,
+    "operations_by_max_bindings_per_cell": {
+      "0": 11,
+      "1": 321,
+      "2": 3,
+      "3": 4,
+      "5": 2,
+      "8": 1
+    },
+    "parameter_keys_by_class": {
+      "domain": 10,
+      "fixture_path": 2,
+      "fixture_selector": 45,
+      "format_cell": 12,
+      "identifier": 35,
+      "runtime_reference": 17,
+      "value_literal": 9,
+      "variant_fixed": 52
+    },
+    "unclassified": 0
+  }
+}

@@ -83,6 +83,22 @@ def catalog_conf(
     ]
 
 
+#: Step 7 (D22): a `runner.sql_pool.SqlPool` routing every call to a long-lived
+#: application for the call's classpath; None runs each call in a new spark-sql process.
+_POOL = None
+
+
+def set_pool(pool):
+    """Install (or remove, with None) the pool; returns the previous one."""
+    global _POOL
+    previous, _POOL = _POOL, pool
+    return previous
+
+
+def current_pool():
+    return _POOL
+
+
 def run_sql(
     container: str,
     statements: str,
@@ -95,7 +111,12 @@ def run_sql(
     Rows are emitted via json_row() so NULL stays a real null and types survive,
     instead of being flattened into tab-separated text where the string 'NULL' and a
     null value are indistinguishable.
+
+    With a pool installed (D22) the statements run in the pool's application for this
+    classpath instead; a call with ``extra_conf`` always gets its own process.
     """
+    if _POOL is not None and not extra_conf:
+        return _POOL.run(container, statements, jars, timeout)
     command = [
         "/opt/spark/bin/spark-sql",
         "--master",
@@ -133,6 +154,23 @@ def _parse_json_rows(stdout: str) -> list[dict[str, object]]:
             if isinstance(parsed, dict):
                 rows.append(parsed)
     return rows
+
+
+def effective_iceberg_build(container: str, jars: str) -> dict:
+    """Version and git commit of the Iceberg build on the classpath, from a NEW process.
+
+    Corroboration only (the jar checksum is the authority); the commit is what a build
+    from a pinned commit is attested by (Step 7).
+    """
+    result = run_sql(
+        container,
+        "SELECT " + json_row(
+            "reflect('org.apache.iceberg.IcebergBuild', 'version') AS iceberg_version",
+            "reflect('org.apache.iceberg.IcebergBuild', 'gitCommitId') AS git_commit"),
+        jars,
+    )
+    row = result.rows[0] if result.rows else {}
+    return {"version": row.get("iceberg_version"), "commit": row.get("git_commit")}
 
 
 def effective_iceberg_version(container: str, jars: str) -> str | None:

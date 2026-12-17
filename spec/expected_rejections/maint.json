@@ -1,0 +1,54 @@
+{
+  "registry": "expected rejections: MAINT",
+  "family": "MAINT",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for MAINT.* operations graded by runner/execute.py (D9/D10). Batch D, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution (explicit_guard_in_source: ref + path + line).",
+    "The expected exception type AND message must both match (substring match, v4_verdicts.Expectation.matches).",
+    "An expected rejection must leave no forbidden mutation, otherwise FAIL_UNSAFE_REJECTION.",
+    "Counts only if committed at HEAD when the run starts.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-MAINT-001",
+      "feature": "MAINT.expire_current",
+      "description": "expire_snapshots with snapshot_ids => array(<current snapshot id>) on a table where only 'main' references the current snapshot. RemoveSnapshots.internalApply refuses any id still held by a retained ref before committing.",
+      "scope": {"client": "any", "server": "any", "table_format": "any", "operations": ["MAINT.expire_current"]},
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": ". Still referenced by refs: [main]"
+      },
+      "message_note": "Full message is 'Cannot expire <snapshot id>. Still referenced by refs: [main]'; the id is runtime-only, so the registered fragment is everything after it. The adapter is EXPECTED_NEGATIVE only when no other ref holds the current snapshot, which is what makes the list exactly [main].",
+      "request_boundary": "client-local (Iceberg core in the Spark driver): the guard runs before any commit request; loadTable requests do reach the catalog.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0",
+        "path": "core/src/main/java/org/apache/iceberg/RemoveSnapshots.java",
+        "line": "1.10.1 and 1.10.2: 199-204; 1.11.0 and 1.12.0: 216-221 (Preconditions.checkArgument(refsForId == null, \"Cannot expire %s. Still referenced by refs: %s\", idToRemove, refsForId))",
+        "exception_construction": "relocated Guava Preconditions.checkArgument throws IllegalArgumentException; confirmed by javap -c on org.apache.iceberg.RemoveSnapshots in iceberg-spark-runtime-3.5_2.12-1.12.0.jar (invokestatic Preconditions.checkArgument:(ZLjava/lang/String;JLjava/lang/Object;)V)",
+        "supplementary_spec_text": "spec/phase1/operations.json MAINT.expire_current: 'Safe rejection or documented skip; never removes current'"
+      },
+      "registered": {"date": "2026-12-16", "origin": "pre_observation", "note": "Registered from source before any Batch D execution of MAINT.expire_current."}
+    },
+    {
+      "id": "ER-MAINT-002",
+      "feature": "MAINT.rewrite_hilbert",
+      "description": "rewrite_data_files with strategy => 'hilbert'. The procedure accepts only binpack or sort; there is no Hilbert path reachable from Spark SQL on any stable pin.",
+      "scope": {"client": "any", "server": "any", "table_format": "any", "operations": ["MAINT.rewrite_hilbert"]},
+      "expected_rejection": {
+        "exception": "java.lang.IllegalArgumentException",
+        "message": "unsupported strategy: hilbert. Only binpack or sort is supported"
+      },
+      "request_boundary": "client-local (procedure argument check in the Spark driver).",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg tags apache-iceberg-1.10.1, 1.10.2, 1.11.0, 1.12.0",
+        "path": "spark/v3.5/spark/src/main/java/org/apache/iceberg/spark/procedures/RewriteDataFilesProcedure.java",
+        "line": "1.10.1: 185-186; 1.10.2: 186; 1.11.0: 202; 1.12.0: 201-202 (throw new IllegalArgumentException(\"unsupported strategy: \" + strategy + \". Only binpack or sort is supported\"))",
+        "supplementary_spec_text": "spec/phase1/operations.json MAINT.rewrite_hilbert: 'where supported'; 1.12.0 core adds RewriteDataFiles.hilbert() as an interface default the Spark 3.5 runtime does not implement (javap)."
+      },
+      "registered": {"date": "2026-12-16", "origin": "pre_observation", "note": "Registered from source before any execution of MAINT.rewrite_hilbert."}
+    }
+  ]
+}

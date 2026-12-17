@@ -109,13 +109,14 @@ def build_synthetic(*, with_mock_capability: bool) -> SyntheticFormat:
     )
 
 
-def _evidence_with(synthetic: SyntheticFormat) -> CapabilityEvidence:
+def _evidence_with(synthetic: SyntheticFormat, base: CapabilityEvidence) -> CapabilityEvidence:
     """Register mock capability scoped to the synthetic format only.
 
     Scoping matters: it must not leak into V1-V3, whose denominators have to stay
-    exactly as they were.
+    exactly as they were. ``base`` is the ``spec/capability/`` evidence the baseline
+    plan used (D11 wiring), copied so the synthetic entries cannot leak back.
     """
-    evidence = CapabilityEvidence()
+    evidence = base.copy()
     for operation_id, decision in synthetic.capabilities.items():
         evidence.set(
             CapabilityKey(operation_id, table_format=synthetic.format_id), decision
@@ -177,7 +178,9 @@ def run(repo: Path, *, policy: Policy | None = None) -> dict:
     unknown_ledger, unknown_obligations = planner.generate(
         unknown_inputs,
         policy=policy,
-        evidence=_evidence_with(synthetic_unknown),
+        evidence=_evidence_with(synthetic_unknown, baseline_inputs.capability_evidence),
+        evidence_provenance=dict(baseline_inputs.capability_provenance or {},
+                                 synthetic_entries=len(synthetic_unknown.capabilities)),
         max_workloads=2,
         max_transitions_for_paths=1,
     )
@@ -199,7 +202,9 @@ def run(repo: Path, *, policy: Policy | None = None) -> dict:
     mock_ledger, mock_obligations = planner.generate(
         unknown_inputs,
         policy=policy,
-        evidence=_evidence_with(synthetic_mock),
+        evidence=_evidence_with(synthetic_mock, baseline_inputs.capability_evidence),
+        evidence_provenance=dict(baseline_inputs.capability_provenance or {},
+                                 synthetic_entries=len(synthetic_mock.capabilities)),
         max_workloads=2,
         max_transitions_for_paths=1,
     )

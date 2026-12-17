@@ -1,0 +1,46 @@
+{
+  "registry": "expected rejections: NS",
+  "family": "NS",
+  "purpose": "The ONLY source of PASS_EXPECTED_REJECTION for NS.* operations in any lane graded by runner/execute.py (D9, D10, ADR-0008). Batch A, Phase 4 Step 4.",
+  "rules": [
+    "Each entry needs a basis independent of execution: spec_text, explicit_guard_in_source (ref + path + line) or feature_audit. The loader refuses anything else.",
+    "The expected exception type AND message must both match.",
+    "An expected rejection must still leave no forbidden mutation (GLOBAL.NO_COMMIT_ON_REJECTION); otherwise it is FAIL_UNSAFE_REJECTION.",
+    "The registry counts only if committed at HEAD when the run starts; the run records HEAD and the sha256s. Uncommitted means nothing is expected.",
+    "Adding an entry never relabels a historical result.",
+    "registered.origin is disclosed honestly: pre_observation or post_observation.",
+    "A client-local rejection is not server evidence: request_boundary says where the guard sits."
+  ],
+  "expectations": [
+    {
+      "id": "ER-NS-001",
+      "feature": "NS.drop_nonempty",
+      "description": "DROP NAMESPACE (no CASCADE) of a namespace holding one table.",
+      "scope": {
+        "client": "any",
+        "server": "any",
+        "table_format": "any",
+        "operations": [
+          "NS.drop_nonempty"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.NamespaceNotEmptyException",
+        "message": "is not empty. Contains 1 table(s)."
+      },
+      "request_boundary": "SERVER-SIDE: the REST fixture's JdbcCatalog refuses the drop and returns 409; the client relays the server's exception type and message. This is server evidence.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "apache/iceberg apache-iceberg-1.10.1 and apache-iceberg-1.12.0 (the catalog server images are built from these tags)",
+        "path": "core/src/main/java/org/apache/iceberg/jdbc/JdbcCatalog.java",
+        "line": "1.10.1: 538; 1.12.0: 556 (throw new NamespaceNotEmptyException(\"Namespace %s is not empty. Contains %d table(s).\", ...)); 1.12.0 checks child namespaces first (549), none exist in the fixture"
+      },
+      "registered": {
+        "date": "2026-12-16",
+        "origin": "post_observation",
+        "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): NamespaceNotEmptyException 'Namespace rpfull is not empty. Contains 1 table(s).'",
+        "note": "Type and message come from the cited source; earlier results are never relabelled."
+      }
+    }
+  ]
+}

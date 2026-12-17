@@ -27,7 +27,8 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from ..planner.operations import CapabilityEvidence, Registry, bind
+from ..adapters import capability as capability_files
+from ..planner.operations import Registry, bind
 from ..planner.releases import (
     CLIENT_ROLLBACK,
     CLIENT_UPGRADE,
@@ -43,6 +44,7 @@ from ..planner.workloads import initial_state
 from ..services import compose
 from ..services.state import StackContext
 from . import execute as executor
+from . import expected_rejections
 
 
 @dataclass(frozen=True)
@@ -188,8 +190,13 @@ def run(
     table_format: int = 2,
     only: str | None = None,
     bring_up,
+    capability_policy: str = capability_files.DEFAULT_POLICY,
 ) -> dict:
-    """Execute the extension lanes. ``bring_up(client, server)`` starts the stack."""
+    """Execute the extension lanes. ``bring_up(client, server)`` starts the stack.
+
+    Capability evidence comes from ``spec/capability/`` (D11 wiring); every path is a
+    dynamic case, so its tier is ``tier_for(capability_policy, "dynamic")``.
+    """
     registry = Registry(
         tuple(
             o["operation_id"]
@@ -198,7 +205,14 @@ def run(
             )
         )
     )
-    evidence = CapabilityEvidence()
+    evidence, evidence_record = capability_files.load_with_provenance(repo)
+    capability_tier = capability_files.tier_for(capability_policy, "dynamic")
+    evidence_record = capability_files.run_provenance(repo, dict(
+        evidence_record, source=capability_files.CAPABILITY_DIR, policy=capability_policy,
+        tiers=dict(capability_files.POLICIES[capability_policy]),
+        precedence=capability_files.PRECEDENCE))
+    # One registry for the whole run, bound to HEAD at run start (O1, D9).
+    expectations, expectation_provenance = expected_rejections.load_for_run(repo)
     paths = build_paths(c_old, c_new, s_old, s_new)
     if only:
         paths = [p for p in paths if p.key == only]
@@ -264,6 +278,10 @@ def run(
             jars_dir=jars_dir,
             repo=repo,
             initial_format=case_format,
+            expectations=expectations,
+            expectation_provenance=expectation_provenance,
+            capability_tier=capability_tier,
+            capability_provenance=evidence_record,
         )
         payload = result.as_dict()
         record["verdict"] = payload["verdict"]
@@ -315,6 +333,7 @@ def run(
     )
     return {
         "gate": "5-upgrade-extensions",
+        "capability_evidence": dict(evidence_record, tier=capability_tier),
         "reporting": "separate lane; does not contribute to core acceptance gates 2-4",
         "paths": results,
         "lanes": lanes,

@@ -1,0 +1,1038 @@
+{
+  "after": {
+    "compiled": 24,
+    "retained": 20
+  },
+  "audit": "Phase 4 Step 1 curated interaction re-audit (gate P4-01 input to P4-04)",
+  "before": {
+    "compiled": 5,
+    "retained": 39,
+    "source": "WG-05 as declared at the end of Phase 3"
+  },
+  "blocker_classes": {
+    "FIXTURE_FORMAT": 1,
+    "FIXTURE_NOT_MODELLED": 5,
+    "FIXTURE_UNPRODUCIBLE": 1,
+    "LANE_REQUIRED": 8,
+    "MODEL_CONTRACT": 4,
+    "NOT_APPLICABLE": 1,
+    "NO_ADAPTER": 1
+  },
+  "dispositions": {
+    "COMPILED": 24,
+    "UNFINISHED_PHASE4_WORK": 20
+  },
+  "generator": "scripts/curated_audit.py",
+  "interactions": [
+    {
+      "blockers": [
+        {
+          "class": "MODEL_CONTRACT",
+          "detail": "SCHEMA_BINDING: bound to ['id', 'p', 'v', 'note'] (exact); current columns [('id', 'int', 'required'), ('p', 'string', 'optional'), ('value', 'int', 'optional'), ('note', 'string', 'optional')]"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [
+        "SCHEMA.rename_top"
+      ],
+      "intent": {
+        "assertion": "Original v values accessible under renamed field",
+        "rationale": "Field ID mapping across old files and new names"
+      },
+      "intent_review": "Declared parameters (v -> value) happen to equal the adapter's domain, but the binding must be explicit, not coincidental. D19: no longer compiled. The target READ.metadata_projection builds its own evolved_schema fixture, which renames v -> value again after the history did; its base-column contract (SCHEMA_BINDING) now catches that (WORKLOG, harness gaps after Step 4).",
+      "interaction_id": "INT.schema_rename_read",
+      "owners": [
+        "Step 6: adapter model contract (D19; SCHEMA_BINDING)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.metadata_projection",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "SCHEMA.drop_readd(name=note)",
+        "READ.scan"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "base",
+      "history": [
+        "SCHEMA.drop_readd"
+      ],
+      "intent": {
+        "assertion": "New ID differs; old files yield null for new column",
+        "rationale": "Old data must not be resurrected"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.schema_drop_readd",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "READ.scan",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_NOT_MODELLED",
+          "detail": "fixture 'nested' has no recipe (planner/roots.py) and the target does not produce it itself; compiling from the base root would not exercise the declared intent",
+          "fixture_id": "nested"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "nested",
+      "history": [
+        "SCHEMA.rename_nested"
+      ],
+      "intent": {
+        "assertion": "Nested values match model",
+        "rationale": "Nested identity survives engine and version change"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.nested_rename",
+      "owners": [
+        "Step 6: fixture recipe in the state model"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.nested_projection",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "upgrade_extension",
+      "compiled_actions": [
+        "SCHEMA.promote_int(column=v)",
+        "WRITE.insert_values(batch=1,start_id=7)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "base",
+      "history": [
+        "SCHEMA.promote_int"
+      ],
+      "intent": {
+        "assertion": "Read values beyond int range and all old values",
+        "rationale": "Type evolution while preserving file identity"
+      },
+      "intent_review": "Target WRITE.insert_values must write a value beyond the int range after promotion; the current insert adapter writes fixed small rows and cannot express that parameter.",
+      "interaction_id": "INT.int_promotion",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "WRITE.insert_values",
+      "transition_family": "client_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "PART.add_identity(source=p,transform=identity)",
+        "WRITE.insert_values(batch=1,start_id=5)",
+        "PART.replace(name=p,source=p,transform=truncate[1])",
+        "WRITE.insert_values(batch=1,start_id=6)",
+        "MERGE.partition_evolved(fixture=inherited)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "partitioned",
+      "history": [
+        "PART.replace",
+        "WRITE.insert_values"
+      ],
+      "intent": {
+        "assertion": "Both spec generations remain readable",
+        "rationale": "Old and new partition specs coexist"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.partition_merge",
+      "phase3_compiled": false,
+      "root_fixture": "partitioned",
+      "target_operation_id": "MERGE.partition_evolved",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "MODEL_CONTRACT",
+          "detail": "PARTITION_LAYOUT: fixture 'evolved_partition' needs an unpartitioned table; current spec [('p', 'identity', 2, 1000), ('id_bucket_4', 'bucket[4]', 1, 1001)]"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "partitioned",
+      "history": [
+        "PART.add_bucket",
+        "WRITE.insert_values"
+      ],
+      "intent": {
+        "assertion": "Assert documented partition replacement precisely",
+        "rationale": "Dynamic overwrite semantics depend on partition evolution"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.partition_overwrite",
+      "owners": [
+        "Step 6: adapter model contract (D19; PARTITION_LAYOUT)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "WRITE.multi_spec_overwrite",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "MODEL_CONTRACT",
+          "detail": "SCHEMA_BINDING: bound to ['id', 'p', 'v', 'note'] (exact); current columns [('id', 'int', 'required'), ('p_new', 'string', 'optional'), ('v', 'int', 'optional'), ('note', 'string', 'optional')]"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "partitioned",
+      "history": [
+        "SCHEMA.rename_top"
+      ],
+      "intent": {
+        "assertion": "Same predicate results after mapping renamed source",
+        "rationale": "Partition source IDs survive rename"
+      },
+      "intent_review": "Declares rename p -> p_new; the rename adapter's own domain binds v -> value, so a compiled history would rename the wrong column unless the adapter gains an explicit declared_parameter_map.",
+      "interaction_id": "INT.partition_rename",
+      "owners": [
+        "Step 6: adapter model contract (D19; SCHEMA_BINDING)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.partition_filter",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "DELETE.row_mor(column=p,value=b)",
+        "WRITE.insert_values(batch=1,start_id=3)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "position_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "Deleted positions remain absent; new rows visible",
+        "rationale": "New data must not be accidentally masked by prior deletes"
+      },
+      "intent_review": "Compiled in Phase 3 from the base root. Intent ('deleted positions remain absent; new rows visible') needs the position_deleted fixture; from base there are no deletes to mask anything. RL-0009.",
+      "interaction_id": "INT.delete_append",
+      "phase3_compiled": true,
+      "root_fixture": "position_deleted",
+      "target_operation_id": "WRITE.insert_values",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "cross_version_interaction",
+      "compiled_actions": [
+        "DELETE.equality_sequence"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "equality_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "New same-key row remains visible",
+        "rationale": "Equality deletes apply by sequence semantics"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.equality_newer",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "DELETE.equality_sequence",
+      "transition_family": "mixed_clients"
+    },
+    {
+      "classification": "cross_version_interaction",
+      "compiled_actions": [
+        "MERGE.existing_deletes"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "mixed_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "No resurrection or double deletion",
+        "rationale": "Mixed delete representations plus update"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.mixed_merge",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MERGE.existing_deletes",
+      "transition_family": "mixed_clients"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.rewrite_mor"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "mixed_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "Logical multiset invariant",
+        "rationale": "Maintenance may drop delete application"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.compact_delete",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.rewrite_mor",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.rewrite_delete_manifests"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "mixed_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "Delete effects unchanged",
+        "rationale": "Manifest evolution can drop delete refs"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.manifest_delete",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.rewrite_delete_manifests",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "NOT_APPLICABLE",
+          "detail": "FORMAT.upgrade_1_2 upgrades V1 -> V2 only (table is V2; no target bound)"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [
+        "FORMAT.upgrade_1_2"
+      ],
+      "intent": {
+        "assertion": "Pre-upgrade files survive and new deletes apply",
+        "rationale": "Version upgrade independent of format transition"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.format_upgrade",
+      "owners": [
+        "Step 6: compile at the interaction's applicable initial format (this audit evaluates V2)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "FORMAT.v2_delete_after_upgrade",
+      "transition_family": "table_format_forward"
+    },
+    {
+      "classification": "supporting_interaction",
+      "compiled_actions": [
+        "DELETE.row_mor(column=p,value=b)",
+        "FORMAT.upgrade_2_3(to=3)",
+        "FORMAT.v3_dv(start_id=502)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "position_deleted",
+      "history": [
+        "FORMAT.upgrade_2_3"
+      ],
+      "intent": {
+        "assertion": "Read all remaining rows correctly",
+        "rationale": "V2 delete files and V3 DVs may coexist"
+      },
+      "intent_review": "FORMAT.upgrade_2_3 already has an adapter; FORMAT.v3_dv and the position_deleted fixture are missing.",
+      "interaction_id": "INT.format_v3",
+      "phase3_compiled": false,
+      "root_fixture": "position_deleted",
+      "target_operation_id": "FORMAT.v3_dv",
+      "transition_family": "table_format_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_FORMAT",
+          "detail": "fixture 'v3' is defined only at ['V3']"
+        }
+      ],
+      "classification": "cross_version_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "v3",
+      "history": [],
+      "intent": {
+        "assertion": "Verified success or documented safe rejection",
+        "rationale": "Old reader must not silently misread newer metadata"
+      },
+      "intent_review": "Assertion allows 'documented safe rejection': under D9 that is PASS_EXPECTED_REJECTION only with a registry entry committed before the run; otherwise BLOCKED.",
+      "interaction_id": "INT.old_reader_new_format",
+      "owners": [
+        "Step 6: unclassified blocker FIXTURE_FORMAT"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "FORMAT.older_reader",
+      "transition_family": "mixed_clients"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.expire_protected"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "tagged",
+      "history": [],
+      "intent": {
+        "assertion": "Tagged snapshot readable after cleanup",
+        "rationale": "Snapshot reachability across server upgrade"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.tag_expiration",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.expire_protected",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.expire_branch"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "branched",
+      "history": [],
+      "intent": {
+        "assertion": "Branch current and retained ancestors valid",
+        "rationale": "Branch retention protects history"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.branch_expiration",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.expire_branch",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "upgrade_extension",
+      "compiled_actions": [
+        "MERGE.branch"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "branched",
+      "history": [],
+      "intent": {
+        "assertion": "Main remains unchanged",
+        "rationale": "Branch-specific writes"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.branch_merge",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MERGE.branch",
+      "transition_family": "client_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "SNAP.fast_forward(branch=main,fixture=branched,to=fx_branch)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "branched",
+      "history": [],
+      "intent": {
+        "assertion": "Main equals branch when ancestry valid",
+        "rationale": "Ref semantics across releases"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.branch_fast_forward",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "SNAP.fast_forward",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_NOT_MODELLED",
+          "detail": "fixture 'branched' has no recipe (planner/roots.py) and the target does not produce it itself; compiling from the base root would not exercise the declared intent",
+          "fixture_id": "branched"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "branched",
+      "history": [
+        "SCHEMA.add_optional"
+      ],
+      "intent": {
+        "assertion": "Expected schema and nulls for historical rows",
+        "rationale": "Branch/current schema semantics differ from snapshot schema"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.branch_schema",
+      "owners": [
+        "Step 6: fixture recipe in the state model"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.branch_sql",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "MODEL_CONTRACT",
+          "detail": "SCHEMA_BINDING: bound to ['id', 'p', 'v', 'note'] (exact); current columns [('id', 'int', 'required'), ('p', 'string', 'optional'), ('value', 'int', 'optional'), ('note', 'string', 'optional')]"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "tagged",
+      "history": [
+        "SCHEMA.rename_top"
+      ],
+      "intent": {
+        "assertion": "Historical field names/IDs and rows correct",
+        "rationale": "Tag uses historical schema where documented"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.tag_schema",
+      "owners": [
+        "Step 6: adapter model contract (D19; SCHEMA_BINDING)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.tag_sql",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "SNAP.rollback_id(fixture=history,to=s1)"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "history",
+      "history": [],
+      "intent": {
+        "assertion": "Current ref points to recorded ancestor",
+        "rationale": "History must survive server replacement"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.rollback_snapshot",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "SNAP.rollback_id",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_NOT_MODELLED",
+          "detail": "fixture 'view' has no recipe (planner/roots.py) and the target does not produce it itself; compiling from the base root would not exercise the declared intent",
+          "fixture_id": "view"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "view",
+      "history": [
+        "WRITE.insert_values"
+      ],
+      "intent": {
+        "assertion": "Query sees expected source data",
+        "rationale": "View metadata and source table survive"
+      },
+      "intent_review": "VIEW in scope per D-P4-2.",
+      "interaction_id": "INT.view_source",
+      "owners": [
+        "Step 6: fixture recipe in the state model"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "VIEW.query",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_UNPRODUCIBLE",
+          "detail": "fixture 'imported': the pinned Spark image has no S3 filesystem, so add_files sources sit on the client's local disk (Batch E, MEASURED); no producer writes them to the warehouse",
+          "fixture_id": "imported"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "imported",
+      "history": [
+        "SCHEMA.rename_top"
+      ],
+      "intent": {
+        "assertion": "Imported historical values resolve correctly",
+        "rationale": "Name mapping on imported files"
+      },
+      "intent_review": "Compiled in Phase 3 from the base root. Intent is name mapping on IMPORTED files (add_files / migrate), which base does not have. RL-0009.",
+      "interaction_id": "INT.import_rename",
+      "owners": [
+        "Step 6: unclassified blocker FIXTURE_UNPRODUCIBLE"
+      ],
+      "phase3_compiled": true,
+      "target_operation_id": "READ.scan",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_NOT_MODELLED",
+          "detail": "fixture 'unregistered' has no recipe (planner/roots.py) and the target does not produce it itself; compiling from the base root would not exercise the declared intent",
+          "fixture_id": "unregistered"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "unregistered",
+      "history": [
+        "TABLE.register"
+      ],
+      "intent": {
+        "assertion": "Same UUID and metadata location",
+        "rationale": "Catalog pointer and persisted metadata survive"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.registered",
+      "owners": [
+        "Step 6: fixture recipe in the state model"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "TABLE.load",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.orphan_delete"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "orphan",
+      "history": [],
+      "intent": {
+        "assertion": "Only known eligible orphan removed",
+        "rationale": "Cleanup must not destroy live data"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.orphan_after_failure",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.orphan_delete",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "CDC.changelog"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "overwrite_history",
+      "history": [],
+      "intent": {
+        "assertion": "All expected changes in correct bounds",
+        "rationale": "Change history across versions"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.cdc_after_upgrade",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "CDC.changelog",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "STREAM.restart_checkpoint"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "stream_checkpoint",
+      "history": [],
+      "intent": {
+        "assertion": "No missing or duplicate committed epochs",
+        "rationale": "Checkpoint persists independently of server"
+      },
+      "intent_review": "STREAM scope per D-P4-2.",
+      "interaction_id": "INT.checkpoint_server",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "STREAM.restart_checkpoint",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "upgrade_extension",
+      "compiled_actions": [
+        "STREAM.upgrade_checkpoint"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "stream_checkpoint",
+      "history": [],
+      "intent": {
+        "assertion": "No missing or duplicate committed epochs or verified rejection",
+        "rationale": "Client binary and checkpoint compatibility"
+      },
+      "intent_review": "Assertion allows a 'verified rejection': same D9 rule. STREAM scope per D-P4-2 (streaming driver on the same Spark client).",
+      "interaction_id": "INT.checkpoint_client",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "STREAM.upgrade_checkpoint",
+      "transition_family": "client_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "TABLE.purge"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Only isolated target files deleted",
+        "rationale": "Purge owner and server negotiation change"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.purge_new_server",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "TABLE.purge",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "CONCURRENCY_LANE: two actors committing concurrently",
+          "transition_family": "concurrent"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "No lost committed update",
+        "rationale": "Optimistic commit across stale clients"
+      },
+      "intent_review": "Concurrency lane.",
+      "interaction_id": "INT.stale_commit",
+      "owners": [
+        "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "CAT.commit_conflict",
+      "transition_family": "concurrent"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "FAULT_LANE: needs injected response loss or credential expiry",
+          "transition_family": "fault"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Reconcile before retry, no double write",
+        "rationale": "Response loss does not imply failed commit"
+      },
+      "intent_review": "Fault lane: gate 9 already implements response loss and reconcile_commit; the interaction needs CAT.commit_unknown as an adapter.",
+      "interaction_id": "INT.unknown_commit",
+      "owners": [
+        "Step 6/7 using gate 9's fault harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "CAT.commit_unknown",
+      "transition_family": "fault"
+    },
+    {
+      "classification": "upgrade_extension",
+      "compiled_actions": [
+        "MERGE.duplicate_source"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "No published partial changes",
+        "rationale": "Semantic failure must preserve old state"
+      },
+      "intent_review": "Faithful: base fixture, single actor; the duplicate-source MERGE is graded against ER-MERGE-001 since O1. The client_forward family is a transition placement the dynamic planner adds, not part of the workload.",
+      "interaction_id": "INT.failed_merge",
+      "phase3_compiled": true,
+      "root_fixture": "base",
+      "target_operation_id": "MERGE.duplicate_source",
+      "transition_family": "client_forward"
+    },
+    {
+      "classification": "upgrade_extension",
+      "compiled_actions": [
+        "WRITE.insert_values(batch=1,start_id=5)",
+        "READ.scan"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "base",
+      "history": [
+        "WRITE.insert_values"
+      ],
+      "intent": {
+        "assertion": "New committed rows retained or safe unsupported startup",
+        "rationale": "New writer metadata read by downgraded server"
+      },
+      "intent_review": "Faithful: base fixture, write then read; the rollback_guarded family is a transition placement the dynamic planner adds.",
+      "interaction_id": "INT.rollback_after_new_write",
+      "phase3_compiled": true,
+      "root_fixture": "base",
+      "target_operation_id": "READ.scan",
+      "transition_family": "rollback_guarded"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "WRITE.insert_values(batch=1,start_id=5)",
+        "TABLE.rtas_failure"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "history",
+      "history": [],
+      "intent": {
+        "assertion": "Original UUID/pointer and data intact",
+        "rationale": "Replace failure preserves prior table"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.replace_atomic",
+      "phase3_compiled": false,
+      "root_fixture": "history",
+      "target_operation_id": "TABLE.rtas_failure",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "FIXTURE_NOT_MODELLED",
+          "detail": "fixture 'namespace' has no recipe (planner/roots.py) and the target does not produce it itself; compiling from the base root would not exercise the declared intent",
+          "fixture_id": "namespace"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "namespace",
+      "history": [
+        "NS.set"
+      ],
+      "intent": {
+        "assertion": "Expected properties survive server replace",
+        "rationale": "Catalog database persistence not just object store"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.namespace_properties",
+      "owners": [
+        "Step 6: fixture recipe in the state model"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "NS.load",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "VIEW.replace"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "view",
+      "history": [],
+      "intent": {
+        "assertion": "New SQL representation and result preserved",
+        "rationale": "REST view capability introduced separately"
+      },
+      "intent_review": "VIEW in scope per D-P4-2.",
+      "interaction_id": "INT.view_replace",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "VIEW.replace",
+      "transition_family": "server_forward"
+    },
+    {
+      "classification": "core_history",
+      "compiled_actions": [
+        "MAINT.rewrite_position_filter"
+      ],
+      "disposition": "COMPILED",
+      "fixture_id": "position_deleted",
+      "history": [],
+      "intent": {
+        "assertion": "Unaffected deletes still applied",
+        "rationale": "Position deletes survive targeted rewrite"
+      },
+      "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
+      "interaction_id": "INT.delete_manifest_filter",
+      "phase3_compiled": false,
+      "root_fixture": "base",
+      "target_operation_id": "MAINT.rewrite_position_filter",
+      "transition_family": "server_forward"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "CONCURRENCY_LANE: two actors committing concurrently",
+          "transition_family": "concurrent"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Both row sets visible once",
+        "rationale": "Two independent append commits"
+      },
+      "intent_review": "Compiled in Phase 3 as one insert. Intent is two independent concurrent appends; gate 9's concurrency lane is the right vehicle. RL-0009.",
+      "interaction_id": "INT.append_nonconflicting",
+      "owners": [
+        "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
+      ],
+      "phase3_compiled": true,
+      "target_operation_id": "WRITE.insert_values",
+      "transition_family": "concurrent"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "CONCURRENCY_LANE: two actors committing concurrently",
+          "transition_family": "concurrent"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Conflict or valid serial history, no lost committed updates",
+        "rationale": "Concurrent overlapping merge"
+      },
+      "intent_review": "Concurrency lane (overlapping MERGE).",
+      "interaction_id": "INT.merge_conflict",
+      "owners": [
+        "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "MERGE.cow",
+      "transition_family": "concurrent"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "CONCURRENCY_LANE: two actors committing concurrently",
+          "transition_family": "concurrent"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Valid serial outcome according to isolation",
+        "rationale": "Concurrent disjoint append and row modification"
+      },
+      "intent_review": "Concurrency lane (disjoint append + row modification).",
+      "interaction_id": "INT.merge_append",
+      "owners": [
+        "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "MERGE.mor",
+      "transition_family": "concurrent"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "CONCURRENCY_LANE: two actors committing concurrently",
+          "transition_family": "concurrent"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "No duplicate live registration or wrong UUID",
+        "rationale": "Concurrent catalog identity changes"
+      },
+      "intent_review": "Concurrency lane (catalog identity changes).",
+      "interaction_id": "INT.drop_rename_conflict",
+      "owners": [
+        "Step 6/7 using gate 9's concurrency harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "TABLE.rename",
+      "transition_family": "concurrent"
+    },
+    {
+      "blockers": [
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "RETAINED_SESSION_LANE: one client session spans the server replacement",
+          "transition_family": "server_forward_live"
+        }
+      ],
+      "classification": "core_history",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "Refreshed old session and fresh verifier see same committed state",
+        "rationale": "Old client stays alive during server replacement"
+      },
+      "intent_review": "Retained-session lane: gate 4's retained Spark application is the existing mechanism.",
+      "interaction_id": "INT.server_live_session",
+      "owners": [
+        "Step 7 using gate 4's retained session (infra/compose/spark/retained_session.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "READ.metadata_cache",
+      "transition_family": "server_forward_live"
+    },
+    {
+      "blockers": [
+        {
+          "class": "NO_ADAPTER",
+          "detail": "adapter not implemented in Phase 3",
+          "operations": [
+            "CAT.credential_expiry"
+          ]
+        },
+        {
+          "class": "LANE_REQUIRED",
+          "detail": "FAULT_LANE: needs injected response loss or credential expiry",
+          "transition_family": "fault"
+        }
+      ],
+      "classification": "supporting_interaction",
+      "disposition": "UNFINISHED_PHASE4_WORK",
+      "fixture_id": "base",
+      "history": [],
+      "intent": {
+        "assertion": "No unauthorized access or partial data commit",
+        "rationale": "Server credential refresh semantics"
+      },
+      "intent_review": "Fault lane plus vended credentials; the fixture serves static credentials, so this may become BLOCKED_FIXTURE after Batch E checks.",
+      "interaction_id": "INT.credential_refresh",
+      "owners": [
+        "Batch E (CAT)",
+        "Step 6/7 using gate 9's fault harness (runner/failures.py)"
+      ],
+      "phase3_compiled": false,
+      "target_operation_id": "CAT.credential_expiry",
+      "transition_family": "fault"
+    }
+  ],
+  "rules": [
+    "Nothing is dropped: every original interaction id appears exactly once.",
+    "COMPILED means the compiled history can exercise the declared intent, not merely that every operation has an adapter (RL-0009).",
+    "Every blocker is harness work (adapter, fixture recipe, lane, parameter binding); none is a statement about Iceberg capability."
+  ],
+  "source": "spec/phase2/interactions.json",
+  "total": 44
+}
