@@ -39,11 +39,11 @@ Admission follows D11 (stateful = measured tier) and D20:
 | | obligations |
 |---|---:|
 | total obligations | 9,400 |
-| **materializable, fully specified tests** | **7,250** |
-| · admitted for execution | 1,031 |
-| · pending atomic evidence | 4,533 |
-| · blocked otherwise (genuine unknowns, mostly V4/main cells outside evidenced formats) | 1,686 |
-| inapplicable (a fixture that cannot exist at that format, or a step inapplicable to the pair) | 350 |
+| **materializable, fully specified tests** | **7,260** |
+| · admitted for execution | 1,036 |
+| · pending atomic evidence | 4,437 |
+| · blocked otherwise (genuine unknowns, mostly V4/main cells outside evidenced formats) | 1,787 |
+| inapplicable (a fixture that cannot exist at that format, or a step inapplicable to the pair) | 340 |
 | needs another lane (concurrency, fault injection, retained session: Step 7 and later) | 800 |
 | technically blocked (`imported`: no S3 filesystem in the client image) | 100 |
 | **implementation gaps** (9 curated interactions × 25 pairs × 4 formats) | **900** |
@@ -52,7 +52,7 @@ Every exported test passes the completeness check: pins, root SQL, step SQL or a
 run-time computation, an expected outcome, an expected state for a success, and a
 specific assertion.
 
-The 4,533 pending tests need 15,014 distinct atomic candidates.
+The 4,437 pending tests need 15,166 distinct atomic candidates.
 
 **The remaining gaps (RL-0072, OPEN)** are feasible but not done.
 
@@ -82,18 +82,19 @@ its own:
 | curated compiled / retained | 23 / 21 | 24 / 20 | 23 / 21 | 22 / 22 |
 | selected search histories | 50 | 50 | 50 | 50 |
 | eligible adapters explored | 330/331 | 329/331 | 329/331 | 329/331 |
-| operations in the selected histories | 213 | 216 | 214 | 214 |
+| operations in the selected histories | 211 | 213 | 212 | 212 |
 | six patterns in the selection | all | all | all | all |
 
 The selected histories also cover:
-- 129–134 family interactions, with 2–3 mixed-pattern histories per format;
-- 204–208 adjacent operation pairs.
+- 119–126 family interactions, with 3–5 mixed-pattern histories per format;
+- 201–212 adjacent operation pairs.
 
 Bounds are the D19 policy: 130 histories per selected workload, a 1.4M-evaluation
 backstop, saturation patience 60, and a 900 s hard timeout. The timeout was not hit.
 
-Generation took 391 s on the reference machine, with a peak RSS of 1.7 GB. Most of the
-time is the base and typed searches, about 95 s per format.
+Generation took 289 s on the reference machine, with a peak RSS of 1.7 GB. Most of the
+time is the base and typed searches, about 67–85 s per format. The D19 search record
+(`spec/reconciliation/search_coverage.json`) was regenerated in 243 s.
 
 ## What changed to get here
 
@@ -105,8 +106,66 @@ time is the base and typed searches, about 95 s per format.
 | **A-P4-11** | safe-negative steps are outside D11's support rule, so they are not falsely "pending" | RL-0071 |
 | **Probe-able unknowns are pending** (D20) | within an adapter's evidenced formats, a no-claim probe is exactly what an atomic run would measure | |
 | **Ref reads after a schema change are not predicted** | found by the representative run | RL-0070 |
+| **Maintenance recipe fixtures and the disabled schema merge are bound to the base columns** | found by the representative run | RL-0073 |
 
 ## Representative runtime validation
 
-To be completed with the final runs: selection, unblocking atomic runs, results,
-mutation tests, defects and regression evidence.
+**Stack:** `icebergcompat-s6`, server 1.12.0, client 1.12.0.
+
+**Selection:** `stateful-suite select`, deterministic and stratified. It covers the six
+patterns, the typed root, nested values, metadata history, the curated recipe,
+inherited-fixture and in-step-fixture interactions, and negative controls (histories
+that end in a registered safe rejection). Only tests whose rejections sit at the last
+step are eligible. Operations whose atomic probe was observed not to pass are avoided.
+
+**Unblocking through D20.** The selected tests were pending atomic evidence. Their exact
+linked atomic candidates were run:
+- `run-s6-atomic-unblock`: 59 cases, 57 PASS_SUPPORTED.
+  - `FORMAT.v3_default_write` is the client's known DEFAULT rejection.
+  - `MAINT.remove_dangling` at V3 was BLOCKED_FIXTURE. A rewrite drops the deletion vector
+    with its data file, so no dangling delete exists at V3.
+- `-unblock2`: 11 cases, 11 PASS_SUPPORTED.
+- `-unblock3`: 17 cases, 17 PASS_SUPPORTED.
+
+84 measured SUPPORTED entries were recorded with `capability-record`. Revalidation then
+admitted every selected test with an unchanged candidate ID, which exercises the D20 path
+end to end.
+
+**Results.**
+
+`run-s6-stateful` (first selection) ran 9 of 10 tests: 7 PASS_SUPPORTED,
+1 PASS_EXPECTED_REJECTION (negative control) and 1 FAIL_COMPATIBILITY. The failure is a
+**harness defect**, RL-0070, and that verdict is invalid. The tenth test was stopped:
+after the fix it was no longer in the suite.
+
+`run-s6-stateful2` (re-selected from the regenerated suite) ran 6 tests: 3 PASS_SUPPORTED
+and 3 non-passes, all **harness defects** (RL-0073):
+
+| test | outcome | cause |
+|---|---|---|
+| `MAINT.rewrite_mor` after ADD COLUMN | BLOCKED_FIXTURE | recipe SQL inserts base rows by position |
+| `MAINT.expire_branch` on a table created with another schema | BLOCKED_FIXTURE | recipe SQL inserts base rows by position |
+| `SCHEMA.schema_merge_disabled` on the typed table | rejection differs from ER-SCHEMA-006 | Spark raises CANNOT_FIND_DATA instead of TOO_MANY_DATA_COLUMNS |
+
+In every case the harness's own checks refused to grade a bad test as a pass:
+fixture validation, and the precise expected-rejection match.
+
+**Harness defects found and fixed,** each with a regression test in
+`tests/unit/test_step6_stateful.py`:
+
+| defect | how it was found |
+|---|---|
+| RL-0069: evidence keying | unblocking the selection |
+| RL-0070: time travel after a schema change | `run-s6-stateful` |
+| RL-0073: base-column binding of recipe fixtures and of the disabled merge | `run-s6-stateful2` |
+
+Each fix tightens a model contract or a key, so affected histories are no longer
+generated. The suite was regenerated after each fix.
+
+**Mutation** (`run-s6-mutation`, a deliberately wrong expectation): MUTATION_RESULT.
+Limitation: the mutation reaches only the first step's oracle of a history, because
+that step fails and the rest are NOT_RUN. Per-step mutation is left to the final audit
+(Agent C).
+
+**Not done:** full-suite execution (Phase 5), cross-version stateful runs, and V4/main
+stateful runs. Cross-version runs are Step 7's and the final audit's.
