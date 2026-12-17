@@ -1412,7 +1412,7 @@ Branch `phase4/step6`. Write-up: `docs/phase4/STEP6_STATEFUL.md`. Ledger RL-0068
 - 87 atomic unblocking cases were run; 84 measured SUPPORTED entries were recorded.
 - Revalidation admitted every selected test.
 - 15 stateful tests ran across two selections. They found three harness defects (RL-0069, RL-0070, RL-0073), all fixed with regression tests.
-- The mutation round is in `run-s6-mutation`.
+- Mutation: 6 of 6 detected. One first timed out under host load (INCONCLUSIVE_INFRA, correctly) and was detected on rerun.
 
 **Not run:** the full suite, cross-version and V4/main stateful runs, slow tests, `scripts/check.sh`, STATUS.md.
 

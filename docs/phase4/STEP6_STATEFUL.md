@@ -162,7 +162,7 @@ fixture validation, and the precise expected-rejection match.
 Each fix tightens a model contract or a key, so affected histories are no longer
 generated. The suite was regenerated after each fix.
 
-**Mutation** (`run-s6-mutation`, a deliberately wrong expectation): MUTATION_RESULT.
+**Mutation** (`run-s6-mutation`, a deliberately wrong expectation): 6 of 6 detected (FAIL_CORRECTNESS). One case first came back INCONCLUSIVE_INFRA, a 420 s client timeout while the host was also regenerating the suite; it was graded inconclusive, not as a result, and detected on rerun (`run-s6-mutation-rerun`).
 Limitation: the mutation reaches only the first step's oracle of a history, because
 that step fails and the rest are NOT_RUN. Per-step mutation is left to the final audit
 (Agent C).
