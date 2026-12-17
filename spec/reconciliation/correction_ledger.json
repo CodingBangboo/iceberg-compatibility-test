@@ -1889,14 +1889,14 @@
       ],
       "prior_claim": "DECISIONS T3: 'F02 needs TableMetadata.addSnapshot, which is not public API; F03/F07/F09 have no public writer at any audited ref' (BLOCKED_TECHNICAL). The V4 draft features with no inventory operation (F02 rejection path, F03, F07, F09, F10, F11, F12) had no registered obligation in the suites at all.",
       "current_evidence_or_decision": "MEASURED (javap on the pinned 1.10.1 and main jars): SnapshotParser.fromJson/toJson, TableMetadata.buildFrom, Builder.setBranchSnapshot(Snapshot, String), TableMetadata.nextRowId/lastSequenceNumber and TableOperations.commit/newSnapshotId are all public, so F02's rejection path needs only public API; main's guard is TableMetadata.java line 1265 (bytecode: formatVersion compared with 4, message 'Invalid snapshot timestamp %s: not after parent snapshot %s at %s'). ColumnFile/ColumnFileStruct (F07) and GeoBoundStruct are package-private; main ships public geometry Parquet writers, so F09 is feasible through a helper (an implementation gap, not a blocker).",
-      "resolution": "Helper command snapshot-timestamp (helper v3); V4 variant registry with format-4-only atomic cells (A-P4-13): FORMAT.v4_snapshot_timestamp_ahead/_behind and FORMAT.v4_manifest_layout with adapters; F03, F07 BLOCKED_FIXTURE; F10, F11, F12 KNOWN_UNSUPPORTED (specified, not implemented); F09 NO_ADAPTER (implementation gap, OPEN). ER-FORMAT-V4-001 registers main's guard for main clients (pre_observation).",
+      "resolution": "Helper command snapshot-timestamp (helper v3); V4 variant registry with format-4-only atomic cells (A-P4-13): FORMAT.v4_snapshot_timestamp_ahead/_behind and FORMAT.v4_manifest_layout with adapters; F03, F07 BLOCKED_FIXTURE; F10, F11, F12 KNOWN_UNSUPPORTED (specified, not implemented); F09 first recorded as an implementation gap (NO_ADAPTER), then CLOSED in Step 8 by helper v5 geo-append and the FORMAT.v4_geo_bounds adapter (object-storage oracle incl. main's root manifest). ER-FORMAT-V4-001 registers main's guard for main clients (pre_observation).",
       "affected_artifacts": [
         "v4/V4-operations.json",
         "v4/V4-R01-operation-audit.json",
         "reports/atomic_suite.json"
       ],
       "verification_test": "tests/unit/test_v4_lane.py; tests/unit/test_atomic_suite.py::test_every_inventory_operation_in_every_cell_of_its_scope (variants in V4 cells only); runtime: Step 8 campaign",
-      "status": "OPEN (F09 implementation gap)"
+      "status": "RESOLVED"
     },
     {
       "id": "RL-0082",
@@ -1954,11 +1954,11 @@
       ],
       "prior_claim": "The MAINT/CDC physical observer decodes every manifest with its standard-library Avro reader.",
       "current_evidence_or_decision": "MEASURED: client 1.12.0 x server 1.12.0 at V4, MAINT.rewrite_manifests ended BLOCKED_FIXTURE: 'manifest wg/t/metadata/...-m0.parquet unreadable: not an Avro object container file'. At format 4, 1.12.0 writes Parquet LEAF manifests (V4-F14 corrections_from_execution), so every MAINT/CDC oracle was blind at V4 with a 1.12.0 writer. The verdict was correctly BLOCKED (an observer that cannot see never passes), but the blindness was the harness's. Decoded with plain Spark (no Iceberg on the path), the Parquet entries have the Avro entry schema (status, snapshot_id, data_file{...}), bounds as base64.",
-      "resolution": "Fixed: the observer routes Parquet manifests (PAR1 magic) to one batched read by Spark's built-in Parquet reader in the client container (bytes fetched by the harness, copied in, read as plain files, UTC, microsecond timestamps); rows are normalised to the Avro entry shape (base64 -> bytes -> hex bounds, DATE partition values -> epoch days). The observation records which reader decoded which file. NOT fixed: main's root manifest (no manifest list; snapshot field 'root-manifest') is a different tree; see the V4-R05 ledger.",
+      "resolution": "Fixed: the observer routes Parquet manifests (PAR1 magic) to one batched read by Spark's built-in Parquet reader in the client container (bytes fetched by the harness, copied in, read as plain files, UTC, microsecond timestamps); rows are normalised to the Avro entry shape (base64 -> bytes -> hex bounds, DATE partition values -> epoch days). The observation records which reader decoded which file. Main's root manifest (no manifest list; snapshot field 'root-manifest'; MEASURED schema: tracked-file rows with typed content_stats) is read the same way: tracked rows map to the entry shape, nested manifests under metadata/ are followed and flattened, typed content_stats are carried per file.",
       "affected_artifacts": [
         "artifacts/run-s8-atomic-s1120 (MAINT.rewrite_manifests)"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries; ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4",
+      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries; ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4; ::test_main_root_manifest_rows_project_to_live_files",
       "status": "RESOLVED"
     }
   ],

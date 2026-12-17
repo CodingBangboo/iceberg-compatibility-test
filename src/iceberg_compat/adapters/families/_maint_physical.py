@@ -351,7 +351,8 @@ def observe(ctx, namespace: str, table: str, *, all_snapshots: bool = True) -> d
         "current_snapshot_id": metadata.get("current-snapshot-id"),
         "snapshots": [
             {k: s.get(k) for k in ("snapshot-id", "parent-snapshot-id", "sequence-number",
-                                   "timestamp-ms", "manifest-list", "summary")}
+                                   "timestamp-ms", "manifest-list", "root-manifest",
+                                   "summary")}
             for s in snapshots
         ],
         "refs": metadata.get("refs") or {},
@@ -369,7 +370,18 @@ def observe(ctx, namespace: str, table: str, *, all_snapshots: bool = True) -> d
     lists: dict[str, list[dict]] = {}
     manifests: dict[str, list[dict]] = {}
     parquet: dict[str, tuple[str, bytes]] = {}  # key -> (manifest path, bytes)
+    roots: dict[str, str] = {}  # root-manifest key -> its URI (main, format 4)
     for snap in wanted:
+        root_uri = (next((s for s in snapshots if s.get("snapshot-id") == snap.get("snapshot-id")),
+                         {}) or {}).get("root-manifest") or snap.get("root-manifest")
+        if root_uri and not snap.get("manifest-list"):
+            # Step 8 (RL-0084): main's V4 snapshot has no manifest list; its Parquet root
+            # manifest is the tree, read below with the Parquet leaves.
+            lists[str(snap.get("snapshot-id"))] = [
+                {"manifest_path": root_uri, "content": 0,
+                 "added_snapshot_id": snap.get("snapshot-id"), "root_manifest": True}]
+            roots[key_of(root_uri)] = root_uri
+            continue
         ml_key = key_of(snap.get("manifest-list"))
         if not ml_key:
             obs["errors"].append(f"snapshot {snap.get('snapshot-id')} has no manifest list")
@@ -404,6 +416,15 @@ def observe(ctx, namespace: str, table: str, *, all_snapshots: bool = True) -> d
                 obs["errors"].append(f"manifest {m_key} unreadable: {exc}"[:300])
                 continue
             manifests[e["manifest_path"]] = [_project_entry(r) for r in rows]
+    for r_key, r_uri in roots.items():
+        if r_uri in manifests or r_key in parquet:
+            continue
+        try:
+            parquet[r_key] = (r_uri, fetch_bytes(ctx, r_key))
+        except storage_oracle.StorageError as exc:
+            obs["errors"].append(f"root manifest {r_key} unreadable: {exc}"[:300])
+    if roots:
+        _read_root_trees(ctx, obs, roots, parquet, manifests)
     if parquet:
         try:
             decoded = read_parquet_manifests(ctx, {k: d for k, (_, d) in parquet.items()})
@@ -422,6 +443,88 @@ def observe(ctx, namespace: str, table: str, *, all_snapshots: bool = True) -> d
     obs["manifest_lists"] = lists
     obs["manifests"] = manifests
     return obs
+
+
+def tracked_rows_to_entries(rows: list[dict]) -> list[dict]:
+    """Main's V4 tracked-file rows (MEASURED schema of a root manifest at 3c9c63e:
+    ``tracking{status, snapshot_id, sequence_number, ...}``, ``content_type``,
+    ``location``, ``file_format``, ``record_count``, ``file_size_in_bytes``, typed
+    ``content_stats`` keyed by column name) -> the Avro entry shape. Bounds are typed
+    per column in V4 (V4-F08), not byte maps, so they are carried under ``content_stats``
+    rather than forced into ``lower_bounds``."""
+    out = []
+    for row in rows:
+        tracking = row.get("tracking") or {}
+        out.append({
+            "status": tracking.get("status"),
+            "snapshot_id": tracking.get("snapshot_id"),
+            "sequence_number": tracking.get("sequence_number"),
+            "data_file": {
+                "content": row.get("content_type", 0),
+                "file_path": row.get("location"),
+                "file_format": str(row.get("file_format") or "").upper(),
+                "record_count": row.get("record_count"),
+                "file_size_in_bytes": row.get("file_size_in_bytes"),
+                "sort_order_id": row.get("sort_order_id"),
+            },
+            "content_stats": row.get("content_stats"),
+        })
+    return out
+
+
+def _is_manifest_location(location: str | None) -> bool:
+    return bool(location) and "/metadata/" in location and location.endswith(".parquet")
+
+
+def _read_root_trees(ctx, obs: dict, roots: dict[str, str], parquet: dict,
+                     manifests: dict) -> None:
+    """Read main's root manifests into ``manifests``, one flat file list per root.
+
+    A small table's root folds its data files in directly (MEASURED); a row whose
+    location is itself a Parquet file under metadata/ is a nested manifest, read the
+    same way and flattened into its root, so the live file set is complete either way
+    and no manifest is ever mistaken for a data file.
+    """
+    owner: dict[str, str] = {}  # file key -> the root URI its rows belong to
+    pending: dict[str, tuple[str, bytes]] = {}
+    for key in list(roots):
+        if key in parquet:
+            pending[key] = parquet.pop(key)
+            owner[key] = roots[key]
+            manifests[roots[key]] = []
+    seen: set[str] = set()
+    for _depth in range(4):
+        if not pending:
+            break
+        try:
+            raw = read_parquet_rows(ctx, {k: d for k, (_, d) in pending.items()})
+        except ParquetReadError as exc:
+            obs["errors"].append(f"root manifest tree unreadable: {exc}"[:300])
+            return
+        nested: dict[str, tuple[str, bytes]] = {}
+        for key in pending:
+            seen.add(key)
+            root_uri = owner[key]
+            for row in raw.get(key, []):
+                location = row.get("location")
+                if _is_manifest_location(location):
+                    c_key = key_of(location)
+                    if c_key and c_key not in seen and c_key not in nested:
+                        try:
+                            nested[c_key] = (location, fetch_bytes(ctx, c_key))
+                            owner[c_key] = root_uri
+                        except storage_oracle.StorageError as exc:
+                            obs["errors"].append(f"nested manifest {c_key} unreadable: "
+                                                 f"{exc}"[:300])
+                    continue
+                (entry,) = tracked_rows_to_entries([row])
+                projected = _project_entry(entry)
+                projected["file"]["content_stats"] = entry.get("content_stats")
+                manifests[root_uri].append(projected)
+        pending = nested
+    if pending:
+        obs["errors"].append("root manifest tree deeper than 4 levels; not fully read")
+    obs.setdefault("manifest_reader", {})["root_manifests"] = sorted(roots)
 
 
 class ParquetReadError(Exception):

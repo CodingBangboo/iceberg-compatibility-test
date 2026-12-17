@@ -166,6 +166,115 @@ def _layout_observation(op, obs) -> None:
                 "investigate, not a verdict"}
 
 
+# ---------------------------------------------------------------- V4-F09 geo bounds
+
+GEO_COLUMN = "g"
+#: The two points the helper writes (POINT(1 2), POINT(3 4)) and their bounding box, as
+#: the spec's bound serialisation: x then y, 8-byte little-endian IEEE 754 doubles.
+GEO_POINTS = ((1.0, 2.0), (3.0, 4.0))
+
+
+def _le_xy(x: float, y: float) -> str:
+    import struct
+    return struct.pack("<dd", x, y).hex()
+
+
+GEO_LOWER_HEX = _le_xy(1.0, 2.0)
+GEO_UPPER_HEX = _le_xy(3.0, 4.0)
+
+
+def _geo_effect(state, args):
+    from .families._v3 import _append, _with_column
+    with_g = _with_column(state, GEO_COLUMN, "geometry", None)
+    return _append(with_g, [{"id": 101, "p": "geo", "v": 0, "note": None,
+                             GEO_COLUMN: "POINT (1 2)"},
+                            {"id": 102, "p": "geo", "v": 1, "note": None,
+                             GEO_COLUMN: "POINT (3 4)"}])
+
+
+def _geo_statements(state, args):
+    return [f"{HELPER_PREFIX}geo-append --namespace {state.namespace} "
+            f"--table {state.table_name} --column {GEO_COLUMN}"]
+
+
+def _geo_bounds(op, obs) -> None:
+    """Graded, from object storage only (Spark 3.5 cannot read a geometry table).
+
+    * metadata.json has the geometry column and a new current snapshot;
+    * the helper's data file is live in that snapshot with 2 records (the physical
+      observer: Avro leaves, Parquet leaves via Spark's reader, RL-0084);
+    * its bounds for the geometry field are the points' bounding box, (1, 2) / (3, 4),
+      in the spec's serialisation, wherever the writer release put them: the legacy
+      lower/upper bound maps (stable writers) or the typed geo bounds of main's root
+      manifest (V4-F09).
+    """
+    from .families import _maint_physical as mp
+    meta = op.probe.metadata(op.after.namespace, op.after.table_name) or {}
+    schemas = {s.get("schema-id"): s for s in meta.get("schemas") or []}
+    current = schemas.get(meta.get("current-schema-id")) or {}
+    field = next((f for f in current.get("fields") or [] if f.get("name") == GEO_COLUMN), {})
+    obs.add("geometry column in metadata.json", True,
+            str(field.get("type", "")).startswith("geometry"))
+    helper = {}
+    try:
+        helper = json.loads(getattr(op.run, "stdout", "") or "{}")
+    except ValueError:
+        pass
+    obs.evidence["helper_payload"] = helper
+    data_file = helper.get("data_file")
+    snapshot = snapshot_by_id(meta, meta.get("current-snapshot-id"))
+    obs.evidence["snapshot"] = {k: snapshot.get(k) for k in
+                                ("snapshot-id", "manifest-list", "root-manifest", "summary")}
+    observed = mp.observe(op.probe.ctx, op.after.namespace, op.after.table_name,
+                          all_snapshots=False)
+    obs.evidence["observer_errors"] = observed.get("errors")
+    obs.evidence["manifest_reader"] = observed.get("manifest_reader")
+    live = mp.live_data(observed, meta.get("current-snapshot-id"))
+    entry = live.get(mp.key_of(data_file) or "") or {}
+    obs.add("helper data file live in the current snapshot with 2 records",
+            2, entry.get("record_count"))
+    want = {"lower": GEO_LOWER_HEX, "upper": GEO_UPPER_HEX}
+    stats = (entry.get("content_stats") or {}).get(GEO_COLUMN)
+    if "root-manifest" in snapshot:
+        # V4-F09 on main: typed bounds in the root manifest's content_stats (V4-F08).
+        obs.evidence["typed_geo_stats"] = stats
+        obs.add("main root manifest: typed geo bounds of the geometry column", want,
+                typed_geo_bounds(stats))
+        return
+    fid = str(field.get("id"))
+    obs.add("legacy bound maps: geometry lower/upper = bounding box of the points", want,
+            {"lower": (entry.get("lower_bounds") or {}).get(fid),
+             "upper": (entry.get("upper_bounds") or {}).get(fid)})
+
+
+def _xy_hex(value) -> str | None:
+    """A geometry bound as the spec's serialisation (x then y, LE doubles), whatever
+    representation the reader returned: a struct with x/y, a list, or base64 bytes."""
+    import base64
+    import struct
+    if isinstance(value, dict) and "x" in value and "y" in value:
+        return struct.pack("<dd", float(value["x"]), float(value["y"])).hex()
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        return struct.pack("<dd", float(value[0]), float(value[1])).hex()
+    if isinstance(value, str):
+        try:
+            return base64.b64decode(value)[:16].hex()
+        except ValueError:
+            return None
+    return None
+
+
+def typed_geo_bounds(stats) -> dict | None:
+    """``content_stats[<geometry column>]`` -> {"lower", "upper"} hex, or None."""
+    if not isinstance(stats, dict):
+        return None
+    lower = next((stats[k] for k in ("lower_bound", "geo_lower", "lower") if k in stats), None)
+    upper = next((stats[k] for k in ("upper_bound", "geo_upper", "upper") if k in stats), None)
+    if lower is None and upper is None:
+        return None
+    return {"lower": _xy_hex(lower), "upper": _xy_hex(upper)}
+
+
 def _append_one(state, args):
     return with_rows(state, rows_of(state) + [{"id": 9, "p": "v4", "v": 90, "note": "layout"}],
                      "append")
@@ -186,6 +295,11 @@ SPECS = (
         fixture=NONE, helper=True, schema_agnostic=True,
         reject_checks=(_no_new_snapshot,),
         tags=("format_evolution",), evidence=AUDIT + " V4-F02 (rejection path, D-P4-4)",
+    ),
+    OpSpec(
+        "FORMAT.v4_geo_bounds", _geo_statements, _geo_effect, (_geo_bounds,),
+        fixture=NONE, helper=True, schema_agnostic=True,
+        tags=("format_evolution",), evidence=AUDIT + " V4-F09 (D-P4-4)",
     ),
     OpSpec(
         "FORMAT.v4_manifest_layout",

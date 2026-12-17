@@ -112,11 +112,19 @@
       "operation_id": "FORMAT.v4_geo_bounds",
       "category": "FORMAT",
       "feature": "V4-F09",
-      "behavior": "Typed geo_lower/geo_upper bounds (GeoBoundStruct) in a format-4 manifest written by main",
-      "disposition": {
-        "status": "NO_ADAPTER",
-        "evidence": "IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could create a format-4 table with a geometry column through the catalog API, write WKB values with the generic Parquet writer, and append the file, letting main's RootManifestProducer aggregate typed geo bounds (GeoBoundStruct is package-private, but it would be written by Iceberg itself, not by the helper). Spark 3.5 has no geometry type, so the oracle cannot be a Spark read of the table: it would read the root manifest object directly (copied out of object storage and read with Spark's own Parquet reader; the venv has no pyarrow). Feasible; not built in Step 8.",
-        "source": "v4/V4-R01-feature-audit.json V4-F09; unzip -l infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar"
+      "behavior": "Add a geometry column and append one Parquet data file with POINT(1 2) and POINT(3 4) through the pinned fixture helper (public Iceberg API); read the file's geometry bounds back from object storage",
+      "role": "V4-F09: main writes typed geo bounds (GeoBoundStruct, package-private) into the root manifest's content_stats; stable releases write the legacy bound maps. Spark 3.5 has no geometry type, so the helper writes and every oracle reads object storage only (Avro and Parquet manifests through the physical observer; main's root manifest included, RL-0084)",
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "helper_command": "geo-append --column g",
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "geometry column in metadata.json",
+          "the helper's data file live in the current snapshot with 2 records",
+          "its geometry bounds = the points' bounding box, x/y little-endian doubles: typed content_stats on a main writer (V4-F09), legacy bound maps on a stable writer"
+        ]
       }
     },
     {

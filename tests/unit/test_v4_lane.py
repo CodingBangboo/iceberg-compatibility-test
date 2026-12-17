@@ -333,3 +333,29 @@ def test_observer_routes_parquet_manifests_away_from_the_avro_decoder(monkeypatc
     assert obs["errors"] == []
     assert list(seen) == ["wg/t/metadata/x-m0.parquet"]
     assert obs["manifests"]["s3://warehouse/wg/t/metadata/x-m0.parquet"][0]["file"]["file_path"] == "s3://d"
+
+
+def test_main_root_manifest_rows_project_to_live_files():
+    """MEASURED row shape of main's V4 root manifest (3c9c63e): tracked files with typed
+    content_stats; the projection must feed live_files like any manifest entry."""
+    from iceberg_compat.adapters.families import _maint_physical as mp
+    row = {"tracking": {"status": 1, "snapshot_id": 53, "sequence_number": 2,
+                        "file_sequence_number": 2, "first_row_id": 2},
+           "content_type": 0, "location": "s3://warehouse/n/t/data/00000-2-a.parquet",
+           "file_format": "parquet", "record_count": 1, "file_size_in_bytes": 1030,
+           "content_stats": {"id": {"lower_bound": 3, "upper_bound": 3, "value_count": 1,
+                                    "null_value_count": 0}},
+           "tight_stats": False, "sort_order_id": 0, "split_offsets": [4]}
+    (entry,) = mp.tracked_rows_to_entries([row])
+    projected = mp._project_entry(entry)
+    assert projected["status"] == 1 and projected["snapshot_id"] == 53
+    assert projected["sequence_number"] == 2
+    assert projected["file"] == {"content": 0, "file_path": row["location"],
+                                 "file_format": "PARQUET", "record_count": 1,
+                                 "file_size_in_bytes": 1030, "sort_order_id": 0}
+    obs = {"metadata": {"current_snapshot_id": 53},
+           "manifest_lists": {"53": [{"manifest_path": "s3://r", "root_manifest": True}]},
+           "manifests": {"s3://r": [projected]}}
+    assert list(mp.live_data(obs)) == ["n/t/data/00000-2-a.parquet"]
+    assert not mp._is_manifest_location(row["location"])
+    assert mp._is_manifest_location("s3://warehouse/n/t/metadata/leaf-1.parquet")

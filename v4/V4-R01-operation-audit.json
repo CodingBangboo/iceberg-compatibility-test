@@ -13,7 +13,7 @@
    "path": "v4/V4-operations.json",
    "present": true,
    "operations": 10,
-   "sha256": "1023ffba9f51a0360d6cda9f54d2650218de85743b34520df92fb2ed32185a32"
+   "sha256": "132a27f82fc76742e74b29aae61d6d26abfb4de6baa640ccc6753fc39187e89b"
   },
   "expected_rejections": "spec/expected_rejections/",
   "measured_evidence": [
@@ -62,43 +62,43 @@
   "by_path_class": {
    "manifest_rewrite": 1,
    "metadata_commit": 24,
-   "no_case": 24,
+   "no_case": 23,
    "no_success_model": 30,
    "read_only": 95,
-   "snapshot_append": 48,
+   "snapshot_append": 49,
    "snapshot_metadata": 26,
    "snapshot_remove_or_rewrite": 67,
    "table_create": 9
   },
   "probe_standing_by_kind": {
-   "stable/stable": 270,
-   "stable/main": 270,
-   "main/stable": 270,
-   "main/main": 270
+   "stable/stable": 271,
+   "stable/main": 271,
+   "main/stable": 271,
+   "main/main": 271
   },
   "classification_by_kind": {
    "stable/stable": {
     "implemented_in_stable": 264,
-    "no_case": 24,
+    "no_case": 23,
     "unresolved": 3,
     "expected_negative_contract": 30,
-    "main_only_feature_absent_in_stable": 3
+    "main_only_feature_absent_in_stable": 4
    },
    "stable/main": {
-    "involves_main": 267,
-    "no_case": 24,
+    "involves_main": 268,
+    "no_case": 23,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/stable": {
-    "involves_main": 267,
-    "no_case": 24,
+    "involves_main": 268,
+    "no_case": 23,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/main": {
-    "involves_main": 267,
-    "no_case": 24,
+    "involves_main": 268,
+    "no_case": 23,
     "unresolved": 3,
     "expected_negative_contract": 30
    }
@@ -106,9 +106,9 @@
   "static_claims_before_step8": {
    "adopted_format_claim_carried_into_v4": 144,
    "expected_negative_contract": 22,
-   "no_case": 24,
+   "no_case": 23,
    "no_claim": 3,
-   "no_standing": 131
+   "no_standing": 132
   },
   "operations_with_measured_v4_evidence": 5,
   "operations_with_fixture_production_hazard_on_main": 29,
@@ -4666,35 +4666,49 @@
     "feature": "V4-F09",
     "cells": "format 4 only (V4-R03)"
    },
+   "static_claim": {
+    "before_step8": "no_standing",
+    "detail": "evidenced_formats was (1, 2, 3): no claim and no probe at V4, so every V4 cell was a permanent BLOCKED_CAPABILITY_UNKNOWN"
+   },
    "v4_path": {
-    "class": "no_case",
-    "detail": "NO_ADAPTER: IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could ",
-    "bindings_at_v4": 0
+    "class": "snapshot_append",
+    "detail": "the atomic case (fixture production and operation) commits snapshot(s) ['append']; rows only added",
+    "bindings_at_v4": 1
    },
    "standing": {
     "stable/stable": {
-     "probe": false,
-     "classification": "no_case",
-     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+     "probe": true,
+     "classification": "main_only_feature_absent_in_stable",
+     "reason": "the stable releases implement the commit path but not the main-only draft feature (V4-F01, V4-F09, V4-F14); the probe measures what a stable release does without it (expected: not enforced; never a V4 conformance claim)"
     },
     "stable/main": {
-     "probe": false,
-     "classification": "no_case",
-     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F09, V4-F14); outcome to be measured"
     },
     "main/stable": {
-     "probe": false,
-     "classification": "no_case",
-     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F05, V4-F08, V4-F09, V4-F14); outcome to be measured"
     },
     "main/main": {
-     "probe": false,
-     "classification": "no_case",
-     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F05, V4-F08, V4-F09, V4-F14); outcome to be measured"
     }
    },
    "features": {
     "stable/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "stable client: 1.12.0 writes Parquet LEAF manifests under an Avro manifest list; 1.10.x and 1.11.0 write Avro at both layers (measured, V4-R05 corrections_from_execution)",
+      "classification": "implemented_in_stable"
+     },
      {
       "feature": "V4-F09",
       "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
@@ -4703,6 +4717,21 @@
     ],
     "stable/main": [
      {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "stable client: 1.12.0 writes Parquet LEAF manifests under an Avro manifest list; 1.10.x and 1.11.0 write Avro at both layers (measured, V4-R05 corrections_from_execution)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the main REST server applies the AddSnapshot update with the monotonic-timestamp check",
+      "classification": "implemented_on_main_only"
+     },
+     {
       "feature": "V4-F09",
       "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
       "classification": "implemented_on_main_only"
@@ -4710,12 +4739,62 @@
     ],
     "main/stable": [
      {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "main client commits through RootManifestProducer: a Parquet root manifest, no manifest list",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "Parquet manifests (main writer)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "typed content stats aggregated by the main writer",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "main enforces a strictly increasing snapshot timestamp (an ordinary commit satisfies it)",
+      "classification": "implemented_on_main_only"
+     },
+     {
       "feature": "V4-F09",
       "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
       "classification": "implemented_on_main_only"
      }
     ],
     "main/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "main client commits through RootManifestProducer: a Parquet root manifest, no manifest list",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "Parquet manifests (main writer)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "typed content stats aggregated by the main writer",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "main enforces a strictly increasing snapshot timestamp (an ordinary commit satisfies it)",
+      "classification": "implemented_on_main_only"
+     },
      {
       "feature": "V4-F09",
       "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
