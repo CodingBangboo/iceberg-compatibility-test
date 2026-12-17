@@ -564,7 +564,7 @@ WG-07/WG-10 tests keep an UNKNOWN-capability fixture.
 
 | | |
 |---|---|
-| **State** | `APPROVED` |
+| **State** | `SUPERSEDED` by D19 (the exclusion flag and the per-family default cap are gone; the text below is kept as decided) |
 | **Decided by** | User, 2026-12-16 |
 
 Adapters grow the bounded search past enumeration (Batch B: 10.7k → 708k histories at
@@ -583,7 +583,7 @@ The stopgap is a coverage bound and must be reported as one, never as full cover
 
 | | |
 |---|---|
-| **State** | `APPROVED` |
+| **State** | `SUPERSEDED` by D19 (the text below is kept as decided) |
 | **Decided by** | User, 2026-12-16 |
 | **Continues** | D17 (stopgap now; coverage-guided search in Step 6) |
 
@@ -610,6 +610,73 @@ admission. The options are few admitted plans, a full probe sweep at Phase 5 sca
 targeted probes of the operations the curated and pattern histories use on the cells
 chosen for Steps 6–7. Step 6 harness work: `schema_merge_*`, nested-value comparison in
 the row oracle, and fixture recipes (after the slow-tests branch merges).
+
+---
+
+## D19 — Every adapter is eligible for the search; growth is bounded by budget, priority and justified pruning
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented (branch `phase4/stateful-coverage`) |
+| **Decided by** | User, 2026-12-16 |
+| **Supersedes** | D17, D18 (the blanket `search_excluded` flag and the MAINT/CDC one-step default) |
+
+The decision, quoted:
+
+> "We approve limiting the number of generated histories, but not arbitrarily
+> excluding operation types from the search. Review the 171 excluded adapters. Make
+> all adapters with valid state semantics eligible for coverage-guided exploration.
+> Control combinatorial growth through search budgets, prioritization, and justified
+> pruning rather than blanket adapter exclusions. Do not assume operation variants
+> are compatibility-equivalent without evidence. Record genuine modeling limitations
+> and unexplored coverage explicitly in the ledger."
+
+Its follow-up, the same day, quoted:
+
+> "For the coverage-guided history search, target 30–60 seconds per root-format
+> combination, approximately 4–8 minutes total, with a configurable 15-minute hard
+> timeout. Benchmark one root-format combination first and calibrate a deterministic
+> exploration budget based on measured throughput. Do not require exhaustive
+> adjacent-pair coverage. Prioritize operation diversity, the six mandatory workload
+> patterns, and meaningful operation interactions. Also report coverage separately
+> for explored histories and the final histories selected by max_workloads. Ensure
+> that the search budget is proportionate to the number of workloads ultimately
+> selected. Keep all 318 adapters eligible subject to valid state semantics."
+
+**What it means in the code.**
+
+- No adapter carries an exclusion flag; all 318 READY adapters are eligible.
+- *Justified pruning* is per state, never per operation type: an adapter's
+  `model_contract` says why its statements, fixture or oracle would not mean what its
+  model predicts in that state, under a declared class
+  (`adapters/contracts.py`). A step whose successor is not modelled may only end a
+  history (`successor_limitation`). Every pruned step is counted by class and
+  operation. No contract prunes any adapter at its atomic root.
+- *Search*: coverage-guided (`planner/coverage_search.py`), steered by the six
+  pattern predicates (`planner/patterns.py`, classified from model effects, not
+  tags), then operation diversity, then meaningful interactions (an ordered family
+  pair whose first step changed state), then operation-level interactions, which
+  only spend leftover budget and are not a completion criterion.
+- *Budget*: deterministic. Histories kept per root × format =
+  `histories_per_selected` (130) × `max_workloads`; evaluations per root × format =
+  `max_evaluations` (1.4M, a backstop calibrated to under about 60 s on the reference machine);
+  saturation after 60 histories with no new goal; `hard_timeout_s` (900) as a
+  wall-clock safety net, reported if hit. Exhaustive DFS remains as
+  `search_mode="exhaustive"` for small explicit bounds.
+- *Selection*: the plan keeps the `max_workloads` histories per format that cover
+  the most goals, no longer the first N by identity hash. Coverage is reported for
+  the explored and the selected histories separately.
+- *Operation variants are not merged*: identity stays the exact sequence; nothing
+  is deduplicated by final state or by family.
+
+**Variants not taken.** Keeping the exclusion and lifting it adapter by adapter
+(rejected by the decision); exhaustive enumeration (10^8 histories at depth 4,
+RL-A-010); random sampling (non-deterministic, and the guide forbids silent
+sampling of mandatory cases).
+
+Ledger: RL-0044 (decision), RL-0045–RL-0049 (model defects found by the review),
+RL-0050 (modelling limitations and unexplored coverage, OPEN). Record:
+`spec/reconciliation/search_coverage.json`. Write-up: `docs/phase4/STEP6_SEARCH.md`.
 
 ---
 

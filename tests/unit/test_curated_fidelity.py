@@ -40,13 +40,24 @@ def test_only_faithful_interactions_compile(loaded):
 
     The Batch A merge adds two more, also checked for intent: INT.purge_new_server
     (base fixture; TABLE.purge's oracle asserts only the files the table referenced are
-    removed) and INT.schema_rename_read (rename v -> value bound through the explicit
-    declared_parameter_map; READ.metadata_projection must return the original v values
-    under the new name)."""
+    removed) and INT.schema_rename_read, which D19 withdrew again: see
+    `test_schema_rename_read_is_retained_by_its_target_contract`."""
     _, workloads, _ = loaded
     assert sorted(w.origin_ids[0] for w in workloads) == [
         "INT.failed_merge", "INT.int_promotion", "INT.purge_new_server",
-        "INT.rollback_after_new_write", "INT.schema_drop_readd", "INT.schema_rename_read"]
+        "INT.rollback_after_new_write", "INT.schema_drop_readd"]
+
+
+def test_schema_rename_read_is_retained_by_its_target_contract(loaded):
+    """D19 (RL-0045). The target READ.metadata_projection builds its own evolved_schema
+    fixture (RENAME COLUMN v TO value, ADD COLUMN extra) after the history has already
+    renamed v, so it would fail as BLOCKED_FIXTURE rather than test the interaction.
+    Its base-column contract now says so; the interaction is retained, not dropped."""
+    _, _, rejections = loaded
+    rejection = rejections["INT.schema_rename_read"]
+    assert _classes(rejection) == {"MODEL_CONTRACT"}
+    assert rejection["blockers"][0]["detail"].startswith("SCHEMA_BINDING:")
+    assert rejection["validated_prefix"] == ["SCHEMA.rename_top(from=v,to=value)"]
 
 
 def test_int_promotion_compiles_with_its_beyond_int_values(loaded):

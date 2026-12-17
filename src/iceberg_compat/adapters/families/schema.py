@@ -867,9 +867,6 @@ class SchemaMerge(EvolutionAdapter):
     minimum_format = 1
     claim_reason = "documented Spark DataFrame schema merge (write.spark.accept-any-schema + mergeSchema)"
     claim_evidence = MERGE_DOC
-    #: New adapters stay out of the generated-history search (D17/D18: the search
-    #: budget is unchanged until Step 6); atomic and curated obligations are unaffected.
-    search_excluded = True
 
     def __init__(self, operation_id: str, kind: str) -> None:
         self.operation_id = operation_id
@@ -898,6 +895,12 @@ class SchemaMerge(EvolutionAdapter):
             return Decision(Applicability.EXPECTED_NEGATIVE,
                             "an extra source column without schema merge: reject, table unchanged")
         return Decision(Applicability.APPLICABLE)
+
+    def model_contract(self, state, args) -> str | None:
+        """D19: the DataFrame is built with the base types (id INT NOT NULL, p, v,
+        note); after a type change its write would mean something else."""
+        from .. import contracts
+        return contracts.base_schema_violation(state, prefix=True)
 
     def _with_fixture(self, state):
         if self.kind == "disabled":

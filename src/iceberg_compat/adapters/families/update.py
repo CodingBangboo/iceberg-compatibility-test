@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ._dataplane import (
     AUX_NESTED,
+    needs_row_change,
     BRANCH,
     COLS,
     NESTED_ROWS,
@@ -54,6 +55,7 @@ def updated(match, changes: dict):
     return effect
 
 
+@needs_row_change
 def _moved_partition(op, obs):
     _, _meta, new = _diff(op)
     parts = sorted({k.split("/data/", 1)[-1].split("/", 1)[0] for k in new["data"]})

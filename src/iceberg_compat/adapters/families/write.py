@@ -18,10 +18,12 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Iterable
 
+from .. import contracts
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq, _literal
 from ._dataplane import (
     BRANCH,
     COLS,
+    EVOLVED_ROWS,
     SPARK_DOCS,
     DataPlaneAdapter,
     Disposition,
@@ -238,6 +240,21 @@ def _history_retained(op, obs):
 
 
 REPLACEMENT = (row(70, "r", 700, "replaced"), row(71, "r", 710, None))
+
+
+def _fixture_rows(state) -> list[dict]:
+    """The rows `EVOLVED_PARTITION` appended (the newest ones, in the new spec)."""
+    return rows_of(state)[-len(EVOLVED_ROWS):]
+
+
+def _spec0_rows(state) -> list[dict]:
+    return rows_of(state)[:-len(EVOLVED_ROWS)]
+
+
+#: D19: replace() / createOrReplace() reset what the model does not track.
+_REPLACE_LIMIT = contracts.reason(
+    "REPLACE_RESETS", "the replacement's schema comes from the DataFrame (BASE_SCHEMA "
+    "nullability), and its partition spec and sort order are reset")
 DF_CREATED = "ba_dfcreate"
 
 
@@ -348,9 +365,12 @@ SPECS = (
         lambda s, a: ["SET spark.sql.sources.partitionOverwriteMode=dynamic",
                       f"INSERT OVERWRITE {fq(s)} VALUES (94, 'a', 940, 'ms')"],
         # Dynamic overwrite replaces the touched partition OF THE CURRENT SPEC: the
-        # spec-1 file for p='a' (row 5) is replaced; the spec-0 files (unpartitioned,
-        # rows 1-4) are a different partition tuple and are not touched.
-        lambda s, a: with_rows(s, [r for r in rows_of(s) if not (r["p"] == "a" and r["id"] >= 5)]
+        # spec-1 file for p='a' (the fixture's row 5) is replaced; every row written
+        # before the fixture is in spec 0 (the fixture needs an unpartitioned table)
+        # and is a different partition tuple, so it is not touched. D19: the model
+        # selects the fixture's own rows (the last ones appended) rather than "id >= 5",
+        # which held only at the base root.
+        lambda s, a: with_rows(s, _spec0_rows(s) + [r for r in _fixture_rows(s) if r["p"] != "a"]
                                + [row(94, "a", 940, "ms")], "overwrite"),
         (main_rows(),), fixture=EVOLVED_PARTITION, minimum_format=1,
         **_claim("dynamic overwrite after partition evolution (current-spec partitions)"),
@@ -382,6 +402,7 @@ SPECS = (
         ],
         lambda s, a: with_rows(s, [dict(r) for r in REPLACEMENT], "overwrite"),
         (main_rows(), _uuid_of("t"), _history_retained), minimum_format=1, dataframe=True,
+        successor_limitation=_REPLACE_LIMIT,
         **_claim("DataFrameWriterV2 replace", DOC_DF),
     ),
     OpSpec(
@@ -392,6 +413,7 @@ SPECS = (
         ],
         lambda s, a: with_rows(s, [dict(r) for r in REPLACEMENT], "overwrite"),
         (main_rows(), _uuid_of("t"), _history_retained), minimum_format=1, dataframe=True,
+        successor_limitation=_REPLACE_LIMIT,
         **_claim("DataFrameWriterV2 createOrReplace", DOC_DF),
     ),
     OpSpec(
@@ -502,9 +524,9 @@ CONDITIONAL_OVERWRITE_DF = OpSpec(
 )
 
 
-#: D16's real DataFrame adapter is a NEW implementation: like Batch A's other new
-#: adapters it is outside the bounded search (D17). Its model assumes column `p`,
-#: which the search can rename or drop (KeyError: 'p', RL-0041).
+#: D16's real DataFrame adapter. It names column `p`, which the search can rename or
+#: drop (KeyError: 'p', RL-0041); since D19 its base-column contract (SCHEMA_BINDING)
+#: keeps it out of exactly those states instead of out of the search.
 _CONDITIONAL_OVERWRITE = DataPlaneAdapter(CONDITIONAL_OVERWRITE_DF)
 
 DISPOSITIONS: tuple[Disposition, ...] = ()

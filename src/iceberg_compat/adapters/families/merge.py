@@ -12,6 +12,7 @@ from __future__ import annotations
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq
 from ._dataplane import (
     AUX_TYPED,
+    needs_row_change,
     BRANCH,
     COLS,
     SPARK_DOCS,
@@ -125,6 +126,18 @@ def _set(rows, id_, **changes):
     return [dict(r, **changes) if r["id"] == id_ else r for r in rows]
 
 
+def _not_matched(rows, source_rows) -> list[dict]:
+    """Source rows with no target row of the same id (``ON t.id = s.id``).
+
+    D19: the models below used to append their insert rows unconditionally, which
+    holds only where the key is absent, as at the base root. In a generated history
+    the key may already exist (an earlier MERGE inserted it) or a matched key may be
+    gone (an earlier delete), so WHEN NOT MATCHED is modelled as Spark evaluates it.
+    The base-root predictions are unchanged."""
+    present = {r["id"] for r in rows}
+    return [dict(r) for r in source_rows if r["id"] not in present]
+
+
 UPD = (row(2, "a", 200, "upd"),)
 INS = (row(7, "c", 70, "ins"),)
 
@@ -142,6 +155,7 @@ def _mode_merge(mode: str):
     ]
 
 
+@needs_row_change
 def _moved_partition(op, obs):
     _, _meta, new = _diff(op)
     parts = sorted({k.split("/data/", 1)[-1].split("/", 1)[0] for k in new["data"]})
@@ -168,7 +182,7 @@ SPECS = (
     OpSpec(
         "MERGE.insert",
         lambda s, a: [merge(fq(s), UPD + INS, "WHEN NOT MATCHED THEN INSERT *")],
-        model(lambda rows: rows + [dict(r) for r in INS]),
+        model(lambda rows: rows + _not_matched(rows, UPD + INS)),
         (main_rows(),), minimum_format=1, claim="MERGE ... WHEN NOT MATCHED THEN INSERT",
         evidence=DOC,
     ),
@@ -193,7 +207,7 @@ SPECS = (
                             "WHEN MATCHED THEN UPDATE SET v = s.v, note = s.note "
                             "WHEN NOT MATCHED THEN INSERT *")],
         model(lambda rows: _set([r for r in rows if r["id"] != 2], 3, v=300, note="upd")
-              + [dict(r) for r in INS]),
+              + _not_matched(rows, (row(2, "a", 0, "del"), row(3, "b", 300, "upd")) + INS)),
         (main_rows(),), minimum_format=1, claim="MERGE with delete, update and insert clauses",
         evidence=DOC,
     ),
@@ -218,7 +232,9 @@ SPECS = (
         "MERGE.conditional_insert",
         lambda s, a: [merge(fq(s), (row(7, "c", 70, "in"), row(8, "c", -1, "out")),
                             "WHEN NOT MATCHED AND s.v > 0 THEN INSERT *")],
-        model(lambda rows: rows + [row(7, "c", 70, "in")]),
+        model(lambda rows: rows + [r for r in _not_matched(rows, (row(7, "c", 70, "in"),
+                                                                 row(8, "c", -1, "out")))
+                                   if r["v"] > 0]),
         (main_rows(),), minimum_format=1, claim="MERGE with a conditional NOT MATCHED clause",
         evidence=DOC,
     ),
@@ -284,7 +300,8 @@ SPECS = (
                             "WHEN NOT MATCHED THEN INSERT *")],
         # Rows 1 (equality-deleted) and 2 (position-deleted / DV) are gone, so source
         # row 1 is NOT matched and is inserted fresh; row 2 must not come back.
-        model(lambda rows: _set(rows, 3, v=333, note="upd") + [row(1, "a", 111, "res")]),
+        model(lambda rows: _set(rows, 3, v=333, note="upd")
+              + _not_matched(rows, (row(1, "a", 111, "res"), row(3, "b", 333, "upd")))),
         (main_rows(),), fixture=MIXED_DELETED, minimum_format=2,
         claim="MERGE over existing position/equality deletes", evidence=DOC,
     ),

@@ -31,11 +31,13 @@ different physical result depending on layout. Every copy-on-write or merge-on-r
 operation here first rewrites the table into a single data file (``single_file``) and
 validates that layout, and its oracle asserts the representation that follows.
 
-**Search.** These adapters return no `parameter_domain` (so the bounded DFS does not
-expand them: with ~120 more adapters the default depth-4 search would grow from ~10^4
-to ~10^8 histories) and give their bindings through `atomic_bindings`, which the
-atomic probes use (`iceberg-compat execute --operation`). Enabling them in the
-stateful search is a Step 6 coverage-policy decision.
+**Search (D19).** Every adapter here takes part in the generated-history search.
+Where its statements, fixture or oracle hold is stated per state by `model_contract`
+(``adapters/contracts.py``): the base-column binding, each fixture component's
+precondition (`FIXTURE_COMPONENTS`), and the row change a physical oracle needs. A
+step whose successor is not modelled declares ``OpSpec.successor_limitation`` and
+may only end a history. Growth is bounded by the coverage-guided search's budget
+(``planner/workloads.py``), not by excluding adapters.
 """
 
 from __future__ import annotations
@@ -52,11 +54,12 @@ from ...oracles import storage as storage_oracle
 from ...planner.state import (
     ArtifactExpectation,
     PlanningState,
+    SchemaField,
     SchemaModel,
     TableState,
     TypedMultiset,
 )
-from .. import spark
+from .. import contracts, spark
 from ..base import (
     Applicability,
     BaseAdapter,
@@ -448,9 +451,27 @@ def fx_partitioned(fr: FixtureRun) -> bool:
     return not fr.failed
 
 
+def add_partition_field(state: PlanningState, column: str, transform: str) -> PlanningState:
+    """``ALTER TABLE ... ADD PARTITION FIELD`` in the model, through Batch B's
+    evolution state, so spec ids, partition field ids and the default name agree with
+    what the evolution adapters predict for any later step (D19; before, only the
+    bare `PartitionModel` moved and a later PART/SCHEMA oracle in the same history
+    would have asserted a stale default spec id)."""
+    from ._evolution import current_spec, field_id, new_partition_field, set_spec
+    from .part import _default_add_name
+
+    table = state.table
+    fmt = table.format_version
+    source = field_id(table, column)
+    if source is None:  # pragma: no cover - excluded by the base-column contract
+        raise ValueError(f"no column {column!r} to partition by")
+    name = _default_add_name(column, transform)
+    new = new_partition_field(table, name, transform, source, fmt)
+    return state.with_table(set_spec(table, current_spec(table) + (new,), fmt))
+
+
 def model_partitioned(state: PlanningState, args: dict) -> PlanningState:
-    table = replace(state.table, partition_spec=state.table.partition_spec.evolve("p", "identity"))
-    return with_snapshot(state.with_table(table), "overwrite")
+    return with_snapshot(add_partition_field(state, "p", "identity"), "overwrite")
 
 
 EVOLVED_ROWS = (row(5, "a", 50, "e5"), row(6, "b", 60, "e6"))
@@ -474,9 +495,8 @@ def fx_evolved_partition(fr: FixtureRun) -> bool:
 
 
 def model_evolved_partition(state: PlanningState, args: dict) -> PlanningState:
-    table = replace(state.table, partition_spec=state.table.partition_spec.evolve("p", "identity"))
-    return with_rows(state.with_table(table), rows_of(state) + [dict(r) for r in EVOLVED_ROWS],
-                     "append")
+    state = add_partition_field(state, "p", "identity")
+    return with_rows(state, rows_of(state) + [dict(r) for r in EVOLVED_ROWS], "append")
 
 
 EVOLVED_SCHEMA_ROW = {"id": 5, "p": "b", "value": 50, "note": "n5", "extra": "e5"}
@@ -810,6 +830,169 @@ class Fixture:
 NONE = Fixture("none", lambda fr: True)
 
 
+# ----------------------------------------------------------------------------
+# D19: the contract of each fixture component (by its canonical name)
+# ----------------------------------------------------------------------------
+# A composite fixture is named "a+b+..."; each component's rule is checked on the
+# PRE-fixture state (none of the components below changes what a later component's
+# rule reads). A component with no entry here is an error at import time, so a new
+# fixture cannot enter the search without a declared contract.
+
+def _rule_unpartitioned_with_rows(state, name):
+    return (contracts.unpartitioned_violation(state, f"fixture {name!r}")
+            or contracts.rows_violation(state, f"fixture {name!r}"))
+
+
+def _rule_rows(state, name):
+    return contracts.rows_violation(state, f"fixture {name!r}")
+
+
+def _rule_base_root(state, name):
+    from ._history import is_base_root
+    if is_base_root(state):
+        return None
+    return contracts.reason("BASE_ROOT_ONLY", f"fixture {name!r} binds the base root's "
+                            "first two snapshots; this state is not the seeded base root")
+
+
+def _rule_ref_free(ref: str):
+    def rule(state, name):
+        if state.table.current_snapshot is None:
+            return contracts.reason("NEEDS_ROWS", f"fixture {name!r} creates ref {ref!r} "
+                                    "at main's snapshot; the table has no snapshot")
+        if ref in dict(state.table.refs):
+            return contracts.reason("NAME_IN_USE", f"fixture {name!r} creates ref {ref!r}, "
+                                    "which already exists in this history")
+        return None
+    return rule
+
+
+def _rule_table_name_free(state, name):
+    """``absent:<t>`` drops <t>; ``two_tables`` creates ba_other: never the table
+    under test (a renamed one would be dropped by its own fixture)."""
+    target = name.split(":", 1)[1] if name.startswith("absent:") else AUX_OTHER
+    if state.table_name == target:
+        return contracts.reason("NAME_IN_USE", f"fixture {name!r} owns table {target!r}, "
+                                "which is the table under test in this state")
+    return None
+
+
+def _rule_namespace_free(state, name):
+    """``namespaces:a,b`` / ``namespace x`` drop and recreate their namespaces."""
+    owned = name.split(":", 1)[1].split(",") if ":" in name else [name.split(" ", 1)[1]]
+    if any(state.namespace == o or state.namespace.startswith(o + ".") for o in owned):
+        return contracts.reason("NAME_IN_USE", f"fixture {name!r} resets namespace(s) "
+                                f"{owned}, which hold the table under test in this state")
+    return None
+
+
+def _rule_mor_delete(state, name):
+    """``mor_delete(id = N)``: a position delete / DV needs a row to mask and a row to
+    keep (deleting every row of the single file is a metadata delete, F-03)."""
+    inner = name[len("mor_delete("):-1]
+    column, value = (part.strip() for part in inner.split("="))
+    value = int(value) if value.lstrip("-").isdigit() else value.strip("'")
+    rows = rows_of(state)
+    hit = sum(1 for r in rows if r.get(column) == value)
+    if hit == 0 or hit == len(rows):
+        return contracts.reason("NO_PHYSICAL_CHANGE", f"fixture {name!r} needs a row with "
+                                f"{column} = {value!r} and another row; the model has "
+                                f"{hit} of {len(rows)} matching")
+    return None
+
+
+def _rule_any_snapshot(state, name):
+    if state.table.snapshot_history:
+        return None
+    return contracts.reason("NEEDS_ROWS", f"fixture {name!r} needs data files referenced "
+                            "by a snapshot; the table has no snapshot")
+
+
+#: (component-name prefix, touches the table under test?, rule or None).
+#: The first matching prefix wins, so longer prefixes come first.
+FIXTURE_COMPONENTS: tuple[tuple[str, bool, Callable | None], ...] = (
+    ("none", False, None),
+    ("absent:", False, _rule_table_name_free),
+    ("namespaces:", False, _rule_namespace_free),
+    ("namespace ", False, _rule_namespace_free),
+    ("typed", False, None),
+    ("nested", False, None),
+    ("two_tables", False, _rule_table_name_free),
+    ("target pointer", False, None),
+    ("absent target", True, None),   # TABLE.create_empty's hooks: drops the target
+    ("props:", True, None),
+    ("snapshot id of a ref, or the first snapshot", True, None),  # contract on the spec
+    ("capture tables", False, None),
+    ("unregistered", True, None),
+    ("referenced data files", True, _rule_any_snapshot),
+    ("property ", True, None),
+    ("avro files", True, _rule_rows),
+    ("orc files", True, _rule_rows),
+    ("parquet files", True, _rule_rows),
+    ("sorted", True, None),
+    ("branched", True, _rule_ref_free(BRANCH)),
+    ("main_diverged", True, None),
+    ("wap", True, None),
+    ("tagged", True, _rule_ref_free(TAG)),
+    ("history", True, _rule_base_root),
+    ("expired", True, _rule_base_root),
+    ("append", True, None),   # only after "history" (base root)
+    ("delete", True, None),   # only after "history" (base root)
+    ("single_file(", True, _rule_unpartitioned_with_rows),
+    ("mor_delete(", True, _rule_mor_delete),
+    ("equality_delete(", True, None),
+    ("partitioned", True, _rule_unpartitioned_with_rows),
+    ("evolved_partition", True, _rule_unpartitioned_with_rows),
+    ("evolved_schema", True, None),  # the base-column binding covers it
+)
+
+
+def fixture_components(name: str) -> tuple[tuple[str, Callable | None], ...]:
+    out = []
+    for part in name.split("+"):
+        for prefix, _touches, rule in FIXTURE_COMPONENTS:
+            if part == prefix.strip() or part.startswith(prefix):
+                out.append((part, rule))
+                break
+        else:
+            raise ValueError(f"fixture component {part!r} (of {name!r}) has no declared "
+                             "contract in FIXTURE_COMPONENTS (D19)")
+    return tuple(out)
+
+
+def _touches_main(part: str) -> bool:
+    for prefix, touches, _rule in FIXTURE_COMPONENTS:
+        if part == prefix.strip() or part.startswith(prefix):
+            return touches
+    return True
+
+
+def _schema_bound(spec: "OpSpec", components) -> bool:
+    """Does the base-column binding apply to this operation?
+
+    Yes when its statements name the table under test, or a fixture component
+    touches it, unless the spec is declared ``schema_agnostic``. Statements are
+    compiled against a probe state whose table name cannot occur by accident.
+    """
+    if spec.schema_agnostic:
+        return False
+    if any(_touches_main(part) for part, _rule in components):
+        return True
+    probe = PlanningState(
+        table=TableState(exists=True, format_version=2,
+                         schema=SchemaModel(fields=tuple(
+                             SchemaField(i, n, t, r)
+                             for i, (n, t, r) in enumerate(contracts.BASE_COLUMNS, 1)),
+                             next_field_id=5),
+                         rows=TypedMultiset.from_dicts([row(1, "a", 10, "x")])),
+        namespace="d19_probe_ns", table_name="d19_probe_main")
+    try:
+        statements = spec.statements(probe, dict(spec.args))
+    except Exception:
+        return True  # cannot tell: stay bound (conservative, never a silent widening)
+    return any("d19_probe_ns.d19_probe_main" in str(st) for st in statements)
+
+
 @dataclass
 class Observed:
     """One oracle's output: rows to compare and the evidence behind them."""
@@ -861,6 +1044,16 @@ class OpSpec:
     format_independent: bool = False
     #: Non-SQL program (DataFrame API) run by the PySpark driver.
     dataframe: bool = False
+    #: D19. Extra per-state precondition of this operation's model, beyond the generic
+    #: ones `DataPlaneAdapter.model_contract` derives (``"<CLASS>: detail"`` or None).
+    contract: Callable[[PlanningState, dict], str | None] | None = None
+    #: D19. Why the state after this step is not modelled (``"<CLASS>: detail"``); the
+    #: step may then only end a generated history. Empty: the successor is modelled.
+    successor_limitation: str = ""
+    #: D19. The statements and oracles name no column of the target table, so the
+    #: base-column binding (SCHEMA_BINDING) does not apply. Set only after reading
+    #: the statements and every oracle of the operation.
+    schema_agnostic: bool = False
 
 
 class DataPlaneAdapter(BaseAdapter):
@@ -869,9 +1062,6 @@ class DataPlaneAdapter(BaseAdapter):
     #: Only the adopted formats carry this adapter's documentation claim; V4 defers to
     #: recorded evidence (UNKNOWN by default), as the extensibility rule requires.
     evidenced_formats = (1, 2, 3)
-    #: D17 (RL-A-010): kept out of the generated-history search as a declared,
-    #: reported bound; atomic and curated obligations are unaffected.
-    search_excluded = True
 
     def __init__(self, spec: OpSpec) -> None:
         self.spec = spec
@@ -880,15 +1070,66 @@ class DataPlaneAdapter(BaseAdapter):
         self.tags = spec.tags
         self.atomic_root = spec.atomic_root
         self.format_independent = spec.format_independent
+        #: D19: every fixture component has a declared contract (raises otherwise).
+        self.fixture_components = fixture_components(spec.fixture.name)
+        #: D19: does the base-column binding apply? Derived from the statements and
+        #: the fixture, never assumed: see `_schema_bound`.
+        self.schema_bound = _schema_bound(spec, self.fixture_components)
 
     def __repr__(self) -> str:
         return f"DataPlaneAdapter({self.operation_id})"
 
     # -- planning ---------------------------------------------------------------
     def parameter_domain(self, state, policy) -> Iterable[dict]:
-        # The search exclusion is the explicit `search_excluded` flag (D17), no longer
-        # an empty domain, so curated and atomic binding see the real arguments.
         return self.atomic_bindings(state)
+
+    # -- D19 model contract -------------------------------------------------------
+    def model_contract(self, state, args) -> str | None:
+        """Where this operation's statements, fixture and oracles hold (D19).
+
+        In order: the base-column binding, each fixture component's precondition
+        (on the pre-fixture state), the operation's own declared contract, and the
+        row change a physical oracle asserts. The first violation is returned.
+        """
+        if not state.table.exists and self.spec.atomic_root != "namespace":
+            return None  # structural precondition: the table does not exist
+        args = self._clean(args)
+        if self.schema_bound:
+            violation = contracts.base_schema_violation(state)
+            if violation:
+                return violation
+        for name, rule in self.fixture_components:
+            violation = rule(state, name) if rule else None
+            if violation:
+                return violation
+        if self.spec.contract is not None:
+            violation = self.spec.contract(state, args)
+            if violation:
+                return violation
+        needs = [getattr(o, "needs_change", None) for o in self.spec.oracles]
+        needs = [n for n in needs if n]
+        if needs and self.spec.outcome == "success" and self.spec.effect is not None:
+            try:
+                prepared = self.fixture_state(state, args)
+                after = self.spec.effect(prepared, args)
+            except Exception as exc:  # reported, never hidden (MODEL_ERROR)
+                return contracts.reason("MODEL_ERROR", f"{type(exc).__name__}: {exc}")
+            removed = sum(contracts.removed_rows(prepared, after).values())
+            if removed == 0:
+                return contracts.reason(
+                    "NO_PHYSICAL_CHANGE",
+                    f"{'/'.join(needs)} oracle needs the statement to remove or change a "
+                    "row; the model predicts none here")
+            if "survivor" in needs and removed >= len(prepared.table.rows):
+                return contracts.reason(
+                    "NO_PHYSICAL_CHANGE",
+                    "every live row would be removed, so the single data file is "
+                    "dropped by a metadata delete instead of being rewritten or masked "
+                    "(F-03), and the representation check would not apply")
+        return None
+
+    def successor_limitation(self, state, args) -> str | None:
+        return self.spec.successor_limitation or None
 
     def atomic_bindings(self, state) -> list[dict]:
         return [dict(self.spec.args)]
@@ -1185,6 +1426,18 @@ def physical(kind: str) -> OracleFn:
                         sorted({ext(k) for k in new["data"]}))
         else:  # pragma: no cover - a spec error
             raise ValueError(kind)
+    # D19: what this physical check needs from the operation for its assertion to be
+    # meaningful (read by `DataPlaneAdapter.model_contract`).
+    if kind in ("cow", "mor"):
+        oracle.needs_change = "survivor"
+    elif kind in ("metadata_delete", "overwrite"):
+        oracle.needs_change = kind
+    return oracle
+
+
+def needs_row_change(oracle: OracleFn) -> OracleFn:
+    """Mark an oracle that asserts a physical effect of a changed row (D19)."""
+    oracle.needs_change = "changed_row"
     return oracle
 
 

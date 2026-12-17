@@ -535,19 +535,29 @@ class TestSessionCatalogIsAFixtureProducer:
             json.loads((REPO / "spec/expected_rejections/mig.json").read_text())).lower()
 
 
-@pytest.mark.slow
-def test_search_lane_is_unchanged_by_batch_e():
-    """RL-E-003: Batch E adapters stay out of the bounded DFS (empty parameter domain),
-    so the generated histories are exactly those of the other families."""
-    inventory = [o["operation_id"] for o in _inventory()]
-    everything = Registry(inventory)
-    others = Registry(inventory, adapters=[a for a in adapter_registry.discover()
-                                           if a.operation_id.split(".")[0] not in BATCH_E])
-    policy = Policy(max_semantic_operations=3)
-    for seeded in (False, True):
-        a, _ = explore(initial_state(2, seeded=seeded), everything, policy, CapabilityEvidence())
-        b, _ = explore(initial_state(2, seeded=seeded), others, policy, CapabilityEvidence())
-        assert [w.semantic_identity for w in a] == [w.semantic_identity for w in b]
+def test_batch_e_adapters_are_searchable_and_bound_only_where_they_read_the_table():
+    """D19 (replaces RL-E-003's exclusion): VIEW and STREAM.write_append name the
+    table's base columns, so they carry the base-column contract; the operations on
+    their own objects are valid in any state that has the table."""
+    from iceberg_compat.adapters.contracts import contract_class
+    from iceberg_compat.adapters.families._evolution import add_column_to_rows
+    from iceberg_compat.planner.state import SchemaField
+    from dataclasses import replace
+    root = initial_state(2, seeded=True)
+    table = root.table
+    schema = replace(table.schema, fields=table.schema.fields
+                     + (SchemaField(table.schema.next_field_id, "extra", "string"),),
+                     next_field_id=table.schema.next_field_id + 1)
+    evolved = root.with_table(replace(table, schema=schema,
+                                      rows=add_column_to_rows(table.rows, "extra")))
+    for adapter in adapter_registry.discover():
+        if adapter.operation_id.split(".")[0] not in BATCH_E:
+            continue
+        assert not hasattr(adapter, "search_excluded")
+        assert adapter.model_contract(root, {}) is None, adapter.operation_id
+        bound = adapter.operation_id.startswith("VIEW.") or adapter.operation_id == "STREAM.write_append"
+        got = contract_class(adapter.model_contract(evolved, {}))
+        assert got == ("SCHEMA_BINDING" if bound else None), adapter.operation_id
 
 
 def test_every_batch_e_operation_has_an_adapter_or_a_disposition():

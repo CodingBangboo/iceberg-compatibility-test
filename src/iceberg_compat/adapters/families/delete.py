@@ -124,9 +124,8 @@ def read_spec(op_id: str, fixture: Fixture, minimum_format: int, claim: str) -> 
 class _Searchable(DataPlaneAdapter):
     """Phase 3 delete adapters: binding and bounded-search participation kept."""
 
-    #: Phase 3 operation, re-implemented by Batch A: stays in the bounded search, as
-    #: in Phase 3 (D17 exclusion applies to Batch A's NEW adapters only; RL-0041).
-    search_excluded = False
+    #: Phase 3 operation, re-implemented by Batch A (RL-0041). Since D19 every adapter
+    #: is in the search; this class only keeps the Phase 3 parameter binding.
 
     def parameter_domain(self, state, policy) -> Iterable[dict]:
         return [{"column": "p", "value": "b"}]

@@ -55,7 +55,11 @@ INTENT_NOTES = {
         "binds v -> value, so a compiled history would rename the wrong column unless "
         "the adapter gains an explicit declared_parameter_map.",
     "INT.schema_rename_read": "Declared parameters (v -> value) happen to equal the "
-        "adapter's domain, but the binding must be explicit, not coincidental.",
+        "adapter's domain, but the binding must be explicit, not coincidental. D19: no "
+        "longer compiled. The target READ.metadata_projection builds its own "
+        "evolved_schema fixture, which renames v -> value again after the history did; "
+        "its base-column contract (SCHEMA_BINDING) now catches that (WORKLOG, harness "
+        "gaps after Step 4).",
     "INT.int_promotion": "Target WRITE.insert_values must write a value beyond the int "
         "range after promotion; the current insert adapter writes fixed small rows and "
         "cannot express that parameter.",
@@ -141,6 +145,11 @@ def build() -> dict:
                     # FORMAT.upgrade_1_2 needs V1) is Step 6 work, not a drop.
                     owners.add("Step 6: compile at the interaction's applicable initial "
                                "format (this audit evaluates V2)")
+                elif blocker["class"] in ("MODEL_CONTRACT", "SUCCESSOR_NOT_MODELLED"):
+                    # D19: the step's model does not hold in the state the history
+                    # reaches (e.g. a target fixture that redoes the history's rename).
+                    owners.add("Step 6: adapter model contract (D19; "
+                               + blocker["detail"].split(":")[0] + ")")
                 else:
                     owners.add(f"Step 6: unclassified blocker {blocker['class']}")
             record.update(

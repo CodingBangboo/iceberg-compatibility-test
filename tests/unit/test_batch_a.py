@@ -353,27 +353,25 @@ def test_reject_contracts_are_negative_variants():
                 op["operation_id"]
 
 
-def test_new_adapters_do_not_expand_the_bounded_search():
-    """~120 more adapters in the DFS would grow depth-4 search from ~1e4 to ~1e8."""
-    adapters = _adapters()
-    searchable = {"DELETE.row_cow", "DELETE.row_mor", "NS.create", "READ.scan",
-                  "READ.snapshot_id_sql", "TABLE.create_empty", "WRITE.conditional_overwrite",
-                  "WRITE.insert_values", "MERGE.duplicate_source"}
+def test_batch_a_adapters_are_eligible_for_the_search():
+    """D19 (replaces RL-A-010's exclusion): every Batch A adapter takes part in the
+    search; where its model does not hold it says why, per state."""
     from iceberg_compat.planner.operations import CapabilityEvidence, Registry
     from iceberg_compat.planner.workloads import Policy, explore
-    # D17 (RL-0033): exclusion is the explicit `search_excluded` flag, not an empty
-    # parameter_domain (which also starved atomic and curated binding).
-    excluded = set()
-    for oid, adapter in adapters.items():
-        if oid.split(".")[0] not in BATCH_A or oid in searchable:
-            continue
-        assert adapter.search_excluded is True, oid
-        excluded.add(oid)
+    adapters = _adapters()
+    batch_a = {oid for oid in adapters if oid.split(".")[0] in BATCH_A}
+    assert not any(hasattr(adapters[oid], "search_excluded") for oid in batch_a)
     _, ledger = explore(initial_state(2, seeded=True),
                         Registry([o["operation_id"] for o in _inventory()]),
-                        Policy(max_semantic_operations=1), CapabilityEvidence())
+                        Policy(max_semantic_operations=1, search_mode="exhaustive"),
+                        CapabilityEvidence())
     expanded = {e["action"].split("(")[0] for e in ledger.expansions}
-    assert not expanded & excluded
+    # From the base root every Batch A operation with a binding there is considered
+    # (READ.snapshot_id_sql binds only to an existing ref; the base root has none).
+    root = initial_state(2, seeded=True)
+    bindable = {oid for oid in batch_a if list(adapters[oid].parameter_domain(root, Policy()))}
+    assert bindable == batch_a - {"READ.snapshot_id_sql"}
+    assert bindable <= expanded
 
 
 def test_v4_is_outside_the_documentation_claims():

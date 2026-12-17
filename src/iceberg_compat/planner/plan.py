@@ -38,12 +38,14 @@ from .releases import (
     placement_vectors,
 )
 from .state import PlanningState
+from . import coverage_search
 from .workloads import (
     GenerationLedger,
     Policy,
     Workload,
     explore,
     initial_state,
+    _coverage_tags,
     load_curated,
     union,
 )
@@ -150,6 +152,72 @@ def _pin_digests(lockfile: dict) -> dict:
     return pins
 
 
+def _coverage_pool(
+    registry: Registry,
+    policy: Policy,
+    *,
+    table_format: int,
+    max_workloads: int | None,
+    deadline: coverage_search.Deadline | None,
+    memo: dict | None = None,
+) -> tuple[list[Workload], GenerationLedger]:
+    """D19: coverage-guided search from both roots under the declared budget.
+
+    ``memo``: the empty root is the same abstract state for every initial format (the
+    format is bound by the create step), so its deterministic search result is
+    computed once per plan and reused; the workloads still carry each format.
+    """
+    ledger = GenerationLedger()
+    max_histories = (policy.histories_per_selected * max_workloads
+                     if max_workloads else policy.max_histories)
+    pools: list[list[Workload]] = []
+    for root_fixture, seeded in (("empty", False), ("base", True)):
+        root = initial_state(table_format, seeded=seeded)
+        key = (root_fixture, root)
+        if memo is not None and key in memo:
+            kept, stats, goals = memo[key]
+            reused = True
+        else:
+            kept, stats, goals = coverage_search.search(
+                root, registry, policy, root_fixture=root_fixture,
+                max_histories=max_histories, max_evaluations=policy.max_evaluations,
+                deadline=deadline)
+            reused = False
+            if memo is not None:
+                memo[key] = (kept, stats, goals)
+        workloads = []
+        for index, history in enumerate(kept):
+            workloads.append(Workload(
+                actions=history.actions, initial_format=table_format,
+                root_fixture=root_fixture, provenance=("search",),
+                tags=_coverage_tags(registry, history.actions),
+                step_classes=history.step_classes, patterns=history.patterns,
+                family_pairs=history.family_pairs, op_pairs=history.op_pairs,
+                # Interleave the two roots so a selection tie alternates between them.
+                rank=2 * index + (1 if seeded else 0),
+            ))
+        pools.append(workloads)
+        record = coverage_search.stats_record(stats, goals, registry)
+        record.update(root_fixture=root_fixture, initial_format=table_format,
+                      reused_from_identical_root=reused,
+                      budget={"max_histories": max_histories,
+                              "max_evaluations": policy.max_evaluations,
+                              "max_semantic_operations": policy.max_semantic_operations,
+                              "pattern_target": policy.pattern_target,
+                              "saturation_patience": policy.saturation_patience})
+        record["explored_coverage"] = coverage_search.coverage_of(
+            kept, {a.operation_id for a in registry.ready_adapters()})
+        ledger.searches.append(record)
+        ledger.add_totals({} if reused else {
+            "expansions_evaluated": stats.evaluations,
+            "structurally_rejected": sum(stats.not_applicable.values()),
+            "unresolved": sum(stats.unresolved.values()),
+            "contract_pruned": sum(stats.contract_pruned.values()),
+            "histories_explored": len(kept),
+        })
+    return [w for pool in pools for w in pool], ledger
+
+
 def build_workload_pool(
     registry: Registry,
     policy: Policy,
@@ -158,8 +226,25 @@ def build_workload_pool(
     *,
     table_format: int,
     curated_limit: int | None = None,
+    max_workloads: int | None = None,
+    deadline: coverage_search.Deadline | None = None,
+    memo: dict | None = None,
 ) -> tuple[list[Workload], GenerationLedger, list[dict]]:
-    """Curated seeds plus bounded search, merged on exact semantic identity."""
+    """Curated seeds plus generated histories, merged on exact semantic identity.
+
+    ``policy.search_mode`` "coverage" (default, D19): coverage-guided search with a
+    budget proportionate to ``max_workloads``; "exhaustive": bounded DFS.
+    """
+    if policy.search_mode == "coverage":
+        generated, generation_ledger = _coverage_pool(
+            registry, policy, table_format=table_format, max_workloads=max_workloads,
+            deadline=deadline, memo=memo)
+        curated, rejections = load_curated(
+            inputs.interactions, registry, policy, table_format=table_format,
+            limit=curated_limit)
+        return union(generated, curated), generation_ledger, rejections
+    if policy.search_mode != "exhaustive":
+        raise ValueError(f"unknown search_mode {policy.search_mode!r}")
     generated, generation_ledger = explore(
         initial_state(table_format, seeded=False),
         registry,
@@ -227,20 +312,35 @@ def generate(
         f"x formats {list(inputs.formats)}."
     )
 
-    excluded = sorted(a.operation_id for a in registry.ready_adapters()
-                      if getattr(a, "search_excluded", False))
-    ledger.search_excluded = excluded
+    deadline = coverage_search.Deadline(policy.hard_timeout_s)
+    search_memo: dict = {}
+    ready = sorted(a.operation_id for a in registry.ready_adapters())
+    ledger.search_coverage = {
+        "mode": policy.search_mode,
+        "eligible_operations": len(ready),
+        "policy": {
+            "max_semantic_operations": policy.max_semantic_operations,
+            "max_consecutive_reads": policy.max_consecutive_reads,
+            "max_steps_per_family": dict(policy.max_steps_per_family),
+            "histories_per_selected": policy.histories_per_selected,
+            "max_histories": policy.max_histories,
+            "max_evaluations": policy.max_evaluations,
+            "pattern_target": policy.pattern_target,
+            "saturation_patience": policy.saturation_patience,
+            "hard_timeout_s": policy.hard_timeout_s,
+            "max_workloads_selected_per_format": max_workloads,
+            "policy_version": policy.policy_version,
+        },
+        "by_format": {},
+    }
     ledger.notes.append(
-        f"D17 search budget: at most {dict(policy.max_steps_per_family)} steps of these "
-        "inventory categories per generated history. A declared bound on the "
-        "generated-history search only; curated and dynamic histories are not limited "
-        "by it."
-    )
-    ledger.notes.append(
-        f"D17 coverage bound: {len(excluded)} READY operations are excluded from the "
-        "generated-history search (bounded DFS) and keep only atomic and curated "
-        "obligations. This is a declared bound, not full stateful coverage; Step 6 "
-        "replaces it with coverage-guided search under a budget."
+        f"D19 search: every one of the {len(ready)} READY operations is eligible for "
+        "the generated-history search; none is excluded by a flag. Steps are pruned "
+        "only per state, by an adapter's recorded model contract, and histories end "
+        "where a successor is not modelled. Growth is bounded by a declared budget "
+        "(search_coverage.policy) and the result is a declared bound, not full "
+        "stateful coverage: see search_coverage for explored and selected coverage "
+        "and for every unmet goal."
     )
 
     execution_clients = inputs.execution_clients or inputs.clients
@@ -295,7 +395,8 @@ def generate(
     edges = ledger.edges
     for table_format in inputs.formats:
         pool, generation_ledger, rejections = build_workload_pool(
-            registry, policy, evidence, inputs, table_format=table_format
+            registry, policy, evidence, inputs, table_format=table_format,
+            max_workloads=max_workloads, deadline=deadline, memo=search_memo,
         )
         if table_format == inputs.formats[0]:
             ledger.generation_counts = generation_ledger.counts()
@@ -321,7 +422,23 @@ def generate(
         # Curated histories are mandatory and are never truncated away; only the
         # search lane is bounded. Single-action curated records still appear, bound
         # as atomic obligations below.
-        pool = curated_pool + search_pool[:max_workloads]
+        if policy.search_mode == "coverage":
+            # D19: choose the workloads that together cover the most goals (patterns,
+            # operations, meaningful interactions), not the first N by identity hash.
+            selected = coverage_search.select(search_pool, max_workloads)
+            universe = set(ready)
+            ledger.search_coverage["by_format"][str(table_format)] = {
+                "searches": generation_ledger.searches,
+                "explored": coverage_search.coverage_of(search_pool, universe),
+                "selected": coverage_search.coverage_of(selected, universe),
+                "selected_workloads": [
+                    {"workload": w.semantic_identity, "root_fixture": w.root_fixture,
+                     "operations": [a.operation_id for a in w.actions],
+                     "patterns": list(w.patterns)} for w in selected],
+            }
+        else:
+            selected = search_pool[:max_workloads]
+        pool = curated_pool + selected
         curated_atomic = [w for w in curated_all if len(w) == 1]
 
         for client in execution_clients:
@@ -404,6 +521,8 @@ def generate(
                                 )
                             )
 
+    ledger.search_coverage["elapsed_s"] = round(deadline.elapsed(), 3)
+    ledger.search_coverage["hard_timeout_hit"] = deadline.hit_at is not None
     for obligation in obligations:
         ledger.add(obligation)
     return ledger, obligations
