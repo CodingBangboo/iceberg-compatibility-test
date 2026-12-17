@@ -1980,6 +1980,26 @@
       ],
       "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0086",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120-c",
+        "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c",
+        "FORMAT.v4_geo_bounds"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java"
+      ],
+      "prior_claim": "The geo-append helper command (v5) adds the geometry column, then appends the data file, as two commits.",
+      "current_evidence_or_decision": "MEASURED: client 1.10.1 x server 1.12.0 refused the data write ('UnsupportedOperationException: Unsupported type for Parquet: geometry', a fact about 1.10.1's Parquet writer) AFTER the schema change had committed, so the rejection left a committed mutation and was correctly not graded (INCONCLUSIVE_COMMIT). The non-atomic operation, not Iceberg, made the rejection ungradable.",
+      "resolution": "Fixed (helper v6): the schema change and the append run in one Iceberg Transaction (newTransaction / txn.table() / commitTransaction); a refusal before the commit leaves nothing committed. Case rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120-c (FORMAT.v4_geo_bounds on 1.10.1)"
+      ],
+      "verification_test": "live rerun of FORMAT.v4_geo_bounds on 1.10.1 x 1.12.0 (a safe rejection: catalog pointer unchanged); compile check on 1.10.1 and main",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

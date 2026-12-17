@@ -62,7 +62,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "5");
+    out.put("helper_version", "6");
     try {
       switch (command) {
         case "equality-delete":
@@ -460,11 +460,15 @@ public final class FixtureHelper {
     Map<String, Object> out = new LinkedHashMap<>();
     String column = opts.getOrDefault("column", "g");
     RESTCatalog catalog = catalog(opts);
-    Table table = loadTable(opts, catalog);
-    if (table.schema().findField(column) == null) {
-      table.updateSchema().addColumn(column, Types.GeometryType.crs84()).commit();
-      table.refresh();
+    Table base = loadTable(opts, catalog);
+    // ONE transaction (RL-0086): the schema change and the append commit together or
+    // not at all, so a release that cannot write geometry data leaves nothing committed
+    // and its refusal is gradable as a safe rejection.
+    org.apache.iceberg.Transaction txn = base.newTransaction();
+    if (base.schema().findField(column) == null) {
+      txn.updateSchema().addColumn(column, Types.GeometryType.crs84()).commit();
     }
+    Table table = txn.table();
     Schema schema = table.schema();
     Types.NestedField geo = schema.findField(column);
     out.put("geometry_field_id", geo.fieldId());
@@ -514,10 +518,11 @@ public final class FixtureHelper {
       writer.close();
     }
     org.apache.iceberg.DataFile file = writer.toDataFile();
-    table.newAppend().appendFile(file).commit();
-    table.refresh();
+    txn.newAppend().appendFile(file).commit();
+    txn.commitTransaction();
+    base.refresh();
     out.put("status", "OK");
-    out.put("format_version", ((org.apache.iceberg.HasTableOperations) table)
+    out.put("format_version", ((org.apache.iceberg.HasTableOperations) base)
         .operations().current().formatVersion());
     out.put("data_file", String.valueOf(file.location()));
     out.put("record_count", file.recordCount());
@@ -527,7 +532,7 @@ public final class FixtureHelper {
         : file.upperBounds().get(geo.fieldId());
     out.put("writer_lower_bound_hex", hex(lower));
     out.put("writer_upper_bound_hex", hex(upper));
-    out.put("snapshot_id", table.currentSnapshot().snapshotId());
+    out.put("snapshot_id", base.currentSnapshot().snapshotId());
     out.put("note", "the helper wrote the data file and the append; Iceberg's own "
         + "producer wrote the manifest and its bounds");
     return out;
