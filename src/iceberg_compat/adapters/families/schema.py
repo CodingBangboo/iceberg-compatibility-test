@@ -902,7 +902,10 @@ class SchemaMerge(EvolutionAdapter):
         """D19: the DataFrame is built with the base types (id INT NOT NULL, p, v,
         note); after a type change its write would mean something else."""
         from .. import contracts
-        return contracts.base_schema_violation(state, prefix=True)
+        # RL-0073: the disabled case is a registered rejection (ER-SCHEMA-006, too many
+        # data columns) only when the table has EXACTLY the base columns; with extra
+        # table columns Spark fails differently (CANNOT_FIND_DATA, run-s6-stateful2).
+        return contracts.base_schema_violation(state, prefix=self.kind != "disabled")
 
     def _with_fixture(self, state):
         if self.kind == "disabled":

@@ -208,3 +208,23 @@ def test_a_ref_read_after_a_schema_change_is_not_predicted(registry):
         state = adapter.expected_effect(state, args, "success").state
     read = registry.get("READ.snapshot_id_sql")
     assert read.model_contract(state, {"ref": "b_ret"}).startswith("ROWS_AT_SNAPSHOT")
+
+
+def test_maintenance_recipes_and_disabled_merge_need_the_base_columns(registry):
+    """RL-0073 (run-s6-stateful2): recipe fixtures insert base rows by position, and the
+    disabled schema merge's registered rejection holds only on the exact base schema."""
+    from dataclasses import replace
+
+    base = replace(initial_state(2, seeded=True), client_pin="1.12.0", server_pin="1.12.0")
+    added = registry.get("SCHEMA.add_first").expected_effect(
+        base, {"name": "c_first", "type": "string"}, "success").state
+    for op in ("MAINT.rewrite_mor", "MAINT.expire_branch"):
+        adapter = registry.get(op)
+        args = list(adapter.parameter_domain(base, None) or [{}])[0]
+        assert adapter.model_contract(base, args) is None, op
+        assert adapter.model_contract(added, args).startswith("SCHEMA_BINDING"), op
+    merge = registry.get("SCHEMA.schema_merge_disabled")
+    assert merge.model_contract(base, {}) is None
+    typed, _ = roots.build("typed", 2, registry)
+    assert merge.model_contract(typed, {}).startswith("SCHEMA_BINDING")
+    assert registry.get("SCHEMA.schema_merge_add").model_contract(typed, {}) is None
