@@ -360,6 +360,24 @@
     },
     {
       "key": {
+        "operation_id": "DELETE.row_cow",
+        "client": "1.12.0",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe DELETE.row_cow(column=p,value=b) on client 1.12.0 x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-smain/execution/atomic_AT.e30ce38382037af26f22.json",
+        "result_sha256": "1871e04921cceff83d6c0537183fbae3408ff5460f8e9f0fc3401c8e6ba9eee6",
+        "candidate_id": "AT.e30ce38382037af26f22",
+        "case_id": "CASE.AT.e30ce38382037af26f22.0575ac1a3e19",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "DELETE.row_mor",
         "client": "1.10.1",
         "server": "1.12.0",

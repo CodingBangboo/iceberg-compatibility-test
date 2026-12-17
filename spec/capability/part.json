@@ -72,6 +72,24 @@
     },
     {
       "key": {
+        "operation_id": "PART.add_bucket",
+        "client": "main-3c9c63e64aea",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.add_bucket(source=id,transform=bucket[4]) on client main-3c9c63e64aea x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-smain/execution/atomic_AT.4d32143fec6a4bb6dce9.json",
+        "result_sha256": "f59bd717e7a306acdf21ec95bd83b40f113956aa50deaeefa5c41f29bd6f3867",
+        "candidate_id": "AT.4d32143fec6a4bb6dce9",
+        "case_id": "CASE.AT.4d32143fec6a4bb6dce9.3a30e8909540",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "PART.add_identity",
         "client": "1.10.1",
         "server": "1.12.0",
@@ -139,6 +157,24 @@
         "result_sha256": "4855840e9cddadf5e84fc09a7a56a99b425a00867e4d48e5b5d3c550fb2c102d",
         "candidate_id": "AT.e5a1edce028e87607983",
         "case_id": "CASE.AT.e5a1edce028e87607983.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "PART.add_identity",
+        "client": "main-3c9c63e64aea",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.add_identity(source=p,transform=identity) on client main-3c9c63e64aea x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-smain/execution/atomic_AT.c16ebeba93c475ffb3dc.json",
+        "result_sha256": "b167f7addd605d28d96bebd3e44f2d57e326563c802699f2545e5fb6947c624a",
+        "candidate_id": "AT.c16ebeba93c475ffb3dc",
+        "case_id": "CASE.AT.c16ebeba93c475ffb3dc.3a30e8909540",
         "verdict": "PASS_SUPPORTED"
       }
     },
