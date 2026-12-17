@@ -62,7 +62,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "4");
+    out.put("helper_version", "5");
     try {
       switch (command) {
         case "equality-delete":
@@ -82,6 +82,9 @@ public final class FixtureHelper {
           break;
         case "self-test":
           out.putAll(selfTest());
+          break;
+        case "geo-append":
+          out.putAll(geoAppend(opts));
           break;
         default:
           out.put("status", "USAGE_ERROR");
@@ -433,6 +436,121 @@ public final class FixtureHelper {
     out.put("status", failures.isEmpty() ? "OK" : "FAIL");
     out.put("failures", failures);
     return out;
+  }
+
+  // ----------------------------------------------------- V4-F09 geometry bounds
+
+  /**
+   * Add a geometry column (if absent) and append ONE Parquet data file holding two
+   * points, POINT(1 2) and POINT(3 4), through public API only (Step 8, D-P4-4).
+   *
+   * <p>V4-F09: on main, a format-4 manifest carries typed geo bounds (GeoBoundStruct,
+   * package-private) aggregated by Iceberg's own writer from the data file's metrics. Spark
+   * 3.5 has no geometry type, so Spark can neither create the column nor write the data;
+   * this helper does both with {@code updateSchema().addColumn(col, GeometryType.crs84())},
+   * {@code Parquet.writeData(...).createWriterFunc(GenericParquetWriter::create)} and
+   * {@code newAppend().appendFile(file)}. The bounds are written by Iceberg, never by the
+   * helper; the harness reads them back from object storage.
+   *
+   * <p>Every other column of the row is filled from {@code --row} defaults for the base
+   * schema (id INT NOT NULL, p STRING, v INT, note STRING); any other required column is
+   * refused as USAGE_ERROR rather than guessed.
+   */
+  private static Map<String, Object> geoAppend(Map<String, String> opts) throws IOException {
+    Map<String, Object> out = new LinkedHashMap<>();
+    String column = opts.getOrDefault("column", "g");
+    RESTCatalog catalog = catalog(opts);
+    Table table = loadTable(opts, catalog);
+    if (table.schema().findField(column) == null) {
+      table.updateSchema().addColumn(column, Types.GeometryType.crs84()).commit();
+      table.refresh();
+    }
+    Schema schema = table.schema();
+    Types.NestedField geo = schema.findField(column);
+    out.put("geometry_field_id", geo.fieldId());
+    out.put("geometry_type", geo.type().toString());
+    double[][] points = {{1.0, 2.0}, {3.0, 4.0}};
+    int[] ids = {101, 102};
+    List<Record> rows = new ArrayList<>();
+    for (int i = 0; i < points.length; i++) {
+      GenericRecord record = GenericRecord.create(schema);
+      for (Types.NestedField field : schema.columns()) {
+        String name = field.name();
+        if (name.equals(column)) {
+          record.setField(name, wkbPoint(points[i][0], points[i][1]));
+        } else if (name.equals("id")) {
+          record.setField(name, ids[i]);
+        } else if (name.equals("p")) {
+          record.setField(name, "geo");
+        } else if (name.equals("v")) {
+          record.setField(name, i);
+        } else if (field.isRequired()) {
+          out.put("status", "USAGE_ERROR");
+          out.put("message", "required column " + name + " has no value in this helper");
+          return out;
+        }
+      }
+      rows.add(record);
+    }
+    if (table.spec().isPartitioned()) {
+      out.put("status", "UNSUPPORTED_BY_HELPER");
+      out.put("message", "table is partitioned; this helper appends unpartitioned files only");
+      return out;
+    }
+    String location = table.locationProvider()
+        .newDataLocation("geo-" + UUID.randomUUID() + ".parquet");
+    OutputFile output = table.io().newOutputFile(location);
+    org.apache.iceberg.io.DataWriter<Record> writer = Parquet.writeData(output)
+        .forTable(table)
+        .createWriterFunc(GenericParquetWriter::create)
+        .withSpec(PartitionSpec.unpartitioned())
+        .overwrite()
+        .build();
+    try {
+      for (Record row : rows) {
+        writer.write(row);
+      }
+    } finally {
+      writer.close();
+    }
+    org.apache.iceberg.DataFile file = writer.toDataFile();
+    table.newAppend().appendFile(file).commit();
+    table.refresh();
+    out.put("status", "OK");
+    out.put("format_version", ((org.apache.iceberg.HasTableOperations) table)
+        .operations().current().formatVersion());
+    out.put("data_file", String.valueOf(file.location()));
+    out.put("record_count", file.recordCount());
+    java.nio.ByteBuffer lower = file.lowerBounds() == null ? null
+        : file.lowerBounds().get(geo.fieldId());
+    java.nio.ByteBuffer upper = file.upperBounds() == null ? null
+        : file.upperBounds().get(geo.fieldId());
+    out.put("writer_lower_bound_hex", hex(lower));
+    out.put("writer_upper_bound_hex", hex(upper));
+    out.put("snapshot_id", table.currentSnapshot().snapshotId());
+    out.put("note", "the helper wrote the data file and the append; Iceberg's own "
+        + "producer wrote the manifest and its bounds");
+    return out;
+  }
+
+  /** Little-endian WKB for a 2D point (type 1). */
+  private static java.nio.ByteBuffer wkbPoint(double x, double y) {
+    java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(21).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    buf.put((byte) 1).putInt(1).putDouble(x).putDouble(y);
+    buf.flip();
+    return buf;
+  }
+
+  private static String hex(java.nio.ByteBuffer buffer) {
+    if (buffer == null) {
+      return null;
+    }
+    java.nio.ByteBuffer b = buffer.duplicate();
+    StringBuilder sb = new StringBuilder();
+    while (b.hasRemaining()) {
+      sb.append(String.format("%02x", b.get()));
+    }
+    return sb.toString();
   }
 
   // ------------------------------------------------------------ capabilities

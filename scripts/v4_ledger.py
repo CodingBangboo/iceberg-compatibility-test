@@ -155,7 +155,9 @@ def executed(runs: list[str], annotations: dict) -> list[dict]:
             if "verdict" not in data:
                 continue
             case = data.get("case_id") or data.get("candidate_id")
-            note = annotations.get(case) or {}
+            # A case may run in more than one run (before and after a fix): a note keyed
+            # "<case>@<run>" wins over one keyed by the case alone.
+            note = annotations.get(f"{case}@{run}") or annotations.get(case) or {}
             klass = note.get("classification") or DEFAULT_CLASS.get(data["verdict"], "unresolved")
             if klass not in CLASSES:
                 raise SystemExit(f"{case}: unknown classification {klass!r}")

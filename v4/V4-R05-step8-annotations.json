@@ -1,0 +1,22 @@
+{
+  "purpose": "Person-written classification of Step 8 runtime cases for the V4-R05 ledger (scripts/v4_ledger.py). A case not listed here gets the mechanical class of its verdict. Every note names its evidence; none changes a verdict.",
+  "runs": [
+    "run-s8-atomic-s1120",
+    "run-s8-atomic-s1120-b"
+  ],
+  "cases": {
+    "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0082: helper v3 did not rewrite pretty-printed snapshot JSON; the child kept its parent's id ('Snapshot already exists'). Rerun in run-s8-atomic-s1120-b with helper v4."
+    },
+    "CASE.AT.69aa510d3e70319c574f.fa15b7438243@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0084: the physical observer could not decode 1.12.0's Parquet leaf manifests at V4 ('not an Avro object container file'). Rerun in run-s8-atomic-s1120-b."
+    },
+    "CASE.AT.d10fbd00d095197588cc.fa15b7438243@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0083: the ungraded layout observation listed an earlier case's files at the same location. The graded verdict (rows, pointers) is unaffected; the observation is rerun in run-s8-atomic-s1120-b."
+    }
+  },
+  "findings": []
+}
