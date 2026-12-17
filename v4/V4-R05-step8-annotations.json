@@ -18,6 +18,14 @@
     "CASE.AT.d10fbd00d095197588cc.fa15b7438243@run-s8-atomic-s1120": {
       "classification": "harness_defect",
       "mechanism": "RL-0083: the ungraded layout observation listed an earlier case's files at the same location. The graded verdict (rows, pointers) is unaffected; the observation is rerun in run-s8-atomic-s1120-b."
+    },
+    "CASE.AT.db48e139f364f8e72f32.479fc2bfd961@run-s8-atomic-s1120-c": {
+      "classification": "unresolved",
+      "mechanism": "Unknown-commit path exercised (S8-F7): CommitStateUnknownException after server 1.12.0's 500 on the main client's V4 INSERT. Independent reconciliation returned UNKNOWN because the step holds two commits (CREATE succeeded: pointer null -> 00000 metadata; INSERT unknown). The authoritative metadata has zero snapshots, so the data commit did not apply; the reconciler's single-commit rule cannot express a partial step and correctly refuses to guess."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0086: geo-append committed the schema change before 1.10.1's Parquet writer refused geometry ('Unsupported type for Parquet: geometry'), so the rejection left a mutation (INCONCLUSIVE_COMMIT). Helper v6 uses one transaction; rerun."
     }
   },
   "findings": [
@@ -101,6 +109,19 @@
         "FORMAT.v4_upgrade_3_4 in run-s8-atomic-s1120-b and run-s8-atomic-smain"
       ],
       "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F7",
+      "classification": "unresolved",
+      "features": [
+        "V4-F05"
+      ],
+      "statement": "Unknown-commit reconciliation on the V4 path that produces it (main client x stable 1.12.0 server): PART.create_identity's INSERT got HTTP 500 whose body is not an IcebergErrorResponse ('Unable to parse error response ... missing field: error'), so the client raised CommitStateUnknownException. The independent reconciler did not establish an outcome (UNKNOWN -> INCONCLUSIVE_COMMIT, artifacts preserved): the step's CREATE committed and its INSERT did not (zero snapshots in the authoritative metadata; 4 data files and 1 root manifest orphaned). The reconciler models one commit per attempted step; a step with two commits whose second is unknown is reported, never guessed.",
+      "evidence": [
+        "run-s8-atomic-s1120-c: CASE.AT.db48e139f364f8e72f32.479fc2bfd961 grading.reconciliation"
+      ],
+      "is_compatibility_failure": false,
+      "handover": "Step 9 (failure attribution audit): decide whether reconciliation should be per statement for multi-commit steps. Not changed in Step 8: the reconciler is shared with the adopted lanes and frozen for Phase 4.5."
     }
   ]
 }

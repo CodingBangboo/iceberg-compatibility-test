@@ -180,6 +180,24 @@
     },
     {
       "key": {
+        "operation_id": "FORMAT.v4_geo_bounds",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe FORMAT.v4_geo_bounds on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-c/execution/atomic_AT.59fe4d6ebce2fed8ae30.json",
+        "result_sha256": "62304296e820ba6ad5422be617f277f403e20bf35e72e3a7ece4c26d1b4fff9f",
+        "candidate_id": "AT.59fe4d6ebce2fed8ae30",
+        "case_id": "CASE.AT.59fe4d6ebce2fed8ae30.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "FORMAT.v4_manifest_layout",
         "client": "1.10.1",
         "server": "1.12.0",
