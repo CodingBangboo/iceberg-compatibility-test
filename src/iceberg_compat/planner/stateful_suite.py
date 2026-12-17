@@ -156,6 +156,17 @@ def admit(ctx: Context, workload: Workload, client: str, server: str):
                            workload.semantic_identity)
     obligation = _obligation(candidate, mode, client, server, workload.initial_format,
                              workload, (), (), admission, ctx.inputs)
+    if obligation.case_id is None and obligation.status.startswith("ADMITTED"):
+        # RL-0088: plan._obligation knows only the stable axes' pins, so an admitted
+        # plan with the frozen main build had no case id and could never execute.
+        # The Atomic and Dynamic suites mint with atomic_suite._pins, which knows the
+        # pinned-main artifacts; so does this now. A stable pair's id is unchanged
+        # (_obligation already minted it).
+        pins = atomic_suite._pins(ctx.atomic, client, server)
+        if all(pins["client"].values()) and all(pins["server"].values()):
+            from dataclasses import replace as _replace
+            from .ledger import case_identity
+            obligation = _replace(obligation, case_id=case_identity(candidate, pins))
     return obligation, root, schedule
 
 

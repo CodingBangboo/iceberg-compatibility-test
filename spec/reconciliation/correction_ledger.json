@@ -2000,6 +2000,52 @@
       ],
       "verification_test": "live rerun of FORMAT.v4_geo_bounds on 1.10.1 x 1.12.0 (a safe rejection: catalog pointer unchanged); compile check on 1.10.1 and main",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0087",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-smain-dynamic",
+        "DY.fc435b47c97096fd46e1",
+        "DY.13d4b3c7fc64aca921df",
+        "run-s8-atomic-smain-b",
+        "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "Root preparation removes the previous case's table with the root's own 'DROP TABLE IF EXISTS', run by the client under test.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server main cases built their base root in run-s8-atomic-smain (before any main-written table existed at wg.t) but failed it after main x main cases had run (run-s8-atomic-smain-b, run-s8-smain-dynamic: 3 cases BLOCKED_FIXTURE). Reproduced on the stack: client 1.12.0 'DROP TABLE IF EXISTS' of a table frozen main wrote at V4 fails with 'IllegalArgumentException: Cannot parse missing list: manifests' (it must load the table to drop it). A case's outcome depended on which release wrote the PREVIOUS case's table: an isolation defect, not a property of the case.",
+      "resolution": "Fixed: prepare_root first deletes the root table's catalog row in the harness-owned catalog database (client-independent; files stay as orphans, as with a non-purging DROP), records it as leftover_cleared, then runs the root statements. Verified live: after the clear, client 1.12.0 drops, creates and inserts on a location main had written. Affected cases rerun. The underlying Iceberg fact is finding S8-F10.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-smain-b",
+        "artifacts/run-s8-smain-dynamic"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_leftover_table_is_cleared_by_the_harness_not_the_client_under_test; live rerun",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0088",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-smain-stateful",
+        "ST.8cf05b18ee5183dca0d8",
+        "D20",
+        "RL-0062"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/stateful_suite.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "An admitted Stateful test carries a case id (D20: case ids are minted at admission) and is executable.",
+      "current_evidence_or_decision": "MEASURED: ST.8cf05b18ee5183dca0d8 (main x main, V4) revalidated to ADMITTED on six measured steps, yet stateful-suite run refused it ('is ADMITTED: not admitted for execution'): case_id None. plan._obligation mints from inputs.resolved_pins, which hold only the stable axes; the Atomic and Dynamic suites use atomic_suite._pins, which also holds the pinned-main artifacts. In the Step 7 manifest all 543 admitted experimental_main stateful tests had no case id; every adopted (801) and experimental_v4 (205) one had.",
+      "resolution": "Fixed: stateful_suite.admit mints a missing case id for an admitted plan with atomic_suite._pins; a stable pair's id is unchanged (already minted, same pin source). Suite regenerated.",
+      "affected_artifacts": [
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_admitted_stateful_tests_with_the_main_build_get_a_case_id",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

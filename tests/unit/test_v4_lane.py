@@ -416,3 +416,47 @@ def test_root_causes_are_read_from_raw_stderr():
         "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4"])
     assert root_causes(stderr) == [
         "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4"]
+
+
+def test_root_causes_keep_bare_exception_lines():
+    """MEASURED main/main V4: Spark prints the v4 producer's refusal as a bare line."""
+    from iceberg_compat.adapters.families._dataplane import root_causes
+    stderr = "\n".join(["ERROR OverwriteByExpressionExec: ... is aborting.",
+                        "org.apache.spark.SparkException: Writing job aborted",
+                        "java.lang.UnsupportedOperationException: Cannot remove data files in v4",
+                        "\tat org.apache.iceberg.RootManifestProducer.deleteDataFile(X.java:89)",
+                        "java.lang.UnsupportedOperationException: Cannot remove data files in v4"])
+    assert root_causes(stderr) == [
+        "java.lang.UnsupportedOperationException: Cannot remove data files in v4"]
+
+
+def test_leftover_table_is_cleared_by_the_harness_not_the_client_under_test():
+    """RL-0087: a stable client cannot load (hence DROP) a table main wrote at V4, so
+    the previous case's table is removed from the catalog database by the harness."""
+    from iceberg_compat.runner import execute as X
+    sql = X.clear_leftover_sql("wg", "t")
+    assert sql == ("DELETE FROM iceberg_tables WHERE table_namespace = 'wg' AND "
+                   "table_name = 't' RETURNING metadata_location")
+    assert "o''x" in X.clear_leftover_sql("wg", "o'x")
+
+
+def test_admitted_stateful_tests_with_the_main_build_get_a_case_id(monkeypatch):
+    """RL-0088: plan._obligation knew only stable pins, so an admitted stateful test with
+    the frozen main build had case_id None and was never executable (543 such tests in
+    the Step 7 manifest). Stable case ids must not change."""
+    from iceberg_compat.planner import stateful_suite as S
+    from iceberg_compat.planner.workloads import Workload
+    from iceberg_compat.planner.operations import bind
+    sctx = S.build_context(REPO, planner.load_inputs(REPO), pools=False)
+    wl = Workload(actions=(bind("WRITE.insert_values", {"batch": 1, "start_id": 5}),),
+                  initial_format=4, root_fixture="base", provenance=("test",))
+    # Force admission regardless of evidence: the property is about case-id minting.
+    forced = CapabilityEvidence(v4_standing=sctx.evidence.v4_standing)
+    for c, s in ((MAIN, MAIN), ("1.12.0", MAIN), ("1.12.0", "1.12.0")):
+        forced.set(CapabilityKey("WRITE.insert_values", c, s, 4),
+                   CapabilityDecision(Capability.SUPPORTED, "test", basis="measured"))
+    monkeypatch.setattr(sctx, "evidence", forced)
+    for client, server in ((MAIN, MAIN), ("1.12.0", MAIN), ("1.12.0", "1.12.0")):
+        obligation, _, _ = S.admit(sctx, wl, client, server)
+        assert obligation.status.startswith("ADMITTED"), (client, server, obligation.reasons)
+        assert obligation.case_id, (client, server)

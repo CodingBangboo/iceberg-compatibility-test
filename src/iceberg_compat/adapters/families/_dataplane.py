@@ -313,6 +313,9 @@ def model_fields(schema: SchemaModel) -> list[dict]:
 # Fixtures
 # ----------------------------------------------------------------------------
 
+_EXCEPTION_LINE = re.compile(r"^[a-z][\w$]*(\.[\w$]+)+(Exception|Error): \S")
+
+
 def root_causes(stderr: str, limit: int = 6) -> list[str]:
     """Every distinct ``Caused by:`` line of a Java stderr, in order (RL-0085).
 
@@ -321,7 +324,10 @@ def root_causes(stderr: str, limit: int = 6) -> list[str]:
     out: list[str] = []
     for line in (stderr or "").splitlines():
         line = line.strip()
-        if line.startswith("Caused by:") and line[:400] not in out:
+        # 'Caused by: X: m', or a bare exception line 'java.lang.FooException: m'
+        # (MEASURED: Spark prints main's v4 refusal as a bare line, no 'Caused by').
+        if (line.startswith("Caused by:") or _EXCEPTION_LINE.match(line)) \
+                and "SparkException" not in line and line[:400] not in out:
             out.append(line[:400])
             if len(out) >= limit:
                 break
