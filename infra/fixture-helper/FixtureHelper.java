@@ -62,7 +62,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "3");
+    out.put("helper_version", "4");
     try {
       switch (command) {
         case "equality-delete":
@@ -79,6 +79,9 @@ public final class FixtureHelper {
           break;
         case "snapshot-timestamp":
           out.putAll(snapshotTimestamp(opts));
+          break;
+        case "self-test":
+          out.putAll(selfTest());
           break;
         default:
           out.put("status", "USAGE_ERROR");
@@ -345,17 +348,9 @@ public final class FixtureHelper {
     }
     long childId = ops.newSnapshotId();
     long childTs = parent.timestampMillis() + offset;
-    String json = SnapshotParser.toJson(parent);
-    json = setNumber(json, "snapshot-id", childId);
-    json = setNumber(json, "parent-snapshot-id", parent.snapshotId());
-    json = setNumber(json, "timestamp-ms", childTs);
-    json = setNumber(json, "sequence-number", base.lastSequenceNumber() + 1);
-    if (base.formatVersion() >= 3) {
-      json = setNumber(json, "first-row-id", base.nextRowId());
-      json = setNumber(json, "added-rows", 0L);
-    }
-    json = json.replaceFirst("\"summary\":\\{[^}]*\\}",
-        "\"summary\":{\"operation\":\"append\",\"fixture-helper\":\"snapshot-timestamp\"}");
+    String json = childSnapshotJson(SnapshotParser.toJson(parent), childId, parent.snapshotId(),
+        childTs, base.lastSequenceNumber() + 1,
+        base.formatVersion() >= 3 ? Long.valueOf(base.nextRowId()) : null);
     Snapshot child = SnapshotParser.fromJson(json);
     out.put("parent_snapshot_id", parent.snapshotId());
     out.put("parent_timestamp_ms", parent.timestampMillis());
@@ -369,14 +364,75 @@ public final class FixtureHelper {
     return out;
   }
 
-  /** Set (or add) one numeric top-level field of a compact JSON object. */
-  private static String setNumber(String json, String key, long value) {
-    String pattern = "\"" + java.util.regex.Pattern.quote(key) + "\":-?\\d+";
-    String replacement = "\"" + key + "\":" + value;
-    if (java.util.regex.Pattern.compile(pattern).matcher(json).find()) {
-      return json.replaceFirst(pattern, java.util.regex.Matcher.quoteReplacement(replacement));
+  /**
+   * The child snapshot's JSON, derived from the parent's.
+   *
+   * <p>{@code SnapshotParser.toJson} PRETTY-PRINTS ({@code "key" : value}, one per line).
+   * The first version of this command matched only compact JSON, so nothing was replaced
+   * and a duplicate key was prepended instead; the parser kept the parent's own id and
+   * Iceberg refused "Snapshot already exists" (Step 8 runtime campaign, RL-0082). The
+   * patterns now allow whitespace around the colon, and {@code self-test} pins this.
+   */
+  static String childSnapshotJson(String parentJson, long childId, long parentId, long ts,
+      long sequenceNumber, Long firstRowId) {
+    String json = parentJson;
+    json = setNumber(json, "snapshot-id", childId);
+    json = setNumber(json, "parent-snapshot-id", parentId);
+    json = setNumber(json, "timestamp-ms", ts);
+    json = setNumber(json, "sequence-number", sequenceNumber);
+    if (firstRowId != null) {
+      json = setNumber(json, "first-row-id", firstRowId);
+      json = setNumber(json, "added-rows", 0L);
     }
-    return "{" + replacement + "," + json.substring(1);
+    json = json.replaceFirst("\"summary\"\\s*:\\s*\\{[^}]*\\}",
+        "\"summary\":{\"operation\":\"append\",\"fixture-helper\":\"snapshot-timestamp\"}");
+    return json;
+  }
+
+  /** Set (or add) one numeric top-level field of a JSON object (compact or pretty). */
+  static String setNumber(String json, String key, long value) {
+    String pattern = "\"" + java.util.regex.Pattern.quote(key) + "\"\\s*:\\s*-?\\d+";
+    String replacement = "\"" + key + "\":" + value;
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile(pattern).matcher(json);
+    if (m.find()) {
+      return json.substring(0, m.start()) + replacement + json.substring(m.end());
+    }
+    int brace = json.indexOf('{');
+    return json.substring(0, brace + 1) + replacement + "," + json.substring(brace + 1);
+  }
+
+  /** No Iceberg, no catalog: checks childSnapshotJson on pretty and compact input. */
+  private static Map<String, Object> selfTest() {
+    Map<String, Object> out = new LinkedHashMap<>();
+    String pretty = "{\n  \"sequence-number\" : 2,\n  \"snapshot-id\" : 86,\n"
+        + "  \"parent-snapshot-id\" : 11,\n  \"timestamp-ms\" : 1000,\n"
+        + "  \"summary\" : {\n    \"operation\" : \"append\",\n    \"added-records\" : \"2\"\n  },\n"
+        + "  \"manifest-list\" : \"s3://w/x.avro\",\n  \"first-row-id\" : 0,\n  \"added-rows\" : 2\n}";
+    String compact = "{\"snapshot-id\":86,\"timestamp-ms\":1000,\"summary\":{\"operation\":\"append\"}}";
+    List<String> failures = new ArrayList<>();
+    String a = childSnapshotJson(pretty, 99, 86, 999, 3, 7L);
+    String b = childSnapshotJson(compact, 99, 86, 1001, 3, null);
+    for (String[] c : new String[][] {
+        {a, "\"snapshot-id\":99"}, {a, "\"parent-snapshot-id\":86"}, {a, "\"timestamp-ms\":999"},
+        {a, "\"sequence-number\":3"}, {a, "\"first-row-id\":7"}, {a, "\"added-rows\":0"},
+        {a, "\"fixture-helper\":\"snapshot-timestamp\""},
+        {b, "\"snapshot-id\":99"}, {b, "\"parent-snapshot-id\":86"}, {b, "\"timestamp-ms\":1001"}}) {
+      if (!c[0].contains(c[1])) {
+        failures.add("missing " + c[1]);
+      }
+    }
+    for (String key : new String[] {"snapshot-id", "timestamp-ms", "sequence-number"}) {
+      int count = a.split("\"" + key + "\"", -1).length - 1;
+      if (count != 1) {
+        failures.add(key + " appears " + count + " times");
+      }
+    }
+    if (a.contains("\"snapshot-id\" : 86") || a.contains("added-records")) {
+      failures.add("parent fields left in the child");
+    }
+    out.put("status", failures.isEmpty() ? "OK" : "FAIL");
+    out.put("failures", failures);
+    return out;
   }
 
   // ------------------------------------------------------------ capabilities

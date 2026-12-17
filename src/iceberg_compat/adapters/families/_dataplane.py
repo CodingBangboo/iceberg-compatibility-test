@@ -1381,7 +1381,11 @@ def run_helper_statement(ctx, statements: list[str]) -> "spark.SqlResult":
         ctx.spark_container, release, command,
         rest_uri="http://rest:8181", s3_endpoint="http://object-store:9000",
         access_key=ctx.access_key, secret_key=ctx.secret_key, **options)
-    payload = result.payload
+    # Provenance: which helper source this result came from (RL-0082: a defective
+    # helper version must be identifiable in every result it produced).
+    payload = dict(result.payload, harness_helper_build={
+        "release": release, "source_sha256": built.get("source_sha256"),
+        "status": built.get("status")})
     stdout = json.dumps(payload, sort_keys=True)
     if result.ok:
         return spark.SqlResult(0, stdout, "", [])

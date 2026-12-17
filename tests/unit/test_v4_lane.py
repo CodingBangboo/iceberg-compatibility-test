@@ -224,3 +224,32 @@ def test_main_v4_producer_rejections_are_scoped_to_main_clients_at_v4(op, messag
     assert stable is None or "v4" not in stable.message
     adopted = registry.find(client=MAIN, server=MAIN, operation=op, table_format=3)
     assert adopted is None or "v4" not in adopted.message
+
+
+# --- RL-0082: the helper's child-snapshot JSON (found by the Step 8 runtime campaign) ----
+
+def test_fixture_helper_rewrites_pretty_printed_snapshot_json(tmp_path):
+    """SnapshotParser.toJson pretty-prints; the first helper version matched only
+    compact JSON, so the child kept its parent's id ('Snapshot already exists').
+    The helper's own self-test pins the fix; it needs only javac and a client jar."""
+    import shutil
+    javac, java = shutil.which("javac"), shutil.which("java")
+    jars = sorted((REPO / "infra" / "jars" / "1.12.0").glob("iceberg-spark-runtime-*.jar"))
+    if not (javac and java and jars):
+        pytest.skip("needs a JDK and the pinned 1.12.0 runtime jar (infra/jars)")
+    source = REPO / "infra" / "fixture-helper" / "FixtureHelper.java"
+    built = subprocess.run([javac, "-nowarn", "-cp", str(jars[0]), "-d", str(tmp_path), str(source)],
+                           capture_output=True, text=True)
+    assert built.returncode == 0, built.stderr[-800:]
+    out = subprocess.run([java, "-cp", f"{tmp_path}:{jars[0]}", "FixtureHelper", "self-test"],
+                         capture_output=True, text=True)
+    payload = json.loads(out.stdout.strip().splitlines()[-1])
+    assert payload["status"] == "OK", payload
+
+
+def test_helper_statement_is_one_concrete_command(ctx):
+    t = _template(ctx, "FORMAT.v4_snapshot_timestamp_behind", 4)
+    adapter = ctx.registry.get("FORMAT.v4_snapshot_timestamp_behind")
+    statements = adapter.compile(t.fixture_state, dict(t.action.arg_dict), "A")
+    assert statements == ["FIXTURE-HELPER snapshot-timestamp --namespace wg --table t "
+                          "--offset-ms -1"]

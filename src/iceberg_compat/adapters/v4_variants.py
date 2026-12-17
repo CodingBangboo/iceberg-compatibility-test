@@ -23,6 +23,8 @@ with an independent basis, and anything else is BLOCKED or a failure.
 
 from __future__ import annotations
 
+import json
+
 from ..planner.state import TableState  # noqa: F401  (type context for readers)
 from ..runner import v4_slice
 from .families._dataplane import (
@@ -60,6 +62,10 @@ def _child_snapshot(offset_ms: int):
         current = meta.get("current-snapshot-id")
         child = snapshot_by_id(meta, current)
         parent = snapshot_by_id(meta, before.get("current"))
+        try:
+            obs.evidence["helper_payload"] = json.loads(getattr(op.run, "stdout", "") or "{}")
+        except ValueError:
+            obs.evidence["helper_payload"] = {"unparseable": (op.run.stdout or "")[:300]}
         obs.evidence["snapshot_timestamp"] = {
             "parent": {k: parent.get(k) for k in ("snapshot-id", "timestamp-ms")},
             "child": {k: child.get(k) for k in ("snapshot-id", "parent-snapshot-id",

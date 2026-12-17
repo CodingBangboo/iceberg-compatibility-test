@@ -1835,6 +1835,90 @@
       ],
       "verification_test": "none yet (Phase 4.5: pooled/fresh equivalence over a larger set)",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0080",
+      "classification": "harness defect",
+      "record_ids": [
+        "A-P4-12",
+        "P4-07",
+        "V4-R01"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/v4_standing.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "scripts/v4_audit.py",
+        "v4/V4-R01-operation-audit.json"
+      ],
+      "prior_claim": "The V4 lane of the three suites was generated under adapter capability claims. Batch A (DataPlaneAdapter, 128 operations at V4) had evidenced_formats (1, 2, 3): no claim and no probe standing at V4, so its 2,144 stable and 1,206 main atomic V4 cells, and every stateful/dynamic history through them, were permanent genuine unknowns (BLOCKED_CAPABILITY_UNKNOWN, not pending). Batches B-E (144 operations) carried their adopted-format documentation claim into V4 ('documented Spark DDL' etc.), so 2,600 stable and 1,460 main atomic V4 cells were ADMITTED on a claim no V4 evidence supports.",
+      "current_evidence_or_decision": "MEASURED offline (atomic manifest, before/after): the two rules disagreed on the same draft format for no reason in the evidence. One rule replaces both (A-P4-12): at V4 no documentation claim applies; probe standing per operation and release configuration comes from the V4-R01 operation audit. After: atomic V4 lane 4,600 probes + 592 expected-negative contracts, 16 genuine unknowns (multi-argument transforms, no Spark 3.5 DDL); stateful V4 lane BLOCKED 788 -> 4, pending 159 -> 879. Adopted-lane counts identical in all three suites.",
+      "resolution": "Fixed: BaseAdapter.capability drops a non-measured SUPPORTED claim at format 4 (format-independent operations and structural expected-negative contracts excepted); probe_admissible consults CapabilityEvidence.v4_standing; capability.load attaches the audit and provenance records its sha256.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json",
+        "reports/atomic_completeness.json",
+        "reports/stateful_completeness.json",
+        "reports/dynamic_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py (no claim at V4 / same claim at V3; measured evidence still speaks; probe with standing and genuine unknown without; pending vs genuine in the measured tier; format-independent untouched; synthetic format stays out; audit current and complete)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0081",
+      "classification": "factual correction",
+      "record_ids": [
+        "A-P4-4",
+        "A-P4-13",
+        "D-P4-4",
+        "V4-R03",
+        "T3",
+        "V4-F02",
+        "V4-F03",
+        "V4-F07",
+        "V4-F09"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java",
+        "src/iceberg_compat/adapters/v4_variants.py",
+        "src/iceberg_compat/planner/v4_variants.py",
+        "v4/V4-operations.json",
+        "spec/expected_rejections/format.json"
+      ],
+      "prior_claim": "DECISIONS T3: 'F02 needs TableMetadata.addSnapshot, which is not public API; F03/F07/F09 have no public writer at any audited ref' (BLOCKED_TECHNICAL). The V4 draft features with no inventory operation (F02 rejection path, F03, F07, F09, F10, F11, F12) had no registered obligation in the suites at all.",
+      "current_evidence_or_decision": "MEASURED (javap on the pinned 1.10.1 and main jars): SnapshotParser.fromJson/toJson, TableMetadata.buildFrom, Builder.setBranchSnapshot(Snapshot, String), TableMetadata.nextRowId/lastSequenceNumber and TableOperations.commit/newSnapshotId are all public, so F02's rejection path needs only public API; main's guard is TableMetadata.java line 1265 (bytecode: formatVersion compared with 4, message 'Invalid snapshot timestamp %s: not after parent snapshot %s at %s'). ColumnFile/ColumnFileStruct (F07) and GeoBoundStruct are package-private; main ships public geometry Parquet writers, so F09 is feasible through a helper (an implementation gap, not a blocker).",
+      "resolution": "Helper command snapshot-timestamp (helper v3); V4 variant registry with format-4-only atomic cells (A-P4-13): FORMAT.v4_snapshot_timestamp_ahead/_behind and FORMAT.v4_manifest_layout with adapters; F03, F07 BLOCKED_FIXTURE; F10, F11, F12 KNOWN_UNSUPPORTED (specified, not implemented); F09 NO_ADAPTER (implementation gap, OPEN). ER-FORMAT-V4-001 registers main's guard for main clients (pre_observation).",
+      "affected_artifacts": [
+        "v4/V4-operations.json",
+        "v4/V4-R01-operation-audit.json",
+        "reports/atomic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py; tests/unit/test_atomic_suite.py::test_every_inventory_operation_in_every_cell_of_its_scope (variants in V4 cells only); runtime: Step 8 campaign",
+      "status": "OPEN (F09 implementation gap)"
+    },
+    {
+      "id": "RL-0082",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c",
+        "FORMAT.v4_snapshot_timestamp_behind"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/v4_variants.py"
+      ],
+      "prior_claim": "The snapshot-timestamp helper command (helper v3) derives the child snapshot from the parent's JSON by replacing compact \"key\":value fields.",
+      "current_evidence_or_decision": "MEASURED in the Step 8 runtime campaign: client 1.10.1 x server 1.12.0, FORMAT.v4_snapshot_timestamp_behind ended BLOCKED_CAPABILITY_UNKNOWN with 'ValidationException: Snapshot already exists for id: 8611628852776320971' (the parent's id). Reproduced in the client container: SnapshotParser.toJson PRETTY-PRINTS (\"key\" : value), so no field matched, a duplicate key was prepended and the parser kept the parent's value. A harness defect, not an Iceberg result; grading was correct (unregistered rejection -> BLOCKED; catalog pointer and current snapshot unchanged).",
+      "resolution": "Fixed (helper v4): one childSnapshotJson function with whitespace-tolerant patterns, in-place replacement, and a 'self-test' command; verified by a SnapshotParser round trip on the 1.10.1 and main jars (new id, parent id, timestamp -1 ms, next sequence number and row id). Each helper result now records the helper source sha256 it was built from. Affected cases rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (cases run with helper v3)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_helper_rewrites_pretty_printed_snapshot_json; ::test_helper_statement_is_one_concrete_command",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
