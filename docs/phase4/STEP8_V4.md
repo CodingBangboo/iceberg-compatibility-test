@@ -141,8 +141,13 @@ tests whose every step it covers.
 ### Exports
 
 `atomic-suite export`, `stateful-suite export` and `dynamic-suite export` now take
-`--lane`; the V4 and main lanes were exported in `plan-export/1` (§7 lists the files and
-checksums). No V4-only exporter exists.
+`--lane`; the V4 and main lanes were exported in `plan-export/1`. No V4-only exporter exists.
+
+| Export (`--lane experimental_v4 --lane experimental_main`) | Records | sha256 | Time |
+|---|---:|---|---:|
+| Atomic | 18,137 (16,815 executable, 36 specified-blocked, 1,286 no test with reason) | `136444050f5a73a04c3d36c8670e5563812f5c3cb0d5b1389e702aea6b8349c4` | 9 s |
+| Stateful | 4,888 | `3f53c8a33e979168725629b633f55b43dc33d0970c118f369fdbac6450f62d18` | 6 s |
+| Dynamic | 737,960 | `83129cfd5aefb0f22a0b2e69af0041410ff2175cd510a0e6f92cb9646dea5a50` | 29 min (25.6 GB, not kept) |
 
 ### Generation time and resources (this machine)
 
