@@ -89,8 +89,11 @@ def test_concurrency_is_not_compiled_as_one_actor(loaded):
 
 def test_every_blocker_is_listed_not_only_the_first(loaded):
     _, _, rejections = loaded
-    nested = rejections["INT.nested_rename"]
-    assert {"NO_ADAPTER", "FIXTURE_NOT_MODELLED"} <= _classes(nested)
+    # INT.nested_rename used to show both; D20 added the nested adapters, so its only
+    # remaining blocker is the unmodelled stateful fixture. INT.credential_refresh
+    # still has two independent blockers.
+    assert _classes(rejections["INT.nested_rename"]) == {"FIXTURE_NOT_MODELLED"}
+    assert {"LANE_REQUIRED", "NO_ADAPTER"} <= _classes(rejections["INT.credential_refresh"])
 
 
 def test_declared_parameters_must_be_bindable(repo_root):

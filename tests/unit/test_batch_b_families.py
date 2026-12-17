@@ -84,7 +84,9 @@ def test_every_batch_b_operation_is_an_adapter_or_has_one_disposition():
         assert len(record["evidence"]) > 40, f"{op}: disposition without evidence"
     # 60 + 3 after Step 4: SCHEMA.schema_merge_* moved from NO_ADAPTER to adapters on
     # the DataFrame route (harness-gap work; tests/unit/test_schema_merge.py).
-    assert len(adapters) == 63 and len(dispositions) == 18
+    # + 13 by D20's Step 5 gap closure (nested, typed-key, V3 probes, UUID); the five
+    # left are client-inexpressible types, a KMS and a transform with no Spark syntax.
+    assert len(adapters) == 76 and len(dispositions) == 5
 
 
 def test_negative_adapters_have_no_success_model():
@@ -516,10 +518,13 @@ def test_batch_b_expected_rejections_load_and_match_the_compiled_variants():
         "schema.json", "part.json", "format.json", "type.json")}
     assert sorted(ours) == ["ER-FORMAT-001", "ER-FORMAT-002", "ER-PART-001", "ER-SCHEMA-001",
                             "ER-SCHEMA-002", "ER-SCHEMA-003", "ER-SCHEMA-004", "ER-SCHEMA-005",
-                            "ER-SCHEMA-006", "ER-TYPE-001"]
+                            "ER-SCHEMA-006", "ER-SCHEMA-007", "ER-TYPE-001"]
     # ER-SCHEMA-006 (schema_merge_disabled) runs on the DataFrame route, not through the
     # Batch B driver; its match is pinned in tests/unit/test_schema_merge.py.
     ours.pop("ER-SCHEMA-006")
+    # ER-SCHEMA-007 (identifier_float, D20) is a data-plane adapter on the typed-key
+    # auxiliary table; its match is pinned in tests/unit/test_d20_step5.py.
+    ours.pop("ER-SCHEMA-007")
     sys.path.insert(0, str(REPO / "scripts"))
     import batch_b_execute as driver
     from iceberg_compat.planner import plan as plan_mod

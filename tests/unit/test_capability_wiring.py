@@ -34,6 +34,7 @@ from iceberg_compat.adapters.base import (
 from iceberg_compat.planner import plan as planner
 from iceberg_compat.planner.admission import (
     BLOCKED_CAPABILITY_UNKNOWN,
+    BLOCKED_PENDING_ATOMIC_EVIDENCE,
     EXPECTED_NEGATIVE,
     validate_stepwise,
 )
@@ -311,8 +312,28 @@ def test_measured_tier_blocks_and_never_turns_unknown_into_expected_negative():
                                CapabilityEvidence(), client="1.12.0", server="1.12.0",
                                tier="measured")
     assert result.admitted is False
-    assert result.steps[0].status == BLOCKED_CAPABILITY_UNKNOWN
+    # D20: a documented claim without a measured record is *pending atomic evidence*,
+    # not a genuine unknown; admission keeps modelling the success path, so BOTH steps
+    # are named, and the plan is blocked by nothing else.
+    assert [s.status for s in result.steps] == [BLOCKED_PENDING_ATOMIC_EVIDENCE] * 2
+    assert [k["operation_id"] for k in result.pending] == ["WRITE.insert_values", "READ.scan"]
+    assert all(k["table_format"] == 2 and k["client"] == "1.12.0" for k in result.pending)
+    assert result.pending_only
     assert all(s.status != EXPECTED_NEGATIVE for s in result.steps)
+
+
+def test_a_genuine_unknown_still_blocks_the_suffix():
+    """D20 changes only measured-tier pending claims: an adapter with no claim at all
+    (UNKNOWN) still blocks, and the suffix is not run."""
+    from iceberg_compat.planner.admission import NOT_RUN_BLOCKED_PREFIX
+
+    schedule = compile_schedule((bind("FORMAT.v3_row_lineage"), bind("READ.scan")), (), ())
+    result = validate_stepwise(schedule, initial_state(3, seeded=True), Registry(INVENTORY),
+                               CapabilityEvidence(), client="1.12.0", server="1.12.0",
+                               tier="measured")
+    assert result.steps[0].status == BLOCKED_CAPABILITY_UNKNOWN
+    assert result.steps[1].status == NOT_RUN_BLOCKED_PREFIX
+    assert not result.pending_only
 
 
 def test_known_unsupported_evidence_is_a_safe_negative_obligation_only():
