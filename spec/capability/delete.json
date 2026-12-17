@@ -181,20 +181,6 @@
     {
       "key": {
         "operation_id": "DELETE.position_read",
-        "client": null,
-        "server": null,
-        "table_format": 3
-      },
-      "capability": "BLOCKED_FIXTURE",
-      "reason": "A V3 table cannot receive NEW position delete files (deletion vectors replace them), so no producer available to this harness writes the position-delete fixture on a table created at V3: Spark's merge-on-read delete writes a DV, and the pinned Java fixture helper writes only equality deletes. Inherited position deletes (V2 -> V3 upgrade) are a FORMAT-path fixture, not an initial-V3 one.",
-      "evidence": {
-        "basis": "spec_text",
-        "reference": "https://iceberg.apache.org/spec/ (v3: position delete files must not be added; deletion vectors); spec/phase1/feature_evolution.csv CAP-V3-POSITION"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "DELETE.position_read",
         "client": "1.12.0",
         "server": "1.12.0",
         "table_format": 2
@@ -208,20 +194,6 @@
         "candidate_id": "AT.fab2bfa094051d502dcb",
         "case_id": "CASE.AT.fab2bfa094051d502dcb.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "DELETE.position_sequence",
-        "client": null,
-        "server": null,
-        "table_format": 3
-      },
-      "capability": "BLOCKED_FIXTURE",
-      "reason": "A V3 table cannot receive NEW position delete files (deletion vectors replace them), so no producer available to this harness writes the position-delete fixture on a table created at V3: Spark's merge-on-read delete writes a DV, and the pinned Java fixture helper writes only equality deletes. Inherited position deletes (V2 -> V3 upgrade) are a FORMAT-path fixture, not an initial-V3 one.",
-      "evidence": {
-        "basis": "spec_text",
-        "reference": "https://iceberg.apache.org/spec/ (v3: position delete files must not be added; deletion vectors); spec/phase1/feature_evolution.csv CAP-V3-POSITION"
       }
     },
     {

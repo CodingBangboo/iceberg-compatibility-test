@@ -25,6 +25,8 @@ from typing import Iterable
 
 from ...planner.state import ArtifactExpectation, SchemaModel, TypedMultiset
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq, _literal
+from ._dataplane import DataPlaneAdapter
+from ._v3 import DEFAULT_SPECS, HELPER_SPECS_FORMAT, LINEAGE_SPEC
 from ._evolution import EvoTableState, EvolutionAdapter, needs_table, negative_effect, set_property
 
 FAMILY = "FORMAT"
@@ -181,6 +183,15 @@ class FormatDowngrade(EvolutionAdapter):
         if state.table.exists and current and current >= 2:
             return [{"to": current - 1}]
         return []
+
+    def extra_atomic_bindings(self, state) -> list[dict]:
+        """D20 parameter map: every lower target, not only the adjacent one. The
+        transition contract distinguishes adjacent and skip edges, and the guard
+        (TableMetadata.Builder.upgradeFormatVersion) is reached with each target."""
+        current = state.table.format_version
+        if not state.table.exists or not current or current < 3:
+            return []
+        return [{"to": t} for t in range(current - 2, 0, -1)]
 
     def structural_precondition(self, state, args) -> Decision:
         missing = needs_table(state)
@@ -339,4 +350,6 @@ ADAPTERS = (
     MorDeleteAfterFormat("FORMAT.v2_delete_after_upgrade", 2, needs_upgrade_from_v1=True),
     MorDeleteAfterFormat("FORMAT.v3_dv", 3, needs_upgrade_from_v1=False),
     OlderReader(),
+    # D20 gap closure: V3 probes, no prior claim (families/_v3.py).
+    *(DataPlaneAdapter(spec) for spec in DEFAULT_SPECS + (LINEAGE_SPEC,) + HELPER_SPECS_FORMAT),
 )

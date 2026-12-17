@@ -33,7 +33,8 @@ SMALL = Policy(max_semantic_operations=4, pattern_target=1, saturation_patience=
 
 
 def test_no_adapter_carries_a_search_exclusion_flag():
-    assert len(PHASE3_ADAPTERS) == 318
+    # 318 after Step 4; +13 by D20 Step 5 gap closure (nested, typed-key, V3, UUID).
+    assert len(PHASE3_ADAPTERS) == 331
     assert not [a.operation_id for a in PHASE3_ADAPTERS if hasattr(a, "search_excluded")]
 
 
@@ -119,7 +120,7 @@ def test_selection_prefers_coverage_and_is_reported_separately(repo_root):
     ledger, _ = planner.generate(inputs, policy=policy, max_workloads=3,
                                  max_transitions_for_paths=1)
     record = ledger.as_dict()["search_coverage"]
-    assert record["eligible_operations"] == 318
+    assert record["eligible_operations"] == 331  # every READY adapter (D19)
     fmt = record["by_format"]["2"]
     assert fmt["selected"]["histories"] == 3
     assert fmt["explored"]["histories"] >= fmt["selected"]["histories"]

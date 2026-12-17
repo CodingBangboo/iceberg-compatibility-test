@@ -500,6 +500,7 @@ def execute_plan(
                 server=ctx.server_release or "", succeeded=True, messages=[],
                 registry=expectations, data_correct=data_correct,
                 table_format=table_format, claimed=claimed,
+                args={k: v for k, v in args.items() if k != "_runtime"},
             )
             if state_oracle is not None:
                 graded["state_oracle"] = state_oracle
@@ -575,6 +576,7 @@ def execute_plan(
             server=ctx.server_release or "", succeeded=False, messages=messages,
             registry=expectations, mutation=mutation, reconciliation=reconciled,
             table_format=table_format, claimed=claimed,
+            args={k: v for k, v in args.items() if k != "_runtime"},
         )
         verdict = graded["verdict"]
         reason = graded.get("reason", "")
@@ -634,10 +636,8 @@ _FOLD_REASON = {
 }
 
 
-def prepare_root(
-    ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
-) -> dict:
-    """Materialise the root fixture in the real system.
+def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
+    """The SQL that materialises a root fixture (pure; also used by the plan export).
 
     Uses the SAME adapters and arguments that `initial_state(seeded=True)` models, so
     the abstract root and the real root cannot drift apart. A drop precedes creation
@@ -649,16 +649,8 @@ def prepare_root(
 
     if not root.table.exists:
         # Empty-catalog root: only ensure nothing is left over from a prior case.
-        jars = jars_service.classpath(jars_dir, ctx.client_release or "")
-        spark.run_sql(
-            ctx.spark_container,
-            f"CREATE NAMESPACE IF NOT EXISTS {root.namespace};\n"
-            f"DROP TABLE IF EXISTS {root.namespace}.{root.table_name};",
-            jars,
-        )
-        return {"root_fixture": "empty", "prepared": True}
-
-    jars = jars_service.classpath(jars_dir, ctx.client_release or "")
+        return [f"CREATE NAMESPACE IF NOT EXISTS {root.namespace}",
+                f"DROP TABLE IF EXISTS {root.namespace}.{root.table_name}"]
     statements = [
         f"CREATE NAMESPACE IF NOT EXISTS {root.namespace}",
         f"DROP TABLE IF EXISTS {root.namespace}.{root.table_name}",
@@ -679,6 +671,18 @@ def prepare_root(
             for row in batch
         )
         statements.append(f"INSERT INTO {fq} VALUES {values}")
+    return statements
+
+
+def prepare_root(
+    ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
+) -> dict:
+    """Materialise the root fixture in the real system (`root_statements`)."""
+    jars = jars_service.classpath(jars_dir, ctx.client_release or "")
+    statements = root_statements(root, table_format=table_format)
+    if not root.table.exists:
+        spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        return {"root_fixture": "empty", "prepared": True}
 
     run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
     return {

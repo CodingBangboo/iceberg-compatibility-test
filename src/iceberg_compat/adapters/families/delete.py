@@ -38,6 +38,7 @@ from ._dataplane import (
     Disposition,
     Fixture,
     OpSpec,
+    current_summary,
     fq,
     fresh_reads,
     fx_branched,
@@ -107,6 +108,99 @@ MIXED_DELETED = mor_deleted("id = 2", "id", 2) + eq_deleted("id", 1, "1")
 TYPED = Fixture("typed", fx_typed)
 PARTITIONED = Fixture("partitioned", fx_partitioned, model_partitioned)
 BRANCHED = Fixture("branched", fx_branched, model_branched)
+
+
+def fx_rebuilt_at(fmt: int) -> Fixture:
+    """Recreate the seeded base root at format ``fmt`` (same rows, same two commits).
+
+    Used only where the operation's fixture cannot exist on a table created at the
+    cell's format but can be inherited through an explicit upgrade (D20).
+    """
+    def run(fr):
+        from ...planner.workloads import initial_state
+        from ...runner.execute import root_statements
+
+        ns, name = fr.state.namespace, fr.state.table_name
+        root = initial_state(fmt, seeded=True, namespace=ns, table=name)
+        if not fr.run(root_statements(root, table_format=fmt), f"rebuild the base root at V{fmt}"):
+            return False
+        meta = fr.probe.metadata(ns, name) or {}
+        fr.check(f"base root rebuilt at V{fmt} (metadata.json)", meta.get("format-version") == fmt,
+                 fmt, meta.get("format-version"))
+        return not fr.failed
+    return Fixture(f"rebuilt_at_v{fmt}", run)
+
+
+def fx_upgraded_to(fmt: int) -> Fixture:
+    """Explicit format upgrade of the fixture table, keeping UUID and delete files."""
+    def run(fr):
+        ns, name = fr.state.namespace, fr.state.table_name
+        before = fr.probe.metadata(ns, name) or {}
+        if not fr.run([f"ALTER TABLE {fq(fr.state)} SET TBLPROPERTIES ('format-version'='{fmt}')"],
+                      f"upgrade the fixture to V{fmt}"):
+            return False
+        after = fr.probe.metadata(ns, name) or {}
+        fr.check(f"format-version {fmt} after the upgrade (metadata.json)",
+                 after.get("format-version") == fmt, fmt, after.get("format-version"))
+        fr.check("table UUID unchanged by the upgrade", before.get("table-uuid") ==
+                 after.get("table-uuid"), before.get("table-uuid"), after.get("table-uuid"))
+        kept = current_summary(after).get("total-delete-files")
+        fr.check("inherited position delete file still live after the upgrade",
+                 kept not in (None, "0"), ">=1", kept)
+        return not fr.failed
+    return Fixture(f"upgraded_to_v{fmt}", run)
+
+
+#: D20: V3 forbids ADDING position delete files (spec: deletion vectors replace them),
+#: so a table *created* at V3 cannot hold the position_deleted fixture. A V2 table with
+#: a real position delete, explicitly upgraded to V3, holds one legitimately, and V3
+#: readers must still apply it. That is the V3 cell of the position-delete operations;
+#: the binding ``inherited_from: 2`` records the production path in every manifest line.
+POSITION_DELETED_INHERITED_V3 = (
+    fx_rebuilt_at(2) + mor_deleted("id = 2", "id", 2, strict="position_delete")
+    + fx_upgraded_to(3))
+
+
+class _PositionDeleted(DataPlaneAdapter):
+    """Position-delete operations: native fixture at V2, inherited by upgrade at V3+."""
+
+    def atomic_bindings(self, state) -> list[dict]:
+        fmt = state.table.format_version
+        if fmt is not None and fmt >= 3:
+            return [dict(self.spec.args, inherited_from=2)]
+        return [dict(self.spec.args)]
+
+    def _fixture(self, args: dict) -> Fixture:
+        return POSITION_DELETED_INHERITED_V3 if args.get("inherited_from") else self.spec.fixture
+
+    def fixture_state(self, state, args):
+        return self._fixture(args).model(state, args)
+
+    def model_contract(self, state, args):
+        clean = self._clean(args)
+        if clean.get("inherited_from"):
+            from ._dataplane import _rule_base_root
+
+            # The inherited fixture rebuilds the table: only from the seeded base root.
+            violation = _rule_base_root(state, POSITION_DELETED_INHERITED_V3.name)
+            if violation:
+                return violation
+        return super().model_contract(state, args)
+
+    def prepare_fixture(self, ctx, state, args, jars) -> dict:
+        if not args.get("inherited_from"):
+            return super().prepare_fixture(ctx, state, args, jars)
+        original = self.spec
+        object.__setattr__(self, "spec", _with_fixture(original, POSITION_DELETED_INHERITED_V3))
+        try:
+            return super().prepare_fixture(ctx, state, args, jars)
+        finally:
+            object.__setattr__(self, "spec", original)
+
+
+def _with_fixture(spec: OpSpec, fixture: Fixture) -> OpSpec:
+    from dataclasses import replace as _replace
+    return _replace(spec, fixture=fixture)
 
 
 def read_spec(op_id: str, fixture: Fixture, minimum_format: int, claim: str) -> OpSpec:
@@ -232,7 +326,7 @@ SPECS = (
         claim="DELETE on a branch identifier", evidence=SPARK_DOCS["branching"],
     ),
     read_spec("DELETE.position_read", POSITION_DELETED, 2,
-              "readers apply position deletes (V2)"),
+              "readers apply position deletes (V2; inherited by a V2 -> V3 upgrade at V3)"),
     OpSpec(
         "DELETE.position_sequence",
         lambda s, a: [f"INSERT INTO {fq(s)} VALUES (5, 'a', 50, 'after')"],
@@ -262,4 +356,9 @@ SPECS = (
 DISPOSITIONS: tuple[Disposition, ...] = ()
 
 #: Every adapter this family provides. Discovered by `adapters/registry.py`.
-ADAPTERS = (DeleteRowsCow(), DeleteRowsMor()) + tuple(DataPlaneAdapter(s) for s in SPECS)
+#: D20: the position-delete operations take the inherited V3 fixture at V3+.
+_POSITION_OPS = ("DELETE.position_read", "DELETE.position_sequence")
+
+ADAPTERS = (DeleteRowsCow(), DeleteRowsMor()) + tuple(
+    (_PositionDeleted if s.operation_id in _POSITION_OPS else DataPlaneAdapter)(s)
+    for s in SPECS)

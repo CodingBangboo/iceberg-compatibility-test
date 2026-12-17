@@ -22,7 +22,8 @@ from __future__ import annotations
 import base64
 import struct
 from dataclasses import dataclass, fields as dc_fields, replace
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from ...planner.state import PartitionModel, PlanningState, SchemaField, SchemaModel, TableState
 from ..base import (
@@ -377,14 +378,49 @@ def murmur3_32(data: bytes, seed: int = 0) -> int:
     return h - (1 << 32) if h & 0x80000000 else h
 
 
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_EPOCH_DATE = date(1970, 1, 1)
+
+
+def _micros(value: datetime) -> int:
+    """Microseconds from the epoch. A naive datetime is a timestamp without zone
+    (Iceberg ``timestamp``): its fields are taken as they are, never shifted."""
+    aware = value if value.tzinfo is not None else value.replace(tzinfo=timezone.utc)
+    delta = aware - _EPOCH
+    return (delta.days * 86_400 + delta.seconds) * 1_000_000 + delta.microseconds
+
+
+def _decimal_bytes(value: Decimal) -> bytes:
+    """Spec Appendix B: the minimum-length two's-complement big-endian bytes of the
+    unscaled value."""
+    unscaled = int(value.scaleb(-value.as_tuple().exponent))
+    length = max(1, (unscaled + (unscaled < 0)).bit_length() // 8 + 1)
+    return unscaled.to_bytes(length, "big", signed=True)
+
+
 def bucket_hash(value) -> int:
-    """Spec: int and long hash as 8-byte little-endian longs; strings as UTF-8."""
+    """Iceberg spec Appendix B (32-bit hash requirements), by source type:
+
+    int / long -> hashLong (8-byte little-endian); decimal -> hashBytes of the minimal
+    two's-complement unscaled value; date -> hashInt(days) == hashLong(days);
+    timestamp / timestamptz -> hashLong(micros from epoch); string -> UTF-8 bytes;
+    binary / fixed -> the bytes. Verified against the spec's own test vectors in
+    tests/unit/test_d20_step5.py.
+    """
     if isinstance(value, bool):
         raise TypeError("boolean is not bucketable")
     if isinstance(value, int):
         return murmur3_32(struct.pack("<q", value))
     if isinstance(value, str):
         return murmur3_32(value.encode("utf-8"))
+    if isinstance(value, Decimal):
+        return murmur3_32(_decimal_bytes(value))
+    if isinstance(value, datetime):
+        return murmur3_32(struct.pack("<q", _micros(value)))
+    if isinstance(value, date):
+        return murmur3_32(struct.pack("<q", (value - _EPOCH_DATE).days))
+    if isinstance(value, (bytes, bytearray)):
+        return murmur3_32(bytes(value))
     raise TypeError(f"unsupported bucket source {type(value).__name__}")
 
 
@@ -397,11 +433,30 @@ def truncate_int(value: int, width: int) -> int:
     return value - (((value % width) + width) % width)
 
 
+def truncate_decimal(value: Decimal, width: int) -> Decimal:
+    """Spec: the unscaled value truncated like an integer, at the same scale."""
+    exponent = value.as_tuple().exponent
+    unscaled = int(value.scaleb(-exponent))
+    return Decimal(truncate_int(unscaled, width)).scaleb(exponent)
+
+
+def _local(value: datetime) -> datetime:
+    """Fields of a timestamp as the transforms see them: UTC for timestamptz, the
+    stored local fields for a timestamp without zone."""
+    return value.astimezone(timezone.utc) if value.tzinfo is not None else value
+
+
 def human_partition_value(transform: str, value) -> str | None:
     """Transform.toHumanString of a source value (None stays None -> "null")."""
     if value is None:
         return None
     if transform == "identity":
+        if isinstance(value, datetime):
+            raise ValueError("identity of a timestamp source: human string not modelled")
+        if isinstance(value, date):
+            return value.isoformat()  # TransformUtil.humanDay
+        if isinstance(value, (bytes, bytearray)):
+            return base64.b64encode(bytes(value)).decode("ascii")
         return str(value)
     if transform.startswith("bucket["):
         return str(bucket(value, int(transform[7:-1])))
@@ -409,17 +464,29 @@ def human_partition_value(transform: str, value) -> str | None:
         width = int(transform[9:-1])
         if isinstance(value, str):
             return value[:width]
+        if isinstance(value, (bytes, bytearray)):
+            # Truncate.toHumanString for binary: base64 of the first W bytes.
+            return base64.b64encode(bytes(value)[:width]).decode("ascii")
+        if isinstance(value, Decimal):
+            return str(truncate_decimal(value, width))
         return str(truncate_int(value, width))
     if isinstance(value, datetime):
-        utc = value.astimezone(timezone.utc)
+        local = _local(value)
         if transform == "year":
-            return f"{utc.year:04d}"
+            return f"{local.year:04d}"
         if transform == "month":
-            return f"{utc.year:04d}-{utc.month:02d}"
+            return f"{local.year:04d}-{local.month:02d}"
         if transform == "day":
-            return f"{utc.year:04d}-{utc.month:02d}-{utc.day:02d}"
+            return f"{local.year:04d}-{local.month:02d}-{local.day:02d}"
         if transform == "hour":
-            return f"{utc.year:04d}-{utc.month:02d}-{utc.day:02d}-{utc.hour:02d}"
+            return f"{local.year:04d}-{local.month:02d}-{local.day:02d}-{local.hour:02d}"
+    if isinstance(value, date):
+        if transform == "year":
+            return f"{value.year:04d}"
+        if transform == "month":
+            return f"{value.year:04d}-{value.month:02d}"
+        if transform == "day":
+            return value.isoformat()
     raise ValueError(f"no human string for {transform} of {value!r}")
 
 

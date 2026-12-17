@@ -50,6 +50,23 @@ NOT_RUN_BLOCKED_PREFIX = "NOT_RUN_BLOCKED_PREFIX"
 ADMITTED_AS_PROBE = "ADMITTED_AS_PROBE"
 TRANSITION_APPLIED = "TRANSITION_APPLIED"
 TRANSITION_GUARDED = "TRANSITION_GUARDED"
+#: D20: the step's only obstacle is D11's measured-only rule: the adapter's claim is
+#: SUPPORTED and its effect is modelled, but no measured record exists for this exact
+#: operation x client x server x format. The plan is fully specified and registered;
+#: it becomes admissible when the atomic obligations named in ``pending`` pass and are
+#: recorded (`capability-record`), then `revalidate` admits it. Admission keeps
+#: modelling the success path through such a step, so every pending step is named.
+BLOCKED_PENDING_ATOMIC_EVIDENCE = "BLOCKED_PENDING_ATOMIC_EVIDENCE"
+
+
+BLOCKING_STEP_STATUSES = frozenset({
+    BLOCKED_CAPABILITY_UNKNOWN,
+    BLOCKED_PENDING_ATOMIC_EVIDENCE,
+    KNOWN_UNSUPPORTED,
+    NOT_APPLICABLE,
+    NO_ADAPTER,
+    NOT_RUN_BLOCKED_PREFIX,
+})
 
 
 @dataclass
@@ -60,16 +77,20 @@ class AdmissionResult:
     final_state: PlanningState | None = None
     #: Verification obligations the executor must satisfy, in order.
     verification_points: list[dict] = field(default_factory=list)
+    #: D20: the measured-evidence keys this plan waits for, one per pending step.
+    pending: list[dict] = field(default_factory=list)
+
+    @property
+    def pending_only(self) -> bool:
+        """Blocked, and every blocking step is pending atomic evidence (D20)."""
+        return (not self.admitted and bool(self.pending) and all(
+            s.status not in BLOCKING_STEP_STATUSES or s.status == BLOCKED_PENDING_ATOMIC_EVIDENCE
+            for s in self.steps))
 
     @property
     def blocked_at(self) -> int | None:
         for step in self.steps:
-            if step.status in {
-                BLOCKED_CAPABILITY_UNKNOWN,
-                KNOWN_UNSUPPORTED,
-                NOT_APPLICABLE,
-                NO_ADAPTER,
-            }:
+            if step.status in BLOCKING_STEP_STATUSES:
                 return step.index
         return None
 
@@ -79,6 +100,7 @@ class AdmissionResult:
             "steps": [s.as_dict() for s in self.steps],
             "reasons": self.reasons,
             "blocked_at_step": self.blocked_at,
+            "pending_atomic_evidence": self.pending,
             "verification_points": self.verification_points,
         }
 
@@ -231,6 +253,31 @@ def validate_stepwise(
                                  current_format=state.table.format_version,
                                  client_pin=state.client_pin, server_pin=state.server_pin)
                 )
+                continue
+
+        if capability.is_blocking and capability.pending_measurement:
+            # D20: blocked for execution, but fully specified. Keep modelling the
+            # success path (the claim is SUPPORTED, only its measurement is missing)
+            # so later pending steps are named too; a genuine unknown later still
+            # blocks the suffix as before.
+            effect = adapter.expected_effect(state, args, outcome)
+            if effect.state is not None and not effect.is_unknown:
+                key = {"operation_id": action.operation_id,  # type: ignore[union-attr]
+                       "client": state.client_pin, "server": state.server_pin,
+                       "table_format": state.table.format_version,
+                       "step": index}
+                result.pending.append(key)
+                result.steps.append(
+                    StepDecision(index, "operation", label, BLOCKED_PENDING_ATOMIC_EVIDENCE,
+                                 capability.reason, capability=capability.capability.value,
+                                 initial_format=state.initial_format,
+                                 current_format=state.table.format_version,
+                                 client_pin=state.client_pin, server_pin=state.server_pin)
+                )
+                result.admitted = False
+                result.reasons.append(f"step {index}: pending atomic evidence: "
+                                      f"{capability.reason}")
+                state = effect.state
                 continue
 
         if capability.is_blocking:

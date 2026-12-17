@@ -106,6 +106,15 @@ class SetWriteOrder(EvolutionAdapter):
     def _args(self) -> dict:
         return {"order": self.default_order} if self.default_order else {}
 
+    def extra_atomic_bindings(self, state) -> list[dict]:
+        """D20 parameter map. SORT.null_order's inventory behaviour is "Set ascending/
+        descending and null order": the first binding sets desc+nulls-first and
+        asc+nulls-last; this one sets the other two combinations, so all four
+        (direction x null order) are exercised."""
+        if self.operation_id != "SORT.null_order" or not state.table.exists:
+            return []
+        return [{"order": "v:asc:first,id:desc:last"}]
+
     def structural_precondition(self, state, args) -> Decision:
         missing = needs_table(state)
         if missing:

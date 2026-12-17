@@ -1,0 +1,282 @@
+{
+  "admitted_for_execution": 28764,
+  "by_category": {
+    "inapplicable": 2075,
+    "specified_blocked": 3386,
+    "specified_executable": 28764,
+    "technically_blocked": 200,
+    "unsupported_by_client": 150
+  },
+  "by_lane": {
+    "adopted": {
+      "inapplicable": 1136,
+      "specified_blocked": 25,
+      "specified_executable": 15399,
+      "technically_blocked": 80,
+      "unsupported_by_client": 48
+    },
+    "experimental_main": {
+      "inapplicable": 747,
+      "specified_blocked": 1225,
+      "specified_executable": 10349,
+      "technically_blocked": 72,
+      "unsupported_by_client": 54
+    },
+    "experimental_v4": {
+      "inapplicable": 192,
+      "specified_blocked": 2136,
+      "specified_executable": 3016,
+      "technically_blocked": 48,
+      "unsupported_by_client": 48
+    }
+  },
+  "definition": "D20: a fully specified test has version bindings with pins, a fixture (root and setup SQL), concrete operation SQL (runtime identities as placeholders, or a stated runtime computation), an expected outcome, the expected modelled state for a success, and at least one specific assertion",
+  "fully_specified": 32150,
+  "generator": "scripts/atomic_completeness.py (offline; runs nothing)",
+  "implementation_gaps": [],
+  "no_test_reasons": {
+    "inapplicable": [
+      {
+        "operations": [
+          "MIG.migrate"
+        ],
+        "reason": "MigrateTableSparkAction uses the SOURCE catalog as destination (checkDestinationCatalog(sourceCatalog)) and requires it to be an Iceberg SparkSessionCatalog ('Cannot migrate a table from a non-Iceberg Spark Session Catalog'): javap on icebe"
+      },
+      {
+        "operations": [
+          "CAT.multi_commit"
+        ],
+        "reason": "No class under org/apache/iceberg/spark/** or org/apache/spark/** in iceberg-spark-runtime-3.5_2.12 1.10.1 or 1.12.0 references commitTransaction (MEASURED: grep over the extracted jars). Multi-table commit is reachable only through the Ice"
+      },
+      {
+        "operations": [
+          "MIG.migrate_backup"
+        ],
+        "reason": "Same as MIG.migrate: the backup naming/retention policy it asserts is a property of the source (session) catalog, which A-P4-2 keeps a fixture producer. RL-E-006."
+      },
+      {
+        "operations": [
+          "READ.path_df"
+        ],
+        "reason": "a direct-path read bypasses the catalog, and the inventory says the bypass is 'not counted as catalog coverage'; this study's axis is client x REST catalog. Evidence: spec/phase1/operations.json READ.path_df expected.assertions; deck scope "
+      },
+      {
+        "operations": [
+          "FORMAT.create_v1"
+        ],
+        "reason": "creates a V1 table: its initial format is V1 by definition"
+      },
+      {
+        "operations": [
+          "FORMAT.create_v2"
+        ],
+        "reason": "creates a V2 table: its initial format is V2 by definition"
+      },
+      {
+        "operations": [
+          "FORMAT.create_v3"
+        ],
+        "reason": "creates a V3 table: its initial format is V3 by definition"
+      },
+      {
+        "operations": [
+          "FORMAT.format_downgrade"
+        ],
+        "reason": "no meaningful binding at V1: needs a V2+ table and a lower target"
+      },
+      {
+        "operations": [
+          "FORMAT.upgrade_1_2"
+        ],
+        "reason": "no meaningful binding at V2: FORMAT.upgrade_1_2 upgrades V1 -> V2 only (table is V2; no target bound)"
+      },
+      {
+        "operations": [
+          "META.files_v1"
+        ],
+        "reason": "no meaningful binding at V2: META.files_v1 is the format-1 read"
+      },
+      {
+        "operations": [
+          "FORMAT.upgrade_1_2"
+        ],
+        "reason": "no meaningful binding at V3: FORMAT.upgrade_1_2 upgrades V1 -> V2 only (table is V3; no target bound)"
+      },
+      {
+        "operations": [
+          "FORMAT.upgrade_2_3"
+        ],
+        "reason": "no meaningful binding at V3: FORMAT.upgrade_2_3 upgrades V2 -> V3 only (table is V3; no target bound)"
+      },
+      {
+        "operations": [
+          "META.files_v1"
+        ],
+        "reason": "no meaningful binding at V3: META.files_v1 is the format-1 read"
+      },
+      {
+        "operations": [
+          "FORMAT.upgrade_1_2"
+        ],
+        "reason": "no meaningful binding at V4: FORMAT.upgrade_1_2 upgrades V1 -> V2 only (table is V4; no target bound)"
+      },
+      {
+        "operations": [
+          "FORMAT.upgrade_2_3"
+        ],
+        "reason": "no meaningful binding at V4: FORMAT.upgrade_2_3 upgrades V2 -> V3 only (table is V4; no target bound)"
+      },
+      {
+        "operations": [
+          "META.files_v1"
+        ],
+        "reason": "no meaningful binding at V4: META.files_v1 is the format-1 read"
+      },
+      {
+        "operations": [
+          "FORMAT.v2_delete_after_upgrade"
+        ],
+        "reason": "the case is a V2 delete on a table upgraded from V1: its initial format is V1 by definition"
+      },
+      {
+        "operations": [
+          "MAINT.remove_dangling"
+        ],
+        "reason": "the inventory fixture 'dangling_deleted' cannot exist below V2 (spec/phase1/fixtures.json: 'position_deleted then'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "DELETE.deletion_vector"
+        ],
+        "reason": "the inventory fixture 'dv_deleted' cannot exist below V3 (spec/phase1/fixtures.json: 'v3;'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "DELETE.deletion_vector"
+        ],
+        "reason": "the inventory fixture 'dv_deleted' cannot exist below V3 (spec/phase1/fixtures.json: 'v3;'...); a V2 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "DELETE.equality_null",
+          "DELETE.equality_read",
+          "DELETE.equality_sequence"
+        ],
+        "reason": "the inventory fixture 'equality_deleted' cannot exist below V2 (spec/phase1/fixtures.json: 'base format 2'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "DELETE.mixed_delete",
+          "MAINT.rewrite_delete_manifests",
+          "MAINT.rewrite_mor",
+          "MERGE.existing_deletes",
+          "META.all_delete_files",
+          "META.files"
+        ],
+        "reason": "the inventory fixture 'mixed_deleted' cannot exist below V2 (spec/phase1/fixtures.json: 'position_deleted plus'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "DELETE.position_read",
+          "DELETE.position_sequence",
+          "FORMAT.upgrade_2_3",
+          "MAINT.rewrite_position_deletes",
+          "MAINT.rewrite_position_filter",
+          "META.position_deletes",
+          "STREAM.read_delete_reject",
+          "STREAM.read_skip_delete"
+        ],
+        "reason": "the inventory fixture 'position_deleted' cannot exist below V2 (spec/phase1/fixtures.json: 'base format 2+'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "FORMAT.older_reader",
+          "FORMAT.v3_default_read",
+          "FORMAT.v3_default_write",
+          "FORMAT.v3_dv",
+          "FORMAT.v3_encryption",
+          "FORMAT.v3_geo",
+          "FORMAT.v3_multi_transform",
+          "FORMAT.v3_row_lineage",
+          "FORMAT.v3_timestamp_ns",
+          "FORMAT.v3_unknown",
+          "FORMAT.v3_variant"
+        ],
+        "reason": "the inventory fixture 'v3' cannot exist below V3 (spec/phase1/fixtures.json: 'base format 3'...); a V1 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "FORMAT.older_reader",
+          "FORMAT.v3_default_read",
+          "FORMAT.v3_default_write",
+          "FORMAT.v3_dv",
+          "FORMAT.v3_encryption",
+          "FORMAT.v3_geo",
+          "FORMAT.v3_multi_transform",
+          "FORMAT.v3_row_lineage",
+          "FORMAT.v3_timestamp_ns",
+          "FORMAT.v3_unknown",
+          "FORMAT.v3_variant"
+        ],
+        "reason": "the inventory fixture 'v3' cannot exist below V3 (spec/phase1/fixtures.json: 'base format 3'...); a V2 cell has no producible precondition, so it is neither a support nor a rejection test"
+      },
+      {
+        "operations": [
+          "MERGE.df"
+        ],
+        "reason": "the inventory scopes it 'where available'; the pinned client runtime is Spark 3.5, whose Dataset API has no mergeInto (added in Spark 4.0). Evidence: MEASURED: javap -p org.apache.spark.sql.Dataset from the pinned image's spark-sql_2.12-3.5"
+      }
+    ],
+    "technically_blocked": [
+      {
+        "operations": [
+          "FORMAT.v3_multi_transform"
+        ],
+        "reason": "Multi-argument transforms are reserved by the V3 spec; no Spark 3.5 DDL for one was found and no pinned-client support is established. Absent proof stays UNKNOWN (not unsupported)."
+      },
+      {
+        "operations": [
+          "FORMAT.v3_encryption"
+        ],
+        "reason": "Needs a configured KMS and table encryption keys; the Compose stack has no KMS service. Owner: a KMS fixture (Step 6) if in scope."
+      },
+      {
+        "operations": [
+          "CAT.credential_expiry"
+        ],
+        "reason": "Nothing is vended, so nothing can expire: every CAT.credentials execution validates the fixture first and records that a load with X-Iceberg-Access-Delegation: vended-credentials returns no config and no storage-credentials, and that GET .."
+      }
+    ],
+    "unsupported_by_client": [
+      {
+        "operations": [
+          "FORMAT.v3_timestamp_ns"
+        ],
+        "reason": "Pinned client cannot express it: Spark 3.5 has no nanosecond timestamp type, and Iceberg's TypeToSparkType (spark/v3.5) has no TIMESTAMP_NANO case at 1.10.1 or 1.12.0, so it falls to the default branch: UnsupportedOperationException ('Canno"
+      },
+      {
+        "operations": [
+          "FORMAT.v3_geo"
+        ],
+        "reason": "Spark 3.5 has no geometry/geography type; Iceberg's TypeToSparkType (spark/v3.5) has no GEOMETRY/GEOGRAPHY case at 1.10.1-1.12.0 (default branch throws UnsupportedOperationException). Inventory says 'where supported': not supported by the p"
+      },
+      {
+        "operations": [
+          "FORMAT.v3_variant"
+        ],
+        "reason": "Spark 3.5.10 has no VARIANT type: sql/api/src/main/scala/org/apache/spark/sql/types/VariantType.scala does not exist at tag v3.5.10 (HTTP 404 from raw.githubusercontent.com, checked 2026-12-16; it exists from Spark 4.0), and Iceberg's spark"
+      }
+    ]
+  },
+  "obligations": 34575,
+  "record": "reports/atomic_completeness.json",
+  "runtime_computed_sql": {
+    "SNAP.rollback_time": 100
+  },
+  "specified_blocked_by_status": {
+    "BLOCKED_ARTIFACT": 1,
+    "BLOCKED_CAPABILITY_UNKNOWN": 3325,
+    "BLOCKED_FIXTURE": 20,
+    "NOT_APPLICABLE": 40
+  }
+}

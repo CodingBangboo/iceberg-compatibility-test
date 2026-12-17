@@ -141,10 +141,13 @@ class Expectation:
     table_formats: tuple[int, ...] | None = None
     #: Which registry file the entry came from, for provenance.
     source: str = REGISTRY_RELATIVE_PATH
+    #: D20: binding scope. ``None`` covers every binding; otherwise the step's planner
+    #: arguments must contain these values (e.g. a skip downgrade ``{"to": 1}``).
+    args: tuple[tuple[str, object], ...] | None = None
 
     def applies(
         self, *, client: str, server: str, operation: str,
-        table_format: int | None = None,
+        table_format: int | None = None, args: dict | None = None,
     ) -> bool:
         return (
             _pin_matches(self.client, client)
@@ -154,6 +157,10 @@ class Expectation:
                 table_format is None
                 or self.table_formats is None
                 or table_format in self.table_formats
+            )
+            and (
+                self.args is None or args is None
+                or all(args.get(k) == v for k, v in self.args)
             )
         )
 
@@ -171,13 +178,22 @@ class Registry:
 
     def find(
         self, *, client: str, server: str, operation: str,
-        table_format: int | None = None,
+        table_format: int | None = None, args: dict | None = None,
     ) -> Expectation | None:
+        """The applicable expectation; a binding-scoped entry (D20) wins over a
+        general one when the step's arguments are known."""
+        general = None
         for expectation in self.expectations:
-            if expectation.applies(client=client, server=server, operation=operation,
-                                   table_format=table_format):
+            if not expectation.applies(client=client, server=server, operation=operation,
+                                       table_format=table_format, args=args):
+                continue
+            if expectation.args is not None and args is not None:
                 return expectation
-        return None
+            if expectation.args is None and general is None:
+                general = expectation
+            elif args is None and general is None:
+                general = expectation
+        return general
 
 
 def _pin_matches(pattern: str, pin: str) -> bool:
@@ -539,6 +555,7 @@ def classify_step(
     reconciliation: dict | None = None,
     table_format: int | None = None,
     claimed: str | None = None,
+    args: dict | None = None,
 ) -> dict:
     """Classify one graded operation.
 
@@ -564,7 +581,7 @@ def classify_step(
         raise ValueError(f"unknown claim {claimed!r}")
     messages = list(messages or [])
     expectation = registry.find(client=client, server=server, operation=operation,
-                                table_format=table_format)
+                                table_format=table_format, args=args)
     out: dict = {
         "operation": operation,
         "expectation_id": expectation.id if expectation else None,

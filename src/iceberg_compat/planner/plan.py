@@ -14,7 +14,7 @@ separately, and the ledger carries both.
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ..adapters import capability as capability_files
@@ -49,6 +49,10 @@ from .workloads import (
     load_curated,
     union,
 )
+
+
+#: Repository root, for the D20 atomic links (planner/atomic_suite.link_context).
+_REPO = Path(__file__).resolve().parents[3]
 
 
 @dataclass
@@ -289,7 +293,15 @@ def generate(
     full_atomic: bool = False,
     capability_policy: str = capability_files.DEFAULT_POLICY,
     evidence_provenance: dict | None = None,
+    on_plan=None,
 ) -> tuple[CoverageLedger, list[Obligation]]:
+    """Generate and register obligations.
+
+    ``on_plan(obligation, root, schedule)`` (D20, optional) receives every stateful,
+    dynamic and curated-atomic plan with the root and schedule it was admitted from,
+    admitted or not, so the plan export can write fully specified tests without a
+    second generation.
+    """
     policy = policy or Policy()
     evidence, evidence_record = resolve_evidence(
         inputs, evidence, evidence_provenance, capability_policy)
@@ -465,6 +477,8 @@ def generate(
                             (), (), admission, inputs,
                         )
                     )
+                    if on_plan is not None:
+                        on_plan(obligations[-1], root, schedule)
                 for workload in pool:
                     # Replay from the workload's OWN root: a sequence generated from a
                     # seeded fixture is not valid from an empty catalog.
@@ -490,6 +504,8 @@ def generate(
                             (), (), admission, inputs,
                         )
                     )
+                    if on_plan is not None:
+                        on_plan(obligations[-1], root, schedule)
 
                     # Dynamic: interleave bounded walks at every meaningful boundary.
                     start = Node(client, server)
@@ -520,6 +536,8 @@ def generate(
                                     workload, path_labels, placements, admission, inputs,
                                 )
                             )
+                            if on_plan is not None:
+                                on_plan(obligations[-1], root, schedule)
 
     ledger.search_coverage["elapsed_s"] = round(deadline.elapsed(), 3)
     ledger.search_coverage["hard_timeout_hit"] = deadline.hit_at is not None
@@ -541,6 +559,21 @@ def _obligation(
     inputs: PlanInputs,
 ) -> Obligation:
     status = "ADMITTED" if admission.admitted else "BLOCKED"
+    pending: tuple[dict, ...] = ()
+    if not admission.admitted and admission.pending:
+        # D20: name the atomic obligations whose recorded pass would unblock each
+        # pending step. Only a plan blocked by nothing else is PENDING; a plan with
+        # another blocker keeps BLOCKED and still lists what it waits for.
+        from . import atomic_suite
+
+        ctx = atomic_suite.link_context(_REPO, inputs)
+        pending = tuple(
+            dict(key, atomic_candidates=atomic_suite.atomic_links(
+                ctx, key["operation_id"], key["client"], key["server"],
+                key["table_format"]))
+            for key in admission.pending)
+        if admission.pending_only:
+            status = "BLOCKED_PENDING_ATOMIC_EVIDENCE"
     if admission.admitted and any(
         s.status == "EXPECTED_NEGATIVE" for s in admission.steps
     ):
@@ -567,7 +600,58 @@ def _obligation(
         case_id=case_id,
         step_decisions=tuple(s.as_dict() for s in admission.steps),
         verification_points=tuple(admission.verification_points),
+        pending_atomic_evidence=pending,
     )
+
+
+def export_plan_record(inputs: PlanInputs, obligation: Obligation, root: PlanningState,
+                       schedule, refs: dict) -> dict:
+    """A fully specified stateful/dynamic test (planner/export.py, D20)."""
+    from . import export
+
+    registry = refs.setdefault("_registry", Registry(inputs.inventory_ids))
+    resolved = _resolved_for(inputs, obligation.client, obligation.server)
+    state = replace(root, client_pin=obligation.client, server_pin=obligation.server)
+    steps = export.schedule_steps(
+        registry, state, schedule, obligation.step_decisions,
+        inventory_by_op=refs["inventory"], rejection_registry=refs["rejections"],
+        verification_points=obligation.verification_points)
+    from ..runner.execute import root_statements
+
+    return {
+        "export_version": export.EXPORT_VERSION,
+        "suite": obligation.mode,
+        "candidate_id": obligation.candidate_id,
+        "case_id": obligation.case_id,
+        "status": obligation.status,
+        "reasons": list(obligation.reasons),
+        "executable": obligation.status.startswith("ADMITTED") and bool(obligation.case_id),
+        "pending_atomic_evidence": list(obligation.pending_atomic_evidence),
+        "initial_format": obligation.initial_format,
+        "workload_identity": obligation.workload_identity,
+        "provenance": list(obligation.provenance),
+        "origin_ids": list(obligation.origin_ids),
+        "tags": list(obligation.tags),
+        "session_mode": obligation.session_mode,
+        "path": list(obligation.path),
+        "placements": list(obligation.placements),
+        "version_bindings": {
+            "client": {"release": obligation.client,
+                       "pin": resolved["client"].get(obligation.client)},
+            "server": {"release": obligation.server,
+                       "pin": resolved["server"].get(obligation.server)},
+        },
+        "test": {
+            "fixture": {
+                "root": "empty" if not root.table.exists else "base",
+                "root_format": obligation.initial_format,
+                "root_sql": root_statements(root, table_format=obligation.initial_format),
+                "root_state": export.model_summary(root),
+            },
+            "steps": steps,
+            "transitions": [s for s in steps if s["kind"] == "transition"],
+        },
+    }
 
 
 def representative_plans(

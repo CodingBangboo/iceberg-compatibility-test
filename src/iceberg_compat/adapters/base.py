@@ -83,6 +83,11 @@ class CapabilityDecision:
     #: Empty for an adapter's own documentation claim. The "measured" admission tier
     #: (D11, A-P4-1) admits only ``basis == "measured"`` support.
     basis: str = ""
+    #: D20: True only when the measured tier turned an otherwise admissible SUPPORTED
+    #: claim into UNKNOWN because no measured record exists for this exact cell. Such a
+    #: step is blocked *pending atomic evidence*; every other UNKNOWN is a genuine
+    #: unknown (applicability, effect or capability).
+    pending_measurement: bool = False
 
     @property
     def is_supported(self) -> bool:

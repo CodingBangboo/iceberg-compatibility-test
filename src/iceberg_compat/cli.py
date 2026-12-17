@@ -428,14 +428,40 @@ def cmd_plan(args: argparse.Namespace) -> int:
         max_semantic_operations=args.max_operations,
         max_binary_transitions=args.max_transitions,
     )
-    ledger, obligations = planner.generate(
-        inputs,
-        policy=policy,
-        max_workloads=args.max_workloads,
-        max_transitions_for_paths=args.max_transitions,
-        full_atomic=args.full_atomic,
-        capability_policy=args.capability_policy,
-    )
+    export_handle = export_digest = None
+    exported = 0
+    on_plan = None
+    if getattr(args, "export", None):
+        import hashlib
+
+        from .planner import export as plan_export
+        from .planner import atomic_suite as _atomic
+
+        refs = _atomic.export_refs(REPO)
+        args.export.parent.mkdir(parents=True, exist_ok=True)
+        export_handle = args.export.open("wb")
+        export_digest = hashlib.sha256()
+
+        def on_plan(obligation, root, schedule):
+            nonlocal exported
+            line = (canonical_json(planner.export_plan_record(
+                inputs, obligation, root, schedule, refs)) + "\n").encode()
+            export_digest.update(line)
+            export_handle.write(line)
+            exported += 1
+    try:
+        ledger, obligations = planner.generate(
+            inputs,
+            policy=policy,
+            max_workloads=args.max_workloads,
+            max_transitions_for_paths=args.max_transitions,
+            full_atomic=args.full_atomic,
+            capability_policy=args.capability_policy,
+            on_plan=on_plan,
+        )
+    finally:
+        if export_handle is not None:
+            export_handle.close()
 
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id
@@ -467,6 +493,37 @@ def cmd_plan(args: argparse.Namespace) -> int:
           f"tiers={record.get('tiers')}")
     print(f"  wrote {ledger_path}")
     if args.output:
+        print(f"  wrote {args.output}")
+    if export_handle is not None:
+        print(f"  exported {exported} fully specified stateful/dynamic plans "
+              f"sha256 {export_digest.hexdigest()} -> {args.export}")
+    return EXIT_OK
+
+
+def cmd_revalidate(args: argparse.Namespace) -> int:
+    """D20: re-decide execution admission of a registered plan suite under current
+    evidence (after `capability-record`). Candidate IDs never change; a different
+    candidate set is suite drift and is refused."""
+    from .planner import revalidate
+
+    registered = [json.loads(line) for line in args.registered.read_text().splitlines()
+                  if line.strip()]
+    inputs = planner.load_inputs(REPO, execution_subset=args.execution_subset)
+    policy = Policy(max_semantic_operations=args.max_operations,
+                    max_binary_transitions=args.max_transitions)
+    _ledger, obligations = planner.generate(
+        inputs, policy=policy, max_workloads=args.max_workloads,
+        max_transitions_for_paths=args.max_transitions, full_atomic=args.full_atomic,
+        capability_policy=args.capability_policy)
+    regenerated = [o.as_dict() for o in obligations]
+    result = revalidate.diff(registered, regenerated)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    if not result["same_candidate_set"]:
+        print("REFUSED: the regenerated candidate set differs from the registered one "
+              "(suite drift: regenerate and re-register, do not revalidate)", file=sys.stderr)
+        return EXIT_VALIDATION
+    if args.output:
+        args.output.write_text("\n".join(canonical_json(o) for o in regenerated) + "\n")
         print(f"  wrote {args.output}")
     return EXIT_OK
 
@@ -1311,6 +1368,40 @@ def cmd_atomic_suite(args: argparse.Namespace) -> int:
             print(f"  wrote {ATOMIC_SUMMARY}")
         return EXIT_OK
 
+    if args.action == "export":
+        from .planner import export as plan_export
+
+        run_id = args.run_id or _run_id()
+        path = args.output or REPO / "artifacts" / run_id / "atomic" / "atomic-export.jsonl"
+        refs = atomic_suite.export_refs(REPO)
+        wanted = set(args.candidate_id or ())
+        counts: dict = {}
+
+        def records():
+            for record in atomic_suite.iter_obligations(ctx):
+                if wanted and record["candidate_id"] not in wanted:
+                    continue
+                out = atomic_suite.export_record(ctx, record, refs)
+                kind = ("executable" if out["executable"] else
+                        "specified_blocked" if out["test"] else "no_test")
+                counts[kind] = counts.get(kind, 0) + 1
+                yield out
+        digest, lines = plan_export.write(records(), path)
+        print(f"  exported {lines} atomic records sha256 {digest} -> {path}")
+        print(f"  {counts}")
+        return EXIT_OK
+
+    if args.action == "revalidate":
+        from .planner import revalidate
+
+        if args.manifest is None:
+            print("--manifest (the registered atomic manifest) is required", file=sys.stderr)
+            return EXIT_USAGE
+        result = revalidate.diff(atomic_suite.read_manifest(args.manifest),
+                                 atomic_suite.iter_obligations(ctx))
+        print(json.dumps(result, indent=2, sort_keys=True))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+
     if args.action == "verify":
         committed = json.loads((args.summary or ATOMIC_SUMMARY).read_text())
         digest, lines = atomic_suite.checksum(ctx)
@@ -1483,7 +1574,27 @@ def build_parser() -> argparse.ArgumentParser:
              "Step 4: adapter claims may admit) or 'measured' (stateful/dynamic need a "
              "measured spec/capability entry; the policy from Step 5)",
     )
+    plan_cmd.add_argument(
+        "--export", type=Path, default=None,
+        help="D20: also write every stateful/dynamic plan as a fully specified, "
+             "standalone test record (planner/export.py)")
     plan_cmd.set_defaults(func=cmd_plan)
+
+    reval = sub.add_parser(
+        "revalidate",
+        help="D20: re-decide execution admission of a registered plan suite under "
+             "current capability evidence (same generator settings)")
+    reval.add_argument("--registered", type=Path, required=True,
+                       help="the registered plan JSONL (plan --output)")
+    reval.add_argument("--output", type=Path, default=None)
+    reval.add_argument("--max-operations", type=int, default=4)
+    reval.add_argument("--max-transitions", type=int, default=2)
+    reval.add_argument("--max-workloads", type=int, default=4)
+    reval.add_argument("--execution-subset", type=int, default=2)
+    reval.add_argument("--full-atomic", action="store_true")
+    reval.add_argument("--capability-policy", choices=sorted(capability_files.POLICIES),
+                       default="measured")
+    reval.set_defaults(func=cmd_revalidate)
 
     execute_cmd = sub.add_parser("execute", help="execute representative generated plans")
     execute_cmd.add_argument("--client", required=True)
@@ -1518,7 +1629,10 @@ def build_parser() -> argparse.ArgumentParser:
         "atomic-suite",
         help="Phase 4 Step 5: generate / verify / select / run the full Atomic suite",
     )
-    atomic_cmd.add_argument("action", choices=["generate", "verify", "select", "run"])
+    atomic_cmd.add_argument("action", choices=["generate", "verify", "select", "run",
+                                               "export", "revalidate"])
+    atomic_cmd.add_argument("--candidate-id", action="append", default=None,
+                            help="export only these candidates (repeatable)")
     atomic_cmd.add_argument(
         "--capability-policy", choices=sorted(capability_files.POLICIES), default="measured",
         help="D11: the suites are generated under 'measured' (atomic cases are capability "

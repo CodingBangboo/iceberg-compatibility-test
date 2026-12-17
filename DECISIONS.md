@@ -605,7 +605,7 @@ The generated-history search keeps its current bounds until Step 6:
 All excluded adapters keep their atomic and curated obligations. Every coverage ledger
 reports the exclusion as a declared bound, never as full stateful coverage.
 
-**Deferred, not decided:** how Step 5 obtains measured evidence for D11's measured-only
+**Deferred, not decided (resolved by D20):** how Step 5 obtains measured evidence for D11's measured-only
 admission. The options are few admitted plans, a full probe sweep at Phase 5 scale, or
 targeted probes of the operations the curated and pattern histories use on the cells
 chosen for Steps 6–7. Step 6 harness work: `schema_merge_*`, nested-value comparison in
@@ -677,6 +677,99 @@ sampling of mandatory cases).
 Ledger: RL-0044 (decision), RL-0045–RL-0049 (model defects found by the review),
 RL-0050 (modelling limitations and unexplored coverage, OPEN). Record:
 `spec/reconciliation/search_coverage.json`. Write-up: `docs/phase4/STEP6_SEARCH.md`.
+
+---
+
+## D20 — Generate complete suites; D11 gates execution, not generation
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented for Step 5 and for the planner's pending status, links, revalidation and export; Steps 6–7 build their complete suites on it |
+| **Decided by** | User, 2026-12-16 |
+| **Resolves** | D17's deferred question (how Step 5 obtains measured evidence for D11) |
+| **Refines** | D11 (scope: execution admission only) |
+
+The decision, quoted:
+
+> "I want complete Atomic, Stateful, and Dynamic test suites generated in Steps 5, 6,
+> and 7 respectively, within our approved coverage contracts and search bounds, not
+> merely representative subsets.
+>
+> Separate test generation from execution admission.
+>
+> Missing measured capability evidence must not prevent candidate plans from being
+> generated and registered. Instead, mark those plans as blocked pending atomic
+> evidence.
+>
+> Keep D11 enforced for execution admission. Once the relevant atomic tests pass,
+> revalidate and admit the corresponding stateful and dynamic plans.
+>
+> Do not restrict Step 6 or Step 7 generation to the few currently measured cells. We
+> already have Phase 4.5 for performance optimization and Phase 5 for full-scale
+> execution.
+>
+> Representative validation is acceptable for verifying the implementation, but it is
+> not a substitute for complete suite generation in Phase 4."
+
+Its clarification, the same day, quoted:
+
+> "To clarify, I expect Steps 5–7 to produce complete, fully specified,
+> executor-consumable Atomic, Stateful, and Dynamic test suites, not merely manifests
+> of coverage obligations.
+>
+> Every candidate test should have concrete operation steps, version bindings,
+> fixtures, parameters, correctness assertions, and transition instructions where
+> applicable.
+>
+> Missing measured capability evidence should block execution admission, not test
+> implementation or plan generation.
+>
+> By the end of Step 7, all three suites should be fully implemented within the
+> approved coverage contracts and search bounds. Phase 4.5 optimizes their execution,
+> and Phase 5 runs them."
+
+**What it means.**
+
+- *Generation* (Steps 5, 6, 7) covers every cell of the approved contracts: all
+  stable pairs × V1–V4 and the frozen-main pairs, within the D19 search budget and
+  model contracts. It never consults which cells have measured evidence.
+- *Registration* gives every generated plan a `candidate_id`, admitted or not.
+- *Execution admission* stays D11: a stateful or dynamic plan is admitted only when
+  every operation step has a measured SUPPORTED record for that exact client × server
+  × format. A plan whose only obstacle is missing measured evidence is registered as
+  **blocked pending atomic evidence**, distinct from every other block (no adapter,
+  unknown applicability or effect, fixture, artifact, known unsupported), and names
+  the atomic obligations (Step 5 `candidate_id`s) whose passing would unblock it.
+- *Revalidation*: after atomic results are recorded with `capability-record`,
+  re-running admission over the registered suite admits the plans whose pending
+  operations now have measured SUPPORTED records. Candidate IDs do not change; case
+  IDs are minted then. A recorded failure or limitation moves the plan to the
+  corresponding block instead.
+- *Representative runs* verify the implementation only. They are never reported as
+  suite coverage, and suite counts are never taken from them.
+- The targeted-probe option of D17 is not needed for generation. Probing the atomic
+  obligations that pending plans depend on is execution scheduling (Phase 4.5 / 5).
+
+**Status against the code (ec7f88b, before D20 work).** The Atomic manifest registered
+every obligation, but 3,525 of 32,100 had no test, materialisation refused blocked
+tests, the binding axis had width 1, and missing measured evidence was the generic
+`BLOCKED_CAPABILITY_UNKNOWN`. Step 5 gap closure (branch
+`phase4/d20-generation-vs-admission`, write-up `docs/phase4/STEP5_D20_COMPLETION.md`)
+addressed each; RL-0058–RL-0067.
+
+**Agreed work (user, 2026-12-16).** Implemented (RL-0062): items 1–3 below, in
+`planner/admission.py`, `planner/plan.py`, `planner/revalidate.py`, CLI `revalidate`.
+
+1. *Pending status.* A distinct step and plan status for "blocked pending atomic
+   evidence" (D11 measured-only, no measured SUPPORTED record for the exact cell), kept
+   apart from `BLOCKED_CAPABILITY_UNKNOWN` for unknown applicability or effect.
+2. *Unblocking links.* Each pending plan lists the Step 5 atomic `candidate_id`s
+   whose recorded pass would admit it. Admission keeps modelling the success path
+   through pending steps, so every pending operation is named, not only the first.
+3. *Revalidation.* A command that re-runs admission over a registered suite after
+   `capability-record`, admits the plans whose pending operations are now measured
+   SUPPORTED (candidate IDs unchanged, case IDs minted), and moves plans whose evidence
+   records a limitation to the corresponding block.
 
 ---
 
