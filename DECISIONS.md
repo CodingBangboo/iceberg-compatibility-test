@@ -894,8 +894,9 @@ you before just to let you explore a bit."
     fixture's `INSERT ... COALESCE(1)` wrote 2 data files, so the DELETE removed a whole
     file. The same statements on a scratch table gave identical results fresh, pooled,
     after RESET, and with the catalog cache on, so that isolated case does not
-    reproduce it. Whether the pool is implicated is settled by the fresh run
-    `run-s7-ab-fresh` of the same test (`reports/dynamic_validation.json`).
+    reproduce it. The same test with fresh processes (`run-s7-ab-fresh`) PASSED
+    every step, so **the pool is not equivalent**: it changed a fixture's physical
+    layout in some history the isolated case lacks (RL-0079, OPEN).
 - Phase 4.5 must prove equivalence on a larger set before relying on it.
 
 ---

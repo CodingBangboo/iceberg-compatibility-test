@@ -1813,6 +1813,28 @@
       ],
       "verification_test": "tests/unit/test_step7_dynamic.py::test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0079",
+      "classification": "harness defect",
+      "record_ids": [
+        "D22",
+        "DY.5194448a3670cec7150c",
+        "run-s7-pooled",
+        "run-s7-ab-fresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sql_pool.py",
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "Pooled client applications (catalog cache off, reset after every call, new applications per catalog server) keep the meaning of a new spark-sql process per call.",
+      "current_evidence_or_decision": "MEASURED: DY.5194448a3670cec7150c (client_upgrade 1.11.0->1.12.0, V1 table upgraded to V2) was BLOCKED_FIXTURE pooled: the position_deleted fixture's INSERT ... COALESCE(1) wrote 2 data files, so the DELETE removed a whole file. With fresh processes the same test PASSED every step. The fixture's statements on a scratch V2 table behaved identically fresh, pooled, after RESET and with the cache on, so the trigger depends on the history.",
+      "resolution": "Not fixed: the user deferred the optimisation to Phase 4.5 (D22). The pool is opt-in only and no Step 7 result uses it.",
+      "affected_artifacts": [
+        "artifacts/run-s7-pooled"
+      ],
+      "verification_test": "none yet (Phase 4.5: pooled/fresh equivalence over a larger set)",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {

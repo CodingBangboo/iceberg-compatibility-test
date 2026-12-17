@@ -95,7 +95,11 @@ def summarise(runs: list[str], mutation_runs: list[str], defects: list[dict],
         for path in sorted((REPO / "artifacts" / run / "execution").glob("dynamic_*.json")):
             p = json.loads(path.read_text())
             r = p["manifest_record"]
-            strata = [name for name, pred in D.STRATA + D.V4_STRATA if pred(r, workloads)]
+            in_suite = r["workload_identity"] in workloads
+            # A test whose workload a later contract fix removed (RL-0078) keeps its
+            # result as history but no longer maps to a stratum of the final suite.
+            strata = ([name for name, pred in D.STRATA + D.V4_STRATA if pred(r, workloads)]
+                      if in_suite else [])
             tests.append({
                 "run": run, "candidate_id": r["candidate_id"], "case_id": p.get("case_id"),
                 "kind": r["kind"], "session_mode": r["session_mode"], "lane": r["lane"],
@@ -107,6 +111,8 @@ def summarise(runs: list[str], mutation_runs: list[str], defects: list[dict],
                 "transitions": [_transition_proof(s) for s in p.get("steps") or []
                                 if s["kind"] == "transition"],
                 "evidence": str(path.relative_to(REPO)),
+                "in_final_suite": in_suite,
+                "execution_mode": p.get("execution_mode") or "a new spark-sql process per call",
             })
     mutation = []
     for run in mutation_runs:

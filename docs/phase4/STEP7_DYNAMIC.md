@@ -67,7 +67,46 @@ can never vouch for itself.
 
 ## 4. Suite counts (final generation)
 
-<!--COUNTS-->
+`reports/dynamic_suite.json`: suite SHA-256 `6c7896a352108f6b…`, 25 shards. The Stateful
+pool it was built from is `reports/stateful_suite.json`, regenerated after RL-0078.
+
+**Generated: 1,098,920 dynamic candidates. The offline audit
+(`scripts/dynamic_completeness.py`) finds every one a fully specified, exportable test
+with 0 implementation gaps.** The export is checksummed in memory, not written
+(`ae0007123b4a31d7…`, plan-export/1).
+
+| | Count |
+|---|---|
+| Admitted for execution (D11, current measured evidence) | 12,538 |
+| Pending atomic evidence (D20; 15,130 distinct evidence keys, linked) | 880,248 |
+| Blocked otherwise (a genuine unknown, known limitation, unregistered rejection, V4/main without standing) | 206,134 |
+
+| Axis | Generated |
+|---|---|
+| Kind | transition 1,019,420; restart control 61,200; multi-actor 18,300 |
+| Tier | T1 367,200; T2 563,300; T4 88,920; controls 61,200; multi-actor 18,300 |
+| Binary transitions | 0: 79,500 (controls, actors); 1: 367,200; 2: 563,300; 4: 88,920 |
+| Direction (plans containing it) | server upgrade 507,220; server rollback 507,220; client upgrade 351,370; client rollback 351,370 |
+| Ordering | single 367,200; mixed client-first 145,600; mixed server-first 145,600; loop 109,200; partial reverse 108,600; repeated 54,300; closed 4-walks 88,920 (all eight component signatures) |
+| Placement | interior 712,820; before last 327,860; after root 282,456; after fixture 111,960; after last (actor return only) 18,300; same boundary (no-write controls) 201,300 |
+| Session | fresh 854,520; retained 226,100; multi-actor 18,300 |
+| Lane | adopted 360,960; experimental_main 615,416; experimental_v4 122,544 |
+| Initial format | V1 260,650; V2 280,540; V3 279,640; V4 278,090 |
+| Other | rollback after a format change 76,772; round trip with intervening operations 54,300 |
+
+Every one of the 200 directed edges appears as a T1 test at every format (exit
+requirement D1).
+
+Generation: 94.9 s on 7 workers, peak RSS 175 MB per worker. The search is not rerun.
+
+**Selected: none.** Selection is Phase 4.5's, by measured cost (D21). **Executed:** §5
+only.
+
+Curated interactions with no workload have no dynamic test. Their Step 6 categories
+carry over: implementation gap 900 (RL-0072), inapplicable 415, other lane 800 and
+technically blocked 100 obligations. Of the other-lane interactions,
+`INT.server_live_session` is now a Dynamic lane seed (RL-0077); the 5 concurrent and 2
+fault interactions remain with gates 6 and 9.
 
 ## 5. Representative runtime validation (executed coverage only)
 
@@ -85,7 +124,32 @@ Pending evidence was measured first (D20 flow):
 The selection never picks a test whose expected-negative step is on an operation with no
 registered expected rejection: under D9 such a test can only end BLOCKED.
 
-<!--VALIDATION-->
+`reports/dynamic_validation.json`, all with fresh `spark-sql` processes, on the
+`icebergcompat-s7` stack:
+
+- 17 tests executed:
+  - 9 PASS_SUPPORTED;
+  - 4 PASS_EXPECTED_REJECTION, each a registered rejection;
+  - 3 BLOCKED_CAPABILITY_UNKNOWN: an unregistered rejection, correct under D9;
+  - 1 BLOCKED_FIXTURE, which found RL-0078.
+- Mutation: 2 of 2 detected (a mixed-order transition and the multi-actor lane), each at
+  the mutated step with its suffix NOT_RUN.
+- Proven at run time:
+  - every direction; both mixed orders;
+  - a round trip with intervening writes;
+  - a binary rollback after a format upgrade (V2 to V3, server 1.12.0 to 1.10.1, in the
+    retained lane);
+  - a retained client application across two server replacements;
+  - two simultaneously live clients (1.12.0 and 1.10.1, distinct application ids,
+    closing read by the first);
+  - same-pin client and server restart controls;
+  - V4 client and server transitions;
+  - a server upgrade into the frozen main build;
+  - binary replacement and runtime attestation at every transition, with state verified
+    before the next mutation.
+- Not executed on the final suite: a T1 interior-placement test. The one selected was
+  removed by RL-0078, and its replacement was not run under the one-hour limit. Interior
+  placements did execute inside T2 tests.
 
 ## 6. Harness defects found and fixed
 
@@ -101,9 +165,45 @@ currently unsupported". No expected rejection is registered for it, so the resul
 BLOCKED, never a pass (D9). The cause is a Spark-side limitation, not the V3 format
 floor, and stays unclassified until it is registered with an independent basis.
 
-<!--POOL-->
+### Pooled Spark applications (D22, explored and deferred)
+
+At the user's request, `spark.run_sql` could be routed through long-lived applications
+(`runner/sql_pool.py`). The user then deferred the optimisation to Phase 4.5. It is
+opt-in only and no Step 7 result uses it. The equivalence check found one difference:
+`DY.5194448a3670cec7150c` was BLOCKED_FIXTURE pooled and PASS fresh (RL-0079, OPEN).
 
 ## 7. Phase 4 exit
 
-<!--EXIT-->
+`scripts/phase4_exit.py` writes two records:
+
+- `reports/phase4_exit.json`: every requirement with its evidence;
+- `spec/reconciliation/suite-freeze.json`: the three suites' generators, policy,
+  checksums and line counts, the dynamic export checksum, the lockfile, server images,
+  client jar manifests, the frozen main commit, and the capability evidence files.
+
+The spec is frozen as **phase4-r18**.
+
+**All 17 exit requirements are met:**
+
+- census: C1, C2;
+- Atomic: A1, A2;
+- Stateful: S1–S3;
+- Dynamic: D1–D9;
+- representative validation: V1.
+
+All three suites are fully specified, materialisable, exportable and independently
+audited. Pending admission does not prevent their generation or export.
+
+**Determination: the Phase 4 exit criteria are satisfied for suite definition.** This
+is not a claim of empirical coverage. Executed coverage is the representative runs only
+(Atomic Step 5, Stateful Step 6, Dynamic §5). Most candidates wait for atomic evidence,
+which is Phase 4.5/5 scheduling.
+
+**Remaining blockers, reported, not resolved:**
+
+- open ledger entries: RL-0003, RL-0005, RL-0014, RL-0019, RL-0020, RL-0022, RL-0026,
+  RL-0042, RL-0050, RL-0055, RL-0066, RL-0067, RL-0072 (9 curated interactions still
+  implementation gaps) and RL-0079 (pool equivalence, Phase 4.5);
+- 206,134 dynamic candidates blocked other than by pending evidence;
+- the assumption A-P4-11, still awaiting user confirmation.
 
