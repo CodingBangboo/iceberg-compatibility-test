@@ -711,6 +711,23 @@ The decision, quoted:
 > Representative validation is acceptable for verifying the implementation, but it is
 > not a substitute for complete suite generation in Phase 4."
 
+Its clarification, the same day, quoted:
+
+> "To clarify, I expect Steps 5–7 to produce complete, fully specified,
+> executor-consumable Atomic, Stateful, and Dynamic test suites, not merely manifests
+> of coverage obligations.
+>
+> Every candidate test should have concrete operation steps, version bindings,
+> fixtures, parameters, correctness assertions, and transition instructions where
+> applicable.
+>
+> Missing measured capability evidence should block execution admission, not test
+> implementation or plan generation.
+>
+> By the end of Step 7, all three suites should be fully implemented within the
+> approved coverage contracts and search bounds. Phase 4.5 optimizes their execution,
+> and Phase 5 runs them."
+
 **What it means.**
 
 - *Generation* (Steps 5, 6, 7) covers every cell of the approved contracts: all
@@ -749,6 +766,19 @@ The decision, quoted:
   pending evidence (it is not a known failure), and block only at the end.
 - `representative_plans` returns admitted plans only; that is correct for a
   representative run and is not a suite.
+
+**Agreed work (user, 2026-12-16), for Steps 6–7.**
+
+1. *Pending status.* A distinct step and plan status for "blocked pending atomic
+   evidence" (D11 measured-only, no measured SUPPORTED record for the exact cell), kept
+   apart from `BLOCKED_CAPABILITY_UNKNOWN` for unknown applicability or effect.
+2. *Unblocking links.* Each pending plan lists the Step 5 atomic `candidate_id`s
+   whose recorded pass would admit it. Admission keeps modelling the success path
+   through pending steps, so every pending operation is named, not only the first.
+3. *Revalidation.* A command that re-runs admission over a registered suite after
+   `capability-record`, admits the plans whose pending operations are now measured
+   SUPPORTED (candidate IDs unchanged, case IDs minted), and moves plans whose evidence
+   records a limitation to the corresponding block.
 
 ---
 
