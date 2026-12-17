@@ -108,6 +108,24 @@
     },
     {
       "key": {
+        "operation_id": "REF.branch_retention",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.branch_retention(fixture=history,min_snapshots=2,name=b_ret,retain_days=7,snapshot_days=3) on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.9a9e709efee1a2f05dd1.json",
+        "result_sha256": "0b446bd6b19deb332af6cbf5681bfc2770cc83f015ad73856e4c8133fbeecad4",
+        "candidate_id": "AT.9a9e709efee1a2f05dd1",
+        "case_id": "CASE.AT.9a9e709efee1a2f05dd1.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "REF.tag_create",
         "client": "1.12.0",
         "server": "1.12.0",
