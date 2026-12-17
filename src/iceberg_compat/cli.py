@@ -1461,6 +1461,55 @@ def cmd_atomic_suite(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_stateful_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 6: select / revalidate / export / run Stateful-suite tests."""
+    from .planner import revalidate as reval
+    from .planner import stateful_suite as S
+
+    records = list(S.read_manifest(args.manifest))
+    ctx = S.build_context(REPO, planner.load_inputs(REPO), pools=False)
+    if args.action == "select":
+        for r in S.representative_selection(records, client=args.client, server=args.server):
+            print(f"{r['candidate_id']}  V{r['initial_format']} {r['root_fixture']:16} "
+                  f"[{r['status']}] {r['stratum']}: "
+                  f"{' -> '.join(a['operation_id'] for a in r['actions'])}")
+        return EXIT_OK
+    if args.action == "revalidate":
+        fresh = [S.revalidate_record(ctx, r) for r in records]
+        result = reval.diff(records, fresh)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if args.output:
+            args.output.write_text("".join(canonical_json(r) + "\n" for r in fresh))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+    if args.action == "export":
+        from .planner import atomic_suite as _atomic
+        from .planner import export as plan_export
+
+        out = args.output or args.manifest.with_name("stateful-export.jsonl")
+        digest, lines = plan_export.write(
+            (S.export_record(ctx, r, _atomic.export_refs(REPO)) for r in records), out)
+        print(f"exported {lines} records sha256 {digest} -> {out}")
+        return EXIT_OK
+    from .runner import stateful_run
+
+    wanted = set(args.candidate_id or ())
+    selected = [S.revalidate_record(ctx, r) for r in records if r["candidate_id"] in wanted]
+    missing = wanted - {r["candidate_id"] for r in selected}
+    if missing:
+        print(f"not in the manifest: {sorted(missing)}", file=sys.stderr)
+        return EXIT_USAGE
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    payloads = stateful_run.run_records(
+        REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
+        jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} detected")
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1659,6 +1708,22 @@ def build_parser() -> argparse.ArgumentParser:
     atomic_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     atomic_cmd.add_argument("--mutate", action="store_true")
     atomic_cmd.set_defaults(func=cmd_atomic_suite)
+
+    st_cmd = sub.add_parser("stateful-suite",
+                            help="Phase 4 Step 6: select / revalidate / export / run")
+    st_cmd.add_argument("action", choices=["select", "revalidate", "export", "run"])
+    st_cmd.add_argument("--manifest", type=Path,
+                        default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
+    st_cmd.add_argument("--output", type=Path, default=None)
+    st_cmd.add_argument("--candidate-id", action="append", default=None)
+    st_cmd.add_argument("--client", default="1.12.0")
+    st_cmd.add_argument("--server", default="1.12.0")
+    st_cmd.add_argument("--run-id", default=None)
+    st_cmd.add_argument("--project", default="icebergcompat")
+    st_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    st_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    st_cmd.add_argument("--mutate", action="store_true")
+    st_cmd.set_defaults(func=cmd_stateful_suite)
 
     record_cmd = sub.add_parser(
         "capability-record",

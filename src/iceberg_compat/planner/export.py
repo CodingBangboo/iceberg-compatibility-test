@@ -222,11 +222,11 @@ def operation_step(registry: Registry, state: PlanningState, action, *, index: i
     adapter = registry.get(action.operation_id)
     args = dict(action.args)
     outcome = _OUTCOME_BY_STEP_STATUS.get(step_status or "ADMITTED", "not_run")
-    if adapter is not None and outcome in ("success", "not_run"):
-        # What the step is expected to do once admitted (or if its prefix had run):
-        # a structural negative is a safe rejection whatever its admission status.
-        if adapter.structural_precondition(state, args).is_expected_negative:
-            outcome = "expected_rejection" if outcome == "success" else outcome
+    negative = (adapter is not None
+                and adapter.structural_precondition(state, args).is_expected_negative)
+    if negative and outcome == "success":
+        # A structural negative is a safe rejection whatever its admission status.
+        outcome = "expected_rejection"
     if adapter is None:
         return ({"index": index, "kind": "operation", "role": role,
                  "operation_id": action.operation_id, "args": _jsonable(args),
@@ -234,6 +234,11 @@ def operation_step(registry: Registry, state: PlanningState, action, *, index: i
     success = adapter.expected_effect(state, args, "success")
     success_state = success.state if (success.state is not None
                                       and not success.is_unknown) else None
+    if outcome == "not_run":
+        # Blocked or unreached in admission: the test still states what it asserts
+        # once admitted. The admission status is kept separately in ``status``.
+        outcome = ("expected_rejection" if negative
+                   else "success" if success_state is not None else "unspecified")
     rejection = adapter.expected_effect(state, args, "expected_rejection").state
     after = {"success": success_state, "probe": success_state,
              "expected_rejection": rejection}.get(outcome, success_state)

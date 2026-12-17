@@ -61,10 +61,7 @@ def problems(exported: dict) -> list[str]:
         if not step.get("sql") and not step.get("sql_deferred"):
             out.append(f"{op}: no SQL and no stated run-time computation")
         outcome = step.get("expected_outcome")
-        if outcome == "not_run":
-            if step.get("status") != BLOCKED_PREFIX:
-                out.append(f"{op}: no expected outcome")
-        elif outcome not in ("success", "expected_rejection", "probe"):
+        if outcome not in ("success", "expected_rejection", "probe"):
             out.append(f"{op}: no expected outcome")
         if outcome in ("success", "probe") and not step.get("expected_state"):
             out.append(f"{op}: no expected state")
