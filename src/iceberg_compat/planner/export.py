@@ -138,6 +138,12 @@ def _compile(adapter, state: PlanningState, args: dict) -> dict:
 
 
 def _fixture_name(adapter, args: dict) -> str | None:
+    chooser = getattr(adapter, "_fixture", None)  # binding-dependent fixture (D20)
+    if callable(chooser):
+        try:
+            return str(chooser(args).name)
+        except Exception:
+            pass
     fixture = getattr(getattr(adapter, "spec", None), "fixture", None)
     if fixture is not None:
         return str(getattr(fixture, "name", fixture))
