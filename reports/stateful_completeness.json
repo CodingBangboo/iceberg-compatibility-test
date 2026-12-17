@@ -1,42 +1,42 @@
 {
   "by_category": {
     "implementation_gap": 900,
-    "inapplicable": 340,
+    "inapplicable": 350,
     "other_lane": 800,
-    "specified_blocked": 1717,
-    "specified_executable": 1025,
-    "specified_pending": 4518,
+    "specified_blocked": 1686,
+    "specified_executable": 1031,
+    "specified_pending": 4533,
     "technically_blocked": 100
   },
   "by_lane": {
     "adopted": {
       "implementation_gap": 432,
-      "inapplicable": 140,
+      "inapplicable": 144,
       "other_lane": 384,
-      "specified_blocked": 5,
-      "specified_executable": 821,
-      "specified_pending": 2682,
+      "specified_blocked": 48,
+      "specified_executable": 827,
+      "specified_pending": 2629,
       "technically_blocked": 48
     },
     "experimental_main": {
       "implementation_gap": 324,
-      "inapplicable": 132,
+      "inapplicable": 138,
       "other_lane": 288,
-      "specified_blocked": 976,
-      "specified_pending": 1628,
+      "specified_blocked": 966,
+      "specified_pending": 1632,
       "technically_blocked": 36
     },
     "experimental_v4": {
       "implementation_gap": 144,
       "inapplicable": 68,
       "other_lane": 128,
-      "specified_blocked": 736,
+      "specified_blocked": 672,
       "specified_executable": 204,
-      "specified_pending": 208,
+      "specified_pending": 272,
       "technically_blocked": 16
     }
   },
-  "fixture_production_steps": 3950,
+  "fixture_production_steps": 5000,
   "generator": "scripts/stateful_completeness.py (offline; runs nothing)",
   "implementation_gaps": [
     {
@@ -61,7 +61,7 @@
       "problem": "curated not compiled: MODEL_CONTRACT"
     }
   ],
-  "materializable_tests": 7260,
+  "materializable_tests": 7250,
   "no_test": {
     "implementation_gap": [
       {
@@ -157,6 +157,66 @@
         "interactions": [
           "INT.checkpoint_client"
         ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=1.10.1 server=1.10.1 format=V3 (claim not admissi",
+        "interactions": [
+          "ST.d6ac33e4e068ab28fc98"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=1.10.1 server=1.10.2 format=V3 (claim not admissi",
+        "interactions": [
+          "ST.b855c9d108f27039c90c"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=1.10.1 server=1.11.0 format=V3 (claim not admissi",
+        "interactions": [
+          "ST.f2d4151fbfeb104deb0d"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=1.10.1 server=1.12.0 format=V3 (claim not admissi",
+        "interactions": [
+          "ST.a34052828c942ed06f7c"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=1.10.1 server=main-3c9c63e64aea format=V3 (claim ",
+        "interactions": [
+          "ST.de267de8107d713bd5bb"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=main-3c9c63e64aea server=1.10.1 format=V3 (claim ",
+        "interactions": [
+          "ST.72a428e1ff3e24c9cac8"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=main-3c9c63e64aea server=1.10.2 format=V3 (claim ",
+        "interactions": [
+          "ST.cdea325acfbad36ceb87"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=main-3c9c63e64aea server=1.11.0 format=V3 (claim ",
+        "interactions": [
+          "ST.a1f4ff221759ce6f4a73"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=main-3c9c63e64aea server=1.12.0 format=V3 (claim ",
+        "interactions": [
+          "ST.eaaffba0e6d36aa99848"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.publish_wap at client=main-3c9c63e64aea server=main-3c9c63e64aea format",
+        "interactions": [
+          "ST.f89877182d116b9d9d36"
+        ]
       }
     ],
     "other_lane": [
@@ -201,12 +261,14 @@
   },
   "obligations": 9400,
   "record": "reports/stateful_completeness.json",
-  "runtime_computed_sql": {},
+  "runtime_computed_sql": {
+    "SNAP.rollback_time": 100
+  },
   "specified_blocked_by_status": {
     "ADMITTED": 480,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 81,
-    "BLOCKED": 1156
+    "BLOCKED": 1125
   },
-  "steps_in_tests": 34110,
-  "suite_sha256": "7bee87f3631193c0d8016af2d71607a1d728c8fb9b8685fd89e52a79e7a3d5a9"
+  "steps_in_tests": 35145,
+  "suite_sha256": "c3b90e9b983773f0ba3f8046c3ebeba4910852e9c514716af6e19ad2ac485e9a"
 }

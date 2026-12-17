@@ -1568,6 +1568,108 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_d20_step5.py",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0068",
+      "classification": "approved decision",
+      "record_ids": [
+        "P4-04",
+        "P4-05",
+        "curated interactions"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/roots.py",
+        "src/iceberg_compat/planner/workloads.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "The stateful planner modelled two roots (empty, base); 29 curated interactions were FIXTURE_NOT_MODELLED and 7 operations never entered the search (RL-0050).",
+      "current_evidence_or_decision": "Step 6 instructions (user, 2026-12-17): complete the missing stateful fixture recipes wherever technically feasible.",
+      "resolution": "Root recipes: a physical root plus modelled fixture-production steps (never coverage). Curated fixtures compile through them, or as one self-producing target step when the history is empty; a data-plane target may use the fixture the history built (binding fixture=inherited) only where it declares that its statements, model and oracles hold. A typed search root reaches the 7 type operations. Curated compiled at V2: 5 -> 24.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_curated_fidelity.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0069",
+      "classification": "harness defect",
+      "record_ids": [
+        "capability evidence keying",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "src/iceberg_compat/planner/atomic_suite.py"
+      ],
+      "prior_claim": "Measured evidence is keyed by (operation, client, server, table format); the recorder took the atomic cell's initial format, the lookup the table's current format.",
+      "current_evidence_or_decision": "Found while unblocking the Step 6 representative selection: a create step (no table, format None) and a step after a fixture upgrade (FORMAT.v2_delete_after_upgrade at V2 in its V1 cell) could never match a recorded entry, so their stateful plans could never be admitted; format-independent operations were recorded at V2 only.",
+      "resolution": "Evidence is keyed by the format AT the operation: the classifier records it, the recorder writes it (any format for format-independent operations), creates are keyed by the format they create, and atomic links include cells whose fixture reaches that format.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0070",
+      "classification": "harness defect",
+      "record_ids": [
+        "READ.snapshot_id_sql",
+        "ROWS_AT_SNAPSHOT",
+        "run-s6-stateful"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/state.py",
+        "src/iceberg_compat/adapters/families/read.py",
+        "src/iceberg_compat/adapters/families/_history.py"
+      ],
+      "prior_claim": "A ref read was predicted whenever the ref pointed at main's current snapshot.",
+      "current_evidence_or_decision": "MEASURED in run-s6-stateful: ST.e582c1cde52668a4e9e4 added columns after REF.branch_retention, then READ.snapshot_id_sql projected the current columns at the ref; Iceberg time travel reads the snapshot's schema, so Spark raised UNRESOLVED_COLUMN and the classifier graded FAIL_COMPATIBILITY from measured atomic evidence. A harness defect, not an Iceberg result; that verdict is invalid.",
+      "resolution": "Snapshots keep the schema they were written under (signature of field id, name, type); the contract refuses the read when the schema changed since. The history is no longer generated.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0071",
+      "classification": "approved decision",
+      "record_ids": [
+        "A-P4-11",
+        "D11"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "In the measured tier a structural safe-negative step became 'pending atomic evidence'.",
+      "current_evidence_or_decision": "capability-record records SUPPORTED only, so no atomic run could unblock such a step: the pending link would be false.",
+      "resolution": "A-P4-11 (labelled assumption): safe-negative steps resolve in the observe tier in admission and execution; still graded only through the D9 registry.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step6_stateful.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0072",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "INT.schema_rename_read",
+        "INT.partition_rename",
+        "INT.tag_schema",
+        "INT.partition_overwrite",
+        "INT.nested_rename",
+        "INT.branch_schema",
+        "INT.view_source",
+        "INT.registered",
+        "INT.namespace_properties"
+      ],
+      "source_paths": [
+        "spec/reconciliation/curated_interactions_audit.json"
+      ],
+      "prior_claim": "Curated interactions are compiled or retained with blockers.",
+      "current_evidence_or_decision": "Nine remain implementation gaps after Step 6: four need model work (field-id re-binding after a rename; rows and schema per snapshot; per-fixture row tracking for the multi-spec overwrite), five need a target to address the object the history created instead of its own (nested table, branch, view, registered table, namespace).",
+      "resolution": "Open: listed with their blockers in reports/stateful_completeness.json; owners: model work (re-binding, per-snapshot state) and inherited-object bindings for the VIEW/NS/TABLE/READ targets.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_curated_fidelity.py",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {
