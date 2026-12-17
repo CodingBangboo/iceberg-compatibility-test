@@ -123,6 +123,24 @@
         "case_id": "CASE.AT.3538081c2ce23a676f88.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
+    },
+    {
+      "key": {
+        "operation_id": "WRITE.static_overwrite_all",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe WRITE.static_overwrite_all on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.f5edb8074b8ebdc6fd5b.json",
+        "result_sha256": "4279776f56089ea6856e2bae06988f953bd678636c5c908395c1ccaf3de1fccf",
+        "candidate_id": "AT.f5edb8074b8ebdc6fd5b",
+        "case_id": "CASE.AT.f5edb8074b8ebdc6fd5b.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
     }
   ]
 }

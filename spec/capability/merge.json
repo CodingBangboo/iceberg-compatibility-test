@@ -255,6 +255,24 @@
         "operation_id": "MERGE.schema_evolved",
         "client": "1.12.0",
         "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.schema_evolved on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.cf9dbc9b26e6aef30f05.json",
+        "result_sha256": "8498efc33c6f3700c084494705a6ce5693f1404435c406fff6acc76142122bd9",
+        "candidate_id": "AT.cf9dbc9b26e6aef30f05",
+        "case_id": "CASE.AT.cf9dbc9b26e6aef30f05.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MERGE.schema_evolved",
+        "client": "1.12.0",
+        "server": "1.12.0",
         "table_format": 3
       },
       "capability": "SUPPORTED",
