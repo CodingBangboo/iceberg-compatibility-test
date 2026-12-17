@@ -145,8 +145,10 @@ def append(table: TableState, rows: list[dict], kind: str = "append") -> TableSt
 
 def move_main(table: TableState, token: str, rows: list[dict], kind: str) -> TableState:
     """Main moves to an EXISTING snapshot: one snapshot-log entry, no new snapshot."""
+    # RL-0070: the snapshot keeps the schema it was written under.
+    sig = next((t.schema_sig for t in table.snapshot_history if t.token == token), ())
     entry = SnapshotToken(token=token, operation_index=len(table.snapshot_history) + 1,
-                          kind=kind, parent=None)
+                          kind=kind, parent=None, schema_sig=sig)
     refs = dict(table.refs)
     refs["main"] = token
     return replace(table, rows=TypedMultiset.from_dicts(rows),

@@ -36,7 +36,7 @@
     }
   },
   "generator": "scripts/step4_accounting.py",
-  "measured_supported_cells": 79,
+  "measured_supported_cells": 146,
   "operations": [
     {
       "batch": "E",
@@ -181,7 +181,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "DELETE.equality_null",
       "status": "ADAPTER"
     },
@@ -202,7 +202,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "DELETE.metadata_partition",
       "status": "ADAPTER"
     },
@@ -230,7 +230,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "DELETE.position_read",
       "status": "ADAPTER"
     },
@@ -259,6 +259,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
+      "measured_supported_cells": 1,
       "operation_id": "FORMAT.create_v1",
       "status": "ADAPTER"
     },
@@ -272,6 +273,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
+      "measured_supported_cells": 1,
       "operation_id": "FORMAT.create_v3",
       "status": "ADAPTER"
     },
@@ -291,6 +293,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
+      "measured_supported_cells": 1,
       "operation_id": "FORMAT.upgrade_1_2",
       "status": "ADAPTER"
     },
@@ -304,6 +307,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
+      "measured_supported_cells": 1,
       "operation_id": "FORMAT.v2_delete_after_upgrade",
       "status": "ADAPTER"
     },
@@ -322,6 +326,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
+      "measured_supported_cells": 1,
       "operation_id": "FORMAT.v3_dv",
       "status": "ADAPTER"
     },
@@ -399,12 +404,14 @@
     {
       "batch": "D",
       "category": "MAINT",
+      "measured_supported_cells": 1,
       "operation_id": "MAINT.expire_protected",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
+      "measured_supported_cells": 1,
       "operation_id": "MAINT.expire_retain",
       "status": "ADAPTER"
     },
@@ -424,7 +431,7 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 3,
       "operation_id": "MAINT.orphan_delete",
       "status": "ADAPTER"
     },
@@ -455,7 +462,7 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "MAINT.rewrite_binpack",
       "status": "ADAPTER"
     },
@@ -488,6 +495,7 @@
     {
       "batch": "D",
       "category": "MAINT",
+      "measured_supported_cells": 1,
       "operation_id": "MAINT.rewrite_mor",
       "status": "ADAPTER"
     },
@@ -524,6 +532,7 @@
     {
       "batch": "D",
       "category": "MAINT",
+      "measured_supported_cells": 1,
       "operation_id": "MAINT.stats_partition",
       "status": "ADAPTER"
     },
@@ -536,14 +545,14 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "MERGE.branch",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "MERGE.clause_order",
       "status": "ADAPTER"
     },
@@ -557,7 +566,7 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "MERGE.conditional",
       "status": "ADAPTER"
     },
@@ -598,6 +607,7 @@
     {
       "batch": "A",
       "category": "MERGE",
+      "measured_supported_cells": 1,
       "operation_id": "MERGE.existing_deletes",
       "status": "ADAPTER"
     },
@@ -625,6 +635,7 @@
     {
       "batch": "A",
       "category": "MERGE",
+      "measured_supported_cells": 1,
       "operation_id": "MERGE.not_matched_by_source",
       "status": "ADAPTER"
     },
@@ -637,6 +648,7 @@
     {
       "batch": "A",
       "category": "MERGE",
+      "measured_supported_cells": 1,
       "operation_id": "MERGE.partition_evolved",
       "status": "ADAPTER"
     },
@@ -649,6 +661,7 @@
     {
       "batch": "A",
       "category": "MERGE",
+      "measured_supported_cells": 2,
       "operation_id": "MERGE.schema_evolved",
       "status": "ADAPTER"
     },
@@ -812,6 +825,7 @@
     {
       "batch": "E",
       "category": "MIG",
+      "measured_supported_cells": 1,
       "operation_id": "MIG.register_table",
       "status": "ADAPTER"
     },
@@ -837,6 +851,7 @@
     {
       "batch": "A",
       "category": "NS",
+      "measured_supported_cells": 1,
       "operation_id": "NS.create",
       "status": "ADAPTER"
     },
@@ -855,6 +870,7 @@
     {
       "batch": "A",
       "category": "NS",
+      "measured_supported_cells": 1,
       "operation_id": "NS.create_properties",
       "status": "ADAPTER"
     },
@@ -934,21 +950,21 @@
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "PART.add_bucket",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 3,
       "operation_id": "PART.add_identity",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "PART.add_named",
       "status": "ADAPTER"
     },
@@ -1025,7 +1041,7 @@
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "PART.multi_spec_write",
       "status": "ADAPTER"
     },
@@ -1046,6 +1062,7 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 1,
       "operation_id": "READ.branch_df",
       "status": "ADAPTER"
     },
@@ -1095,6 +1112,7 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 1,
       "operation_id": "READ.format_parquet",
       "status": "ADAPTER"
     },
@@ -1137,12 +1155,14 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 1,
       "operation_id": "READ.nested_projection",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 2,
       "operation_id": "READ.null_filter",
       "status": "ADAPTER"
     },
@@ -1170,6 +1190,7 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 1,
       "operation_id": "READ.scan",
       "status": "ADAPTER"
     },
@@ -1182,6 +1203,7 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 2,
       "operation_id": "READ.snapshot_id_sql",
       "status": "ADAPTER"
     },
@@ -1213,6 +1235,7 @@
     {
       "batch": "A",
       "category": "READ",
+      "measured_supported_cells": 2,
       "operation_id": "READ.tag_sql",
       "status": "ADAPTER"
     },
@@ -1286,7 +1309,7 @@
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "REF.branch_retention",
       "status": "ADAPTER"
     },
@@ -1306,6 +1329,7 @@
     {
       "batch": "C",
       "category": "REF",
+      "measured_supported_cells": 1,
       "operation_id": "REF.tag_create",
       "status": "ADAPTER"
     },
@@ -1349,7 +1373,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "SCHEMA.add_after",
       "status": "ADAPTER"
     },
@@ -1369,7 +1393,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "SCHEMA.add_first",
       "status": "ADAPTER"
     },
@@ -1395,7 +1419,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "SCHEMA.add_optional",
       "status": "ADAPTER"
     },
@@ -1429,7 +1453,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 3,
       "operation_id": "SCHEMA.drop_top",
       "status": "ADAPTER"
     },
@@ -1476,6 +1500,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
+      "measured_supported_cells": 1,
       "operation_id": "SCHEMA.promote_decimal",
       "status": "ADAPTER"
     },
@@ -1494,6 +1519,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
+      "measured_supported_cells": 1,
       "operation_id": "SCHEMA.relax_required",
       "status": "ADAPTER"
     },
@@ -1513,6 +1539,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
+      "measured_supported_cells": 1,
       "operation_id": "SCHEMA.rename_top",
       "status": "ADAPTER"
     },
@@ -1562,6 +1589,7 @@
     {
       "batch": "C",
       "category": "SNAP",
+      "measured_supported_cells": 1,
       "operation_id": "SNAP.cherry_append",
       "status": "ADAPTER"
     },
@@ -1632,6 +1660,7 @@
     {
       "batch": "B",
       "category": "SORT",
+      "measured_supported_cells": 1,
       "operation_id": "SORT.clear",
       "status": "ADAPTER"
     },
@@ -1644,13 +1673,14 @@
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 3,
       "operation_id": "SORT.global",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
+      "measured_supported_cells": 1,
       "operation_id": "SORT.local",
       "status": "ADAPTER"
     },
@@ -1669,13 +1699,14 @@
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "SORT.replace",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
+      "measured_supported_cells": 1,
       "operation_id": "STREAM.maintenance",
       "status": "ADAPTER"
     },
@@ -1812,6 +1843,7 @@
     {
       "batch": "A",
       "category": "TABLE",
+      "measured_supported_cells": 1,
       "operation_id": "TABLE.drop",
       "status": "ADAPTER"
     },
@@ -1905,6 +1937,7 @@
     {
       "batch": "B",
       "category": "TYPE",
+      "measured_supported_cells": 1,
       "operation_id": "TYPE.binary",
       "status": "ADAPTER"
     },
@@ -1918,7 +1951,7 @@
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "TYPE.decimal",
       "status": "ADAPTER"
     },
@@ -1956,13 +1989,14 @@
     {
       "batch": "A",
       "category": "UPDATE",
+      "measured_supported_cells": 1,
       "operation_id": "UPDATE.branch",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "UPDATE.cow",
       "status": "ADAPTER"
     },
@@ -1976,6 +2010,7 @@
     {
       "batch": "A",
       "category": "UPDATE",
+      "measured_supported_cells": 1,
       "operation_id": "UPDATE.nested",
       "status": "ADAPTER"
     },
@@ -2136,6 +2171,7 @@
     {
       "batch": "A",
       "category": "WRITE",
+      "measured_supported_cells": 1,
       "operation_id": "WRITE.branch_insert",
       "status": "ADAPTER"
     },
@@ -2226,19 +2262,21 @@
     {
       "batch": "A",
       "category": "WRITE",
+      "measured_supported_cells": 1,
       "operation_id": "WRITE.file_size",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "WRITE.insert_select",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
+      "measured_supported_cells": 2,
       "operation_id": "WRITE.insert_values",
       "status": "ADAPTER"
     },
@@ -2267,7 +2305,7 @@
       "status": "ADAPTER"
     }
   ],
-  "operations_with_measured_evidence": 71,
+  "operations_with_measured_evidence": 109,
   "registered_expected_rejection_entries": 37,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",

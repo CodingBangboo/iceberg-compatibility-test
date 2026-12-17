@@ -189,3 +189,22 @@ def test_selection_is_stratified_and_deterministic(records):
                        and r["client"] == "1.12.0" and r["server"] == "1.12.0"
                        and r["lane"] == "adopted" and S._only_last_negative(r))}
     assert offered and offered <= strata
+
+
+def test_a_ref_read_after_a_schema_change_is_not_predicted(registry):
+    """RL-0070 (run-s6-stateful, ST.e582c1cde52668a4e9e4): a ref at main's current
+    snapshot, then ADD COLUMN; time travel to the ref reads the snapshot's schema, so
+    the current columns are not the prediction. It was graded FAIL_COMPATIBILITY from
+    measured atomic evidence: a harness defect, not an Iceberg result."""
+    from dataclasses import replace
+
+    state = replace(initial_state(3, seeded=True), client_pin="1.12.0", server_pin="1.12.0")
+    steps = [("REF.branch_retention", {"fixture": "history", "min_snapshots": 2,
+                                       "name": "b_ret", "retain_days": 7, "snapshot_days": 3}),
+             ("SCHEMA.add_first", {"name": "c_first", "type": "string"})]
+    for op, args in steps:
+        adapter = registry.get(op)
+        assert adapter.model_contract(state, args) is None
+        state = adapter.expected_effect(state, args, "success").state
+    read = registry.get("READ.snapshot_id_sql")
+    assert read.model_contract(state, {"ref": "b_ret"}).startswith("ROWS_AT_SNAPSHOT")

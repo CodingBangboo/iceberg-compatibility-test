@@ -183,10 +183,11 @@ def test_evidence_changes_admission_not_registration(ctx):
     evidence = ctx.evidence.copy()
     evidence.set(CapabilityKey(op), CapabilityDecision(Capability.BLOCKED_FIXTURE, "test"))
     blocked = replace(ctx, evidence=evidence, _templates={})
-    rows = [A.obligation(blocked, t, "stable", "1.12.0", "1.12.0")
+    # A pair with no measured entry: a broad entry loses to a more specific measured one.
+    rows = [A.obligation(blocked, t, "stable", "1.10.2", "1.11.0")
             for t in A.templates(blocked, op, 2)]
     assert rows and all(r["status"] == "BLOCKED_FIXTURE" for r in rows)
-    base = [A.obligation(ctx, t, "stable", "1.12.0", "1.12.0") for t in A.templates(ctx, op, 2)]
+    base = [A.obligation(ctx, t, "stable", "1.10.2", "1.11.0") for t in A.templates(ctx, op, 2)]
     assert [r["candidate_id"] for r in rows] == [r["candidate_id"] for r in base]
     assert isinstance(CapabilityEvidence(), CapabilityEvidence)
 
