@@ -145,6 +145,8 @@ class Context:
     tier: str
     #: Step 8: operations registered in format-4 cells only (`planner.v4_variants`).
     v4_variant_ids: frozenset = frozenset()
+    #: The format cell of each variant (default 4; an upgrade into V4 starts at 3).
+    v4_variant_cells: dict = field(default_factory=dict)
     _templates: dict = field(default_factory=dict)
 
 
@@ -215,6 +217,7 @@ def build_context(repo: Path, inputs: PlanInputs, settings: Settings | None = No
     return Context(
         inputs=inputs, registry=registry, evidence=evidence, evidence_record=record,
         dispositions=dispositions, v4_variant_ids=frozenset(variant_ids),
+        v4_variant_cells=v4_variants.cells(repo),
         categories={o["operation_id"]: o["category"] for o in inventory},
         inventory_fixtures={o["operation_id"]: o["preconditions"].get("fixture_id")
                             for o in inventory},
@@ -411,7 +414,10 @@ def obligation(ctx: Context, t: Template, pair_kind: str, client: str, server: s
     record = {
         "candidate_id": candidate,
         "case_id": None,
-        "lane": lane_of(pair_kind, t.initial_format),
+        # A V4 variant is experimental whatever cell it starts in (V4-R03).
+        "lane": ((LANE_MAIN if pair_kind == "main" else LANE_V4)
+                 if t.operation_id in ctx.v4_variant_ids
+                 else lane_of(pair_kind, t.initial_format)),
         "client": client,
         "server": server,
         "scope": t.scope,
@@ -479,8 +485,9 @@ def iter_obligations(ctx: Context) -> Iterator[dict]:
     for pair_kind, client, server in ctx.pairs:
         for table_format in cell_formats(ctx):
             for operation_id in operations:
-                if operation_id in ctx.v4_variant_ids and table_format != v4_variants.FORMAT:
-                    continue  # a V4 variant has format-4 cells only (V4-R03)
+                if (operation_id in ctx.v4_variant_ids and table_format
+                        != ctx.v4_variant_cells.get(operation_id, v4_variants.FORMAT)):
+                    continue  # a V4 variant has its one declared cell only (V4-R03)
                 scope = scope_of(ctx, operation_id)
                 if (table_format is None) != (scope == SCOPE_FORMAT_INDEPENDENT):
                     continue

@@ -12,8 +12,8 @@
   "v4_variants": {
    "path": "v4/V4-operations.json",
    "present": true,
-   "operations": 9,
-   "sha256": "6b978035d4ed915fd7c25a0f624a321c38e0ffd723a4e8d331c11b51d0a01b6f"
+   "operations": 10,
+   "sha256": "1023ffba9f51a0360d6cda9f54d2650218de85743b34520df92fb2ed32185a32"
   },
   "expected_rejections": "spec/expected_rejections/",
   "measured_evidence": [
@@ -48,20 +48,20 @@
   "V4-F14": "implemented_in_stable"
  },
  "summary": {
-  "operations": 351,
-  "v4_variants": 9,
+  "operations": 352,
+  "v4_variants": 10,
   "format_independent": 28,
-  "table_operations": 323,
+  "table_operations": 324,
   "by_batch": {
    "A": 140,
-   "B": 90,
+   "B": 91,
    "C": 46,
    "D": 30,
    "E": 45
   },
   "by_path_class": {
    "manifest_rewrite": 1,
-   "metadata_commit": 23,
+   "metadata_commit": 24,
    "no_case": 24,
    "no_success_model": 30,
    "read_only": 95,
@@ -71,33 +71,33 @@
    "table_create": 9
   },
   "probe_standing_by_kind": {
-   "stable/stable": 269,
-   "stable/main": 269,
-   "main/stable": 269,
-   "main/main": 269
+   "stable/stable": 270,
+   "stable/main": 270,
+   "main/stable": 270,
+   "main/main": 270
   },
   "classification_by_kind": {
    "stable/stable": {
-    "implemented_in_stable": 263,
+    "implemented_in_stable": 264,
     "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30,
     "main_only_feature_absent_in_stable": 3
    },
    "stable/main": {
-    "involves_main": 266,
+    "involves_main": 267,
     "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/stable": {
-    "involves_main": 266,
+    "involves_main": 267,
     "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/main": {
-    "involves_main": 266,
+    "involves_main": 267,
     "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
@@ -107,7 +107,7 @@
    "adopted_format_claim_carried_into_v4": 144,
    "expected_negative_contract": 22,
    "no_case": 24,
-   "no_claim": 2,
+   "no_claim": 3,
    "no_standing": 131
   },
   "operations_with_measured_v4_evidence": 5,
@@ -5128,6 +5128,84 @@
     ],
     "main/main": [
      "ER-FORMAT-V4-001"
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_upgrade_3_4",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F01",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "static_claim": {
+    "before_step8": "no_claim",
+    "detail": "V4 is a draft format; per-release feature support is unaudited",
+    "evidenced_formats": [
+     1,
+     2,
+     3,
+     4
+    ]
+   },
+   "v4_path": {
+    "class": "metadata_commit",
+    "detail": "metadata change without a new snapshot: ['format_version']",
+    "bindings_at_v4": 1
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": true,
+     "classification": "implemented_in_stable",
+     "reason": "every stable tag accepts format 4 (V4-F01); the operation's V4 path exists in both releases"
+    },
+    "stable/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01); outcome to be measured"
+    },
+    "main/stable": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01); outcome to be measured"
+    },
+    "main/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01); outcome to be measured"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     }
     ]
    }
   },

@@ -345,7 +345,8 @@ def build(repo: Path) -> dict:
             entry["standing"] = {}
             operations.append(entry)
             continue
-        templates = A.templates(ctx, operation_id, 4)
+        templates = A.templates(ctx, operation_id,
+                                ctx.v4_variant_cells.get(operation_id, 4))
         first = templates[0]
         refusal = first.refusal
         if refusal is None:

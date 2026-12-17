@@ -55,10 +55,12 @@ def test_every_inventory_operation_in_every_cell_of_its_scope(ctx, records):
             else:
                 expected.update((op, f) for f in ctx.inputs.formats)
         # Step 8 (V4-R03): the V4 operation variants have format-4 cells and no others.
-        expected.update((op, 4) for op in ctx.v4_variant_ids)
+        expected.update((op, ctx.v4_variant_cells.get(op, 4)) for op in ctx.v4_variant_ids)
         assert cells[(client, server)] == expected, (client, server)
     assert ctx.v4_variant_ids, "the V4 variant registry is loaded"
-    assert not any(r.get("v4_variant") and r["initial_format"] != 4 for r in records)
+    assert not any(r.get("v4_variant")
+                   and r["initial_format"] != ctx.v4_variant_cells.get(r["operation_id"], 4)
+                   for r in records)
     assert not any(r.get("v4_variant") and r["lane"] == A.LANE_ADOPTED for r in records)
 
 
@@ -82,7 +84,8 @@ def test_lanes_are_kept_apart(ctx, records):
         on_main = main in (r["client"], r["server"])
         if on_main:
             assert r["lane"] == A.LANE_MAIN
-        elif r["initial_format"] == 4:
+        elif r["initial_format"] == 4 or r.get("v4_variant"):
+            # A V4 variant is experimental in any cell (an upgrade into V4 starts at V3).
             assert r["lane"] == A.LANE_V4
         else:
             assert r["lane"] == A.LANE_ADOPTED

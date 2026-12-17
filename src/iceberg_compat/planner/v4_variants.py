@@ -63,6 +63,11 @@ def fixtures(repo: Path) -> dict[str, str | None]:
             for e in load(repo)}
 
 
+def cells(repo: Path) -> dict[str, int]:
+    """The format cell each variant's atomic case starts in (default 4)."""
+    return {e["operation_id"]: int(e.get("cell_format", FORMAT)) for e in load(repo)}
+
+
 def dispositions(repo: Path) -> dict[str, dict]:
     return {e["operation_id"]: {"status": e["disposition"]["status"],
                                 "evidence": e["disposition"]["evidence"],

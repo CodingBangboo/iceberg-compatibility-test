@@ -7,7 +7,8 @@
     "Each variant names the V4-R01 feature it exercises (v4/V4-R01-feature-audit.json).",
     "A variant with an adapter is an atomic capability probe (no documentation claim exists for a draft format). PASS_EXPECTED_REJECTION only through spec/expected_rejections, with an independent basis.",
     "A variant without an adapter carries a disposition with evidence: a genuine blocker or a specified-but-unimplemented feature, never an unfinished adapter dressed as a blocker.",
-    "Variants are atomic-only in Step 8: they are not in the stateful search pool (adapters/v4_variants.py is not a discovered family), so the frozen adopted histories cannot shift."
+    "Variants are atomic-only in Step 8: they are not in the stateful search pool (adapters/v4_variants.py is not a discovered family), so the frozen adopted histories cannot shift.",
+    "A variant's atomic cell is format 4 unless it declares cell_format (the format its case STARTS at, e.g. 3 for an upgrade into V4); whatever the cell, its lane is experimental (experimental_v4 on stable pairs, experimental_main with the main build), never adopted."
   ],
   "operations": [
     {
@@ -63,6 +64,25 @@
           "rows = fixture rows + the appended row (fresh client)",
           "every snapshot in metadata.json has a file pointer (manifest-list or root-manifest) that exists in object storage",
           "observation, not graded: the pointer and leaf encodings of the writer release, against V4-R01 as corrected by execution"
+        ]
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_upgrade_3_4",
+      "category": "FORMAT",
+      "feature": "V4-F01",
+      "behavior": "Upgrade an existing V3 table to format 4: ALTER TABLE ... SET TBLPROPERTIES ('format-version'='4')",
+      "role": "format evolution INTO the draft format. The adopted inventory has upgrade_1_2 and upgrade_2_3 only, and a V4-initial history cannot evolve its format, so before Step 8 no suite reached a V3 -> V4 upgrade at all",
+      "cell_format": 3,
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "format-version 4 in metadata.json (object storage)",
+          "table uuid and history unchanged (no snapshot added or lost)",
+          "rows unchanged (fresh client)"
         ]
       }
     },

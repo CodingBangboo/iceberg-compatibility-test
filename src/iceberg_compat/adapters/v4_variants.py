@@ -177,4 +177,12 @@ SPECS = (
     ),
 )
 
-ADAPTERS = tuple(DataPlaneAdapter(spec) for spec in SPECS)
+#: Format evolution into V4 (cell format 3): the existing explicit-upgrade adapter,
+#: bound 3 -> 4. It already declares a V4 target UNKNOWN ("V4 is a draft format"), so
+#: its atomic case is a probe; its oracles are the evolution family's (format-version
+#: and table uuid from metadata.json, history preserved).
+from .families.format import UpgradeFormat  # noqa: E402
+
+ADAPTERS = tuple(DataPlaneAdapter(spec) for spec in SPECS) + (
+    UpgradeFormat("FORMAT.v4_upgrade_3_4", source_format=3),
+)
