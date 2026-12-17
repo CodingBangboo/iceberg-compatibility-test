@@ -1919,6 +1919,26 @@
       ],
       "verification_test": "tests/unit/test_v4_lane.py::test_fixture_helper_rewrites_pretty_printed_snapshot_json; ::test_helper_statement_is_one_concrete_command",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0083",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.d10fbd00d095197588cc.fa15b7438243",
+        "FORMAT.v4_manifest_layout"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/v4_variants.py"
+      ],
+      "prior_claim": "FORMAT.v4_manifest_layout's (ungraded) observation classifies every object under the table's metadata/ prefix.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server 1.12.0 recorded leaf layer ['.avro', '.parquet'] (mismatch with V4-R01). The root preparation runs DROP TABLE IF EXISTS without PURGE and recreates the table at the same location, so the listing also returned an earlier 1.10.1 case's Avro leaves. The observation, not Iceberg, was wrong; nothing graded depended on it.",
+      "resolution": "Fixed: only objects absent from the fixture's captured listing count (what this commit wrote); pointer and leaf file names are recorded. Layout cases rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (manifest_layout observations)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_manifest_layout_counts_only_objects_the_commit_wrote",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

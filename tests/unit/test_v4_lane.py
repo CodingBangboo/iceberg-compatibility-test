@@ -253,3 +253,37 @@ def test_helper_statement_is_one_concrete_command(ctx):
     statements = adapter.compile(t.fixture_state, dict(t.action.arg_dict), "A")
     assert statements == ["FIXTURE-HELPER snapshot-timestamp --namespace wg --table t "
                           "--offset-ms -1"]
+
+
+# --- RL-0083: the layout observation counts only what the commit wrote ----------------
+
+def test_manifest_layout_counts_only_objects_the_commit_wrote():
+    from iceberg_compat.adapters import v4_variants as VV
+
+    class Probe:
+        class ctx:
+            client_release = "1.12.0"
+        def objects(self, prefix):
+            return ["wg/t/metadata/snap-1-1-a.avro", "wg/t/metadata/aaa-m0.avro",   # stale
+                    "wg/t/metadata/snap-2-1-b.avro", "wg/t/metadata/bbb-m0.parquet",  # new
+                    "wg/t/metadata/00003-x.metadata.json"]
+        def metadata(self, ns, t):
+            return {"current-snapshot-id": 2,
+                    "snapshots": [{"snapshot-id": 2, "manifest-list": "s3://w/snap-2-1-b.avro"}]}
+
+    class Op:
+        probe = Probe()
+        fixture = {"captured": {"target": {"objects": ["wg/t/metadata/snap-1-1-a.avro",
+                                                       "wg/t/metadata/aaa-m0.avro"]}}}
+        class after:
+            namespace, table_name = "wg", "t"
+
+    from iceberg_compat.adapters.families._dataplane import Observed
+    obs = Observed()
+    VV._layout_observation(Op(), obs)
+    layout = obs.evidence["manifest_layout"]
+    assert layout["observed"] == {"pointer_layer": [".avro"], "leaf_manifest_layer": [".parquet"],
+                                  "pointer_field": "manifest-list"}
+    assert layout["matches_v4_r01"] is True
+    assert layout["written_by_this_commit"]["leaf_files"] == ["bbb-m0.parquet"]
+    assert obs.expected == [] and obs.actual == [], "an observation, never graded"

@@ -123,24 +123,44 @@ def _expected_layout(client: str) -> dict:
             "basis": "V4-F01 only: the legacy v1-v3 layout carrying version 4"}
 
 
+def layout_from_keys(new_keys: list[str], current_snapshot: dict) -> dict:
+    """Pointer and leaf encodings of the objects ONE commit wrote under metadata/."""
+    names = [k.rsplit("/", 1)[-1] for k in new_keys if "/metadata/" in k]
+    pointer_files = sorted(n for n in names if n.startswith(("snap-", "root-")))
+    leaf_files = sorted(n for n in names if v4_slice._is_leaf_manifest(n))
+    return {
+        "pointer_layer": sorted({v4_slice._extension(n) for n in pointer_files}),
+        "leaf_manifest_layer": sorted({v4_slice._extension(n) for n in leaf_files}),
+        "pointer_field": ("root-manifest" if "root-manifest" in current_snapshot else
+                          "manifest-list" if "manifest-list" in current_snapshot else "none"),
+        "pointer_files": pointer_files,
+        "leaf_files": leaf_files,
+    }
+
+
 def _layout_observation(op, obs) -> None:
-    """NOT graded: the observed encoding per level vs the V4-R01 expectation."""
+    """NOT graded: the encoding per level of what THIS append wrote, vs V4-R01.
+
+    Only objects absent from the fixture's captured listing count (RL-0083): the root
+    preparation drops the table without purging, so a listing of the whole prefix also
+    returns an earlier case's files at the same location (measured: a 1.10.1 case's
+    Avro leaves showed up under a 1.12.0 case).
+    """
+    before = set(((op.fixture.get("captured") or {}).get("target") or {}).get("objects") or [])
     keys = op.probe.objects(f"{op.after.namespace}/{op.after.table_name}/metadata/")
     meta = op.probe.metadata(op.after.namespace, op.after.table_name) or {}
-    names = [k.rsplit("/", 1)[-1] for k in keys]
-    pointer = sorted({v4_slice._extension(n) for n in names if n.startswith(("snap-", "root-"))})
-    leaf = sorted({v4_slice._extension(n) for n in names if v4_slice._is_leaf_manifest(n)})
     current = snapshot_by_id(meta, meta.get("current-snapshot-id"))
-    field = ("root-manifest" if "root-manifest" in current else
-             "manifest-list" if "manifest-list" in current else "none")
+    observed = layout_from_keys([k for k in keys if k not in before], current)
     client = getattr(op.probe.ctx, "client_release", "") or ""
     expected = _expected_layout(client)
-    observed = {"pointer_layer": pointer, "leaf_manifest_layer": leaf, "pointer_field": field}
-    matches = all(observed.get(k) == v for k, v in expected.items() if k != "basis")
+    compared = {k: observed[k] for k in ("pointer_layer", "leaf_manifest_layer", "pointer_field")}
+    matches = all(compared.get(k) == v for k, v in expected.items() if k != "basis")
     obs.evidence["manifest_layout"] = {
-        "graded": False, "writer_client": client, "observed": observed,
+        "graded": False, "writer_client": client, "observed": compared,
+        "written_by_this_commit": {"pointer_files": observed["pointer_files"],
+                                   "leaf_files": observed["leaf_files"]},
+        "objects_before_operation": len(before),
         "expected_from_v4_r01": expected, "matches_v4_r01": matches,
-        "pointer_files": sorted(n for n in names if n.startswith(("snap-", "root-"))),
         "is_compatibility_failure": False,
         "note": "recorded for the V4-R05 ledger; a mismatch is an observation to "
                 "investigate, not a verdict"}
