@@ -4,7 +4,15 @@
     "run-s8-atomic-s1120",
     "run-s8-atomic-s1120-b",
     "run-s8-atomic-s1120-c",
-    "run-s8-atomic-smain"
+    "run-s8-atomic-smain",
+    "run-s8-atomic-smain-b",
+    "run-s8-atomic-smain-c",
+    "run-s8-atomic-s1120-d",
+    "run-s8-s1120-stateful",
+    "run-s8-s1120-dynamic",
+    "run-s8-s1120-d5-dynamic",
+    "run-s8-smain-stateful",
+    "run-s8-smain-dynamic"
   ],
   "cases": {
     "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c@run-s8-atomic-s1120": {
@@ -122,6 +130,33 @@
       ],
       "is_compatibility_failure": false,
       "handover": "Step 9 (failure attribution audit): decide whether reconciliation should be per statement for multi-commit steps. Not changed in Step 8: the reconciler is shared with the adopted lanes and frozen for Phase 4.5."
+    },
+    {
+      "id": "S8-F8",
+      "classification": "measured_behaviour",
+      "features": [
+        "V4-F09",
+        "V4-F08"
+      ],
+      "statement": "Geometry bounds at V4 (helper geo-append, two points): frozen main writes TYPED geo bounds into the root manifest's content_stats ({'lower_bound': {'x': 1.0, 'y': 2.0}, 'upper_bound': {'x': 3.0, 'y': 4.0}}); 1.12.0 writes the legacy byte bound maps (x/y little-endian doubles) in a Parquet leaf manifest; 1.10.1 cannot write geometry to Parquet at all ('Unsupported type for Parquet: geometry').",
+      "evidence": [
+        "run-s8-atomic-smain-b CASE.AT.5859599c3b4bcb115747.3a30e8909540",
+        "run-s8-atomic-s1120-c CASE.AT.59fe4d6ebce2fed8ae30.fa15b7438243",
+        "run-s8-atomic-s1120-c/-d CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F9",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F05"
+      ],
+      "statement": "MAINT.rewrite_manifests has no producible precondition on main at V4 for the atomic fixture: main's adaptive metadata tree folds a small table's data files into the root manifest, so the fixture's 'at least two manifests' validation fails (BLOCKED_FIXTURE). Read independently: the root manifest holds tracked data files and no nested manifest.",
+      "evidence": [
+        "run-s8-atomic-smain-b CASE.AT.ce4a6d59166ff21040f8.3a30e8909540 (observer reads the root tree, RL-0084)"
+      ],
+      "is_compatibility_failure": false
     }
   ]
 }
