@@ -174,6 +174,8 @@ def load(repo: Path) -> verdicts.Registry:
                     registered=entry["registered"],
                     table_formats=_table_formats(scope, entry_id),
                     source=rel,
+                    args=(tuple(sorted((scope.get("args") or {}).items()))
+                          if scope.get("args") else None),
                 )
             )
     combined = (

@@ -400,6 +400,13 @@ class AddPartitionField(EvolutionAdapter):
     def parameter_domain(self, state, policy) -> Iterable[dict]:
         return [dict(self.domain)]
 
+    def extra_atomic_bindings(self, state) -> list[dict]:
+        """D20 parameter map: PART.add_bucket on a string source as well as an int
+        one (spec Appendix B hashes the two types differently)."""
+        if self.operation_id != "PART.add_bucket":
+            return []
+        return [{"source": "p", "transform": "bucket[4]"}]
+
     def structural_precondition(self, state, args) -> Decision:
         if not state.table.exists:
             return Decision(Applicability.NOT_APPLICABLE, "table does not exist")

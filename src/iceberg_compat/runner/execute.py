@@ -500,6 +500,7 @@ def execute_plan(
                 server=ctx.server_release or "", succeeded=True, messages=[],
                 registry=expectations, data_correct=data_correct,
                 table_format=table_format, claimed=claimed,
+                args={k: v for k, v in args.items() if k != "_runtime"},
             )
             if state_oracle is not None:
                 graded["state_oracle"] = state_oracle
@@ -575,6 +576,7 @@ def execute_plan(
             server=ctx.server_release or "", succeeded=False, messages=messages,
             registry=expectations, mutation=mutation, reconciliation=reconciled,
             table_format=table_format, claimed=claimed,
+            args={k: v for k, v in args.items() if k != "_runtime"},
         )
         verdict = graded["verdict"]
         reason = graded.get("reason", "")

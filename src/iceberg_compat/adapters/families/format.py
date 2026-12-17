@@ -184,6 +184,15 @@ class FormatDowngrade(EvolutionAdapter):
             return [{"to": current - 1}]
         return []
 
+    def extra_atomic_bindings(self, state) -> list[dict]:
+        """D20 parameter map: every lower target, not only the adjacent one. The
+        transition contract distinguishes adjacent and skip edges, and the guard
+        (TableMetadata.Builder.upgradeFormatVersion) is reached with each target."""
+        current = state.table.format_version
+        if not state.table.exists or not current or current < 3:
+            return []
+        return [{"to": t} for t in range(current - 2, 0, -1)]
+
     def structural_precondition(self, state, args) -> Decision:
         missing = needs_table(state)
         if missing:

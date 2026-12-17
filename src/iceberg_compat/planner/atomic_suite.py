@@ -219,9 +219,17 @@ def _root_state(name: str, table_format: int):
 
 
 def _bindings(adapter, state) -> list[dict]:
+    """The adapter's meaningful atomic bindings: its first (Step 4) binding, then any
+    further ones it declares in the D20 parameter map (`extra_atomic_bindings`), each
+    kept only where its structural precondition does not refuse it."""
     if hasattr(adapter, "atomic_bindings"):
-        return list(adapter.atomic_bindings(state))
-    return list(adapter.parameter_domain(state, Policy()))
+        base = list(adapter.atomic_bindings(state))
+    else:
+        base = list(adapter.parameter_domain(state, Policy()))
+    extra = [b for b in getattr(adapter, "extra_atomic_bindings", lambda _s: [])(state)
+             if adapter.structural_precondition(state, b).applicability.value
+             != "NOT_APPLICABLE"]
+    return base + [b for b in extra if b not in base]
 
 
 def _recipe_args(registry, state, operation_id, spec, table_format) -> list[dict]:
