@@ -54,6 +54,24 @@
     },
     {
       "key": {
+        "operation_id": "PART.add_bucket",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.add_bucket(source=id,transform=bucket[4]) on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.9ed9ea7ef441f9eaa3f0.json",
+        "result_sha256": "0a43a8380259b45cce7adb83ebf6899e3ed286f454f9a0e5dd84ffc992100306",
+        "candidate_id": "AT.9ed9ea7ef441f9eaa3f0",
+        "case_id": "CASE.AT.9ed9ea7ef441f9eaa3f0.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "PART.add_identity",
         "client": "1.10.1",
         "server": "1.12.0",
@@ -391,6 +409,24 @@
         "result_sha256": "0d218b5abb5211e9929f22c6f274d5205f946c9e7b2db509c15cccc08374664d",
         "candidate_id": "AT.0ac5bf837608d7ec5617",
         "case_id": "CASE.AT.0ac5bf837608d7ec5617.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "PART.replace",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.replace(name=p,source=p,transform=truncate[1]) on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.1a04cdb08b5cf72b7d41.json",
+        "result_sha256": "3462a52c4409a83d9530e8e234e817afeb1deaeb9983f8cf5e3893da6206af83",
+        "candidate_id": "AT.1a04cdb08b5cf72b7d41",
+        "case_id": "CASE.AT.1a04cdb08b5cf72b7d41.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
     }

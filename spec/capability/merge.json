@@ -252,6 +252,24 @@
     },
     {
       "key": {
+        "operation_id": "MERGE.partition_evolved",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.partition_evolved on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.d1cd80c5e41beab2d9af.json",
+        "result_sha256": "cb3ddd874a832227fde223b4b0325c5bca19647d8bc5262bc462c6a9e5ad401e",
+        "candidate_id": "AT.d1cd80c5e41beab2d9af",
+        "case_id": "CASE.AT.d1cd80c5e41beab2d9af.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "MERGE.schema_evolved",
         "client": "1.12.0",
         "server": "1.12.0",
