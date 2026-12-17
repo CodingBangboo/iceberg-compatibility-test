@@ -313,6 +313,23 @@ def model_fields(schema: SchemaModel) -> list[dict]:
 # Fixtures
 # ----------------------------------------------------------------------------
 
+def fixture_failure_causes(causes: list[str], head: int = 3, roots: int = 5) -> list[str]:
+    """The first summary lines AND every distinct root cause (RL-0085).
+
+    Spark prints its generic "write ... is aborting" ERROR lines first; the line that
+    says why ("Caused by: ...UnsupportedOperationException: Cannot remove data files in
+    v4") comes later. Keeping only the first three lost it, so a fixture failure could
+    not be attributed.
+    """
+    out = list(causes[:head])
+    for line in causes[head:]:
+        if line.lstrip().startswith("Caused by") and line not in out:
+            out.append(line)
+            if len(out) >= head + roots:
+                break
+    return out
+
+
 @dataclass
 class FixtureRun:
     """What one fixture recipe did and whether it validated."""
@@ -333,7 +350,7 @@ class FixtureRun:
         if not result.ok:
             from ...runner import v4_verdicts
             causes = v4_verdicts.exception_summary(result.stderr or "")
-            self.failed = f"{what}: fixture SQL failed: {causes[:3]}"
+            self.failed = f"{what}: fixture SQL failed: {fixture_failure_causes(causes)}"
             return False
         return True
 

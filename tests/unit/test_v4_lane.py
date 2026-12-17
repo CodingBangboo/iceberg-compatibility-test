@@ -186,7 +186,9 @@ def test_no_audit_means_no_standing(tmp_path):
 
 
 def test_v4_lane_atomic_cells_are_probes_not_claims(ctx):
-    for op in ("WRITE.insert_values", "PART.create_bucket", "DELETE.row_cow"):
+    # Operations with no measured V4 record at 1.12.0 x 1.12.0 (recorded ones are
+    # ADMITTED on their measurement, which is D11 working, not a claim).
+    for op in ("PART.create_bucket", "REF.branch_create", "SCHEMA.drop_top"):
         t = _template(ctx, op, 4)
         r = A.obligation(ctx, t, "stable", "1.12.0", "1.12.0")
         assert r["lane"] == A.LANE_V4
@@ -374,3 +376,17 @@ def test_v4_f02_rejection_is_expected_where_the_release_puts_the_check():
     assert server_side.exception == "org.apache.iceberg.exceptions.BadRequestException"
     assert server_side.registered["origin"] == "post_observation"
     assert registry.find(client="1.12.0", server="1.12.0", operation=op, table_format=4) is None
+
+
+def test_fixture_failure_keeps_the_root_cause():
+    """RL-0085: a failed fixture's reason must name the root cause, not only Spark's
+    first generic 'aborting' lines (main/main V4 single-file fixture, run-s8-atomic-smain)."""
+    from iceberg_compat.adapters.families._dataplane import fixture_failure_causes
+    causes = ["ERROR OverwriteByExpressionExec: ... is aborting.",
+              "ERROR OverwriteByExpressionExec: ... aborted.",
+              "ERROR SparkSQLDriver: Failed in [INSERT OVERWRITE ...]",
+              "org.apache.spark.SparkException: Writing job aborted",
+              "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4"]
+    out = fixture_failure_causes(causes)
+    assert out[:3] == causes[:3]
+    assert "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4" in out

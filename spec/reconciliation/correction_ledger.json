@@ -1960,6 +1960,26 @@
       ],
       "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries; ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4; ::test_main_root_manifest_rows_project_to_live_files",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0085",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-smain",
+        "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540",
+        "CASE.AT.9def337b3a6b7bf9fb43.3a30e8909540"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "prior_claim": "A failed data-plane fixture records the first three exception-summary lines as its reason.",
+      "current_evidence_or_decision": "MEASURED: on main x main at V4 the F-03 single-file fixture (INSERT OVERWRITE) failed for DELETE.row_cow and DELETE.equality_read; the recorded reason held only Spark's generic 'OverwriteByExpressionExec ... is aborting / aborted / Failed in' lines, so the failure could not be attributed (the V4-R01 audit's fixture_production_hazard predicts 'Cannot remove data files in v4', which the record could neither confirm nor refute).",
+      "resolution": "Fixed: the reason keeps the first lines and every distinct 'Caused by' line. The affected cases are rerun to attribute the failure.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-smain (fixture failure reasons)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

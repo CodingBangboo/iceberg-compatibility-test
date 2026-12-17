@@ -110,7 +110,7 @@
    "no_claim": 3,
    "no_standing": 132
   },
-  "operations_with_measured_v4_evidence": 5,
+  "operations_with_measured_v4_evidence": 12,
   "operations_with_fixture_production_hazard_on_main": 29,
   "operations_with_registered_v4_rejection": 36
  },
@@ -2084,7 +2084,17 @@
       "classification": "unresolved"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.55bc02a578d055ab3ab8.json"
+    }
+   ]
   },
   {
    "operation_id": "DELETE.equality_sequence",
@@ -3193,6 +3203,14 @@
    },
    "measured_at_v4": [
     {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.3d86112c61e14194009f.json"
+    },
+    {
      "source": "v4/V4-R05-experimental-ledger.json (Phase 3 slice)",
      "case_id": "V4.DELETE_COPY_ON_WRITE.c1.12.0__s1.12.0",
      "cell": "1.12.0 x 1.12.0",
@@ -3367,6 +3385,14 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.f3200cd104a65d252df5.json"
+    },
     {
      "source": "v4/V4-R05-experimental-ledger.json (Phase 3 slice)",
      "case_id": "V4.DELETE_MERGE_ON_READ.c1.12.0__s1.12.0",
@@ -4948,7 +4974,25 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.18adc2ddf50adcd613a5.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.d10fbd00d095197588cc.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.v4_relative_location",
@@ -5108,7 +5152,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.e023980149484b326775.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.v4_snapshot_timestamp_behind",
@@ -5211,7 +5265,17 @@
     "main/main": [
      "ER-FORMAT-V4-001"
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.16419c7734ee9d29278e.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.v4_upgrade_3_4",
@@ -13040,7 +13104,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.e5a1edce028e87607983.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.add_named",
@@ -19150,7 +19224,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.58b69bbc5bbcd35b093d.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.change_decimal_scale",
@@ -26831,7 +26915,17 @@
     "main/main": [
      "ER-UPDATE-V4-001"
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/update.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.673b827dc486bb35054e.json"
+    }
+   ]
   },
   {
    "operation_id": "UPDATE.mor",
@@ -30779,6 +30873,22 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.1cb471d55f120f4eaf93.json"
+    },
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.0602aac88c32b1417ae1.json"
+    },
     {
      "source": "v4/V4-R05-experimental-ledger.json (Phase 3 slice)",
      "case_id": "V4.ATOMIC.c1.12.0__s1.12.0",
