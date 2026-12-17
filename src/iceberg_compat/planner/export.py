@@ -222,6 +222,11 @@ def operation_step(registry: Registry, state: PlanningState, action, *, index: i
     adapter = registry.get(action.operation_id)
     args = dict(action.args)
     outcome = _OUTCOME_BY_STEP_STATUS.get(step_status or "ADMITTED", "not_run")
+    if adapter is not None and outcome in ("success", "not_run"):
+        # What the step is expected to do once admitted (or if its prefix had run):
+        # a structural negative is a safe rejection whatever its admission status.
+        if adapter.structural_precondition(state, args).is_expected_negative:
+            outcome = "expected_rejection" if outcome == "success" else outcome
     if adapter is None:
         return ({"index": index, "kind": "operation", "role": role,
                  "operation_id": action.operation_id, "args": _jsonable(args),

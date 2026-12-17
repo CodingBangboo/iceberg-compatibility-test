@@ -72,7 +72,7 @@ def main() -> int:
         print("IDENTICAL" if same else "DIFFERS: regenerate the summary")
         return 0 if same else 1
     # export: rebuild every test from the manifest lines
-    ctx = S.build_context(REPO, planner.load_inputs(REPO))
+    ctx = S.build_context(REPO, planner.load_inputs(REPO), pools=False)
     refs = atomic_suite.export_refs(REPO)
     out = args.output or args.manifest.with_name("stateful-export.jsonl")
     digest, lines = plan_export.write(

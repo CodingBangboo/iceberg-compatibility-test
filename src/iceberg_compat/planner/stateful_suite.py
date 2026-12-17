@@ -78,7 +78,8 @@ class Context:
 
 def build_context(repo: Path, inputs: PlanInputs, *, selected: int = SELECTED_PER_FORMAT,
                   policy: Policy | None = None, clients=None, servers=None,
-                  formats: tuple[int, ...] | None = None) -> Context:
+                  formats: tuple[int, ...] | None = None, pools: bool = True) -> Context:
+    """``pools=False``: no search, for replaying, exporting or auditing manifest lines."""
     atomic = atomic_suite.build_context(
         repo, inputs, atomic_suite.Settings(capability_policy="measured"),
         clients=clients, servers=servers)
@@ -87,7 +88,8 @@ def build_context(repo: Path, inputs: PlanInputs, *, selected: int = SELECTED_PE
         evidence_record=atomic.evidence_record, atomic=atomic,
         policy=policy or Policy(), selected=selected, pairs=atomic.pairs,
         tier=capability_files.tier_for("measured", STATEFUL))
-    _build_pools(ctx, formats or tuple(inputs.formats))
+    if pools:
+        _build_pools(ctx, formats or tuple(inputs.formats))
     return ctx
 
 
@@ -266,6 +268,9 @@ def export_record(ctx: Context, record: dict, refs: dict) -> dict:
     spec = specify(ctx, record)
     out = export_plan_record(ctx.inputs, spec["obligation"], spec["root"], spec["schedule"],
                              refs)
+    pins = atomic_suite._pins(ctx.atomic, record["client"], record["server"])
+    out["version_bindings"]["client"]["pin"] = pins["client"][record["client"]]
+    out["version_bindings"]["server"]["pin"] = pins["server"][record["server"]]
     out.update(suite="stateful", lane=record["lane"], source=record["source"],
                root_fixture=record["root_fixture"], fixture_steps=record["fixture_steps"],
                patterns=record["patterns"], category="test")

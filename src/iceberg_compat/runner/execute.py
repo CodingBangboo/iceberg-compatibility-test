@@ -316,7 +316,10 @@ def execute_plan(
 
         args = action.arg_dict
         structural = adapter.structural_precondition(state, args)
-        capability = resolve_capability(adapter, state, args, evidence, capability_tier)
+        from ..planner.admission import tier_for_step  # A-P4-11, same rule as admission
+
+        capability = resolve_capability(adapter, state, args, evidence,
+                                        tier_for_step(capability_tier, structural))
         last_operation = not any(k == "operation" for k, _ in schedule[index:])
         probe = (
             probe_admissible(capability, capability_tier, last_operation=last_operation, adapter=adapter, state=state)
