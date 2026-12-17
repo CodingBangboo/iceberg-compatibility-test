@@ -92,11 +92,11 @@ Order, which is fixed: pair, then format, then operation, then binding.
   case in the atomic probe tier. AS_PROBE means the capability is UNKNOWN and the case
   runs with no prior claim (D13). Neither is a compatibility result.
 
-**Limitation: the binding axis has width 1.** Every adapter declares exactly one
-meaningful atomic binding. Parameter variation therefore lives in the inventory's
-variant IDs (e.g. `PART.create_year` / `create_bucket` / …), not in bindings. Widening
-it is the Step 4 open item "a declared-parameter map for more adapters". The generator
-already enumerates every binding an adapter returns.
+**Binding axis (superseded by D20).** At first every adapter declared exactly one
+atomic binding. D20 resolved the parameter map against the specification: every
+parameter key is classified, and ten operations are expanded along spec-grounded
+domains (partition source types, downgrade targets, sort direction x null order).
+See `docs/phase4/STEP5_D20_COMPLETION.md` and `spec/reconciliation/parameter_map.json`.
 
 ## Representative validation (A-P4-9)
 

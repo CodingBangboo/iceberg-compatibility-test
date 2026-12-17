@@ -684,7 +684,7 @@ RL-0050 (modelling limitations and unexplored coverage, OPEN). Record:
 
 | | |
 |---|---|
-| **State** | `APPROVED` → recorded; Step 5 conforms; Steps 6–7 implement it |
+| **State** | `APPROVED` → implemented for Step 5 and for the planner's pending status, links, revalidation and export; Steps 6–7 build their complete suites on it |
 | **Decided by** | User, 2026-12-16 |
 | **Resolves** | D17's deferred question (how Step 5 obtains measured evidence for D11) |
 | **Refines** | D11 (scope: execution admission only) |
@@ -750,24 +750,15 @@ Its clarification, the same day, quoted:
 - The targeted-probe option of D17 is not needed for generation. Probing the atomic
   obligations that pending plans depend on is execution scheduling (Phase 4.5 / 5).
 
-**Status against the code (ec7f88b).**
+**Status against the code (ec7f88b, before D20 work).** The Atomic manifest registered
+every obligation, but 3,525 of 32,100 had no test, materialisation refused blocked
+tests, the binding axis had width 1, and missing measured evidence was the generic
+`BLOCKED_CAPABILITY_UNKNOWN`. Step 5 gap closure (branch
+`phase4/d20-generation-vs-admission`, write-up `docs/phase4/STEP5_D20_COMPLETION.md`)
+addressed each; RL-0058–RL-0067.
 
-- Step 5 conforms: the Atomic manifest registers all 32,100 obligations before
-  admission, and atomic cases are probes (D13), so no atomic obligation waits on
-  evidence.
-- The stateful/dynamic planner (`planner/plan.py`) already registers non-admitted
-  plans as `BLOCKED` with a `candidate_id`, but missing measured evidence is reported
-  as the generic `BLOCKED_CAPABILITY_UNKNOWN`, shared with unknown applicability and
-  effect. Steps 6–7 add the distinct pending status, the link to the unblocking atomic
-  obligations, and the revalidation command.
-- Admission stops evaluating a plan's later steps after its first blocked step
-  (`suffix_blocked` in `planner/admission.py`). To name *every* pending atomic
-  obligation, Step 6 must keep modelling the success path through a step that is
-  pending evidence (it is not a known failure), and block only at the end.
-- `representative_plans` returns admitted plans only; that is correct for a
-  representative run and is not a suite.
-
-**Agreed work (user, 2026-12-16), for Steps 6–7.**
+**Agreed work (user, 2026-12-16).** Implemented (RL-0062): items 1–3 below, in
+`planner/admission.py`, `planner/plan.py`, `planner/revalidate.py`, CLI `revalidate`.
 
 1. *Pending status.* A distinct step and plan status for "blocked pending atomic
    evidence" (D11 measured-only, no measured SUPPORTED record for the exact cell), kept
