@@ -772,7 +772,17 @@ def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_clie
             evidence.update(sessions.after_server_transition())
             ok = ok and evidence["client_application_retained"]
         return evidence, ok
+    pool = spark.current_pool()
+    pooled_before = None
+    if pool is not None:
+        # D22: a restart control must get a genuinely new application.
+        jars = jars_service.classpath(jars_dir, current_client)
+        pooled_before = pool.application_for(ctx.spark_container, jars)
+        pool.restart(ctx.spark_container, jars)
     evidence = _client_runtime_evidence(ctx, transition, jars_dir, current_client)
+    if pool is not None:
+        evidence["pooled_application_before"] = pooled_before
+        evidence["pooled_application_after"] = pool.application_for(ctx.spark_container, jars)
     evidence.update(
         control="same-pin client restart (not a binary transition)",
         mechanism="a new client process at the same pinned runtime; every later step "

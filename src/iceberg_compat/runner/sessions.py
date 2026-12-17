@@ -60,27 +60,37 @@ class Session:
     reported_commit: str | None = None
     seq: int = 0
     log_path: str = ""
+    #: Set when the application can no longer be trusted (timed out mid-statement,
+    #: failed its reset): the pool discards it.
+    broken: bool = False
     history: list[dict] = field(default_factory=list)
 
     @classmethod
     def start(cls, ctx: StackContext, release: str, jars_dir: Path, tag: str) -> "Session":
+        return cls.launch(ctx.spark_container, release,
+                          jars_service.classpath(jars_dir, release), tag)
+
+    @classmethod
+    def launch(cls, container: str, release: str, jars: str, tag: str,
+               extra_conf: list[str] | None = None) -> "Session":
         work = f"/tmp/iceberg-compat-session-{tag}"
-        _exec(ctx.spark_container, f"rm -rf {work} && mkdir -p {work}")
+        _exec(container, f"rm -rf {work} && mkdir -p {work}")
         command = [
-            "docker", "exec", ctx.spark_container,
+            "docker", "exec", container,
             "/opt/spark/bin/spark-submit", "--master", "local[*]",
-            "--jars", jars_service.classpath(jars_dir, release),
+            "--jars", jars,
             *spark.catalog_conf(),
+            *(extra_conf or []),
             SCRIPT, work,
         ]
         log_path = f"/tmp/iceberg-compat-session-{tag}.log"
         log = open(log_path, "w")
         process = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, text=True)
-        session = cls(container=ctx.spark_container, release=release, work=work,
+        session = cls(container=container, release=release, work=work,
                       process=process, log_path=log_path)
         deadline = time.time() + READY_TIMEOUT_S
         while time.time() < deadline:
-            ready = _read_json(ctx.spark_container, f"{work}/ready.json")
+            ready = _read_json(container, f"{work}/ready.json")
             if ready:
                 session.application_id = ready.get("application_id")
                 session.reported_version = ready.get("iceberg_version")
@@ -106,12 +116,14 @@ class Session:
             jars_service.expected_runtime(jars_dir, self.release), self.reported_version,
             self.reported_commit)
 
-    def run_sql(self, statements: list[str], timeout: int = STEP_TIMEOUT_S) -> spark.SqlResult:
-        """Same contract as `spark.run_sql`, in this application."""
+    def run_sql(self, statements: list[str], timeout: int = STEP_TIMEOUT_S,
+                reset: bool = False) -> spark.SqlResult:
+        """Same contract as `spark.run_sql`, in this application. ``reset``: return the
+        session to its start state after the batch (the pool's contract)."""
         if not self.alive():
             raise SessionError(f"session {self.application_id} at {self.release} is not alive")
         self.seq += 1
-        payload = json.dumps({"statements": list(statements)})
+        payload = json.dumps({"statements": list(statements), "reset": reset})
         _exec(self.container,
               f"cat > {self.work}/cmd-{self.seq}.json.tmp <<'CMDEOF'\n{payload}\nCMDEOF\n"
               f"mv {self.work}/cmd-{self.seq}.json.tmp {self.work}/cmd-{self.seq}.json")
@@ -123,12 +135,15 @@ class Session:
                     raise SessionError("a different application answered")
                 self.history.append({"seq": self.seq, "returncode": res["returncode"],
                                      "seconds": res.get("seconds")})
+                if res.get("reset_failed"):
+                    self.broken = True
                 return spark.SqlResult(returncode=res["returncode"], stdout=res["stdout"],
                                        stderr=res["stderr"],
                                        rows=spark._parse_json_rows(res["stdout"]))
             if not self.alive():
                 raise SessionError(f"session at {self.release} died during step {self.seq}")
             time.sleep(0.3)
+        self.broken = True  # the statement may still be running in it
         raise subprocess.TimeoutExpired(cmd=f"session step {self.seq}", timeout=timeout)
 
     def stop(self) -> None:

@@ -842,6 +842,49 @@ before work went on.
 
 ---
 
+## D22 — Reuse Spark applications for test execution now, not only in Phase 4.5
+
+| | |
+|---|---|
+| **State** | `APPROVED` → implemented (branch `phase4/step7`); equivalence measured before it becomes the default |
+| **Decided by** | User, 2026-12-17 |
+| **Changes** | The standing choice recorded at the Step 6 handover ("the user decided NOT to optimise before Phase 4.5"); PLAN Phase 4.5 lever P04 (Spark session reuse) is brought forward for the per-call pool only |
+
+The request, quoted:
+
+> "everytime we run tests, it took a super long time. That's because no long-living
+> spark session and need to restart jvm takes long time. Can you revolutionize a bit
+> to see if we can improve? I saw one of the test already running like for 45 minutes"
+
+**Measured before the change (run-s7-dynamic, fresh processes):** 16 tests took about 47
+minutes; 1.3 to 10.2 minutes each, roughly 25 to 50 s per operation. Every operation,
+read-back oracle, attestation and root preparation started its own `spark-sql` JVM.
+
+**What it means in the code** (`runner/sql_pool.py`, `adapters/spark.run_sql`):
+
+- every `spark.run_sql` call runs in a long-lived application for its exact classpath
+  (`session_server.py`), keyed by client container, `--jars` and the catalog server's
+  container id;
+- the "new process per call" meaning is kept by contract:
+  - the Iceberg catalog cache is disabled;
+  - the session is reset after every call (runtime SQL conf, temp views, cached data,
+    current catalog and namespace);
+  - a server replacement or restart yields new applications (a new REST catalog client
+    that fetches config from the new server);
+  - a failed, timed-out or unresettable application is discarded, never retried (no
+    double execution);
+- unchanged:
+  - the retained and multi-actor lanes keep their own default-caching applications;
+  - adapter-specific runners and calls with extra conf keep their own processes;
+  - a client restart control forces a new application;
+- the pool is the default for `dynamic-suite run` (`--fresh-processes` restores the old
+  behaviour) and opt-in for `stateful-suite run` (`--session-pool`). Each test records
+  its execution mode;
+- equivalence with fresh processes is measured on the same representative tests,
+  verdict by verdict and step by step, in `reports/dynamic_validation.json`.
+
+---
+
 # Phase 4 labelled assumptions
 
 Applied by the agent under guide section 1 ("choose the most defensible reversible

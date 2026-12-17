@@ -1501,9 +1501,12 @@ def cmd_stateful_suite(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id / "execution"
-    payloads = stateful_run.run_records(
-        REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
-        jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    from .runner import sql_pool
+
+    with sql_pool.pooled(args.session_pool):
+        payloads = stateful_run.run_records(
+            REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
     print(f"\nevidence: {out_dir}")
     if args.mutate:
         detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
@@ -1542,7 +1545,10 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
     if args.action == "select":
         pairs = set(D.REPRESENTATIVE_PAIRS)
         records = [r for r in D.iter_manifest(out) if (r["client"], r["server"]) in pairs]
-        for r in D.representative_selection(records, workloads):
+        from .planner import export as plan_export
+
+        registered = frozenset(plan_export.rejection_index(REPO))
+        for r in D.representative_selection(records, workloads, registered=registered):
             print(f"{r['candidate_id']}  {r['client']} x {r['server']} V{r['initial_format']} "
                   f"{r['kind']}/{r['session_mode']} [{r['status']}] {'+'.join(r['strata'])}: "
                   f"{' '.join(r['path'])} @{r['placements']}")
@@ -1577,9 +1583,14 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
     selected = [D.revalidate_record(ctx, r, workloads) for r in records]
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id / "execution"
-    payloads = dynamic_run.run_records(
-        REPO, ctx, selected, workloads, project=args.project, rest_url=args.rest_url,
-        jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    from .runner import sql_pool
+
+    with sql_pool.pooled(not args.fresh_processes) as pool:
+        payloads = dynamic_run.run_records(
+            REPO, ctx, selected, workloads, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    if pool is not None:
+        print(f"pooled applications: {pool.started} started for {pool.calls} calls")
     print(f"\nevidence: {out_dir}")
     if args.mutate:
         detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
@@ -1800,6 +1811,8 @@ def build_parser() -> argparse.ArgumentParser:
     st_cmd.add_argument("--rest-url", default="http://localhost:8181")
     st_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     st_cmd.add_argument("--mutate", action="store_true")
+    st_cmd.add_argument("--session-pool", action="store_true",
+                        help="run spark-sql calls in pooled applications (D22)")
     st_cmd.set_defaults(func=cmd_stateful_suite)
 
     dy_cmd = sub.add_parser("dynamic-suite",
@@ -1819,6 +1832,9 @@ def build_parser() -> argparse.ArgumentParser:
     dy_cmd.add_argument("--rest-url", default="http://localhost:8181")
     dy_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     dy_cmd.add_argument("--mutate", action="store_true")
+    dy_cmd.add_argument("--fresh-processes", action="store_true",
+                        help="a new spark-sql process per call (pre-D22 behaviour) "
+                             "instead of pooled applications")
     dy_cmd.set_defaults(func=cmd_dynamic_suite)
 
     record_cmd = sub.add_parser(

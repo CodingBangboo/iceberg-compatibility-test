@@ -291,3 +291,40 @@ def test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable():
     compiled, rejected = load_curated([record], registry, Policy(), table_format=1)
     assert not compiled and rejected[0]["blockers"][0]["class"] == "FIXTURE_FORMAT"
     assert S.BLOCKER_CATEGORY["FIXTURE_FORMAT"] == "inapplicable"
+
+
+# --- D22: pooled applications --------------------------------------------------------
+
+def test_split_sql_respects_quotes_and_comments():
+    from iceberg_compat.runner.sql_pool import split_sql
+
+    text = ("INSERT INTO t VALUES (1, 'a;b', \"c;d\");\n-- a comment; not a split\n"
+            "SELECT `x;y` FROM t /* also; not */ ;  ;\nSELECT 'it''s'")
+    assert split_sql(text) == [
+        "INSERT INTO t VALUES (1, 'a;b', \"c;d\")",
+        "SELECT `x;y` FROM t",
+        "SELECT 'it''s'",
+    ]
+    assert split_sql("SELECT 1;") == ["SELECT 1"]
+
+
+def test_run_sql_routes_to_the_pool_except_with_extra_conf(monkeypatch):
+    from iceberg_compat.adapters import spark
+
+    calls = []
+
+    class FakePool:
+        def run(self, container, statements, jars, timeout):
+            calls.append((container, statements, jars))
+            return spark.SqlResult(0, '{"a": 1}', "", [{"a": 1}])
+
+    previous = spark.set_pool(FakePool())
+    try:
+        assert spark.run_sql("c", "SELECT 1", "jars").rows == [{"a": 1}]
+        assert calls == [("c", "SELECT 1", "jars")]
+        monkeypatch.setattr(spark.subprocess, "run", lambda *a, **k: type(
+            "R", (), {"returncode": 0, "stdout": "", "stderr": ""})())
+        spark.run_sql("c", "SELECT 1", "jars", extra_conf=["--conf", "x=y"])
+        assert len(calls) == 1  # extra conf: its own process, never the pool
+    finally:
+        spark.set_pool(previous)

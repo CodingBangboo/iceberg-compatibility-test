@@ -54,17 +54,38 @@ def _json_lines(frame) -> list[str]:
     return out
 
 
-def _error_text(exc: BaseException) -> str:
-    java = getattr(exc, "java_exception", None)
-    lines = []
+def _error_text(spark, exc: BaseException) -> str:
+    """What ``spark-sql -e`` prints for a failed statement: the message line (for a
+    SparkThrowable, ``[ERROR_CLASS] message``) and the Java stack with its ``Caused
+    by`` chain, so the harness's exception summary reads it identically."""
+    lines = [str(exc).splitlines()[0] if str(exc) else type(exc).__name__]
+    java = getattr(exc, "java_exception", None) or getattr(exc, "_origin", None)
     if java is not None:
         try:
-            lines.append(f"{java.getClass().getName()}: {java.getMessage()}")
-        except Exception:  # noqa: BLE001 - best effort; the Python text follows
-            pass
-    lines.append(f"{type(exc).__name__}: {exc}")
-    lines.append(traceback.format_exc()[-3000:])
+            jvm = spark.sparkContext._jvm
+            writer = jvm.java.io.StringWriter()
+            java.printStackTrace(jvm.java.io.PrintWriter(writer))
+            lines.append(str(writer.toString())[:12000])
+        except Exception:  # noqa: BLE001 - fall back to the Python rendering
+            lines.append(f"{type(exc).__name__}: {exc}")
+    else:
+        lines.append(f"{type(exc).__name__}: {exc}")
+        lines.append(traceback.format_exc()[-3000:])
     return "\n".join(lines)
+
+
+def _reset(spark, catalog: str, namespace: str) -> None:
+    """Return the session to its start state between batches (Step 7, D22): runtime
+    SQL conf (static conf, e.g. the catalog, survives RESET), temporary views, cached
+    data, and the current catalog and namespace."""
+    spark.sql("RESET")
+    for table in spark.catalog.listTables():
+        if table.isTemporary:
+            spark.catalog.dropTempView(table.name)
+    spark.catalog.clearCache()
+    if (spark.catalog.currentCatalog(), spark.catalog.currentDatabase()) != (catalog,
+                                                                              namespace):
+        spark.catalog.setCurrentCatalog(catalog)
 
 
 def main() -> int:
@@ -82,6 +103,8 @@ def main() -> int:
         ).collect()[0]
     except Exception:  # noqa: BLE001 - corroboration only
         version = commit = None
+    start_catalog = spark.catalog.currentCatalog()
+    start_namespace = spark.catalog.currentDatabase()
     _write(os.path.join(work, "ready.json"), {
         "application_id": spark.sparkContext.applicationId,
         "iceberg_version": version,
@@ -114,8 +137,19 @@ def main() -> int:
                     stdout.extend(_json_lines(spark.sql(statement)))
                 except Exception as exc:  # noqa: BLE001 - classified by the harness
                     returncode = 1
-                    stderr = _error_text(exc)
+                    stderr = _error_text(spark, exc)
                     break
+            if command.get("reset"):
+                try:
+                    _reset(spark, start_catalog, start_namespace)
+                except Exception as exc:  # noqa: BLE001 - the harness discards the app
+                    _write(os.path.join(work, f"res-{n}.json"), {
+                        "returncode": returncode, "stdout": "\n".join(stdout),
+                        "stderr": stderr, "reset_failed": _error_text(spark, exc),
+                        "application_id": spark.sparkContext.applicationId,
+                        "seconds": round(time.time() - started, 3)})
+                    n += 1
+                    continue
             _write(os.path.join(work, f"res-{n}.json"), {
                 "returncode": returncode, "stdout": "\n".join(stdout), "stderr": stderr,
                 "application_id": spark.sparkContext.applicationId,

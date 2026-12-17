@@ -105,7 +105,12 @@ def run_records(repo: Path, ctx: dynamic_suite.Context, records: list[dict],
         finally:
             session_events = driver.close() if driver is not None else None
         payload = result.as_dict()
+        from ..adapters import spark as _spark
+
+        pool = _spark.current_pool()
         payload.update(kind="dynamic", suite="dynamic", mutation_test=bool(mutate),
+                       execution_mode=("pooled applications (D22)" if pool is not None
+                                       else "a new spark-sql process per call"),
                        stack_setup=setup, root_preparation=prepared,
                        session_events=session_events,
                        workload=spec["workload"].describe(), manifest_record=record)

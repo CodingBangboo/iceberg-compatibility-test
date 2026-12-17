@@ -1035,6 +1035,19 @@ REPRESENTATIVE_PAIRS = (("1.12.0", "1.12.0"), ("1.12.0", "1.11.0"), ("1.11.0", "
                         ("1.11.0", "1.11.0"))
 
 
+def _negative_ops(r: dict, workloads: dict) -> list[str]:
+    """Operations of the steps admission expects to be rejected (code ``E``)."""
+    ops = _ops(r, workloads)
+    out, k = [], 0
+    for code in r["step_codes"]:
+        if code in "TG":
+            continue
+        if code == "E":
+            out.append(ops[k])
+        k += 1
+    return out
+
+
 def _sides(r: dict, workloads: dict) -> tuple[int, int]:
     """Semantic operations before the first and after the last transition."""
     wl = workloads[r["workload_identity"]]
@@ -1047,6 +1060,7 @@ def representative_selection(records: Iterable[dict], workloads: dict, *,
                              pairs=REPRESENTATIVE_PAIRS,
                              known: frozenset = frozenset(),
                              avoid: frozenset = frozenset(),
+                             registered: frozenset | None = None,
                              executable_only: bool = False) -> list[dict]:
     """Deterministic and stratified (Step 7 instruction 4), designed to need little new
     evidence and to exercise real work on both sides of a transition.
@@ -1056,7 +1070,11 @@ def representative_selection(records: Iterable[dict], workloads: dict, *,
     the fewest evidence keys not yet in ``known`` or needed by tests already chosen;
     ties prefer operations on both sides of the transitions, then more operations, then
     the candidate id. ``avoid``: evidence keys observed not to pass, so a test needing
-    one can never be admitted. A chosen test that matches a later stratum covers it."""
+    one can never be admitted. ``registered``: operations with an expected-rejection
+    registry entry; a test whose expected-negative step is on another operation can
+    only end BLOCKED (D9: never retroactively expected), so it is not chosen (measured
+    in run-s7-dynamic: FORMAT.v3_default_read). A chosen test that matches a later
+    stratum covers it."""
     strata = STRATA + V4_STRATA
     wanted = {tuple(p) for p in pairs}
     pool: dict[str, list[dict]] = {name: [] for name, _ in strata}
@@ -1070,6 +1088,9 @@ def representative_selection(records: Iterable[dict], workloads: dict, *,
             continue
         keys = {tuple(k) for k in r["pending_evidence"]}
         if keys & avoid:
+            continue
+        if registered is not None and any(
+                op not in registered for op in _negative_ops(r, workloads)):
             continue
         for name, pred in strata:
             if name.startswith(("v4:", "main:")) or r["lane"] == atomic_suite.LANE_ADOPTED:
