@@ -1670,6 +1670,28 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_curated_fidelity.py",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0073",
+      "classification": "harness defect",
+      "record_ids": [
+        "MAINT recipe adapters",
+        "CDC.changelog",
+        "SCHEMA.schema_merge_disabled",
+        "run-s6-stateful2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py",
+        "src/iceberg_compat/adapters/families/schema.py"
+      ],
+      "prior_claim": "Batch D maintenance/CDC adapters with a fixture recipe had no model contract; schema_merge_disabled took the prefix base-column contract.",
+      "current_evidence_or_decision": "MEASURED in run-s6-stateful2: MAINT.rewrite_mor after SCHEMA.add_first and MAINT.expire_branch on a table created by PART.create_hour were BLOCKED_FIXTURE (the recipe inserts base rows by position into a table with other columns; its own fixture validation refused it); SCHEMA.schema_merge_disabled on the typed root failed with CANNOT_FIND_DATA, not ER-SCHEMA-006's TOO_MANY_DATA_COLUMNS (graded BLOCKED, correctly).",
+      "resolution": "Recipe-backed adapters are bound to the exact base columns (SCHEMA_BINDING); the disabled merge is bound exactly, the add/missing merges keep the prefix binding. Histories violating them are no longer generated.",
+      "affected_artifacts": [
+        "artifacts/run-s6-stateful2"
+      ],
+      "verification_test": "tests/unit/test_step6_stateful.py::test_maintenance_recipes_and_disabled_merge_need_the_base_columns",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
