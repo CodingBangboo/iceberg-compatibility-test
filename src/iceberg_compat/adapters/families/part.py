@@ -23,7 +23,8 @@ through these adapters and validated against metadata.json before use.
 from __future__ import annotations
 
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
 from typing import Iterable
 
 from ...planner.state import PartitionModel, SchemaModel, TableState, TypedMultiset
@@ -36,6 +37,8 @@ from ._evolution import (
     current_spec,
     evo,
     field_id,
+    json_binary,
+    json_timestamp_ntz,
     json_timestamp_utc,
     needs_table,
     negative_effect,
@@ -124,11 +127,91 @@ def _create_sql_value(column: str, value) -> str:
     return _literal(value)
 
 
+#: D20 parameter map: the meaningful source types of each create transform. The Iceberg
+#: spec's partition-transform table gives each transform's source types and defines
+#: the result per type (Appendix B hashes each type differently; truncate is defined
+#: separately for integers, decimals, strings and binary; the time transforms read a
+#: date, a timestamp's local fields or a timestamptz's UTC fields). One binding per
+#: spec-distinct type Spark SQL can express; the first entry of each tuple is the
+#: original Step 4 binding (no ``source_type`` key, candidate IDs unchanged). Excluded
+#: and why: identity of timestamp/timestamptz (its human partition string is not
+#: modelled here), uuid/fixed/time (Spark 3.5 has no such type).
+CREATE_SOURCE_TYPES = {
+    "PART.create_identity": ("int", "long", "decimal", "date"),
+    "PART.create_bucket": ("long", "decimal", "date", "timestamp_ntz", "timestamptz",
+                           "string", "binary"),
+    "PART.create_truncate": ("long", "decimal", "string", "binary"),
+    "PART.create_year": ("date", "timestamp_ntz"),
+    "PART.create_month": ("date", "timestamp_ntz"),
+    "PART.create_day": ("date", "timestamp_ntz"),
+    "PART.create_hour": ("timestamp_ntz",),
+}
+
+#: source_type -> (Spark DDL type, Iceberg type, raw values for ids 1..4).
+TYPED_SOURCES = {
+    "int": ("INT", "int", (-10, 0, 9, 34)),
+    "long": ("BIGINT", "long", (-1, 0, 34, 2 ** 40)),
+    "decimal": ("DECIMAL(9,2)", "decimal(9,2)",
+                (Decimal("-10.25"), Decimal("0.00"), Decimal("14.20"), Decimal("99.99"))),
+    "date": ("DATE", "date", (date(1969, 12, 31), date(1970, 1, 1), date(2024, 2, 29),
+                              date(2024, 12, 31))),
+    "timestamp_ntz": ("TIMESTAMP_NTZ", "timestamp",
+                      (datetime(1969, 12, 31, 23, 59, 59), datetime(1970, 1, 1, 0, 0, 0),
+                       datetime(2024, 2, 29, 23, 0, 0), datetime(2024, 12, 31, 23, 59, 59))),
+    "timestamptz": ("TIMESTAMP", "timestamptz", tuple(r["ts"] for r in _CREATE_ROWS)),
+    "string": ("STRING", "string", ("a", "ab", "abcd", "iceberg")),
+    "binary": ("BINARY", "binary", (b"\x00\x01\x02\x03", b"ice", b"", b"iceberg")),
+}
+
+#: Transform per (operation, source type) when the default width says nothing for the
+#: type (truncate[10] of a short string keeps it whole: a width that truncates).
+_TRANSFORM_FOR = {("PART.create_truncate", "string"): "truncate[3]",
+                  ("PART.create_truncate", "binary"): "truncate[3]"}
+
+
+def _typed_sql(type_name: str, value) -> str:
+    if value is None:
+        return "NULL"
+    if type_name == "decimal":
+        return f"CAST('{value}' AS DECIMAL(9,2))"
+    if type_name == "date":
+        return f"DATE '{value.isoformat()}'"
+    if type_name == "timestamp_ntz":
+        return f"TIMESTAMP_NTZ '{value.strftime('%Y-%m-%d %H:%M:%S')}'"
+    if type_name == "timestamptz":
+        return f"TIMESTAMP '{value.strftime('%Y-%m-%d %H:%M:%S')}+00:00'"
+    if type_name == "binary":
+        return "X'" + bytes(value).hex().upper() + "'"
+    if type_name == "long":
+        return f"{value}L"
+    return _literal(value)
+
+
+def _typed_json(type_name: str, value):
+    """How a fresh Spark read returns the value through to_json (the row oracle)."""
+    if value is None:
+        return None
+    if type_name == "decimal":
+        return float(value)
+    if type_name == "date":
+        return value.isoformat()
+    if type_name == "timestamp_ntz":
+        return json_timestamp_ntz(value)
+    if type_name == "timestamptz":
+        return json_timestamp_utc(value)
+    if type_name == "binary":
+        return json_binary(bytes(value))
+    return value
+
+
 class CreatePartitioned(EvolutionAdapter):
     """``PART.create_*``: CREATE TABLE PARTITIONED BY one transform, then write the
     transform's boundary rows. Asserts spec 0 with the expected field, the exact rows,
     and that every new data file lies under the partition value computed here.
-    Fixture ``namespace``: a namespace with no table."""
+    Fixture ``namespace``: a namespace with no table.
+
+    D20: besides the original binding, one binding per spec-distinct source type
+    (`CREATE_SOURCE_TYPES`): the transform then applies to an added column ``src``."""
 
     tags = ("partition_evolution",)
     claim_reason = "partitioned CREATE TABLE is documented Spark DDL"
@@ -143,6 +226,36 @@ class CreatePartitioned(EvolutionAdapter):
             return []
         return [{"format_version": 2}]
 
+    def extra_atomic_bindings(self, state) -> list[dict]:
+        """D20 parameter map: the typed-source bindings (the atomic suite adds the
+        cell's ``format_version``)."""
+        if state.table.exists or not state.table.namespace_exists:
+            return []
+        return [{"source_type": t} for t in CREATE_SOURCE_TYPES.get(self.operation_id, ())]
+
+    # -- the binding's shape ---------------------------------------------------------
+    def _case(self, args: dict) -> tuple[str, str, str | None]:
+        """(source column, transform, source_type or None for the original binding)."""
+        typed = args.get("source_type")
+        if typed is None:
+            return self.source, self.transform, None
+        transform = _TRANSFORM_FOR.get((self.operation_id, typed), self.transform)
+        return "src", transform, typed
+
+    def _rows_raw(self, args: dict) -> list[dict]:
+        _source, _transform, typed = self._case(args)
+        if typed is None:
+            return [dict(r) for r in _CREATE_ROWS]
+        values = TYPED_SOURCES[typed][2]
+        return [dict(r, src=v) for r, v in zip(_CREATE_ROWS, values)]
+
+    def _schema(self, args: dict) -> SchemaModel:
+        schema = _create_schema()
+        typed = args.get("source_type")
+        if typed is not None:
+            schema = schema.add("src", TYPED_SOURCES[typed][1])
+        return schema
+
     def structural_precondition(self, state, args) -> Decision:
         if state.table.exists:
             return Decision(Applicability.NOT_APPLICABLE, "table already exists")
@@ -154,48 +267,73 @@ class CreatePartitioned(EvolutionAdapter):
         # test blocked on capability evidence, never NOT_APPLICABLE.
         if int(args.get("format_version", 0)) < 1:
             return Decision(Applicability.NOT_APPLICABLE, "no table format bound")
+        typed = args.get("source_type")
+        if typed is not None and typed not in CREATE_SOURCE_TYPES.get(self.operation_id, ()):
+            return Decision(Applicability.NOT_APPLICABLE,
+                            f"{typed} is not a source type of this transform in the "
+                            "parameter map")
         return Decision(Applicability.APPLICABLE)
 
-    def _model_rows(self) -> list[dict]:
-        return [dict(r, ts=json_timestamp_utc(r["ts"])) for r in _CREATE_ROWS]
+    def _model_rows(self, args: dict | None = None) -> list[dict]:
+        args = args or {}
+        typed = args.get("source_type")
+        out = []
+        for r in self._rows_raw(args):
+            m = dict(r, ts=json_timestamp_utc(r["ts"]))
+            if typed is not None:
+                m["src"] = _typed_json(typed, r["src"])
+            out.append(m)
+        return out
 
     def expected_effect(self, state, args, outcome: str) -> Effect:
         if outcome == "expected_rejection":
             return Effect(state, outcome="expected_rejection")
         fmt = int(args["format_version"])
-        schema = _create_schema()
-        source_id = schema.by_name(self.source).field_id
-        name = _default_create_name(self.source, self.transform)
-        pfield = (name, self.transform, source_id, 1000)
+        source, transform, _typed = self._case(args)
+        schema = self._schema(args)
+        source_id = schema.by_name(source).field_id
+        name = _default_create_name(source, transform)
+        pfield = (name, transform, source_id, 1000)
         table = EvoTableState(
             exists=True, namespace_exists=True,
             logical_table_id=f"{state.namespace}.{state.table_name}",
             format_version=fmt, schema=schema, rows=TypedMultiset(),
-            partition_spec=PartitionModel(fields=((self.source, self.transform),), spec_id=0),
+            partition_spec=PartitionModel(fields=((source, transform),), spec_id=0),
             specs=((0, (pfield,)),), default_spec_id=0, last_partition_id=1000,
             spec_marker=0,
         )
         created = replace(state.with_table(table), initial_format=fmt)
-        return Effect(append_rows(created, self._model_rows()))
+        return Effect(append_rows(created, self._model_rows(args)))
 
     def compile(self, state, args, actor) -> list[str]:
         fmt = int(args["format_version"])
         fq = _fq(state)
-        names = ("id", "p", "v", "note", "ts")
-        values = ", ".join(
-            "(" + ", ".join(_create_sql_value(c, r[c]) for c in names) + ")" for r in _CREATE_ROWS)
+        source, transform, typed = self._case(args)
+        names = ["id", "p", "v", "note", "ts"]
+        ddl = "id INT NOT NULL, p STRING, v INT, note STRING, ts TIMESTAMP"
+        if typed is not None:
+            names.append("src")
+            ddl += f", src {TYPED_SOURCES[typed][0]}"
+        rows = self._rows_raw(args)
+
+        def value_sql(c, r):
+            if c == "src":
+                return _typed_sql(typed, r[c])
+            return _create_sql_value(c, r[c])
+        values = ", ".join("(" + ", ".join(value_sql(c, r) for c in names) + ")" for r in rows)
         return [
-            f"CREATE TABLE {fq} (id INT NOT NULL, p STRING, v INT, note STRING, ts TIMESTAMP) "
-            f"USING iceberg PARTITIONED BY ({_transform_sql(self.transform, self.source)}) "
+            f"CREATE TABLE {fq} ({ddl}) "
+            f"USING iceberg PARTITIONED BY ({_transform_sql(transform, source)}) "
             f"TBLPROPERTIES ('format-version'='{fmt}')",
             f"INSERT INTO {fq} VALUES {values}",
         ]
 
     def extra_after_facts(self, before, after, args) -> dict:
-        name = _default_create_name(self.source, self.transform)
+        source, transform, _typed = self._case(args)
+        name = _default_create_name(source, transform)
         expected_dirs = sorted({
-            "/data/" + partition_path(name, self.transform, r[self.source]) + "/"
-            for r in _CREATE_ROWS})
+            "/data/" + partition_path(name, transform, r[source]) + "/"
+            for r in self._rows_raw(args)})
         return {"new_data_files_under": expected_dirs,
                 "new_data_file_count_min": len(expected_dirs)}
 

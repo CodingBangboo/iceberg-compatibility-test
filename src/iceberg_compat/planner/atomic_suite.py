@@ -232,7 +232,11 @@ def _recipe_args(registry, state, operation_id, spec, table_format) -> list[dict
         if special is not None:
             return [special]
         domain = list(adapter.parameter_domain(state, Policy()))
-        return [dict(domain[0], format_version=table_format)] if domain else []
+        if not domain:
+            return []
+        # D20 parameter map: an adapter may declare further meaningful bindings.
+        extra = list(getattr(adapter, "extra_atomic_bindings", lambda _s: [])(state))
+        return [dict(d, format_version=table_format) for d in [domain[0]] + extra]
     if spec is None:
         return _bindings(adapter, state)
     return [dict(spec)]

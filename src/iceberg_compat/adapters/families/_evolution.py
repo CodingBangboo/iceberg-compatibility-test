@@ -451,8 +451,10 @@ def human_partition_value(transform: str, value) -> str | None:
     if value is None:
         return None
     if transform == "identity":
-        if isinstance(value, (date, datetime)):
-            raise ValueError("identity of a temporal source: human string not modelled")
+        if isinstance(value, datetime):
+            raise ValueError("identity of a timestamp source: human string not modelled")
+        if isinstance(value, date):
+            return value.isoformat()  # TransformUtil.humanDay
         if isinstance(value, (bytes, bytearray)):
             return base64.b64encode(bytes(value)).decode("ascii")
         return str(value)
