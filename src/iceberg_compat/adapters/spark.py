@@ -135,6 +135,23 @@ def _parse_json_rows(stdout: str) -> list[dict[str, object]]:
     return rows
 
 
+def effective_iceberg_build(container: str, jars: str) -> dict:
+    """Version and git commit of the Iceberg build on the classpath, from a NEW process.
+
+    Corroboration only (the jar checksum is the authority); the commit is what a build
+    from a pinned commit is attested by (Step 7).
+    """
+    result = run_sql(
+        container,
+        "SELECT " + json_row(
+            "reflect('org.apache.iceberg.IcebergBuild', 'version') AS iceberg_version",
+            "reflect('org.apache.iceberg.IcebergBuild', 'gitCommitId') AS git_commit"),
+        jars,
+    )
+    row = result.rows[0] if result.rows else {}
+    return {"version": row.get("iceberg_version"), "commit": row.get("git_commit")}
+
+
 def effective_iceberg_version(container: str, jars: str) -> str | None:
     """Ask the running client which Iceberg build is actually on its classpath.
 

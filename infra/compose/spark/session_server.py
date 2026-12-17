@@ -76,14 +76,16 @@ def main() -> int:
     spark = SparkSession.builder.appName("iceberg-compat-session-server").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     try:
-        version = spark.sql(
-            "SELECT reflect('org.apache.iceberg.IcebergBuild', 'version') AS v"
-        ).collect()[0][0]
+        version, commit = spark.sql(
+            "SELECT reflect('org.apache.iceberg.IcebergBuild', 'version'), "
+            "reflect('org.apache.iceberg.IcebergBuild', 'gitCommitId')"
+        ).collect()[0]
     except Exception:  # noqa: BLE001 - corroboration only
-        version = None
+        version = commit = None
     _write(os.path.join(work, "ready.json"), {
         "application_id": spark.sparkContext.applicationId,
         "iceberg_version": version,
+        "git_commit": commit,
         "pid": os.getpid(),
         "started_at": time.time(),
     })

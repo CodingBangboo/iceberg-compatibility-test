@@ -198,6 +198,24 @@
     },
     {
       "key": {
+        "operation_id": "MERGE.insert",
+        "client": "1.12.0",
+        "server": "1.11.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MERGE.insert on client 1.12.0 x server 1.11.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s7-atomic-b/execution/atomic_AT.79ce6b488a4cbbe11ea3.json",
+        "result_sha256": "df744a2a78c8e43cac4601ae236b4fc97139bc972ecd0c97b46a1a8c4e9467ab",
+        "candidate_id": "AT.79ce6b488a4cbbe11ea3",
+        "case_id": "CASE.AT.79ce6b488a4cbbe11ea3.c147f1f86633",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "MERGE.not_matched_by_source",
         "client": "1.12.0",
         "server": "1.12.0",

@@ -29,6 +29,7 @@ from ..services import compose, jars as jars_service, redact, state as state_ser
 from ..services.attest import compare_rows
 from ..services.state import StackContext
 from . import reconciliation, transitions
+from . import sessions as _sessions
 from . import v4_verdicts as verdicts
 
 # Canonical verdicts from phase2/correctness_verdicts.json. Not extended here.
@@ -196,8 +197,13 @@ def execute_plan(
     expectation_provenance: dict | None = None,
     capability_tier: str = OBSERVE,
     capability_provenance: dict | None = None,
+    sessions=None,
 ) -> ExecutionResult:
     """Run one compiled schedule end to end.
+
+    ``sessions`` (Step 7, `runner.sessions.SessionDriver`, started by the caller): the
+    retained or multi-actor lane. Operation statements then run in the driver's live
+    client application(s); without it every step is a fresh process (the fresh lane).
 
     Every operation is graded by the one D9 classifier (`v4_verdicts.classify_step`)
     and the case by its `fold` (open item O1). ``expectations`` is the expected-
@@ -244,41 +250,54 @@ def execute_plan(
         if kind == "transition":
             transition = item
             captured_before = state_service.capture(ctx, state.namespace, state.table_name)
-            if transition.component == "server":
-                evidence_obj = transitions.replace_server(
-                    ctx, transition.to_pin, repo, from_release=transition.from_pin
-                )
-                ctx = replace(ctx, server_release=transition.to_pin)
-                transition_evidence = evidence_obj.as_dict()
-            else:
-                # A client replacement is a new process with a different pinned
-                # runtime; nothing about the server or the state changes.
-                current_client = transition.to_pin
-                ctx = replace(ctx, client_release=transition.to_pin)
-                # Attest that the pin change actually took effect. Without this a
-                # client "upgrade" that silently reused the old jars would still pass.
-                reported = spark.effective_iceberg_version(
-                    ctx.spark_container, jars_service.classpath(jars_dir, current_client)
-                )
-                transition_evidence = {
-                    "component": "iceberg_client_release",
-                    "from_pin": transition.from_pin,
-                    "to_pin": transition.to_pin,
-                    "mechanism": "new client process with a different pinned runtime jar",
-                    "server_untouched": True,
-                    "effective_runtime_reported": reported,
-                    "effective_runtime_matches_pin": reported == transition.to_pin,
-                    "attestation_note": (
-                        "jar checksum is the authority; the version string corroborates "
-                        "it (CAP-VERSION-REPORT: 1.9.0 could report 'unknown')"
-                    ),
-                }
+            direction = transition.direction
+            lane_ok = True
+            try:
+                if direction.endswith("restart_control"):
+                    transition_evidence, lane_ok = _restart_control(
+                        ctx, transition, repo, jars_dir, current_client, sessions)
+                elif direction.endswith("actor_join"):
+                    transition_evidence = _actor_join(sessions, transition, jars_dir)
+                    current_client = transition.to_pin
+                    ctx = replace(ctx, client_release=transition.to_pin)
+                elif direction.endswith("actor_return"):
+                    transition_evidence = _actor_return(sessions, transition, state)
+                    current_client = transition.to_pin
+                    ctx = replace(ctx, client_release=transition.to_pin)
+                elif transition.component == "server":
+                    evidence_obj = transitions.replace_server(
+                        ctx, transition.to_pin, repo, from_release=transition.from_pin
+                    )
+                    ctx = replace(ctx, server_release=transition.to_pin)
+                    transition_evidence = evidence_obj.as_dict()
+                    if sessions is not None:
+                        # Retained lane: the SAME client application must survive.
+                        transition_evidence.update(sessions.after_server_transition())
+                        lane_ok = transition_evidence["client_application_retained"]
+                else:
+                    # A client replacement is a new process with a different pinned
+                    # runtime; nothing about the server or the state changes.
+                    current_client = transition.to_pin
+                    ctx = replace(ctx, client_release=transition.to_pin)
+                    if sessions is not None:
+                        # A live application cannot change its classpath: the lane's
+                        # client is replaced by a new application at the new pin.
+                        sessions.close()
+                        sessions.start(transition.to_pin)
+                    transition_evidence = _client_runtime_evidence(
+                        ctx, transition, jars_dir, current_client)
+            except _sessions.SessionError as exc:
+                result.steps.append(StepResult(
+                    index, "transition", transition.describe(), INCONCLUSIVE_INFRA,
+                    reason=f"client session failure: {exc}; dependent suffix not run"))
+                suffix_blocked = True
+                continue
 
             after = state_service.capture(ctx, state.namespace, state.table_name)
             durability = state_service.compare(
                 captured_before, after, expect_new_snapshots=False
             )
-            runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True)
+            runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
             verdict = (
                 PASS_SUPPORTED if (durability["passed"] and runtime_ok) else FAIL_CORRECTNESS
             )
@@ -400,11 +419,24 @@ def execute_plan(
         # Optional adapter hook (RL-C-001): an operation whose surface is not spark-sql
         # (the DataFrame API) supplies its own runner; everything else is unchanged.
         runner = getattr(adapter, "run_statements", None)
+        session_evidence = None
         try:
             if runner is not None:
                 run = runner(ctx, statements, jars)
+                if sessions is not None:
+                    session_evidence = {"lane": sessions.mode, "note": (
+                        "adapter-specific runner: its own client process, not the lane's "
+                        "live application")}
+            elif sessions is not None:
+                run, session_evidence = sessions.run_sql(list(statements))
             else:
                 run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        except _sessions.SessionError as exc:
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), INCONCLUSIVE_INFRA, sql=statements,
+                reason=f"client session failure: {exc}; dependent suffix not run"))
+            suffix_blocked = True
+            continue
         except subprocess.TimeoutExpired as exc:
             # RL-0029: a client that outlives its timeout is an infrastructure outcome
             # for THIS step, never a crash of the whole run. Only the `docker exec`
@@ -425,6 +457,8 @@ def execute_plan(
             suffix_blocked = True
             continue
         request_evidence = _observe_request_boundary(ctx, log_before)
+        if session_evidence is not None:
+            request_evidence["session"] = session_evidence
         table_format = state.table.format_version
 
         if run.ok:
@@ -693,4 +727,101 @@ def prepare_root(
         "prepared": run.ok,
         "sql": statements,
         "stderr_tail": run.stderr.splitlines()[-8:] if not run.ok else [],
+    }
+
+
+# ----------------------------------------------------------------- Step 7 lanes
+
+def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: str) -> dict:
+    """Attest that a client pin change took effect, from a new process.
+
+    Without this a client "upgrade" that silently reused the old jars would still pass.
+    A stable release is attested by its version, a build from a pinned commit (the
+    frozen main) by that commit (Step 7: its version string is a snapshot label).
+    """
+    build = spark.effective_iceberg_build(
+        ctx.spark_container, jars_service.classpath(jars_dir, release))
+    expected = jars_service.expected_runtime(jars_dir, release)
+    return {
+        "component": "iceberg_client_release",
+        "from_pin": transition.from_pin,
+        "to_pin": transition.to_pin,
+        "mechanism": "new client process with a different pinned runtime jar",
+        "server_untouched": True,
+        "effective_runtime_reported": build.get("version"),
+        "effective_runtime_commit": build.get("commit"),
+        "effective_runtime_expected": expected,
+        "effective_runtime_matches_pin": jars_service.runtime_matches(
+            expected, build.get("version"), build.get("commit")),
+        "attestation_note": (
+            "jar checksum is the authority; the version string or commit corroborates it "
+            "(CAP-VERSION-REPORT: 1.9.0 could report 'unknown')"
+        ),
+    }
+
+
+def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_client,
+                     sessions) -> tuple[dict, bool]:
+    """TPL.SERVER-RESTART / TPL.CLIENT-RESTART at the same pin: 0 binary transitions."""
+    if transition.component == "server":
+        evidence = transitions.replace_server(
+            ctx, transition.to_pin, repo, from_release=transition.from_pin).as_dict()
+        evidence["control"] = "same-pin server restart (not a binary transition)"
+        ok = bool(evidence.get("readiness")) and bool(evidence.get("container_actually_replaced"))
+        if sessions is not None:
+            evidence.update(sessions.after_server_transition())
+            ok = ok and evidence["client_application_retained"]
+        return evidence, ok
+    evidence = _client_runtime_evidence(ctx, transition, jars_dir, current_client)
+    evidence.update(
+        control="same-pin client restart (not a binary transition)",
+        mechanism="a new client process at the same pinned runtime; every later step "
+                  "of the fresh lane also runs in a new process")
+    if sessions is not None:
+        before = sessions.session.application_id
+        sessions.close()
+        sessions.start(current_client)
+        after = sessions.session.application_id
+        evidence.update(application_before=before, application_after=after)
+        return evidence, bool(before and after and before != after)
+    return evidence, True
+
+
+def _actor_join(sessions, transition, jars_dir) -> dict:
+    if sessions is None or sessions.mode != "multi_actor":
+        raise _sessions.SessionError("a multi-actor plan needs a multi_actor session driver")
+    joined = sessions.join(transition.to_pin)
+    matches = sessions.session.matches(jars_dir)
+    return {
+        "component": "iceberg_client_release", "lane": "multi_actor",
+        "from_pin": transition.from_pin, "to_pin": transition.to_pin,
+        "mechanism": "a second live client application at to_pin joins; the first "
+                     "stays live (two simultaneously active Spark clients, no replacement)",
+        **joined,
+        "effective_runtime_matches_pin": bool(
+            matches and joined["both_live"] and joined["distinct_applications"]),
+    }
+
+
+def _actor_return(sessions, transition, state) -> dict:
+    """The first actor acts again, in its own still-live application, and reads."""
+    if sessions is None or sessions.mode != "multi_actor":
+        raise _sessions.SessionError("a multi-actor plan needs a multi_actor session driver")
+    back = sessions.back()
+    check = None
+    if state.table.exists:
+        read, _ = sessions.run_sql([
+            f"SELECT {spark.json_row(*state.table.schema.names())} "
+            f"FROM {state.namespace}.{state.table_name}"])
+        check = (compare_rows(state.table.rows.as_dicts(), read.rows) if read.ok
+                 else {"match": False, "error": (read.stderr or "")[:600]})
+    return {
+        "component": "iceberg_client_release", "lane": "multi_actor",
+        "from_pin": transition.from_pin, "to_pin": transition.to_pin,
+        "mechanism": "the first client application, live throughout, reads the table "
+                     "the second one changed",
+        **back,
+        "closing_read_by_first_actor": check,
+        "effective_runtime_matches_pin": bool(
+            back["a_still_live"] and (check is None or check.get("match"))),
     }

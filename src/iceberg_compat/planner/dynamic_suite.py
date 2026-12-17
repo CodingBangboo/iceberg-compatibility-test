@@ -813,3 +813,261 @@ def _write_lines(path: Path, records: Iterable[dict]) -> tuple[str, int]:
             out.write(line)
             n += 1
     return digest.hexdigest(), n
+
+
+# ------------------------------------------------------------------------- export
+
+#: What every transition kind must prove at run time (`runner/execute.py`).
+ATTESTATION = {
+    "server": ["server container replaced (container id differs)",
+               "server readiness after replacement",
+               "catalog database and warehouse volumes preserved (same mountpoints)",
+               "client process untouched (retained lane: same client application id)",
+               "state verified before the next mutation"],
+    "client": ["new client process on the target pinned classpath",
+               "effective runtime reports the target pin (version; a build from a "
+               "pinned commit by its commit)",
+               "server container untouched",
+               "state verified before the next mutation"],
+    "client_actor_join": ["a second client application at to_pin is live",
+                          "the first application is still live (distinct application ids)",
+                          "effective runtime of the second reports the target pin",
+                          "state verified before the next mutation"],
+    "client_actor_return": ["the first application, live throughout, acts again",
+                            "its read of the table matches the model (closing read)"],
+    "restart_control": ["same pin before and after (0 binary transitions)",
+                        "server: container replaced at the same image; client: a new "
+                        "process at the same classpath",
+                        "state verified before the next mutation"],
+}
+
+
+def _attestation_kind(t: Transition) -> str:
+    if t.direction.endswith("restart_control"):
+        return "restart_control"
+    if t.direction.endswith(("actor_join", "actor_return")):
+        return t.direction
+    return t.component
+
+
+def export_record(ctx: Context, dyn: dict, workloads: dict[str, dict], refs: dict) -> dict:
+    """One fully specified, executor-consumable dynamic test (plan-export/1)."""
+    from .ledger import Obligation
+    from .plan import export_plan_record
+
+    spec = specify(ctx, dyn, workloads)
+    workload, admission, plan = spec["workload"], spec["admission"], spec["plan"]
+    obligation = Obligation(
+        candidate_id=dyn["candidate_id"], mode=DYNAMIC, client=dyn["client"],
+        server=dyn["server"], initial_format=dyn["initial_format"],
+        workload_identity=dyn["workload_identity"],
+        operations=tuple(a.operation_id for a in workload.actions),
+        path=tuple(dyn["path"]), placements=tuple(dyn["placements"]),
+        provenance=workload.provenance, origin_ids=workload.origin_ids,
+        session_mode=dyn["session_mode"], status=dyn["status"],
+        reasons=tuple(admission.reasons), case_id=dyn["case_id"],
+        step_decisions=tuple(s.as_dict() for s in admission.steps),
+        verification_points=tuple(admission.verification_points))
+    out = export_plan_record(ctx.stateful.inputs, obligation, spec["root"], spec["schedule"],
+                             refs)
+    start = Node(dyn["client"], dyn["server"])
+    pins = _pins(ctx, plan.path, start)
+    out["version_bindings"] = {
+        "client": {"release": dyn["client"], "pin": pins["client"][dyn["client"]]},
+        "server": {"release": dyn["server"], "pin": pins["server"][dyn["server"]]},
+        "all_releases_in_path": pins,
+    }
+    wl = workloads[dyn["workload_identity"]]
+    fixture_steps = wl.get("fixture_steps") or 0
+    steps = out["test"]["steps"]
+    actor, session = "A", dyn["session_mode"]
+    previous_state = out["test"]["fixture"]["root_state"]
+    op_seen = 0
+    position = -1  # index of the transition in the path (edges may repeat in a walk)
+    for step in steps:
+        if step["kind"] == "operation":
+            op_seen += 1
+            if op_seen <= fixture_steps:
+                step["role"] = "fixture_production"
+            step["actor"] = actor
+            step["session"] = ("new client process" if session == SESSION_FRESH
+                               else f"live application of actor {actor}")
+            previous_state = step.get("expected_state") or previous_state
+            continue
+        position += 1
+        t = plan.path[position]
+        kind = _attestation_kind(t)
+        if kind == "client_actor_join":
+            actor = "B"
+        elif kind == "client_actor_return":
+            actor = "A"
+        step.update(
+            transition_kind=kind,
+            binary=t.is_binary,
+            placement_after_operation=dyn["placements"][position],
+            expected_state_before=previous_state,
+            # A binary replacement never changes the logical state or the format.
+            expected_state_after=previous_state,
+            artifacts={"from": pins[t.component].get(t.from_pin),
+                       "to": pins[t.component].get(t.to_pin)},
+            attestation=ATTESTATION[kind],
+            actor_after=actor,
+            session_after=("new client process" if session == SESSION_FRESH
+                           else "the same live application" if t.component == "server"
+                           else f"live application of actor {actor}"),
+        )
+    out["test"]["transitions"] = [s for s in steps if s["kind"] == "transition"]
+    out.update(
+        suite="dynamic", kind=dyn["kind"], tier=dyn["tier"], lane=dyn["lane"],
+        source=dyn["source"], root_fixture=wl["root_fixture"], fixture_steps=fixture_steps,
+        patterns=wl.get("patterns") or [], features=dyn["features"],
+        controls=dyn["controls"], stateful_candidate_id=dyn["stateful_candidate_id"],
+        pending_atomic_evidence=[
+            {"key": k, "atomic_candidates": refs.get("_links", {}).get(tuple(k), [])}
+            for k in dyn["pending_evidence"]],
+        actors={"A": {"client": dyn["client"], "live": "whole test"
+                      if session in (SESSION_RETAINED, SESSION_MULTI) else "per step"}}
+        | ({"B": {"client": plan.path[0].to_pin, "live": "from its join to the end"}}
+           if dyn["kind"] == KIND_MULTI_ACTOR else {}),
+        category="test")
+    out["test"]["fixture"]["recipe"] = wl["root_fixture"]
+    return out
+
+
+def export_refs(repo: Path, out_dir: Path) -> dict:
+    refs = atomic_suite.export_refs(repo)
+    refs["_links"] = {tuple(r["key"]): r["atomic_candidates"]
+                      for r in read_jsonl(out_dir / "pending-links.jsonl")}
+    return refs
+
+
+# ------------------------------------------------------- representative selection
+
+def _ops(dyn: dict, workloads: dict) -> list[str]:
+    return [a["operation_id"] for a in workloads[dyn["workload_identity"]]["actions"]]
+
+
+def _writes_between(dyn: dict, workloads: dict) -> bool:
+    ops = _ops(dyn, workloads)
+    a, b = dyn["placements"][:2]
+    return any(op.startswith(("WRITE.", "DELETE.", "UPDATE.", "MERGE."))
+               for op in ops[a:b])
+
+
+#: Instruction 4's strata, in selection order: (name, predicate). Fresh lane unless the
+#: stratum is about sessions; adopted lane unless it is about V4/main.
+STRATA = (
+    ("direction:server_upgrade", lambda r, w: r["features"]["directions"] == ["server_upgrade"]
+     and r["session_mode"] == SESSION_FRESH),
+    ("direction:server_rollback", lambda r, w: r["features"]["directions"] == ["server_rollback"]
+     and r["session_mode"] == SESSION_FRESH),
+    ("direction:client_upgrade", lambda r, w: r["features"]["directions"] == ["client_upgrade"]),
+    ("direction:client_rollback", lambda r, w: r["features"]["directions"] == ["client_rollback"]),
+    ("order:mixed_client_first", lambda r, w: r["features"]["ordering"] == "mixed_client_first"
+     and not r["features"]["same_boundary"]),
+    ("order:mixed_server_first", lambda r, w: r["features"]["ordering"] == "mixed_server_first"
+     and not r["features"]["same_boundary"]),
+    ("placement:interior", lambda r, w: r["tier"] == "T1"
+     and r["features"]["placement_classes"] == ["interior"]),
+    ("placement:after_fixture", lambda r, w: r["tier"] == "T1"
+     and r["features"]["placement_classes"] == ["after_fixture"]),
+    ("round_trip_with_writes", lambda r, w: r["features"]["ordering"] == "loop"
+     and not r["features"]["same_boundary"] and _writes_between(r, w)),
+    ("rollback_after_format_evolution",
+     lambda r, w: r["features"]["rollback_after_format_change"]),
+    ("session:retained", lambda r, w: r["session_mode"] == SESSION_RETAINED),
+    ("control:client_restart", lambda r, w: r["kind"] == KIND_RESTART
+     and r["path"][0].startswith("client")),
+    ("control:server_restart", lambda r, w: r["kind"] == KIND_RESTART
+     and r["path"][0].startswith("server")),
+    ("multi_actor", lambda r, w: r["kind"] == KIND_MULTI_ACTOR),
+    ("negative_control", lambda r, w: r["status"] == "ADMITTED_WITH_EXPECTED_NEGATIVE"
+     and r["tier"] == "T1"),
+)
+V4_STRATA = (
+    ("v4:server_transition", lambda r, w: r["lane"] == atomic_suite.LANE_V4
+     and r["features"]["components"] == ["server"] and r["session_mode"] == SESSION_FRESH),
+    ("v4:client_transition", lambda r, w: r["lane"] == atomic_suite.LANE_V4
+     and r["features"]["components"] == ["client"]),
+    ("main:transition", lambda r, w: r["lane"] == atomic_suite.LANE_MAIN
+     and r["features"]["binary_transitions"] == 1 and r["session_mode"] == SESSION_FRESH),
+)
+
+
+#: Start pairs of the representative selection: the measured cell, and the pairs one
+#: adopted upgrade below it (server, client, both), so every direction and both mixed
+#: orders exist in the adopted lane.
+REPRESENTATIVE_PAIRS = (("1.12.0", "1.12.0"), ("1.12.0", "1.11.0"), ("1.11.0", "1.12.0"),
+                        ("1.11.0", "1.11.0"))
+
+
+def _sides(r: dict, workloads: dict) -> tuple[int, int]:
+    """Semantic operations before the first and after the last transition."""
+    wl = workloads[r["workload_identity"]]
+    first = wl.get("fixture_steps") or 0
+    n = len(wl["actions"])
+    return r["placements"][0] - first, n - r["placements"][-1]
+
+
+def representative_selection(records: Iterable[dict], workloads: dict, *,
+                             pairs=REPRESENTATIVE_PAIRS,
+                             known: frozenset = frozenset(),
+                             avoid: frozenset = frozenset(),
+                             executable_only: bool = False) -> list[dict]:
+    """Deterministic and stratified (Step 7 instruction 4), designed to need little new
+    evidence and to exercise real work on both sides of a transition.
+
+    Candidates: admitted tests and tests pending atomic evidence (D20: their evidence is
+    measured before the run), from ``pairs``. Per stratum, greedily the candidate adding
+    the fewest evidence keys not yet in ``known`` or needed by tests already chosen;
+    ties prefer operations on both sides of the transitions, then more operations, then
+    the candidate id. ``avoid``: evidence keys observed not to pass, so a test needing
+    one can never be admitted. A chosen test that matches a later stratum covers it."""
+    strata = STRATA + V4_STRATA
+    wanted = {tuple(p) for p in pairs}
+    pool: dict[str, list[dict]] = {name: [] for name, _ in strata}
+    for r in records:
+        if (r["client"], r["server"]) not in wanted:
+            continue
+        ok = r["status"].startswith("ADMITTED") and r["case_id"]
+        if executable_only and not ok:
+            continue
+        if not ok and r["status"] != "BLOCKED_PENDING_ATOMIC_EVIDENCE":
+            continue
+        keys = {tuple(k) for k in r["pending_evidence"]}
+        if keys & avoid:
+            continue
+        for name, pred in strata:
+            if name.startswith(("v4:", "main:")) or r["lane"] == atomic_suite.LANE_ADOPTED:
+                if pred(r, workloads):
+                    pool[name].append(r)
+    chosen: list[dict] = []
+    strata_of: dict[str, list[str]] = {}
+    have = set(known)
+    for name, pred in strata:
+        covering = [c for c in chosen if pred(c, workloads)]
+        if covering:
+            strata_of[covering[0]["candidate_id"]].append(name)
+            continue
+
+        def cost(r):
+            new = {tuple(k) for k in r["pending_evidence"]} - have
+            before, after = _sides(r, workloads)
+            return (len(new), -(before >= 1 and after >= 1), -min(before, 3),
+                    -min(after, 3), len(r["step_codes"]), r["candidate_id"])
+
+        if pool[name]:
+            best = min(pool[name], key=cost)
+            chosen.append(best)
+            strata_of[best["candidate_id"]] = [name]
+            have |= {tuple(k) for k in best["pending_evidence"]}
+    return [dict(r, strata=strata_of[r["candidate_id"]]) for r in chosen]
+
+
+def committed_summary(index: dict) -> dict:
+    """What `reports/dynamic_suite.json` commits: everything in the index that is a
+    function of the inputs (machine timings excluded), so regeneration is checked."""
+    return {k: v for k, v in index.items() if k != "measurement"} | {
+        "shards": [{k: v for k, v in s.items() if k != "seconds"} for s in index["shards"]],
+        "measurement_reference": index.get("measurement"),
+    }

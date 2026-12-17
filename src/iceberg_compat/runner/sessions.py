@@ -57,6 +57,7 @@ class Session:
     process: subprocess.Popen | None = None
     application_id: str | None = None
     reported_version: str | None = None
+    reported_commit: str | None = None
     seq: int = 0
     log_path: str = ""
     history: list[dict] = field(default_factory=list)
@@ -83,6 +84,7 @@ class Session:
             if ready:
                 session.application_id = ready.get("application_id")
                 session.reported_version = ready.get("iceberg_version")
+                session.reported_commit = ready.get("git_commit")
                 return session
             if process.poll() is not None:
                 raise SessionError(f"session at {release} exited with {process.returncode} "
@@ -96,7 +98,13 @@ class Session:
 
     def identity(self) -> dict:
         return {"release": self.release, "application_id": self.application_id,
-                "reported_iceberg_version": self.reported_version, "alive": self.alive()}
+                "reported_iceberg_version": self.reported_version,
+                "reported_git_commit": self.reported_commit, "alive": self.alive()}
+
+    def matches(self, jars_dir: Path) -> bool:
+        return jars_service.runtime_matches(
+            jars_service.expected_runtime(jars_dir, self.release), self.reported_version,
+            self.reported_commit)
 
     def run_sql(self, statements: list[str], timeout: int = STEP_TIMEOUT_S) -> spark.SqlResult:
         """Same contract as `spark.run_sql`, in this application."""
