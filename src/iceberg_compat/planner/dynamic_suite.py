@@ -179,6 +179,35 @@ def pool_by_pair(records: Iterable[dict]) -> dict[tuple[str, str], list[dict]]:
     return out
 
 
+#: Curated transition families whose intent needs a lane Step 6 could not express, and
+#: which the Dynamic suite now provides (D21): family -> the family they compile as.
+#: ``concurrent`` and ``fault`` stay with the failure-semantics / interaction lanes
+#: (gates 6 and 9): a boundary placement is not a concurrent commit or a lost response.
+LANE_SEED_FAMILIES = {"server_forward_live": "server_forward"}
+
+
+def lane_seed_records(ctx: Context, pair_kind: str, client: str, server: str) -> list[dict]:
+    """Stateful-shaped records for curated interactions only the Dynamic suite can
+    express (``INT.server_live_session``: one client session spans the server
+    replacement). Their transition placement is the retained-session lane's."""
+    from .workloads import load_curated
+
+    seeds = [dict(r, transition_family=LANE_SEED_FAMILIES[r["transition_family"]])
+             for r in ctx.stateful.inputs.interactions
+             if r["transition_family"] in LANE_SEED_FAMILIES]
+    out = []
+    for fmt in ctx.stateful.inputs.formats:
+        compiled, _rejected = load_curated(seeds, ctx.registry, ctx.stateful.policy,
+                                           table_format=fmt)
+        for workload in compiled:
+            obligation, _root, _schedule = stateful_suite.admit(ctx.stateful, workload,
+                                                                client, server)
+            record = stateful_suite._record(ctx.stateful, workload, obligation, pair_kind)
+            record.update(lane_seed="RETAINED_SESSION_LANE", in_stateful_manifest=False)
+            out.append(record)
+    return out
+
+
 def multi_pool(records: list[dict]) -> set[str]:
     """Candidate IDs of one start pair's multi-transition pool (D21): every curated test,
     plus per format the first selected search history satisfying each pattern."""
@@ -574,7 +603,7 @@ class Summary:
 
     AXES = ("kind", "tier", "lane", "session_mode", "initial_format", "direction",
             "ordering", "placement_class", "binary_transitions", "release_pair",
-            "end_lane_pair", "source", "pattern")
+            "end_lane_pair", "source", "pattern", "t1_edge_format")
 
     def __init__(self, workloads: dict[str, dict] | None = None) -> None:
         self.by: dict[str, dict] = {axis: {} for axis in self.AXES}
@@ -602,6 +631,9 @@ class Summary:
         for p in sorted(set(f["placement_classes"])):
             _bump(self.by["placement_class"], p, s)
         _bump(self.by["end_lane_pair"], " x ".join(f["end_node"]), s)
+        if r["tier"] == TIER_T1:
+            # Contract coverage rule: every one-edge path, per format.
+            _bump(self.by["t1_edge_format"], f"C{r['client']}/S{r['server']} {r['path'][0]} V{r['initial_format']}", s)
         for pattern in (self.workloads.get(r["workload_identity"]) or {}).get("patterns") or ():
             _bump(self.by["pattern"], pattern, s)
         for k in r["pending_evidence"]:
@@ -736,6 +768,8 @@ def generate(repo: Path, out_dir: Path, *, stateful_manifest: Path, workers: int
     inputs = load_inputs(repo)
     ctx = build_context(repo, inputs)
     groups = pool_by_pair(read_jsonl(stateful_manifest))
+    for kind, c, s in ctx.stateful.pairs:
+        groups[(c, s)].extend(lane_seed_records(ctx, kind, c, s))
     order = [(c, s) for _kind, c, s in ctx.stateful.pairs]
     if pairs is not None:
         order = [p for p in order if p in pairs]

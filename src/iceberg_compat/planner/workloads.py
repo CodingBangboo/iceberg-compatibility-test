@@ -637,7 +637,11 @@ def load_curated(
                     "interaction_id": interaction_id,
                     "reason": f"step {operation_id}: model contract: {violation}",
                     "validated_prefix": [a.describe() for a in actions],
-                    "blockers": [{"class": "MODEL_CONTRACT", "detail": violation}],
+                    # A fixture that cannot exist at this format makes the interaction
+                    # inapplicable here (RL-0078), not a modelling gap.
+                    "blockers": [{"class": "FIXTURE_FORMAT"
+                                  if violation.startswith("FIXTURE_FORMAT")
+                                  else "MODEL_CONTRACT", "detail": violation}],
                 }
                 break
             limitation = adapter.successor_limitation(state, args)

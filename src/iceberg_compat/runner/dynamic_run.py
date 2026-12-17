@@ -41,7 +41,9 @@ def _reset_server(stack: StackContext, release: str, repo: Path) -> dict:
 def run_records(repo: Path, ctx: dynamic_suite.Context, records: list[dict],
                 workloads: dict[str, dict], *, project: str, rest_url: str, jars_dir: Path,
                 out_dir: Path, mutate: bool = False, admitted_only: bool = True,
-                echo=print) -> list[dict]:
+                echo=None) -> list[dict]:
+    # Progress lines flush, so a run redirected to a file can be followed live.
+    echo = echo or (lambda *a: print(*a, flush=True))
     expectations, expectation_provenance = expected_rejections.load_for_run(repo)
     if not expectation_provenance["registry_committed_at_head"]:
         echo("WARNING: spec/expected_rejections/ differs from HEAD; no rejection will be "

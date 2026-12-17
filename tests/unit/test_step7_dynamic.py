@@ -258,3 +258,36 @@ def test_committed_summary_is_present_and_consistent():
     assert summary["summary"]["generated"] == summary["lines"]
     s = summary["summary"]
     assert s["admitted"] + s["pending_atomic_evidence"] + s["blocked_other"] == s["generated"]
+
+
+def test_the_live_session_interaction_is_seeded_into_the_retained_lane(ctx):
+    seeds = D.lane_seed_records(ctx, "stable", "1.12.0", "1.12.0")
+    assert {tuple(r["origin_ids"]) for r in seeds} == {("INT.server_live_session",)}
+    assert all(D.boundaries(r) == [0] for r in seeds)
+    plans = list(D.iter_pair(ctx, seeds[1:2]))
+    retained = [p for p in plans if p["session_mode"] == D.SESSION_RETAINED]
+    assert retained and all(set(p["features"]["components"]) == {"server"} for p in retained)
+    assert {p["placements"][0] for p in retained} == {0}
+    # Concurrency and fault interactions stay with their own lanes (gates 6 and 9).
+    assert set(D.LANE_SEED_FAMILIES) == {"server_forward_live"}
+
+
+def test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable():
+    """RL-0078: measured in run-s7-dynamic, DELETE.equality_read in a V1 history was
+    BLOCKED_FIXTURE ('Deletes are supported in V2 and above'). As for atomic cells
+    (RL-0052), a fixture that cannot exist at the format makes the step inapplicable."""
+    from iceberg_compat.planner.operations import Registry
+    from iceberg_compat.planner.workloads import Policy, initial_state, load_curated
+
+    inputs = planner.load_inputs(REPO)
+    registry = Registry(inputs.inventory_ids)
+    v1, v2 = initial_state(1, seeded=True), initial_state(2, seeded=True)
+    for op in ("DELETE.equality_read", "DELETE.position_read", "MERGE.existing_deletes"):
+        adapter = registry.get(op)
+        args = next(iter(adapter.parameter_domain(v2, Policy())))
+        assert (adapter.model_contract(v1, args) or "").startswith("FIXTURE_FORMAT"), op
+        assert adapter.model_contract(v2, args) is None, op
+    record = next(r for r in inputs.interactions if r["interaction_id"] == "INT.equality_newer")
+    compiled, rejected = load_curated([record], registry, Policy(), table_format=1)
+    assert not compiled and rejected[0]["blockers"][0]["class"] == "FIXTURE_FORMAT"
+    assert S.BLOCKER_CATEGORY["FIXTURE_FORMAT"] == "inapplicable"

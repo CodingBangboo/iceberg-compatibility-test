@@ -53,6 +53,12 @@ CONTRACT_CLASSES: dict[str, str] = {
         "the operation reads an older snapshot or ref, and the model knows rows only "
         "for the current snapshot (and for the base root's two commits); a read of a "
         "ref is predicted only while the ref still points at main's current snapshot"),
+    "FIXTURE_FORMAT": (
+        "the fixture writes a delete file (a position delete, deletion vector or "
+        "equality delete) that the table's current format cannot hold "
+        "(spec/phase1/fixtures.json: delete fixtures are 'base format 2+'); below that "
+        "floor the precondition cannot be produced, so the step is neither a support "
+        "nor a rejection test (RL-0052, applied to histories: RL-0078)"),
     "MODEL_ERROR": (
         "the adapter's model raised in this state: a harness defect, reported so it "
         "is fixed rather than hidden"),
