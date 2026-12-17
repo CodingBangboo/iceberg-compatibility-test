@@ -83,8 +83,12 @@ def build_context(repo: Path, inputs: PlanInputs, *, selected: int = SELECTED_PE
     atomic = atomic_suite.build_context(
         repo, inputs, atomic_suite.Settings(capability_policy="measured"),
         clients=clients, servers=servers)
+    # Step 8: the Atomic registry also holds the V4 operation variants (V4-R03), which
+    # have format-4 atomic cells only; the Stateful search pool must not see them, so
+    # this suite's registry is the inventory's alone, as before Step 8.
+    registry = Registry(inputs.inventory_ids)
     ctx = Context(
-        inputs=inputs, registry=atomic.registry, evidence=atomic.evidence,
+        inputs=inputs, registry=registry, evidence=atomic.evidence,
         evidence_record=atomic.evidence_record, atomic=atomic,
         policy=policy or Policy(), selected=selected, pairs=atomic.pairs,
         tier=capability_files.tier_for("measured", STATEFUL))
@@ -152,6 +156,17 @@ def admit(ctx: Context, workload: Workload, client: str, server: str):
                            workload.semantic_identity)
     obligation = _obligation(candidate, mode, client, server, workload.initial_format,
                              workload, (), (), admission, ctx.inputs)
+    if obligation.case_id is None and obligation.status.startswith("ADMITTED"):
+        # RL-0088: plan._obligation knows only the stable axes' pins, so an admitted
+        # plan with the frozen main build had no case id and could never execute.
+        # The Atomic and Dynamic suites mint with atomic_suite._pins, which knows the
+        # pinned-main artifacts; so does this now. A stable pair's id is unchanged
+        # (_obligation already minted it).
+        pins = atomic_suite._pins(ctx.atomic, client, server)
+        if all(pins["client"].values()) and all(pins["server"].values()):
+            from dataclasses import replace as _replace
+            from .ledger import case_identity
+            obligation = _replace(obligation, case_id=case_identity(candidate, pins))
     return obligation, root, schedule
 
 

@@ -1,0 +1,296 @@
+{
+  "purpose": "Person-written classification of Step 8 runtime cases for the V4-R05 ledger (scripts/v4_ledger.py). A case not listed here gets the mechanical class of its verdict. Every note names its evidence; none changes a verdict.",
+  "runs": [
+    "run-s8-atomic-s1120",
+    "run-s8-atomic-s1120-b",
+    "run-s8-atomic-s1120-c",
+    "run-s8-atomic-s1120-d",
+    "run-s8-atomic-s1120-e",
+    "run-s8-atomic-smain",
+    "run-s8-atomic-smain-b",
+    "run-s8-atomic-smain-c",
+    "run-s8-atomic-smain-d",
+    "run-s8-s1120-stateful",
+    "run-s8-s1120-dynamic",
+    "run-s8-s1120-d5-dynamic",
+    "run-s8-s1120-d5b-dynamic",
+    "run-s8-smain-dynamic",
+    "run-s8-smain-b-stateful",
+    "run-s8-smain-b-dynamic",
+    "run-s8-mutation-atomic",
+    "run-s8-mutation-dynamic"
+  ],
+  "cases": {
+    "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0082: helper v3 did not rewrite pretty-printed snapshot JSON; the child kept its parent's id ('Snapshot already exists'). Rerun in run-s8-atomic-s1120-b with helper v4."
+    },
+    "CASE.AT.69aa510d3e70319c574f.fa15b7438243@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0084: the physical observer could not decode 1.12.0's Parquet leaf manifests at V4 ('not an Avro object container file'). Rerun in run-s8-atomic-s1120-b."
+    },
+    "CASE.AT.d10fbd00d095197588cc.fa15b7438243@run-s8-atomic-s1120": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0083: the ungraded layout observation listed an earlier case's files at the same location. The graded verdict (rows, pointers) is unaffected; the observation is rerun in run-s8-atomic-s1120-b."
+    },
+    "CASE.AT.db48e139f364f8e72f32.479fc2bfd961@run-s8-atomic-s1120-c": {
+      "classification": "unresolved",
+      "mechanism": "Unknown-commit path exercised (S8-F7): CommitStateUnknownException after server 1.12.0's 500 on the main client's V4 INSERT. Independent reconciliation returned UNKNOWN because the step holds two commits (CREATE succeeded: pointer null -> 00000 metadata; INSERT unknown). The authoritative metadata has zero snapshots, so the data commit did not apply; the reconciler's single-commit rule cannot express a partial step and correctly refuses to guess."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0086: geo-append committed the schema change before 1.10.1's Parquet writer refused geometry ('Unsupported type for Parquet: geometry'), so the rejection left a mutation (INCONCLUSIVE_COMMIT). Helper v6 uses one transaction; rerun."
+    },
+    "DY.5a5d37a861d6fb93eb15@run-s8-s1120-dynamic": {
+      "classification": "confirmed_mechanism",
+      "is_compatibility_failure": true,
+      "mechanism": "S8-F11: after client 1.12.0 wrote at V4 (Parquet leaf manifests), the rolled-back client 1.10.1 cannot read the table: 'UnsupportedOperationException: Custom types are not yet supported', thrown by 1.10.1's Parquet$ReadBuilder.setRootType/setCustomType (javap), which manifest reading needs; 1.12.0's builder has no such limit. A safe failure (no mutation), graded FAIL_COMPATIBILITY by the shared rule because READ.scan is measured SUPPORTED for 1.10.1 x 1.12.0 on a 1.10.1-written V4 table."
+    },
+    "DY.a89aaf58a85a38e4fb4f@run-s8-smain-dynamic": {
+      "classification": "confirmed_mechanism",
+      "is_compatibility_failure": true,
+      "mechanism": "S8-F10: after frozen main wrote at V4, the rolled-back client 1.12.0 cannot even parse the table's snapshot: 'IllegalArgumentException: Cannot parse missing list: manifests' (a main V4 snapshot has root-manifest, no manifest list). Safe failure. Corrects V4-R01 V4-F04: 1.12.0's V4 reader classes exist, but its SnapshotParser rejects a main snapshot before any of them is reached."
+    },
+    "DY.fc435b47c97096fd46e1@run-s8-smain-dynamic": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "DY.13d4b3c7fc64aca921df@run-s8-smain-dynamic": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain-b": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0085 (incomplete first fix): the fixture failure reason still lost the root cause. Rerun in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-d": {
+      "classification": "harness_defect",
+      "invalid": true,
+      "mechanism": "INVALID (campaign operator error): this case ran concurrently with another case on the same stack and table wg.t (s8: atomic geo case finished 16:43:10, dynamic D5 16:43:24), so each saw the other's commits (FAIL_UNSAFE_REJECTION / FAIL_CORRECTNESS are contamination, not Iceberg results). Rerun sequentially (run-s8-atomic-s1120-e, run-s8-s1120-d5b). Isolation within one stack depends on strict sequencing: input for the Step 9 audit (Phase 4.5 P05)."
+    },
+    "DY.bd332d766a7a41124347@run-s8-s1120-d5-dynamic": {
+      "classification": "harness_defect",
+      "invalid": true,
+      "mechanism": "INVALID (campaign operator error): this case ran concurrently with another case on the same stack and table wg.t (s8: atomic geo case finished 16:43:10, dynamic D5 16:43:24), so each saw the other's commits (FAIL_UNSAFE_REJECTION / FAIL_CORRECTNESS are contamination, not Iceberg results). Rerun sequentially (run-s8-atomic-s1120-e, run-s8-s1120-d5b). Isolation within one stack depends on strict sequencing: input for the Step 9 audit (Phase 4.5 P05)."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-e": {
+      "classification": "measured_behaviour",
+      "mechanism": "S8-F8: 1.10.1's Parquet writer refuses geometry ('Unsupported type for Parquet: geometry'); with helper v6 the refusal leaves nothing committed (RL-0086 verified). Graded BLOCKED: no expectation registered, never a pass."
+    },
+    "CASE.AT.ce4a6d59166ff21040f8.3a30e8909540@run-s8-atomic-smain-b": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F9: main's adaptive tree folds the small table's files into the root manifest; the fixture's 'at least two manifests' precondition cannot be produced."
+    },
+    "CASE.AT.ce4a6d59166ff21040f8.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0084 (main half): the observer could not read main's root manifest yet; rerun in run-s8-atomic-smain-b."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.39373f56cc54f9263f6f.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.8de25d9589b4cfdfaebb.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.9def337b3a6b7bf9fb43.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain-d": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5 confirmed: 'java.lang.UnsupportedOperationException: Cannot remove data files in v4'."
+    },
+    "CASE.AT.b5d1c14ca3ee04a95930.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: server 1.12.0 cannot parse the main client's V4 commit (HTTP 500)."
+    },
+    "CASE.AT.7b8167b4b219e9d7eadc.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.d28d17d1b2534293ff33.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.e2d90c1735e599810a79.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F2: the main REST server enforces V4-F02 for a stable client (400 BadRequestException). Unregistered at the time, so BLOCKED; registered afterwards as ER-FORMAT-V4-002 (post_observation) and graded PASS_EXPECTED_REJECTION in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain-b": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5 (root cause recorded in run-s8-atomic-smain-d): 'Cannot remove data files in v4' in the single-file fixture."
+    }
+  },
+  "findings": [
+    {
+      "id": "S8-F1",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F05",
+        "V4-F14"
+      ],
+      "statement": "A frozen-main client cannot commit format-4 data through a stable REST server: server 1.12.0 answers the AddSnapshot update (a root manifest, no 'manifests' list) with HTTP 500 'java.lang.IllegalArgumentException: Cannot parse missing list: manifests'. In the Atomic suite the base root (two appends) cannot be produced, so every main-client x stable-server V4 cell that needs it ends BLOCKED_FIXTURE.",
+      "evidence": [
+        "run-s8-atomic-s1120: 4 main x 1.12.0 cases, root preparation stderr",
+        "Phase 3 V4-R05 V4.ATOMIC.cmain-3c9c63e64aea__s1.12.0 (same message)"
+      ],
+      "scope": "measured on server 1.12.0 only; not extrapolated to 1.10.x / 1.11.0",
+      "is_compatibility_failure": "the incompatibility itself is expected for a main-only draft feature (V4-F05 is not in any stable release); the 500 for an unparseable request violates the established REST contract REST.BAD_REQUEST_IS_400 (graded FAIL_COMPATIBILITY in Phase 3 and for adopted formats under O2), which draft status does not excuse"
+    },
+    {
+      "id": "S8-F2",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F02"
+      ],
+      "statement": "V4-F02 (strictly increasing snapshot timestamps) is enforced only where main code applies the snapshot: stable clients 1.10.1 and 1.12.0 against a stable server ACCEPT a child snapshot 1 ms before its parent on a format-4 table (measured: committed, child ts = parent ts - 1); the same stable client against a main server is refused server-side with 400 BadRequestException 'Invalid snapshot timestamp' (now ER-FORMAT-V4-002).",
+      "evidence": [
+        "run-s8-atomic-s1120 / -b: FORMAT.v4_snapshot_timestamp_behind PASS_SUPPORTED on 1.12.0 x 1.12.0 and 1.10.1 x 1.12.0",
+        "run-s8-atomic-smain: 1.12.0 x main BLOCKED with the 400",
+        "javap: no such check in the 1.10.1 / 1.12.0 TableMetadata (only the one-minute snapshot-log tolerance)"
+      ],
+      "is_compatibility_failure": false,
+      "note": "Expected for a main-only draft rule. A cross-version hazard follows (suspected, unresolved): a V4 table written by a stable release can hold non-monotonic snapshots that a main writer would refuse; whether main later rejects such a table was not tested."
+    },
+    {
+      "id": "S8-F3",
+      "classification": "measured_behaviour",
+      "features": [
+        "V4-F01",
+        "V4-F14",
+        "V4-F05"
+      ],
+      "statement": "Physical manifest layout at V4 by writer: 1.10.1 Avro manifest list + Avro leaves; 1.12.0 Avro manifest list + Parquet leaves; frozen main a Parquet root manifest with no manifest list (tracked-file rows, typed content_stats). Matches V4-R01 as corrected by execution.",
+      "evidence": [
+        "FORMAT.v4_manifest_layout observations (run-s8-atomic-s1120-b, run-s8-atomic-smain)",
+        "the main root manifest read with Spark's Parquet reader"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F4",
+      "classification": "measured_behaviour",
+      "features": [
+        "V4-F13"
+      ],
+      "statement": "Stable 1.12.0 accepts and applies a helper-written equality delete on a format-4 table (DELETE.equality_read PASS_SUPPORTED). On main the case could not be built (S8-F5), so V4-F13's main half stays unresolved.",
+      "evidence": [
+        "run-s8-atomic-s1120: CASE.AT.55bc02a578d055ab3ab8.fa15b7438243"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F5",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F05"
+      ],
+      "statement": "On main x main at V4 every atomic case whose fixture removes data files (the F-03 single-file layout's INSERT OVERWRITE; 29 operations flagged by the V4-R01 operation audit) ends BLOCKED_FIXTURE before the operation under test runs. CONFIRMED: the fixture's INSERT OVERWRITE is refused with 'java.lang.UnsupportedOperationException: Cannot remove data files in v4' (RootManifestProducer, the same guard as ER-DELETE-V4-001); reproduced standalone on the s8m stack. On main at V4 a removing operation can therefore not be reached through this fixture at all; the registered DELETE/UPDATE/MERGE rejections stay unexercised (their cells end BLOCKED_FIXTURE, never a pass).",
+      "evidence": [
+        "run-s8-atomic-smain: DELETE.row_cow, DELETE.row_mor, DELETE.equality_read main x main",
+        "run-s8-atomic-smain-d CASE.AT.e18df3cd4ff49762ba13.3a30e8909540 (root cause recorded after RL-0085)"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F6",
+      "classification": "measured_behaviour",
+      "features": [
+        "V4-F01"
+      ],
+      "statement": "Format evolution into V4 (ALTER TABLE ... format-version 4 on a V3 table) succeeds for 1.10.1, 1.12.0 and main clients on a 1.12.0 server and on a main server, including a main client upgrading through a stable server (a metadata-only commit).",
+      "evidence": [
+        "FORMAT.v4_upgrade_3_4 in run-s8-atomic-s1120-b and run-s8-atomic-smain"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F7",
+      "classification": "unresolved",
+      "features": [
+        "V4-F05"
+      ],
+      "statement": "Unknown-commit reconciliation on the V4 path that produces it (main client x stable 1.12.0 server): PART.create_identity's INSERT got HTTP 500 whose body is not an IcebergErrorResponse ('Unable to parse error response ... missing field: error'), so the client raised CommitStateUnknownException. The independent reconciler did not establish an outcome (UNKNOWN -> INCONCLUSIVE_COMMIT, artifacts preserved): the step's CREATE committed and its INSERT did not (zero snapshots in the authoritative metadata; 4 data files and 1 root manifest orphaned). The reconciler models one commit per attempted step; a step with two commits whose second is unknown is reported, never guessed.",
+      "evidence": [
+        "run-s8-atomic-s1120-c: CASE.AT.db48e139f364f8e72f32.479fc2bfd961 grading.reconciliation"
+      ],
+      "is_compatibility_failure": false,
+      "handover": "Step 9 (failure attribution audit): decide whether reconciliation should be per statement for multi-commit steps. Not changed in Step 8: the reconciler is shared with the adopted lanes and frozen for Phase 4.5."
+    },
+    {
+      "id": "S8-F8",
+      "classification": "measured_behaviour",
+      "features": [
+        "V4-F09",
+        "V4-F08"
+      ],
+      "statement": "Geometry bounds at V4 (helper geo-append, two points): frozen main writes TYPED geo bounds into the root manifest's content_stats ({'lower_bound': {'x': 1.0, 'y': 2.0}, 'upper_bound': {'x': 3.0, 'y': 4.0}}); 1.12.0 writes the legacy byte bound maps (x/y little-endian doubles) in a Parquet leaf manifest; 1.10.1 cannot write geometry to Parquet at all ('Unsupported type for Parquet: geometry').",
+      "evidence": [
+        "run-s8-atomic-smain-b CASE.AT.5859599c3b4bcb115747.3a30e8909540",
+        "run-s8-atomic-s1120-c CASE.AT.59fe4d6ebce2fed8ae30.fa15b7438243",
+        "run-s8-atomic-s1120-c/-d CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F9",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F05"
+      ],
+      "statement": "MAINT.rewrite_manifests has no producible precondition on main at V4 for the atomic fixture: main's adaptive metadata tree folds a small table's data files into the root manifest, so the fixture's 'at least two manifests' validation fails (BLOCKED_FIXTURE). Read independently: the root manifest holds tracked data files and no nested manifest.",
+      "evidence": [
+        "run-s8-atomic-smain-b CASE.AT.ce4a6d59166ff21040f8.3a30e8909540 (observer reads the root tree, RL-0084)"
+      ],
+      "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F10",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F04",
+        "V4-F05"
+      ],
+      "statement": "A V4 table written by frozen main is unusable by stable 1.12.0 clients: its SnapshotParser rejects a main V4 snapshot ('Cannot parse missing list: manifests'), so 1.12.0 can neither read it (dynamic client rollback main -> 1.12.0, FAIL_COMPATIBILITY) nor DROP it. The same parser fails server-side in S8-F1.",
+      "evidence": [
+        "run-s8-smain-dynamic DY.a89aaf58a85a38e4fb4f",
+        "live reproduction on icebergcompat-s8m: 1.12.0 DROP TABLE of a main-written V4 table"
+      ],
+      "is_compatibility_failure": "yes, measured between the frozen main build and a stable release at the draft format; a safe failure (no mutation, no wrong data)",
+      "corrects": "V4-R01 V4-F04 harness_relevance ('a table written by pinned main and read by client 1.12.0 is the only Spark-reachable way to exercise this reader'): the reader is never reached"
+    },
+    {
+      "id": "S8-F11",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F14"
+      ],
+      "statement": "A V4 table written by stable 1.12.0 (Parquet leaf manifests) is unreadable by stable 1.10.1 ('Custom types are not yet supported' from 1.10.1's Parquet read builder): a client rollback 1.12.0 -> 1.10.1 at V4 breaks reads. Two stable releases that both accept format 4 are not read-compatible at it. Explains Phase 3's unexplained BLOCKED V4.CLIENT_ROLLBACK.s1.12.0.1.12.0_to_1.10.1.",
+      "evidence": [
+        "run-s8-s1120-dynamic DY.5a5d37a861d6fb93eb15",
+        "javap: Parquet$ReadBuilder.setRootType/setCustomType in 1.10.1 throw; absent in 1.12.0"
+      ],
+      "is_compatibility_failure": "yes, measured between stable releases at the draft format; safe failure"
+    }
+  ],
+  "unrun": {
+    "run-s8-smain-stateful": "stateful-suite run refused ST.8cf05b18ee5183dca0d8 before execution: admitted without a case id (RL-0088); no result file. Rerun as run-s8-smain-b-stateful."
+  }
+}

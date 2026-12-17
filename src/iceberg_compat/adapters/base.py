@@ -47,6 +47,11 @@ class Applicability(str, Enum):
     #: Structurally invalid on purpose: a safe-negative test with its own oracle.
     EXPECTED_NEGATIVE = "EXPECTED_NEGATIVE"
 
+#: The draft table format (P4-07). Documentation claims never apply at it; see
+#: `BaseAdapter.capability` and `adapters.v4_standing`.
+DRAFT_FORMAT = 4
+
+
 class Capability(str, Enum):
     SUPPORTED = "SUPPORTED"
     KNOWN_UNSUPPORTED = "KNOWN_UNSUPPORTED"
@@ -176,6 +181,9 @@ class BaseAdapter:
     #: This exists because the synthetic-format test caught adapters claiming
     #: "supported on all in-scope formats" for a format nobody had ever tested. An
     #: adapter must not be able to vouch for a format it has never seen.
+    #:
+    #: Format 4 is in range, but as a draft format no documentation claim applies there
+    #: (`DRAFT_FORMAT`): its standing as a probe comes from the V4-R01 operation audit.
     evidenced_formats: tuple[int, ...] | None = (1, 2, 3, 4)
     #: Pattern tags this operation contributes to (addendum section 5.1).
     tags: tuple[str, ...] = ()
@@ -263,7 +271,22 @@ class BaseAdapter:
             # Outside the evidenced range the adapter has no standing to claim
             # anything; defer to the ledger, which is UNKNOWN unless told otherwise.
             return evidence.lookup(self.operation_id, state)
-        return self.declare_capability(state, args, evidence)
+        claim = self.declare_capability(state, args, evidence)
+        if (current == DRAFT_FORMAT and claim.capability is Capability.SUPPORTED
+                and claim.basis != "measured"
+                and not getattr(self, "format_independent", False)
+                and not self.structural_precondition(state, args).is_expected_negative):
+            # P4-07 / RL-0080: a documentation claim is written for the adopted formats;
+            # at the draft format only recorded evidence speaks. (A structural
+            # expected-negative step claims no support: its contract is a safe
+            # rejection graded through the D9 registry, so it is left alone.)
+            found = evidence.lookup(self.operation_id, state)
+            if found.capability is Capability.UNKNOWN:
+                return replace(found, reason=(
+                    f"{found.reason}; V4 is a draft format: the adopted-format claim "
+                    f"({claim.reason or 'unstated'}) is not evidence at V4 (P4-07)"))
+            return found
+        return claim
 
     def declare_capability(
         self, state: PlanningState, args: dict, evidence
@@ -335,11 +358,15 @@ class CapabilityEvidence:
     """
 
     def __init__(
-        self, overrides: dict[str | CapabilityKey, CapabilityDecision] | None = None
+        self, overrides: dict[str | CapabilityKey, CapabilityDecision] | None = None,
+        v4_standing=None,
     ) -> None:
         self._overrides: dict[CapabilityKey, CapabilityDecision] = {}
         for key, decision in (overrides or {}).items():
             self.set(key, decision)
+        #: P4-07: per-operation standing at the draft format 4 (`adapters.v4_standing`).
+        #: None means no audit was loaded: no V4 cell is a probe (the safe default).
+        self.v4_standing = v4_standing
 
     def set(
         self, key: str | CapabilityKey, decision: CapabilityDecision
@@ -350,7 +377,7 @@ class CapabilityEvidence:
 
     def copy(self) -> "CapabilityEvidence":
         """An independent copy (so a caller can add scoped entries without leaking)."""
-        return CapabilityEvidence(dict(self._overrides))
+        return CapabilityEvidence(dict(self._overrides), v4_standing=self.v4_standing)
 
     def size(self) -> int:
         """Number of recorded entries. (Deliberately not ``__len__``: an empty

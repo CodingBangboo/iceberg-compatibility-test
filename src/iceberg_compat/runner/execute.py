@@ -341,7 +341,8 @@ def execute_plan(
                                         tier_for_step(capability_tier, structural))
         last_operation = not any(k == "operation" for k, _ in schedule[index:])
         probe = (
-            probe_admissible(capability, capability_tier, last_operation=last_operation, adapter=adapter, state=state)
+            probe_admissible(capability, capability_tier, last_operation=last_operation,
+                             adapter=adapter, state=state, evidence=evidence)
             and not structural.is_expected_negative
         )
         if capability.is_blocking and not probe:
@@ -711,22 +712,60 @@ def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     return statements
 
 
+def _root_causes(stderr: str) -> list[str]:
+    from ..adapters.families._dataplane import root_causes
+    return root_causes(stderr)
+
+
+def clear_leftover_sql(namespace: str, table: str) -> str:
+    def lit(v: str) -> str:
+        return "'" + str(v).replace("'", "''") + "'"
+    return (f"DELETE FROM iceberg_tables WHERE table_namespace = {lit(namespace)} "
+            f"AND table_name = {lit(table)} RETURNING metadata_location")
+
+
+def clear_leftover_table(ctx: StackContext, namespace: str, table: str) -> dict:
+    """Remove the previous case's table from the catalog, client-independently (RL-0087).
+
+    The root's own ``DROP TABLE IF EXISTS`` runs in the client UNDER TEST, which must
+    load the table first. A table another release wrote may be unloadable by it
+    (MEASURED: client 1.12.0 cannot parse a snapshot frozen main wrote at V4, so its
+    DROP fails), which made a case's outcome depend on the previous case's writer. The
+    harness owns the catalog database, so it deletes the row there; the files stay in
+    object storage as orphans, exactly as a non-purging DROP leaves them.
+    """
+    completed = subprocess.run(
+        ["docker", "exec", ctx.db_container, "psql", "-U", "iceberg", "-d",
+         "iceberg_catalog", "-At", "-c", clear_leftover_sql(namespace, table)],
+        capture_output=True, text=True, timeout=60)
+    return {"method": "catalog database row delete (harness-owned; not the system "
+                      "under test)",
+            "ok": completed.returncode == 0,
+            "removed_pointers": [l for l in completed.stdout.splitlines()
+                                 if l.startswith("s3://")],
+            "error": None if completed.returncode == 0 else completed.stderr.strip()[:300]}
+
+
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
     """Materialise the root fixture in the real system (`root_statements`)."""
     jars = jars_service.classpath(jars_dir, ctx.client_release or "")
     statements = root_statements(root, table_format=table_format)
+    cleared = clear_leftover_table(ctx, root.namespace, root.table_name)
     if not root.table.exists:
         spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
-        return {"root_fixture": "empty", "prepared": True}
+        return {"root_fixture": "empty", "prepared": True, "leftover_cleared": cleared}
 
     run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
     return {
         "root_fixture": "base",
+        "leftover_cleared": cleared,
         "prepared": run.ok,
         "sql": statements,
         "stderr_tail": run.stderr.splitlines()[-8:] if not run.ok else [],
+        # RL-0085: the tail is stack frames; the root causes are what attribute it.
+        "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
 
 

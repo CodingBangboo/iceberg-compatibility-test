@@ -90,10 +90,19 @@ def test_typed_truncate_and_time_transforms_follow_the_spec():
 # --- materialisation is separate from execution admission -------------------------
 
 def test_blocked_tests_are_specified_and_exportable_but_not_executable(ctx, records):
-    blocked = [r for r in records if r["status"] == "BLOCKED_CAPABILITY_UNKNOWN"
-               and r["workload_identity"]]
-    assert blocked, "the V4 lane has specified-but-blocked atomic tests"
-    r = blocked[0]
+    # Since Step 8 (RL-0080) every V4 cell the V4-R01 operation audit covers is a probe,
+    # so the blocked example is built the way any genuine unknown arises: a V4 cell with
+    # no standing (here, evidence without the operation audit loaded).
+    import copy
+    unaudited = copy.copy(ctx)
+    unaudited.evidence = ctx.evidence.copy()
+    unaudited.evidence.v4_standing = None
+    unaudited._templates = {}
+    # An operation with no measured V4 record (measured ones are admitted on evidence).
+    t = A.templates(unaudited, "SCHEMA.drop_top", 4)[0]
+    r = A.obligation(unaudited, t, "stable", "1.12.0", "1.12.0")
+    assert r["status"] == "BLOCKED_CAPABILITY_UNKNOWN" and r["workload_identity"], r
+    ctx = unaudited
     spec = A.specify(ctx, r)
     assert spec["executable"] is False
     with pytest.raises(A.NotAdmitted):

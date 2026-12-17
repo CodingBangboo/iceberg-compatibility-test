@@ -1,11 +1,11 @@
 {
-  "admitted_for_execution": 28764,
+  "admitted_for_execution": 32214,
   "by_category": {
     "inapplicable": 2075,
-    "specified_blocked": 3386,
-    "specified_executable": 28764,
-    "technically_blocked": 200,
-    "unsupported_by_client": 150
+    "specified_blocked": 61,
+    "specified_executable": 32214,
+    "technically_blocked": 250,
+    "unsupported_by_client": 225
   },
   "by_lane": {
     "adopted": {
@@ -17,21 +17,21 @@
     },
     "experimental_main": {
       "inapplicable": 747,
-      "specified_blocked": 1225,
-      "specified_executable": 10349,
-      "technically_blocked": 72,
-      "unsupported_by_client": 54
+      "specified_blocked": 28,
+      "specified_executable": 11591,
+      "technically_blocked": 90,
+      "unsupported_by_client": 81
     },
     "experimental_v4": {
       "inapplicable": 192,
-      "specified_blocked": 2136,
-      "specified_executable": 3016,
-      "technically_blocked": 48,
-      "unsupported_by_client": 48
+      "specified_blocked": 8,
+      "specified_executable": 5224,
+      "technically_blocked": 80,
+      "unsupported_by_client": 96
     }
   },
   "definition": "D20: a fully specified test has version bindings with pins, a fixture (root and setup SQL), concrete operation SQL (runtime identities as placeholders, or a stated runtime computation), an expected outcome, the expected modelled state for a success, and at least one specific assertion",
-  "fully_specified": 32150,
+  "fully_specified": 32275,
   "generator": "scripts/atomic_completeness.py (offline; runs nothing)",
   "implementation_gaps": [],
   "no_test_reasons": {
@@ -230,6 +230,12 @@
     "technically_blocked": [
       {
         "operations": [
+          "FORMAT.v4_column_files"
+        ],
+        "reason": "MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches column files, and V4-R01 found no writer even"
+      },
+      {
+        "operations": [
           "FORMAT.v3_multi_transform"
         ],
         "reason": "Multi-argument transforms are reserved by the V3 spec; no Spark 3.5 DDL for one was found and no pinned-client support is established. Absent proof stays UNKNOWN (not unsupported)."
@@ -239,6 +245,12 @@
           "FORMAT.v3_encryption"
         ],
         "reason": "Needs a configured KMS and table encryption keys; the Compose stack has no KMS service. Owner: a KMS fixture (Step 6) if in scope."
+      },
+      {
+        "operations": [
+          "FORMAT.v4_relative_location"
+        ],
+        "reason": "No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own unit test; no writer at any audited ref emi"
       },
       {
         "operations": [
@@ -265,17 +277,34 @@
           "FORMAT.v3_variant"
         ],
         "reason": "Spark 3.5.10 has no VARIANT type: sql/api/src/main/scala/org/apache/spark/sql/types/VariantType.scala does not exist at tag v3.5.10 (HTTP 404 from raw.githubusercontent.com, checked 2026-12-16; it exists from Spark 4.0), and Iceberg's spark"
+      },
+      {
+        "operations": [
+          "FORMAT.v4_write_default_expression"
+        ],
+        "reason": "Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is iceberg-spark-runtime-3.5, which has neith"
+      },
+      {
+        "operations": [
+          "FORMAT.v4_vector_type"
+        ],
+        "reason": "Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fact about Iceberg, not a harness limitatio"
+      },
+      {
+        "operations": [
+          "FORMAT.v4_constraints"
+        ],
+        "reason": "Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01)."
       }
     ]
   },
-  "obligations": 34575,
+  "obligations": 34825,
   "record": "reports/atomic_completeness.json",
   "runtime_computed_sql": {
     "SNAP.rollback_time": 100
   },
   "specified_blocked_by_status": {
     "BLOCKED_ARTIFACT": 1,
-    "BLOCKED_CAPABILITY_UNKNOWN": 3325,
     "BLOCKED_FIXTURE": 20,
     "NOT_APPLICABLE": 40
   }

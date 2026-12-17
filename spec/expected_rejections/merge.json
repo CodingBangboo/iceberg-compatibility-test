@@ -106,6 +106,72 @@
         "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.RuntimeException 'batch-a merge failure'",
         "note": "Type and message come from the cited source; earlier results are never relabelled."
       }
+    },
+    {
+      "id": "ER-MERGE-V4-001",
+      "feature": "V4-F05 (main v4 producer)",
+      "description": "A copy-on-write MERGE on a format-4 table with the frozen main client: rewriting the matched file removes it, which the v4 producer refuses.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": [
+          "MERGE.cow"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot remove data files in v4"
+      },
+      "request_boundary": "client-local (the frozen main iceberg-core in the Spark client refuses while producing the snapshot, before any commit request reaches the server; so the server release does not matter)",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "89 deleteDataFile(DataFile), 94 deleteDataFile(CharSequence), 104 deleteByRowFilter, 112 deletePartition",
+        "routing": "MergingSnapshotProducer.java at the frozen commit selects RootManifestProducer when formatVersion >= 4 and delegates add/delete of data and delete files to it (V4-R01 feature V4-F05; v4/V4-expected-rejections.json V4-X01..X03)",
+        "verification": "Confirmed against the pinned main runtime jar (infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar) by javap -c -l: the string constant and LineNumberTable of RootManifestProducer.class"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Predicted from the source guard before any run executed MERGE.cow on main at V4."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
+    },
+    {
+      "id": "ER-MERGE-V4-002",
+      "feature": "V4-F05 / V4-F06 (main v4 producer)",
+      "description": "A merge-on-read MERGE on a format-4 table with the frozen main client: the row delta adds delete files, which the v4 producer refuses.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": [
+          "MERGE.mor"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "java.lang.UnsupportedOperationException",
+        "message": "Cannot add new delete files in v4"
+      },
+      "request_boundary": "client-local (the frozen main iceberg-core in the Spark client refuses while producing the snapshot, before any commit request reaches the server; so the server release does not matter)",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/RootManifestProducer.java",
+        "line": "79 addDeleteFile(DeleteFile), 84 addDeleteFileAtSeq",
+        "routing": "MergingSnapshotProducer.java at the frozen commit selects RootManifestProducer when formatVersion >= 4 and delegates add/delete of data and delete files to it (V4-R01 feature V4-F05; v4/V4-expected-rejections.json V4-X01..X03)",
+        "verification": "Confirmed against the pinned main runtime jar (infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar) by javap -c -l: the string constant and LineNumberTable of RootManifestProducer.class"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Predicted from the source guard before any run executed MERGE.mor on main at V4."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
     }
   ]
 }

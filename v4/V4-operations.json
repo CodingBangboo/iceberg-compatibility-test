@@ -1,0 +1,171 @@
+{
+  "registry": "V4 operation variants",
+  "requirement": "V4-R03 (spec/phase2/v4_experimental_requirements.json): extend the active operation/fixture/oracle registries with V4-specific variants and stable IDs",
+  "frozen_commit": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+  "purpose": "Operations that exist only because format 4 exists: V4 draft features the adopted inventory (spec/phase1/operations.json, an imported copy of the research package that is never edited here) has no operation for. They are registered in the format-4 cells of the experimental lanes only; they never create an obligation at V1-V3 and never enter an adopted-format denominator.",
+  "rules": [
+    "Each variant names the V4-R01 feature it exercises (v4/V4-R01-feature-audit.json).",
+    "A variant with an adapter is an atomic capability probe (no documentation claim exists for a draft format). PASS_EXPECTED_REJECTION only through spec/expected_rejections, with an independent basis.",
+    "A variant without an adapter carries a disposition with evidence: a genuine blocker or a specified-but-unimplemented feature, never an unfinished adapter dressed as a blocker.",
+    "Variants are atomic-only in Step 8: they are not in the stateful search pool (adapters/v4_variants.py is not a discovered family), so the frozen adopted histories cannot shift.",
+    "A variant's atomic cell is format 4 unless it declares cell_format (the format its case STARTS at, e.g. 3 for an upgrade into V4); whatever the cell, its lane is experimental (experimental_v4 on stable pairs, experimental_main with the main build), never adopted."
+  ],
+  "operations": [
+    {
+      "operation_id": "FORMAT.v4_snapshot_timestamp_ahead",
+      "category": "FORMAT",
+      "feature": "V4-F02",
+      "behavior": "Commit a child snapshot whose timestamp is 1 ms AFTER its parent's, through the pinned fixture helper (public Iceberg API of the client release under test)",
+      "role": "positive control for V4-F02: an in-order timestamp must be accepted by every release",
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "rows unchanged",
+          "new current snapshot whose parent is the old current snapshot",
+          "child timestamp = parent timestamp + 1 ms (metadata.json, object storage)"
+        ]
+      },
+      "helper_command": "snapshot-timestamp --offset-ms 1"
+    },
+    {
+      "operation_id": "FORMAT.v4_snapshot_timestamp_behind",
+      "category": "FORMAT",
+      "feature": "V4-F02",
+      "behavior": "Commit a child snapshot whose timestamp is 1 ms BEFORE its parent's, through the pinned fixture helper",
+      "role": "the V4-F02 rejection path (D-P4-4). Main enforces it in TableMetadata.Builder.addSnapshot at format >= 4; the stable tags have no such check, only a one-minute tolerance on snapshot-log order",
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "expected": {
+        "when_supported": "success (a release without the V4 check accepts it)",
+        "when_enforced": "rejection: ValidationException 'Invalid snapshot timestamp ... not after parent snapshot', nothing committed",
+        "assertions": [
+          "on success: rows unchanged; child timestamp = parent - 1 ms in metadata.json",
+          "on rejection: no commit (catalog pointer unchanged)"
+        ]
+      },
+      "helper_command": "snapshot-timestamp --offset-ms -1"
+    },
+    {
+      "operation_id": "FORMAT.v4_manifest_layout",
+      "category": "FORMAT",
+      "feature": "V4-F05 / V4-F14 / V4-F08",
+      "behavior": "Append one row with Spark SQL and read the physical manifest layout of the new snapshot from object storage",
+      "role": "an independent physical assertion of the three V4 manifest representations: legacy Avro manifest list + Avro leaves (1.10.x, 1.11.0), Avro list + Parquet leaves (1.12.0), Parquet root manifest without a manifest list (frozen main)",
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "rows = fixture rows + the appended row (fresh client)",
+          "every snapshot in metadata.json has a file pointer (manifest-list or root-manifest) that exists in object storage",
+          "observation, not graded: the pointer and leaf encodings of the writer release, against V4-R01 as corrected by execution"
+        ]
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_upgrade_3_4",
+      "category": "FORMAT",
+      "feature": "V4-F01",
+      "behavior": "Upgrade an existing V3 table to format 4: ALTER TABLE ... SET TBLPROPERTIES ('format-version'='4')",
+      "role": "format evolution INTO the draft format. The adopted inventory has upgrade_1_2 and upgrade_2_3 only, and a V4-initial history cannot evolve its format, so before Step 8 no suite reached a V3 -> V4 upgrade at all",
+      "cell_format": 3,
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "format-version 4 in metadata.json (object storage)",
+          "table uuid and history unchanged (no snapshot added or lost)",
+          "rows unchanged (fresh client)"
+        ]
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_relative_location",
+      "category": "FORMAT",
+      "feature": "V4-F03",
+      "behavior": "A format-4 table whose metadata stores locations relative to an optional table location",
+      "disposition": {
+        "status": "BLOCKED_FIXTURE",
+        "evidence": "No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own unit test; no writer at any audited ref emits a relative path, and the REST protocol has no update that unsets a table location. A hand-written metadata file registered with register_table would be a fixture no Iceberg release produced, which D-P4-4 excludes ('anything that would need new Iceberg code stays BLOCKED'). The read side (resolveLocation, used by V4ManifestReader and RootManifestFile) is exercised only passively.",
+        "source": "v4/V4-R01-feature-audit.json V4-F03; javap -cp infra/jars/main-3c9c63e64aea/... org.apache.iceberg.util.LocationUtil"
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_column_files",
+      "category": "FORMAT",
+      "feature": "V4-F07",
+      "behavior": "A format-4 data file whose columns are stored in separate column files",
+      "disposition": {
+        "status": "BLOCKED_FIXTURE",
+        "evidence": "MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches column files, and V4-R01 found no writer even on main. Producing one needs new Iceberg code or access to package-private classes, which D-P4-4 excludes.",
+        "source": "v4/V4-R01-feature-audit.json V4-F07; javap -cp infra/jars/main-3c9c63e64aea/... org.apache.iceberg.ColumnFile"
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_geo_bounds",
+      "category": "FORMAT",
+      "feature": "V4-F09",
+      "behavior": "Add a geometry column and append one Parquet data file with POINT(1 2) and POINT(3 4) through the pinned fixture helper (public Iceberg API); read the file's geometry bounds back from object storage",
+      "role": "V4-F09: main writes typed geo bounds (GeoBoundStruct, package-private) into the root manifest's content_stats; stable releases write the legacy bound maps. Spark 3.5 has no geometry type, so the helper writes and every oracle reads object storage only (Avro and Parquet manifests through the physical observer; main's root manifest included, RL-0084)",
+      "preconditions": {
+        "fixture_id": "base"
+      },
+      "helper_command": "geo-append --column g",
+      "expected": {
+        "when_supported": "success",
+        "assertions": [
+          "geometry column in metadata.json",
+          "the helper's data file live in the current snapshot with 2 records",
+          "its geometry bounds = the points' bounding box, x/y little-endian doubles: typed content_stats on a main writer (V4-F09), legacy bound maps on a stable writer"
+        ]
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_vector_type",
+      "category": "FORMAT",
+      "feature": "V4-F10",
+      "behavior": "A column of the V4 vector(E, D) type",
+      "disposition": {
+        "status": "KNOWN_UNSUPPORTED",
+        "evidence": "Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fact about Iceberg, not a harness limitation.",
+        "source": "v4/V4-R01-feature-audit.json V4-F10 (specified_not_implemented)"
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_constraints",
+      "category": "FORMAT",
+      "feature": "V4-F11",
+      "behavior": "Check / unique / primary-key constraints replacing identifier-field-ids",
+      "disposition": {
+        "status": "KNOWN_UNSUPPORTED",
+        "evidence": "Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01).",
+        "source": "v4/V4-R01-feature-audit.json V4-F11 (specified_not_implemented)"
+      }
+    },
+    {
+      "operation_id": "FORMAT.v4_write_default_expression",
+      "category": "FORMAT",
+      "feature": "V4-F12",
+      "behavior": "A write-default given as a value expression (for example current_timestamp())",
+      "disposition": {
+        "status": "KNOWN_UNSUPPORTED",
+        "evidence": "Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is iceberg-spark-runtime-3.5, which has neither a surface nor a guard (V4-R01 corrections_from_review), so no case can be built and no rejection can be registered.",
+        "source": "v4/V4-R01-feature-audit.json V4-F12 and corrections_from_review"
+      }
+    }
+  ],
+  "covered_by_existing_operations": {
+    "V4-F01": "every table operation of the inventory at format 4 (V4-R01 operation audit)",
+    "V4-F02 (happy path)": "every committing operation with a main client or server, and FORMAT.v4_snapshot_timestamp_ahead",
+    "V4-F04 / V4-F06 / V4-F08": "main-writes / stable-reads cells: stable client x main server, and the Dynamic suite's client rollbacks from main to 1.12.0",
+    "V4-F05 / V4-F14": "every committing operation at format 4, with FORMAT.v4_manifest_layout as the explicit physical assertion",
+    "V4-F13": "DELETE.equality_read, DELETE.equality_sequence, DELETE.equality_null and MAINT.rewrite_delete_manifests at format 4 (probes; the outcome resolves the unresolved half)"
+  }
+}

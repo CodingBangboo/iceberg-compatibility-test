@@ -38,8 +38,12 @@ import org.apache.iceberg.CatalogProperties;
 import org.apache.iceberg.DeleteFile;
 import org.apache.iceberg.PartitionSpec;
 import org.apache.iceberg.Schema;
+import org.apache.iceberg.HasTableOperations;
 import org.apache.iceberg.Snapshot;
+import org.apache.iceberg.SnapshotParser;
 import org.apache.iceberg.Table;
+import org.apache.iceberg.TableMetadata;
+import org.apache.iceberg.TableOperations;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.data.GenericRecord;
@@ -58,7 +62,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "2");
+    out.put("helper_version", "6");
     try {
       switch (command) {
         case "equality-delete":
@@ -72,6 +76,15 @@ public final class FixtureHelper {
           break;
         case "add-column":
           out.putAll(addColumn(opts));
+          break;
+        case "snapshot-timestamp":
+          out.putAll(snapshotTimestamp(opts));
+          break;
+        case "self-test":
+          out.putAll(selfTest());
+          break;
+        case "geo-append":
+          out.putAll(geoAppend(opts));
           break;
         default:
           out.put("status", "USAGE_ERROR");
@@ -298,6 +311,251 @@ public final class FixtureHelper {
             + "on the classpath. It is NOT a test of the rejection behaviour and must "
             + "not be reported as one.");
     return out;
+  }
+
+  // ------------------------------------------- V4-F02 snapshot timestamp order
+
+  /**
+   * Commit one child of the current snapshot whose timestamp is the parent's plus
+   * {@code --offset-ms} (negative: earlier than its parent). Step 8, D-P4-4.
+   *
+   * <p>V4-F02: format 4 requires a snapshot's timestamp to be strictly after its
+   * parent's (spec.md lines 1346, 2436-2437). Spark never produces an out-of-order
+   * timestamp, so the rejection path is unreachable from the client axis. It IS
+   * reachable through public API only: {@code SnapshotParser.toJson/fromJson} (public
+   * class), {@code TableMetadata.buildFrom(base).setBranchSnapshot(child, "main")} and
+   * {@code TableOperations.commit(base, updated)} via {@code HasTableOperations}. No
+   * Iceberg code is added or bypassed: whatever check a release has runs where that
+   * release puts it (the builder in the client, or the REST server applying the
+   * AddSnapshot update).
+   *
+   * <p>The child is a copy of the parent's JSON with a new id, the parent as parent,
+   * the next sequence number, the table's next row id (V3+), zero added rows and an
+   * "append" summary marked as written by this helper. It references the parent's own
+   * manifest list, so the table's data is unchanged: the only new fact is the
+   * timestamp. The harness verifies the result independently from metadata.json.
+   */
+  private static Map<String, Object> snapshotTimestamp(Map<String, String> opts) {
+    Map<String, Object> out = new LinkedHashMap<>();
+    long offset = Long.parseLong(require(opts, "offset-ms"));
+    RESTCatalog catalog = catalog(opts);
+    Table table = loadTable(opts, catalog);
+    TableOperations ops = ((HasTableOperations) table).operations();
+    TableMetadata base = ops.current();
+    Snapshot parent = base.currentSnapshot();
+    out.put("format_version", base.formatVersion());
+    if (parent == null) {
+      out.put("status", "USAGE_ERROR");
+      out.put("message", "the table has no current snapshot to be a parent");
+      return out;
+    }
+    long childId = ops.newSnapshotId();
+    long childTs = parent.timestampMillis() + offset;
+    String json = childSnapshotJson(SnapshotParser.toJson(parent), childId, parent.snapshotId(),
+        childTs, base.lastSequenceNumber() + 1,
+        base.formatVersion() >= 3 ? Long.valueOf(base.nextRowId()) : null);
+    Snapshot child = SnapshotParser.fromJson(json);
+    out.put("parent_snapshot_id", parent.snapshotId());
+    out.put("parent_timestamp_ms", parent.timestampMillis());
+    out.put("child_snapshot_id", childId);
+    out.put("child_timestamp_ms", childTs);
+    out.put("offset_ms", offset);
+    // Either call may refuse; main() reports the exception type and message as data.
+    TableMetadata updated = TableMetadata.buildFrom(base).setBranchSnapshot(child, "main").build();
+    ops.commit(base, updated);
+    out.put("status", "OK");
+    return out;
+  }
+
+  /**
+   * The child snapshot's JSON, derived from the parent's.
+   *
+   * <p>{@code SnapshotParser.toJson} PRETTY-PRINTS ({@code "key" : value}, one per line).
+   * The first version of this command matched only compact JSON, so nothing was replaced
+   * and a duplicate key was prepended instead; the parser kept the parent's own id and
+   * Iceberg refused "Snapshot already exists" (Step 8 runtime campaign, RL-0082). The
+   * patterns now allow whitespace around the colon, and {@code self-test} pins this.
+   */
+  static String childSnapshotJson(String parentJson, long childId, long parentId, long ts,
+      long sequenceNumber, Long firstRowId) {
+    String json = parentJson;
+    json = setNumber(json, "snapshot-id", childId);
+    json = setNumber(json, "parent-snapshot-id", parentId);
+    json = setNumber(json, "timestamp-ms", ts);
+    json = setNumber(json, "sequence-number", sequenceNumber);
+    if (firstRowId != null) {
+      json = setNumber(json, "first-row-id", firstRowId);
+      json = setNumber(json, "added-rows", 0L);
+    }
+    json = json.replaceFirst("\"summary\"\\s*:\\s*\\{[^}]*\\}",
+        "\"summary\":{\"operation\":\"append\",\"fixture-helper\":\"snapshot-timestamp\"}");
+    return json;
+  }
+
+  /** Set (or add) one numeric top-level field of a JSON object (compact or pretty). */
+  static String setNumber(String json, String key, long value) {
+    String pattern = "\"" + java.util.regex.Pattern.quote(key) + "\"\\s*:\\s*-?\\d+";
+    String replacement = "\"" + key + "\":" + value;
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile(pattern).matcher(json);
+    if (m.find()) {
+      return json.substring(0, m.start()) + replacement + json.substring(m.end());
+    }
+    int brace = json.indexOf('{');
+    return json.substring(0, brace + 1) + replacement + "," + json.substring(brace + 1);
+  }
+
+  /** No Iceberg, no catalog: checks childSnapshotJson on pretty and compact input. */
+  private static Map<String, Object> selfTest() {
+    Map<String, Object> out = new LinkedHashMap<>();
+    String pretty = "{\n  \"sequence-number\" : 2,\n  \"snapshot-id\" : 86,\n"
+        + "  \"parent-snapshot-id\" : 11,\n  \"timestamp-ms\" : 1000,\n"
+        + "  \"summary\" : {\n    \"operation\" : \"append\",\n    \"added-records\" : \"2\"\n  },\n"
+        + "  \"manifest-list\" : \"s3://w/x.avro\",\n  \"first-row-id\" : 0,\n  \"added-rows\" : 2\n}";
+    String compact = "{\"snapshot-id\":86,\"timestamp-ms\":1000,\"summary\":{\"operation\":\"append\"}}";
+    List<String> failures = new ArrayList<>();
+    String a = childSnapshotJson(pretty, 99, 86, 999, 3, 7L);
+    String b = childSnapshotJson(compact, 99, 86, 1001, 3, null);
+    for (String[] c : new String[][] {
+        {a, "\"snapshot-id\":99"}, {a, "\"parent-snapshot-id\":86"}, {a, "\"timestamp-ms\":999"},
+        {a, "\"sequence-number\":3"}, {a, "\"first-row-id\":7"}, {a, "\"added-rows\":0"},
+        {a, "\"fixture-helper\":\"snapshot-timestamp\""},
+        {b, "\"snapshot-id\":99"}, {b, "\"parent-snapshot-id\":86"}, {b, "\"timestamp-ms\":1001"}}) {
+      if (!c[0].contains(c[1])) {
+        failures.add("missing " + c[1]);
+      }
+    }
+    for (String key : new String[] {"snapshot-id", "timestamp-ms", "sequence-number"}) {
+      int count = a.split("\"" + key + "\"", -1).length - 1;
+      if (count != 1) {
+        failures.add(key + " appears " + count + " times");
+      }
+    }
+    if (a.contains("\"snapshot-id\" : 86") || a.contains("added-records")) {
+      failures.add("parent fields left in the child");
+    }
+    out.put("status", failures.isEmpty() ? "OK" : "FAIL");
+    out.put("failures", failures);
+    return out;
+  }
+
+  // ----------------------------------------------------- V4-F09 geometry bounds
+
+  /**
+   * Add a geometry column (if absent) and append ONE Parquet data file holding two
+   * points, POINT(1 2) and POINT(3 4), through public API only (Step 8, D-P4-4).
+   *
+   * <p>V4-F09: on main, a format-4 manifest carries typed geo bounds (GeoBoundStruct,
+   * package-private) aggregated by Iceberg's own writer from the data file's metrics. Spark
+   * 3.5 has no geometry type, so Spark can neither create the column nor write the data;
+   * this helper does both with {@code updateSchema().addColumn(col, GeometryType.crs84())},
+   * {@code Parquet.writeData(...).createWriterFunc(GenericParquetWriter::create)} and
+   * {@code newAppend().appendFile(file)}. The bounds are written by Iceberg, never by the
+   * helper; the harness reads them back from object storage.
+   *
+   * <p>Every other column of the row is filled from {@code --row} defaults for the base
+   * schema (id INT NOT NULL, p STRING, v INT, note STRING); any other required column is
+   * refused as USAGE_ERROR rather than guessed.
+   */
+  private static Map<String, Object> geoAppend(Map<String, String> opts) throws IOException {
+    Map<String, Object> out = new LinkedHashMap<>();
+    String column = opts.getOrDefault("column", "g");
+    RESTCatalog catalog = catalog(opts);
+    Table base = loadTable(opts, catalog);
+    // ONE transaction (RL-0086): the schema change and the append commit together or
+    // not at all, so a release that cannot write geometry data leaves nothing committed
+    // and its refusal is gradable as a safe rejection.
+    org.apache.iceberg.Transaction txn = base.newTransaction();
+    if (base.schema().findField(column) == null) {
+      txn.updateSchema().addColumn(column, Types.GeometryType.crs84()).commit();
+    }
+    Table table = txn.table();
+    Schema schema = table.schema();
+    Types.NestedField geo = schema.findField(column);
+    out.put("geometry_field_id", geo.fieldId());
+    out.put("geometry_type", geo.type().toString());
+    double[][] points = {{1.0, 2.0}, {3.0, 4.0}};
+    int[] ids = {101, 102};
+    List<Record> rows = new ArrayList<>();
+    for (int i = 0; i < points.length; i++) {
+      GenericRecord record = GenericRecord.create(schema);
+      for (Types.NestedField field : schema.columns()) {
+        String name = field.name();
+        if (name.equals(column)) {
+          record.setField(name, wkbPoint(points[i][0], points[i][1]));
+        } else if (name.equals("id")) {
+          record.setField(name, ids[i]);
+        } else if (name.equals("p")) {
+          record.setField(name, "geo");
+        } else if (name.equals("v")) {
+          record.setField(name, i);
+        } else if (field.isRequired()) {
+          out.put("status", "USAGE_ERROR");
+          out.put("message", "required column " + name + " has no value in this helper");
+          return out;
+        }
+      }
+      rows.add(record);
+    }
+    if (table.spec().isPartitioned()) {
+      out.put("status", "UNSUPPORTED_BY_HELPER");
+      out.put("message", "table is partitioned; this helper appends unpartitioned files only");
+      return out;
+    }
+    String location = table.locationProvider()
+        .newDataLocation("geo-" + UUID.randomUUID() + ".parquet");
+    OutputFile output = table.io().newOutputFile(location);
+    org.apache.iceberg.io.DataWriter<Record> writer = Parquet.writeData(output)
+        .forTable(table)
+        .createWriterFunc(GenericParquetWriter::create)
+        .withSpec(PartitionSpec.unpartitioned())
+        .overwrite()
+        .build();
+    try {
+      for (Record row : rows) {
+        writer.write(row);
+      }
+    } finally {
+      writer.close();
+    }
+    org.apache.iceberg.DataFile file = writer.toDataFile();
+    txn.newAppend().appendFile(file).commit();
+    txn.commitTransaction();
+    base.refresh();
+    out.put("status", "OK");
+    out.put("format_version", ((org.apache.iceberg.HasTableOperations) base)
+        .operations().current().formatVersion());
+    out.put("data_file", String.valueOf(file.location()));
+    out.put("record_count", file.recordCount());
+    java.nio.ByteBuffer lower = file.lowerBounds() == null ? null
+        : file.lowerBounds().get(geo.fieldId());
+    java.nio.ByteBuffer upper = file.upperBounds() == null ? null
+        : file.upperBounds().get(geo.fieldId());
+    out.put("writer_lower_bound_hex", hex(lower));
+    out.put("writer_upper_bound_hex", hex(upper));
+    out.put("snapshot_id", base.currentSnapshot().snapshotId());
+    out.put("note", "the helper wrote the data file and the append; Iceberg's own "
+        + "producer wrote the manifest and its bounds");
+    return out;
+  }
+
+  /** Little-endian WKB for a 2D point (type 1). */
+  private static java.nio.ByteBuffer wkbPoint(double x, double y) {
+    java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocate(21).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+    buf.put((byte) 1).putInt(1).putDouble(x).putDouble(y);
+    buf.flip();
+    return buf;
+  }
+
+  private static String hex(java.nio.ByteBuffer buffer) {
+    if (buffer == null) {
+      return null;
+    }
+    java.nio.ByteBuffer b = buffer.duplicate();
+    StringBuilder sb = new StringBuilder();
+    while (b.hasRemaining()) {
+      sb.append(String.format("%02x", b.get()));
+    }
+    return sb.toString();
   }
 
   // ------------------------------------------------------------ capabilities

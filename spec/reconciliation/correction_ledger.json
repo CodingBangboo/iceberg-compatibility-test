@@ -1835,6 +1835,217 @@
       ],
       "verification_test": "none yet (Phase 4.5: pooled/fresh equivalence over a larger set)",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0080",
+      "classification": "harness defect",
+      "record_ids": [
+        "A-P4-12",
+        "P4-07",
+        "V4-R01"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/base.py",
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/adapters/v4_standing.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "scripts/v4_audit.py",
+        "v4/V4-R01-operation-audit.json"
+      ],
+      "prior_claim": "The V4 lane of the three suites was generated under adapter capability claims. Batch A (DataPlaneAdapter, 128 operations at V4) had evidenced_formats (1, 2, 3): no claim and no probe standing at V4, so its 2,144 stable and 1,206 main atomic V4 cells, and every stateful/dynamic history through them, were permanent genuine unknowns (BLOCKED_CAPABILITY_UNKNOWN, not pending). Batches B-E (144 operations) carried their adopted-format documentation claim into V4 ('documented Spark DDL' etc.), so 2,600 stable and 1,460 main atomic V4 cells were ADMITTED on a claim no V4 evidence supports.",
+      "current_evidence_or_decision": "MEASURED offline (atomic manifest, before/after): the two rules disagreed on the same draft format for no reason in the evidence. One rule replaces both (A-P4-12): at V4 no documentation claim applies; probe standing per operation and release configuration comes from the V4-R01 operation audit. After: atomic V4 lane 4,600 probes + 592 expected-negative contracts, 16 genuine unknowns (multi-argument transforms, no Spark 3.5 DDL); stateful V4 lane BLOCKED 788 -> 4, pending 159 -> 879. Adopted-lane counts identical in all three suites.",
+      "resolution": "Fixed: BaseAdapter.capability drops a non-measured SUPPORTED claim at format 4 (format-independent operations and structural expected-negative contracts excepted); probe_admissible consults CapabilityEvidence.v4_standing; capability.load attaches the audit and provenance records its sha256.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json",
+        "reports/atomic_completeness.json",
+        "reports/stateful_completeness.json",
+        "reports/dynamic_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py (no claim at V4 / same claim at V3 (also: measured evidence still speaks; probe with standing and genuine unknown without; pending vs genuine in the measured tier; format-independent untouched; synthetic format stays out; audit current and complete))",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0081",
+      "classification": "factual correction",
+      "record_ids": [
+        "A-P4-4",
+        "A-P4-13",
+        "D-P4-4",
+        "V4-R03",
+        "T3",
+        "V4-F02",
+        "V4-F03",
+        "V4-F07",
+        "V4-F09"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java",
+        "src/iceberg_compat/adapters/v4_variants.py",
+        "src/iceberg_compat/planner/v4_variants.py",
+        "v4/V4-operations.json",
+        "spec/expected_rejections/format.json"
+      ],
+      "prior_claim": "DECISIONS T3: 'F02 needs TableMetadata.addSnapshot, which is not public API; F03/F07/F09 have no public writer at any audited ref' (BLOCKED_TECHNICAL). The V4 draft features with no inventory operation (F02 rejection path, F03, F07, F09, F10, F11, F12) had no registered obligation in the suites at all.",
+      "current_evidence_or_decision": "MEASURED (javap on the pinned 1.10.1 and main jars): SnapshotParser.fromJson/toJson, TableMetadata.buildFrom, Builder.setBranchSnapshot(Snapshot, String), TableMetadata.nextRowId/lastSequenceNumber and TableOperations.commit/newSnapshotId are all public, so F02's rejection path needs only public API; main's guard is TableMetadata.java line 1265 (bytecode: formatVersion compared with 4, message 'Invalid snapshot timestamp %s: not after parent snapshot %s at %s'). ColumnFile/ColumnFileStruct (F07) and GeoBoundStruct are package-private; main ships public geometry Parquet writers, so F09 is feasible through a helper (an implementation gap, not a blocker).",
+      "resolution": "Helper command snapshot-timestamp (helper v3); V4 variant registry with format-4-only atomic cells (A-P4-13): FORMAT.v4_snapshot_timestamp_ahead/_behind and FORMAT.v4_manifest_layout with adapters; F03, F07 BLOCKED_FIXTURE; F10, F11, F12 KNOWN_UNSUPPORTED (specified, not implemented); F09 first recorded as an implementation gap (NO_ADAPTER), then CLOSED in Step 8 by helper v5 geo-append and the FORMAT.v4_geo_bounds adapter (object-storage oracle incl. main's root manifest). ER-FORMAT-V4-001 registers main's guard for main clients (pre_observation).",
+      "affected_artifacts": [
+        "v4/V4-operations.json",
+        "v4/V4-R01-operation-audit.json",
+        "reports/atomic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py (also: tests/unit/test_atomic_suite.py::test_every_inventory_operation_in_every_cell_of_its_scope (variants in V4 cells only); runtime: Step 8 campaign)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0082",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c",
+        "FORMAT.v4_snapshot_timestamp_behind"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/v4_variants.py"
+      ],
+      "prior_claim": "The snapshot-timestamp helper command (helper v3) derives the child snapshot from the parent's JSON by replacing compact \"key\":value fields.",
+      "current_evidence_or_decision": "MEASURED in the Step 8 runtime campaign: client 1.10.1 x server 1.12.0, FORMAT.v4_snapshot_timestamp_behind ended BLOCKED_CAPABILITY_UNKNOWN with 'ValidationException: Snapshot already exists for id: 8611628852776320971' (the parent's id). Reproduced in the client container: SnapshotParser.toJson PRETTY-PRINTS (\"key\" : value), so no field matched, a duplicate key was prepended and the parser kept the parent's value. A harness defect, not an Iceberg result; grading was correct (unregistered rejection -> BLOCKED; catalog pointer and current snapshot unchanged).",
+      "resolution": "Fixed (helper v4): one childSnapshotJson function with whitespace-tolerant patterns, in-place replacement, and a 'self-test' command; verified by a SnapshotParser round trip on the 1.10.1 and main jars (new id, parent id, timestamp -1 ms, next sequence number and row id). Each helper result now records the helper source sha256 it was built from. Affected cases rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (cases run with helper v3)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_helper_rewrites_pretty_printed_snapshot_json (also: ::test_helper_statement_is_one_concrete_command)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0083",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.d10fbd00d095197588cc.fa15b7438243",
+        "FORMAT.v4_manifest_layout"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/v4_variants.py"
+      ],
+      "prior_claim": "FORMAT.v4_manifest_layout's (ungraded) observation classifies every object under the table's metadata/ prefix.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server 1.12.0 recorded leaf layer ['.avro', '.parquet'] (mismatch with V4-R01). The root preparation runs DROP TABLE IF EXISTS without PURGE and recreates the table at the same location, so the listing also returned an earlier 1.10.1 case's Avro leaves. The observation, not Iceberg, was wrong; nothing graded depended on it.",
+      "resolution": "Fixed: only objects absent from the fixture's captured listing count (what this commit wrote); pointer and leaf file names are recorded. Layout cases rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (manifest_layout observations)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_manifest_layout_counts_only_objects_the_commit_wrote",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0084",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.69aa510d3e70319c574f.fa15b7438243",
+        "MAINT.rewrite_manifests",
+        "V4-F14"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_physical.py"
+      ],
+      "prior_claim": "The MAINT/CDC physical observer decodes every manifest with its standard-library Avro reader.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server 1.12.0 at V4, MAINT.rewrite_manifests ended BLOCKED_FIXTURE: 'manifest wg/t/metadata/...-m0.parquet unreadable: not an Avro object container file'. At format 4, 1.12.0 writes Parquet LEAF manifests (V4-F14 corrections_from_execution), so every MAINT/CDC oracle was blind at V4 with a 1.12.0 writer. The verdict was correctly BLOCKED (an observer that cannot see never passes), but the blindness was the harness's. Decoded with plain Spark (no Iceberg on the path), the Parquet entries have the Avro entry schema (status, snapshot_id, data_file{...}), bounds as base64.",
+      "resolution": "Fixed: the observer routes Parquet manifests (PAR1 magic) to one batched read by Spark's built-in Parquet reader in the client container (bytes fetched by the harness, copied in, read as plain files, UTC, microsecond timestamps); rows are normalised to the Avro entry shape (base64 -> bytes -> hex bounds, DATE partition values -> epoch days). The observation records which reader decoded which file. Main's root manifest (no manifest list; snapshot field 'root-manifest'; MEASURED schema: tracked-file rows with typed content_stats) is read the same way: tracked rows map to the entry shape, nested manifests under metadata/ are followed and flattened, typed content_stats are carried per file.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (MAINT.rewrite_manifests)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries (also: ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4; ::test_main_root_manifest_rows_project_to_live_files)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0085",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-smain",
+        "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540",
+        "CASE.AT.9def337b3a6b7bf9fb43.3a30e8909540"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "prior_claim": "A failed data-plane fixture records the first three exception-summary lines as its reason.",
+      "current_evidence_or_decision": "MEASURED: on main x main at V4 the F-03 single-file fixture (INSERT OVERWRITE) failed for DELETE.row_cow and DELETE.equality_read; the recorded reason held only Spark's generic 'OverwriteByExpressionExec ... is aborting / aborted / Failed in' lines, so the failure could not be attributed (the V4-R01 audit's fixture_production_hazard predicts 'Cannot remove data files in v4', which the record could neither confirm nor refute). The first fix (keep 'Caused by' lines of the exception summary) was measured INEFFECTIVE in run-s8-atomic-smain-b: the summary is capped at 12 lines and Spark's generic ERROR lines fill it before the first 'Caused by'. The root-preparation record had the same weakness (stderr_tail = the last 8 stack frames; a 1.12.0 x main root failure in run-s8-atomic-smain-b could not be attributed).",
+      "resolution": "Fixed: root causes are read from the raw stderr (every distinct 'Caused by:' line), for fixture failures and for root preparation (new root_causes field). Cases rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-smain (fixture failure reasons)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause (also: ::test_root_causes_are_read_from_raw_stderr)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0086",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120-c",
+        "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c",
+        "FORMAT.v4_geo_bounds"
+      ],
+      "source_paths": [
+        "infra/fixture-helper/FixtureHelper.java"
+      ],
+      "prior_claim": "The geo-append helper command (v5) adds the geometry column, then appends the data file, as two commits.",
+      "current_evidence_or_decision": "MEASURED: client 1.10.1 x server 1.12.0 refused the data write ('UnsupportedOperationException: Unsupported type for Parquet: geometry', a fact about 1.10.1's Parquet writer) AFTER the schema change had committed, so the rejection left a committed mutation and was correctly not graded (INCONCLUSIVE_COMMIT). The non-atomic operation, not Iceberg, made the rejection ungradable.",
+      "resolution": "Fixed (helper v6): the schema change and the append run in one Iceberg Transaction (newTransaction / txn.table() / commitTransaction); a refusal before the commit leaves nothing committed. Case rerun.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120-c (FORMAT.v4_geo_bounds on 1.10.1)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py (also: live rerun of FORMAT.v4_geo_bounds on 1.10.1 x 1.12.0 (a safe rejection: catalog pointer unchanged); compile check on 1.10.1 and main)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0087",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-smain-dynamic",
+        "DY.fc435b47c97096fd46e1",
+        "DY.13d4b3c7fc64aca921df",
+        "run-s8-atomic-smain-b",
+        "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "Root preparation removes the previous case's table with the root's own 'DROP TABLE IF EXISTS', run by the client under test.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server main cases built their base root in run-s8-atomic-smain (before any main-written table existed at wg.t) but failed it after main x main cases had run (run-s8-atomic-smain-b, run-s8-smain-dynamic: 3 cases BLOCKED_FIXTURE). Reproduced on the stack: client 1.12.0 'DROP TABLE IF EXISTS' of a table frozen main wrote at V4 fails with 'IllegalArgumentException: Cannot parse missing list: manifests' (it must load the table to drop it). A case's outcome depended on which release wrote the PREVIOUS case's table: an isolation defect, not a property of the case.",
+      "resolution": "Fixed: prepare_root first deletes the root table's catalog row in the harness-owned catalog database (client-independent; files stay as orphans, as with a non-purging DROP), records it as leftover_cleared, then runs the root statements. Verified live: after the clear, client 1.12.0 drops, creates and inserts on a location main had written. Affected cases rerun. The underlying Iceberg fact is finding S8-F10.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-smain-b",
+        "artifacts/run-s8-smain-dynamic"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_leftover_table_is_cleared_by_the_harness_not_the_client_under_test (also: live rerun)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0088",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-smain-stateful",
+        "ST.8cf05b18ee5183dca0d8",
+        "D20",
+        "RL-0062"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/stateful_suite.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "An admitted Stateful test carries a case id (D20: case ids are minted at admission) and is executable.",
+      "current_evidence_or_decision": "MEASURED: ST.8cf05b18ee5183dca0d8 (main x main, V4) revalidated to ADMITTED on six measured steps, yet stateful-suite run refused it ('is ADMITTED: not admitted for execution'): case_id None. plan._obligation mints from inputs.resolved_pins, which hold only the stable axes; the Atomic and Dynamic suites use atomic_suite._pins, which also holds the pinned-main artifacts. In the Step 7 manifest all 543 admitted experimental_main stateful tests had no case id; every adopted (801) and experimental_v4 (205) one had.",
+      "resolution": "Fixed: stateful_suite.admit mints a missing case id for an admitted plan with atomic_suite._pins; a stable pair's id is unchanged (already minted, same pin source). Suite regenerated.",
+      "affected_artifacts": [
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_admitted_stateful_tests_with_the_main_build_get_a_case_id",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

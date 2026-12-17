@@ -472,6 +472,16 @@
       "classification_change": "implemented_on_main_only -> implemented_in_stable (1.12.0, leaf layer only)",
       "is_compatibility_failure": false,
       "note": "Two stable releases writing different physical manifest encodings for the same declared draft format version is the expected condition of a format under active development. Recorded as a measured difference, NOT as a compatibility failure."
+    },
+    {
+      "feature_id": "V4-F04",
+      "date": "2026-12-17",
+      "what_the_audit_claimed": "Read side present at 1.12.0 (V4ManifestReader, TrackedFile); 'a table written by pinned main and read by client 1.12.0 is the only Spark-reachable way to exercise this reader'.",
+      "what_execution_measured": "Client 1.12.0 cannot parse a snapshot frozen main wrote at format 4: 'IllegalArgumentException: Cannot parse missing list: manifests' (Step 8: dynamic client rollback main -> 1.12.0, and a 1.12.0 DROP of a main-written table). Server 1.12.0 fails identically on main's commit (S8-F1).",
+      "corrected_statement": "The 1.12.0 V4 reader classes exist but are unreachable from a main-written table: SnapshotParser at 1.12.0 requires a manifest list (or manifests) and a main V4 snapshot has only root-manifest. Present in code, not reachable across this release pair.",
+      "evidence": "v4/V4-R05-experimental-ledger.json phase4_step8 (S8-F10)",
+      "classification_change": "none (implemented_in_stable stays true of the classes); harness_relevance withdrawn",
+      "is_compatibility_failure": true
     }
   ],
   "precedence_rule": "This file is a STATIC SOURCE AUDIT and is explicitly not execution evidence. Where the experimental ledger's measurements disagree with it, EXECUTION WINS and the disagreement is recorded in corrections_from_execution rather than argued away. The original audit text is left unedited so the correction stays visible.",

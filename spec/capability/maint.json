@@ -252,6 +252,24 @@
     },
     {
       "key": {
+        "operation_id": "MAINT.rewrite_manifests",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MAINT.rewrite_manifests on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.69aa510d3e70319c574f.json",
+        "result_sha256": "4dbc2b5bfd3ce6059ab72ed6adb62839f6a2d2f8b27ceaf5c7a543c8b6ab24c0",
+        "candidate_id": "AT.69aa510d3e70319c574f",
+        "case_id": "CASE.AT.69aa510d3e70319c574f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "MAINT.rewrite_mor",
         "client": "1.12.0",
         "server": "1.12.0",

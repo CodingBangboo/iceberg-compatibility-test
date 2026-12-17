@@ -1382,6 +1382,8 @@ def cmd_atomic_suite(args: argparse.Namespace) -> int:
             for record in atomic_suite.iter_obligations(ctx):
                 if wanted and record["candidate_id"] not in wanted:
                     continue
+                if args.lane and record["lane"] not in args.lane:
+                    continue
                 out = atomic_suite.export_record(ctx, record, refs)
                 kind = ("executable" if out["executable"] else
                         "specified_blocked" if out["test"] else "no_test")
@@ -1487,8 +1489,10 @@ def cmd_stateful_suite(args: argparse.Namespace) -> int:
         from .planner import export as plan_export
 
         out = args.output or args.manifest.with_name("stateful-export.jsonl")
+        refs = _atomic.export_refs(REPO)
         digest, lines = plan_export.write(
-            (S.export_record(ctx, r, _atomic.export_refs(REPO)) for r in records), out)
+            (S.export_record(ctx, r, refs) for r in records
+             if not args.lane or r["lane"] in args.lane), out)
         print(f"exported {lines} records sha256 {digest} -> {out}")
         return EXIT_OK
     from .runner import stateful_run
@@ -1564,7 +1568,8 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
         refs = D.export_refs(REPO, out)
         path = args.output or out / "dynamic-export.jsonl"
         digest, lines = plan_export.write(
-            (D.export_record(ctx, r, workloads, refs) for r in records), path)
+            (D.export_record(ctx, r, workloads, refs) for r in records
+             if not args.lane or r["lane"] in args.lane), path)
         print(f"exported {lines} records sha256 {digest} -> {path}")
         return EXIT_OK
     if args.action == "revalidate":
@@ -1783,6 +1788,9 @@ def build_parser() -> argparse.ArgumentParser:
     atomic_cmd.add_argument("--manifest", type=Path, default=None,
                             help="manifest JSONL to select or run from")
     atomic_cmd.add_argument("--case-id", action="append", default=None)
+    atomic_cmd.add_argument("--lane", action="append", default=None,
+                            choices=("adopted", "experimental_v4", "experimental_main"),
+                            help="export: only these lanes (repeatable; default all)")
     atomic_cmd.add_argument("--representative", action="store_true",
                             help="run the deterministic representative selection")
     atomic_cmd.add_argument("--seed", default="phase4-step5")
@@ -1800,6 +1808,9 @@ def build_parser() -> argparse.ArgumentParser:
     st_cmd = sub.add_parser("stateful-suite",
                             help="Phase 4 Step 6: select / revalidate / export / run")
     st_cmd.add_argument("action", choices=["select", "revalidate", "export", "run"])
+    st_cmd.add_argument("--lane", action="append", default=None,
+                        choices=("adopted", "experimental_v4", "experimental_main"),
+                        help="export: only these lanes (repeatable; default all)")
     st_cmd.add_argument("--manifest", type=Path,
                         default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
     st_cmd.add_argument("--output", type=Path, default=None)
@@ -1821,6 +1832,9 @@ def build_parser() -> argparse.ArgumentParser:
     dy_cmd.add_argument("action", choices=["generate", "verify", "select", "export",
                                            "revalidate", "run"])
     dy_cmd.add_argument("--dir", type=Path, default=REPO / "artifacts" / "dynamic")
+    dy_cmd.add_argument("--lane", action="append", default=None,
+                        choices=("adopted", "experimental_v4", "experimental_main"),
+                        help="export: only these lanes (repeatable; default all)")
     dy_cmd.add_argument("--stateful-manifest", type=Path,
                         default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
     dy_cmd.add_argument("--workers", type=int, default=None)

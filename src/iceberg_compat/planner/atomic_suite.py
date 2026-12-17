@@ -44,7 +44,7 @@ from typing import Iterator
 
 from ..adapters import capability as capability_files
 from ..model.pins import canonical_json
-from . import atomic_recipes
+from . import atomic_recipes, v4_variants
 from .admission import (
     ADMITTED,
     ADMITTED_AS_PROBE,
@@ -143,6 +143,10 @@ class Context:
     main_pins: dict | None
     settings: Settings
     tier: str
+    #: Step 8: operations registered in format-4 cells only (`planner.v4_variants`).
+    v4_variant_ids: frozenset = frozenset()
+    #: The format cell of each variant (default 4; an upgrade into V4 starts at 3).
+    v4_variant_cells: dict = field(default_factory=dict)
     _templates: dict = field(default_factory=dict)
 
 
@@ -183,10 +187,21 @@ def build_context(repo: Path, inputs: PlanInputs, settings: Settings | None = No
     pairs (tests and partial materialisation only; the manifest uses all of them)."""
     from .plan import resolve_evidence
 
+    from ..adapters import v4_variants as v4_adapters
+    from .operations import PHASE3_ADAPTERS
+
     settings = settings or Settings()
     evidence, record = resolve_evidence(inputs, None, None, settings.capability_policy)
-    registry = Registry(inputs.inventory_ids)
+    # Step 8 (V4-R03): the V4 operation variants join the Atomic registry only; they
+    # have format-4 cells and nothing else (`iter_obligations`).
+    variants = v4_variants.load(repo)
+    variant_ids = tuple(e["operation_id"] for e in variants)
+    registry = Registry(tuple(inputs.inventory_ids) + variant_ids,
+                        tuple(PHASE3_ADAPTERS) + v4_adapters.ADAPTERS)
     inventory = json.loads((repo / "spec" / "phase1" / "operations.json").read_text())
+    inventory = inventory + [{"operation_id": e["operation_id"], "category": e["category"],
+                              "preconditions": e.get("preconditions") or {}}
+                             for e in variants]
     stable_clients = sorted(clients or inputs.clients, key=release_sort_key)
     stable_servers = sorted(servers or inputs.servers, key=release_sort_key)
     pairs = [("stable", c, s) for c in stable_clients for s in stable_servers]
@@ -197,9 +212,12 @@ def build_context(repo: Path, inputs: PlanInputs, settings: Settings | None = No
             for s in stable_servers + [main]:
                 if main in (c, s):
                     pairs.append(("main", c, s))
+    dispositions = load_dispositions(repo)
+    dispositions.update(v4_variants.dispositions(repo))
     return Context(
         inputs=inputs, registry=registry, evidence=evidence, evidence_record=record,
-        dispositions=load_dispositions(repo),
+        dispositions=dispositions, v4_variant_ids=frozenset(variant_ids),
+        v4_variant_cells=v4_variants.cells(repo),
         categories={o["operation_id"]: o["category"] for o in inventory},
         inventory_fixtures={o["operation_id"]: o["preconditions"].get("fixture_id")
                             for o in inventory},
@@ -396,7 +414,10 @@ def obligation(ctx: Context, t: Template, pair_kind: str, client: str, server: s
     record = {
         "candidate_id": candidate,
         "case_id": None,
-        "lane": lane_of(pair_kind, t.initial_format),
+        # A V4 variant is experimental whatever cell it starts in (V4-R03).
+        "lane": ((LANE_MAIN if pair_kind == "main" else LANE_V4)
+                 if t.operation_id in ctx.v4_variant_ids
+                 else lane_of(pair_kind, t.initial_format)),
         "client": client,
         "server": server,
         "scope": t.scope,
@@ -415,6 +436,8 @@ def obligation(ctx: Context, t: Template, pair_kind: str, client: str, server: s
         "reason": "",
         "capability": None,
     }
+    if t.operation_id in ctx.v4_variant_ids:
+        record["v4_variant"] = True  # V4-R03: format-4 cells only, never adopted
     if t.refusal is not None:
         status, reason, source = t.refusal
         record.update(status=status, reason=reason, disposition_source=source or None)
@@ -458,10 +481,13 @@ def iter_obligations(ctx: Context) -> Iterator[dict]:
     pairs), format (V1..V4, then N/A), operation id, binding index. A table operation
     appears in the V1..V4 cells only; a format-independent one in the N/A cell only.
     """
-    operations = sorted(ctx.inputs.inventory_ids)
+    operations = sorted(set(ctx.inputs.inventory_ids) | set(ctx.v4_variant_ids))
     for pair_kind, client, server in ctx.pairs:
         for table_format in cell_formats(ctx):
             for operation_id in operations:
+                if (operation_id in ctx.v4_variant_ids and table_format
+                        != ctx.v4_variant_cells.get(operation_id, v4_variants.FORMAT)):
+                    continue  # a V4 variant has its one declared cell only (V4-R03)
                 scope = scope_of(ctx, operation_id)
                 if (table_format is None) != (scope == SCOPE_FORMAT_INDEPENDENT):
                     continue
@@ -485,6 +511,7 @@ def summarise(records) -> dict:
     by_pair: Counter = Counter()
     by_scope: Counter = Counter()
     ops_seen: set = set()
+    variants_seen: set = set()
     ops_admitted_somewhere: set = set()
     adopted_ops_admitted: set = set()
     total = 0
@@ -496,7 +523,8 @@ def summarise(records) -> dict:
         admitted = r["status"] in ADMITTED_STATUSES
         if admitted:
             lane["admitted"] += 1
-            ops_admitted_somewhere.add(r["operation_id"])
+            if not r.get("v4_variant"):
+                ops_admitted_somewhere.add(r["operation_id"])
             if r["lane"] == LANE_ADOPTED:
                 adopted_ops_admitted.add(r["operation_id"])
         if r["case_id"]:
@@ -505,7 +533,7 @@ def summarise(records) -> dict:
         by_family[r["family"]][r["status"]] += 1
         by_pair[f"{r['client']} x {r['server']}"] += 1
         by_scope[r["scope"]] += 1
-        ops_seen.add(r["operation_id"])
+        (variants_seen if r.get("v4_variant") else ops_seen).add(r["operation_id"])
     return {
         "obligations": total,
         "by_lane": {k: {**v, "by_status": dict(sorted(v["by_status"].items()))}
@@ -517,6 +545,7 @@ def summarise(records) -> dict:
         "operations_registered": len(ops_seen),
         "operations_admitted_in_some_cell": len(ops_admitted_somewhere),
         "operations_admitted_in_adopted_lane": len(adopted_ops_admitted),
+        "v4_variant_operations_registered": len(variants_seen),
         "executed": 0,
     }
 

@@ -48,6 +48,17 @@ def requirement(rid: str, text: str, source: str, met: bool, evidence) -> dict:
             "evidence": evidence}
 
 
+def _adopted_v4_records() -> int:
+    """Adopted-lane Atomic records at format 4 or for a V4 variant (must be 0)."""
+    leaked = 0
+    with (REPO / "artifacts" / "atomic" / "atomic-manifest.jsonl").open() as handle:
+        for line in handle:
+            if '"lane":"adopted"' in line and ('"initial_format":4' in line
+                                               or '"v4_variant":true' in line):
+                leaked += 1
+    return leaked
+
+
 def reconcile() -> tuple[dict, dict]:
     contract = _load("spec/phase2/workload_transition_contract.json")
     lock = _load("resolved-lock.json")
@@ -189,6 +200,50 @@ def reconcile() -> tuple[dict, dict]:
         None if validation is None else {k: validation[k] for k in (
             "executed", "by_verdict", "strata_covered", "harness_defects_found")
             if k in validation}))
+
+    # --- V4 experimental lane (P4-07, Step 8) ------------------------------------------
+    v4_audit = _load("v4/V4-R01-operation-audit.json")
+    v4_ops = {o["operation_id"]: o for o in v4_audit["operations"]}
+    table_ops = [o for o in v4_ops.values() if o["scope"] != "format_independent"]
+    reqs.append(requirement(
+        "V4-1", "V4-R01 operation audit covers every table operation and V4 variant in all "
+        "four release configurations (stable/stable, stable/main, main/stable, main/main)",
+        "guide section 6; A-P4-12",
+        bool(table_ops) and all(set(o["standing"]) == {"stable/stable", "stable/main",
+                                                       "main/stable", "main/main"}
+                                for o in table_ops),
+        {"operations": len(v4_ops), "table_operations": len(table_ops),
+         "v4_variants": v4_audit["summary"].get("v4_variants")}))
+    lanes = atomic["summary"]["by_lane"]
+    leaked = _adopted_v4_records()
+    reqs.append(requirement(
+        "V4-2", "V4 kept outside every adopted-format denominator: no adopted-lane obligation "
+        "is at format 4 or a V4 variant (Atomic manifest scanned)", "guide section 6; V4-R05",
+        leaked == 0 and "experimental_v4" in lanes,
+        {"adopted_records_at_v4_or_variant": leaked, "adopted_total": lanes["adopted"]["total"],
+         "experimental_v4_total": lanes["experimental_v4"]["total"],
+         "experimental_main_total": lanes["experimental_main"]["total"]}))
+    v4_ledger = _load("v4/V4-R05-experimental-ledger.json").get("phase4_step8") or {}
+    executed = [r for r in v4_ledger.get("executed") or [] if not r.get("invalid")]
+    kinds = set((v4_ledger.get("executed_counts") or {}).get("by_cell_kind") or {})
+    reqs.append(requirement(
+        "V4-3", "Representative V4 runtime validation recorded in the separate V4-R05 ledger: "
+        "every release configuration executed, mechanisms classified", "Step 8 instruction 5",
+        len(executed) > 0 and kinds >= {"stable/stable", "stable/main", "main/stable",
+                                        "main/main"}
+        and any(f.get("classification") == "confirmed_mechanism"
+                for f in v4_ledger.get("findings") or []),
+        {"executed": len(executed), "by_cell_kind": sorted(kinds),
+         "findings": len(v4_ledger.get("findings") or [])}))
+    variants = _load("v4/V4-operations.json")["operations"]
+    reqs.append(requirement(
+        "V4-4", "Every V4 draft feature without an inventory operation is a registered V4 "
+        "variant with an adapter or an evidence-backed disposition (no NO_ADAPTER)",
+        "V4-R03; D-P4-4", all((v.get("disposition") or {}).get("status") != "NO_ADAPTER"
+                              for v in variants),
+        {"variants": len(variants),
+         "dispositions": sorted((v["operation_id"], v["disposition"]["status"])
+                                for v in variants if v.get("disposition"))}))
 
     open_items = [{"id": e["id"], "classification": e["classification"],
                    "status": e["status"], "subject": e["prior_claim"][:200]}

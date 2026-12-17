@@ -104,6 +104,72 @@
         "origin": "pre_observation",
         "note": "D20 parameter map: the skip target of the same guard as ER-FORMAT-002 (the message interpolates both versions). Registered from the same sources before any run; scope.args limits it to the to=1 binding."
       }
+    },
+    {
+      "id": "ER-FORMAT-V4-001",
+      "feature": "V4-F02 (monotonic snapshot timestamps, main only)",
+      "description": "A main client commits a child snapshot whose timestamp is before its parent's on a format-4 table: TableMetadata.Builder.addSnapshot refuses it in the client, before the commit request.",
+      "scope": {
+        "client": "main-*",
+        "server": "any",
+        "table_format": 4,
+        "operations": [
+          "FORMAT.v4_snapshot_timestamp_behind"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.ValidationException",
+        "message": "Invalid snapshot timestamp"
+      },
+      "request_boundary": "client-local (the frozen main TableMetadata.Builder in the fixture helper's JVM, which runs the client release under test). A STABLE client against a main SERVER reaches the server-side check instead, whose REST error mapping is not predicted here, so that cell stays an unregistered probe.",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+        "line": "61 MIN_FORMAT_VERSION_MONOTONIC_TIMESTAMPS = 4; 1265-1269 Builder.addSnapshot: ValidationException.check(timestamp > parent timestamp, \"Invalid snapshot timestamp %s: not after parent snapshot %s at %s\") when formatVersion >= 4",
+        "verification": "javap -c -l on infra/jars/main-3c9c63e64aea/iceberg-spark-runtime-3.5_2.12-3c9c63e.dirty.jar: TableMetadata$Builder.addSnapshot compares formatVersion with 4 at offset 204-207 (line 1265) and loads the message constant at offset 264. The stable tags 1.10.1 and 1.12.0 have no such constant (only the one-minute snapshot-log tolerance in the TableMetadata constructor).",
+        "supplementary_spec_text": "format/spec.md lines 1346, 2436-2437 at the frozen commit (V4-R01 V4-F02)"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "pre_observation",
+        "first_observed": null,
+        "note": "Predicted from the source guard before any run executed the helper command. D-P4-4 helper-written case."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
+    },
+    {
+      "id": "ER-FORMAT-V4-002",
+      "feature": "V4-F02 (monotonic snapshot timestamps, enforced by a main REST server)",
+      "description": "A STABLE client commits, through a frozen-main REST server, a child snapshot whose timestamp is before its parent's on a format-4 table. The stable client has no V4-F02 check, so the AddSnapshot update reaches the server, whose TableMetadata.Builder refuses it; the REST adapter maps the ValidationException to HTTP 400 and the client's default error handler raises BadRequestException.",
+      "scope": {
+        "client": "1.*",
+        "server": "main-*",
+        "table_format": 4,
+        "operations": [
+          "FORMAT.v4_snapshot_timestamp_behind"
+        ]
+      },
+      "expected_rejection": {
+        "exception": "org.apache.iceberg.exceptions.BadRequestException",
+        "message": "Invalid snapshot timestamp"
+      },
+      "request_boundary": "server-side (the frozen main REST server applies the update; nothing is committed)",
+      "basis": {
+        "class": "explicit_guard_in_source",
+        "ref": "3c9c63e64aea7c51fc8d824cf27e14a312fccba6",
+        "path": "core/src/main/java/org/apache/iceberg/TableMetadata.java",
+        "line": "1265-1269 Builder.addSnapshot (ValidationException 'Invalid snapshot timestamp %s: not after parent snapshot %s at %s' when formatVersion >= 4)",
+        "error_mapping": "core/src/test/java/org/apache/iceberg/rest/RESTCatalogAdapter.java at the frozen commit maps ValidationException -> 400 (javap on iceberg-core-3c9c63e.dirty-tests.jar from the server image iceberg-compat/iceberg-rest-fixture:main-3c9c63e64aea: ImmutableMap.put(ValidationException.class, 400)); the stable client's ErrorHandlers.DefaultErrorHandler turns 400 into BadRequestException('Malformed request: %s') (javap on iceberg-spark-runtime-3.5_2.12-1.12.0.jar)",
+        "verification": "javap -c on the jars named in error_mapping and on TableMetadata$Builder in the main runtime jar"
+      },
+      "registered": {
+        "date": "2026-12-17",
+        "origin": "post_observation",
+        "first_observed": "artifacts/run-s8-atomic-smain: CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19 (client 1.12.0 x server main) ended BLOCKED_CAPABILITY_UNKNOWN with 'BadRequestException: Malformed request: Invalid snapshot timestamp ... not after parent snapshot ...'",
+        "note": "Registered after the observation, grounded in the source guard and the two error mappings, which were read from the pinned jars after the run. The run that observed it stays BLOCKED; only a later run can grade against this entry."
+      },
+      "experimental": "V4 draft format, experimental lane only (P4-07); never an adopted-format result"
     }
   ]
 }

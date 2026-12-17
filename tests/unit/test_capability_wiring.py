@@ -84,6 +84,12 @@ def repo(tmp_path: Path) -> Path:
     """A planning-capable copy of the repo's spec inputs."""
     shutil.copytree(REPO / "spec", tmp_path / "spec")
     shutil.copy(REPO / "resolved-lock.json", tmp_path)
+    # Step 8: the V4 operation variants (and the operation audit) are planning inputs
+    # too; spec/capability holds measured entries for variants such as
+    # FORMAT.v4_geo_bounds, which validate only against v4/V4-operations.json.
+    (tmp_path / "v4").mkdir()
+    for name in ("V4-operations.json", "V4-R01-operation-audit.json"):
+        shutil.copy(REPO / "v4" / name, tmp_path / "v4" / name)
     # These tests use WRITE as their synthetic family and need its file empty, as every
     # file was when they were written. Batches now record real WRITE entries (Batch A:
     # WRITE.insert_select), so the sandbox copy starts with WRITE's entries cleared;

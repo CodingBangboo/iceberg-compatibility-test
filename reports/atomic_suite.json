@@ -4017,10 +4017,10 @@
     "stable_release_pairs": 16
   },
   "generator": {
-    "adapters": 331,
+    "adapters": 336,
     "atomic_tier": "probe",
     "capability_evidence": {
-      "entries_total": 171,
+      "entries_total": 215,
       "files": {
         "spec/capability/cat.json": {
           "entries": 4,
@@ -4031,20 +4031,20 @@
           "sha256": "1f1f0f283e0b493d5a764063a572c520461c4c12bff243edf6a8ee361d957f67"
         },
         "spec/capability/delete.json": {
-          "entries": 19,
-          "sha256": "2ebebeaa27795744a0e18ff33aef3a599d0e0ecc0fb44850384a41859a9e9315"
+          "entries": 23,
+          "sha256": "8846bcd21f01b662444ea3338985fa8b86374ec2d94b7ba7faffea64e62ff211"
         },
         "spec/capability/format.json": {
-          "entries": 8,
-          "sha256": "188514dba333357b67af426aff5f22fe1b290020acb95c4105e5c2bfc49497d7"
+          "entries": 27,
+          "sha256": "dc42b526a0500ba3adcc8776d2549102c602b431a7dfc1672299d36e5d52ab82"
         },
         "spec/capability/maint.json": {
-          "entries": 17,
-          "sha256": "039500d89fa7b923022f79f01ad2b0c756668e81431fbabdbb966bd12ac4f3d8"
+          "entries": 18,
+          "sha256": "f99d8de0f183bd112d24470613bbf176ba3479c81f1513b7868d6c23e93d3cc0"
         },
         "spec/capability/merge.json": {
-          "entries": 16,
-          "sha256": "384bc538d0525a9bfa3db7ff87ff3868a2ee1391e8d8601a925d8bd1e05a63cd"
+          "entries": 17,
+          "sha256": "14d7d83ab82cfe6573ef14a46ee98e5992f7e0c92bcbb7681e185ec9549ce64a"
         },
         "spec/capability/meta.json": {
           "entries": 2,
@@ -4059,20 +4059,20 @@
           "sha256": "ca8b22c8f98f1dc0a7bc51e4996373aa4472ba40764c7b06c8dd98b26d1ee393"
         },
         "spec/capability/part.json": {
-          "entries": 20,
-          "sha256": "26a4e3aefa5579992a29b1f4ee55a684fdb46f99ebf714f7366c87818a75e012"
+          "entries": 25,
+          "sha256": "0946c9432b19684aed2d16097b2624d21437b172f68e9e34ae7386eb2437a708"
         },
         "spec/capability/read.json": {
-          "entries": 18,
-          "sha256": "6590dffbd6e274ba587330be15d6761d6efcb81fafaecd3b9fbb837580c00e01"
+          "entries": 22,
+          "sha256": "983618b80b82c83367d92c45b953c256d05c1edc3b8691b99a4399004309e83a"
         },
         "spec/capability/ref.json": {
           "entries": 8,
           "sha256": "f9884eb949095befbc3b86f7706d45075423f026570f222ab9878538836b0d2e"
         },
         "spec/capability/schema.json": {
-          "entries": 18,
-          "sha256": "87a38b5b865627c6d51abfbc3b945417d778e23a3a4ccd6e2c462a1b6ae6c913"
+          "entries": 22,
+          "sha256": "5f1362f6b9fbb6236d92370c800660a61fb91f9b2d7824f0efa320f0008b235c"
         },
         "spec/capability/snap.json": {
           "entries": 3,
@@ -4087,24 +4087,24 @@
           "sha256": "193b0131a5b55cdb0fefa886d8eb978afa8bb62119d2e995ff135d5a345e9a29"
         },
         "spec/capability/table.json": {
-          "entries": 3,
-          "sha256": "0624d23fb15bf672bd48f290db913d71958f3910d5aaf491cf4c541a08359813"
+          "entries": 4,
+          "sha256": "afc02f18ec575220643889d6f91527283784cafea78119ccaaf223898abe64b9"
         },
         "spec/capability/type.json": {
           "entries": 6,
           "sha256": "e1204dd7bd30ab9149b3f4332d4b3783da240c8eb4f47f4f0cb5ec38c7d80735"
         },
         "spec/capability/update.json": {
-          "entries": 4,
-          "sha256": "e018186902e0dc27f562dbe2b09104e7400afef2b2a3c1ab5a31548808cbbb33"
+          "entries": 5,
+          "sha256": "04b7fb9999643b3c3abe201af210b6d5f33487d0fa1d2d414b4ce75919538a80"
         },
         "spec/capability/view.json": {
           "entries": 1,
           "sha256": "f9b8ecbf65f6f8bc71462318912194a2edb95a69eebc35850aaedc713dadda5a"
         },
         "spec/capability/write.json": {
-          "entries": 7,
-          "sha256": "6cfda8e890c283165d3066bc0e6946081e6cfb8325cb187826cf105a7d79ceba"
+          "entries": 11,
+          "sha256": "5583d60f99734fc68a1596cf7e6b9cf8ceba909ce5ebd683738d951cd64f192a"
         }
       },
       "policy": "measured",
@@ -4159,55 +4159,59 @@
       "TYPE.utc_timestamp"
     ],
     "regenerate": "iceberg-compat atomic-suite generate --capability-policy measured",
-    "spec_revision": "phase4-r17",
-    "spec_sha256": "f9f0d2299f6874e0fbe93f203a30b62d8269f94506220733b4b60472eaa107c3"
+    "spec_revision": "phase4-r18",
+    "spec_sha256": "c317db58abadc1531d0c7f7d59227d4a7e04c460593f1ef69440a51178f3a0d8"
   },
-  "lines": 34575,
+  "lines": 34825,
   "manifest": "atomic-manifest.jsonl",
-  "sha256": "c9b138239421a229573c8020ce636b5987ba6a20f85f1a1e651321d47402c79c",
+  "sha256": "d218b77e5af4c4017fb29181205671d1f93bb4e0c4be608990e9063b984c9866",
   "summary": {
     "by_family": {
       "CAT": {
-        "ADMITTED": 630,
+        "ADMITTED": 485,
+        "ADMITTED_AS_PROBE": 145,
         "BLOCKED_FIXTURE": 120,
         "NOT_APPLICABLE": 100
       },
       "CDC": {
-        "ADMITTED": 500
+        "ADMITTED": 375,
+        "ADMITTED_AS_PROBE": 125
       },
       "DELETE": {
-        "ADMITTED": 825,
+        "ADMITTED": 829,
+        "ADMITTED_AS_PROBE": 346,
         "ADMITTED_EXPECTED_NEGATIVE": 25,
-        "BLOCKED_CAPABILITY_UNKNOWN": 350,
         "NOT_APPLICABLE": 200
       },
       "FORMAT": {
-        "ADMITTED": 250,
-        "ADMITTED_AS_PROBE": 100,
+        "ADMITTED": 214,
+        "ADMITTED_AS_PROBE": 361,
         "ADMITTED_EXPECTED_NEGATIVE": 150,
-        "BLOCKED_CAPABILITY_UNKNOWN": 150,
-        "BLOCKED_FIXTURE": 50,
-        "KNOWN_UNSUPPORTED": 150,
+        "BLOCKED_CAPABILITY_UNKNOWN": 50,
+        "BLOCKED_FIXTURE": 100,
+        "KNOWN_UNSUPPORTED": 225,
         "NOT_APPLICABLE": 1025
       },
       "MAINT": {
-        "ADMITTED": 2077,
-        "ADMITTED_AS_PROBE": 98,
+        "ADMITTED": 1528,
+        "ADMITTED_AS_PROBE": 647,
         "ADMITTED_EXPECTED_NEGATIVE": 200,
         "NOT_APPLICABLE": 125
       },
       "MERGE": {
-        "ADMITTED": 1150,
-        "ADMITTED_EXPECTED_NEGATIVE": 200,
-        "BLOCKED_CAPABILITY_UNKNOWN": 425,
+        "ADMITTED": 1151,
+        "ADMITTED_AS_PROBE": 399,
+        "ADMITTED_EXPECTED_NEGATIVE": 225,
         "NOT_APPLICABLE": 125
       },
       "META": {
-        "ADMITTED": 1450,
+        "ADMITTED": 1075,
+        "ADMITTED_AS_PROBE": 375,
         "NOT_APPLICABLE": 150
       },
       "MIG": {
-        "ADMITTED": 699,
+        "ADMITTED": 524,
+        "ADMITTED_AS_PROBE": 175,
         "ADMITTED_EXPECTED_NEGATIVE": 100,
         "BLOCKED_ARTIFACT": 1,
         "NOT_APPLICABLE": 200
@@ -4217,69 +4221,73 @@
         "ADMITTED_EXPECTED_NEGATIVE": 100
       },
       "PART": {
-        "ADMITTED": 3800,
+        "ADMITTED": 2857,
+        "ADMITTED_AS_PROBE": 943,
         "ADMITTED_EXPECTED_NEGATIVE": 100
       },
       "READ": {
-        "ADMITTED": 2050,
-        "ADMITTED_EXPECTED_NEGATIVE": 150,
-        "BLOCKED_CAPABILITY_UNKNOWN": 700,
+        "ADMITTED": 2029,
+        "ADMITTED_AS_PROBE": 671,
+        "ADMITTED_EXPECTED_NEGATIVE": 200,
         "NOT_APPLICABLE": 100
       },
       "REF": {
-        "ADMITTED": 1400,
+        "ADMITTED": 1050,
+        "ADMITTED_AS_PROBE": 350,
         "ADMITTED_EXPECTED_NEGATIVE": 400
       },
       "SCHEMA": {
-        "ADMITTED": 2250,
-        "ADMITTED_EXPECTED_NEGATIVE": 775,
-        "BLOCKED_CAPABILITY_UNKNOWN": 175
+        "ADMITTED": 1804,
+        "ADMITTED_AS_PROBE": 596,
+        "ADMITTED_EXPECTED_NEGATIVE": 800
       },
       "SNAP": {
-        "ADMITTED": 900,
+        "ADMITTED": 675,
+        "ADMITTED_AS_PROBE": 225,
         "ADMITTED_EXPECTED_NEGATIVE": 300
       },
       "SORT": {
-        "ADMITTED": 800
+        "ADMITTED": 600,
+        "ADMITTED_AS_PROBE": 200
       },
       "STREAM": {
-        "ADMITTED": 935,
+        "ADMITTED": 695,
+        "ADMITTED_AS_PROBE": 240,
         "ADMITTED_EXPECTED_NEGATIVE": 175,
         "NOT_APPLICABLE": 90
       },
       "TABLE": {
-        "ADMITTED": 1525,
-        "ADMITTED_EXPECTED_NEGATIVE": 375,
-        "BLOCKED_CAPABILITY_UNKNOWN": 600
+        "ADMITTED": 1501,
+        "ADMITTED_AS_PROBE": 499,
+        "ADMITTED_EXPECTED_NEGATIVE": 500
       },
       "TYPE": {
-        "ADMITTED": 576,
-        "ADMITTED_AS_PROBE": 74,
-        "ADMITTED_EXPECTED_NEGATIVE": 100,
-        "BLOCKED_CAPABILITY_UNKNOWN": 50
+        "ADMITTED": 451,
+        "ADMITTED_AS_PROBE": 249,
+        "ADMITTED_EXPECTED_NEGATIVE": 100
       },
       "UPDATE": {
-        "ADMITTED": 500,
-        "ADMITTED_EXPECTED_NEGATIVE": 100,
-        "BLOCKED_CAPABILITY_UNKNOWN": 200
+        "ADMITTED": 501,
+        "ADMITTED_AS_PROBE": 174,
+        "ADMITTED_EXPECTED_NEGATIVE": 125
       },
       "VIEW": {
-        "ADMITTED": 375,
+        "ADMITTED": 350,
+        "ADMITTED_AS_PROBE": 25,
         "ADMITTED_EXPECTED_NEGATIVE": 25
       },
       "WRITE": {
-        "ADMITTED": 2050,
-        "ADMITTED_AS_PROBE": 75,
-        "ADMITTED_EXPECTED_NEGATIVE": 150,
-        "BLOCKED_CAPABILITY_UNKNOWN": 725
+        "ADMITTED": 2029,
+        "ADMITTED_AS_PROBE": 771,
+        "ADMITTED_EXPECTED_NEGATIVE": 200
       }
     },
     "by_initial_format": {
       "N/A": 700,
       "V1": 8450,
       "V2": 8450,
-      "V3": 8475,
-      "V4": 8500
+      "V3": 8500,
+      "V4": 8725
     },
     "by_lane": {
       "adopted": {
@@ -4298,69 +4306,70 @@
         "with_case_id": 15399
       },
       "experimental_main": {
-        "admitted": 10349,
+        "admitted": 11591,
         "by_status": {
-          "ADMITTED": 8990,
-          "ADMITTED_AS_PROBE": 126,
-          "ADMITTED_EXPECTED_NEGATIVE": 1233,
-          "BLOCKED_CAPABILITY_UNKNOWN": 1215,
-          "BLOCKED_FIXTURE": 58,
-          "KNOWN_UNSUPPORTED": 54,
+          "ADMITTED": 7547,
+          "ADMITTED_AS_PROBE": 2703,
+          "ADMITTED_EXPECTED_NEGATIVE": 1341,
+          "BLOCKED_CAPABILITY_UNKNOWN": 18,
+          "BLOCKED_FIXTURE": 76,
+          "KNOWN_UNSUPPORTED": 81,
           "NOT_APPLICABLE": 771
         },
-        "total": 12447,
-        "with_case_id": 10349
+        "total": 12537,
+        "with_case_id": 11591
       },
       "experimental_v4": {
-        "admitted": 3016,
+        "admitted": 5224,
         "by_status": {
-          "ADMITTED": 2600,
-          "ADMITTED_AS_PROBE": 16,
-          "ADMITTED_EXPECTED_NEGATIVE": 400,
-          "BLOCKED_CAPABILITY_UNKNOWN": 2144,
-          "BLOCKED_FIXTURE": 36,
-          "KNOWN_UNSUPPORTED": 48,
+          "ADMITTED": 24,
+          "ADMITTED_AS_PROBE": 4608,
+          "ADMITTED_EXPECTED_NEGATIVE": 592,
+          "BLOCKED_CAPABILITY_UNKNOWN": 16,
+          "BLOCKED_FIXTURE": 68,
+          "KNOWN_UNSUPPORTED": 96,
           "NOT_APPLICABLE": 196
         },
-        "total": 5440,
-        "with_case_id": 3016
+        "total": 5600,
+        "with_case_id": 5224
       }
     },
     "by_pair": {
-      "1.10.1 x 1.10.1": 1383,
-      "1.10.1 x 1.10.2": 1383,
-      "1.10.1 x 1.11.0": 1383,
-      "1.10.1 x 1.12.0": 1383,
-      "1.10.1 x main-3c9c63e64aea": 1383,
-      "1.10.2 x 1.10.1": 1383,
-      "1.10.2 x 1.10.2": 1383,
-      "1.10.2 x 1.11.0": 1383,
-      "1.10.2 x 1.12.0": 1383,
-      "1.10.2 x main-3c9c63e64aea": 1383,
-      "1.11.0 x 1.10.1": 1383,
-      "1.11.0 x 1.10.2": 1383,
-      "1.11.0 x 1.11.0": 1383,
-      "1.11.0 x 1.12.0": 1383,
-      "1.11.0 x main-3c9c63e64aea": 1383,
-      "1.12.0 x 1.10.1": 1383,
-      "1.12.0 x 1.10.2": 1383,
-      "1.12.0 x 1.11.0": 1383,
-      "1.12.0 x 1.12.0": 1383,
-      "1.12.0 x main-3c9c63e64aea": 1383,
-      "main-3c9c63e64aea x 1.10.1": 1383,
-      "main-3c9c63e64aea x 1.10.2": 1383,
-      "main-3c9c63e64aea x 1.11.0": 1383,
-      "main-3c9c63e64aea x 1.12.0": 1383,
-      "main-3c9c63e64aea x main-3c9c63e64aea": 1383
+      "1.10.1 x 1.10.1": 1393,
+      "1.10.1 x 1.10.2": 1393,
+      "1.10.1 x 1.11.0": 1393,
+      "1.10.1 x 1.12.0": 1393,
+      "1.10.1 x main-3c9c63e64aea": 1393,
+      "1.10.2 x 1.10.1": 1393,
+      "1.10.2 x 1.10.2": 1393,
+      "1.10.2 x 1.11.0": 1393,
+      "1.10.2 x 1.12.0": 1393,
+      "1.10.2 x main-3c9c63e64aea": 1393,
+      "1.11.0 x 1.10.1": 1393,
+      "1.11.0 x 1.10.2": 1393,
+      "1.11.0 x 1.11.0": 1393,
+      "1.11.0 x 1.12.0": 1393,
+      "1.11.0 x main-3c9c63e64aea": 1393,
+      "1.12.0 x 1.10.1": 1393,
+      "1.12.0 x 1.10.2": 1393,
+      "1.12.0 x 1.11.0": 1393,
+      "1.12.0 x 1.12.0": 1393,
+      "1.12.0 x main-3c9c63e64aea": 1393,
+      "main-3c9c63e64aea x 1.10.1": 1393,
+      "main-3c9c63e64aea x 1.10.2": 1393,
+      "main-3c9c63e64aea x 1.11.0": 1393,
+      "main-3c9c63e64aea x 1.12.0": 1393,
+      "main-3c9c63e64aea x main-3c9c63e64aea": 1393
     },
     "by_scope": {
       "format_independent": 700,
-      "table": 33875
+      "table": 34125
     },
     "executed": 0,
-    "obligations": 34575,
+    "obligations": 34825,
     "operations_admitted_in_adopted_lane": 331,
     "operations_admitted_in_some_cell": 331,
-    "operations_registered": 342
+    "operations_registered": 342,
+    "v4_variant_operations_registered": 10
   }
 }

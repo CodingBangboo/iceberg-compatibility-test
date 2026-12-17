@@ -1449,3 +1449,44 @@ frozen in `spec/reconciliation/suite-freeze.json`.
 slow tests, `scripts/check.sh`, STATUS.md.
 
 **Next:** Step 8 (the `step-8` session), Step 9 (final audit), Step 10.
+
+## Step 8: the V4 experimental lane, P4-07 (2026-12-17)
+
+Branch `phase4/step8`. Write-up: `docs/phase4/STEP8_V4.md`. Assumptions A-P4-12 (one V4
+standing rule) and A-P4-13 (V4 operation variants). Ledger RL-0080–RL-0088. Spec frozen as
+`phase4-r19`. Frozen main unchanged (`3c9c63e64aea…`).
+
+**Offline (MEASURED):**
+- RL-0080: Batch A had no V4 standing (permanent unknowns), Batches B–E carried V1–V3
+  documentation claims into V4. One rule now: no documentation claim at V4; probe /
+  pending standing from `v4/V4-R01-operation-audit.json` (`scripts/v4_audit.py`).
+  Adopted-lane counts identical in all three suites.
+- 10 V4 variants (`v4/V4-operations.json`): F02 ahead/behind (helper), manifest layout,
+  V3 → V4 upgrade, F09 geo bounds (helper); F03/F07 BLOCKED_FIXTURE, F10/F11/F12
+  KNOWN_UNSUPPORTED (specified, not implemented). Atomic-only, never adopted.
+- Expected rejections: ER-DELETE/UPDATE/MERGE-V4-* (main v4 producer guards), ER-FORMAT-V4-001
+  (pre-observation) and -002 (post-observation, source-grounded). All javap-verified.
+- Completeness: Atomic and Dynamic 0 implementation gaps; Stateful only RL-0072's 9
+  curated interactions (inherited). Phase 4 exit 21/21 (4 new P4-07 requirements).
+- Exports (plan-export/1, `--lane experimental_v4 --lane experimental_main`): atomic 18,137
+  records sha256 `136444050f5a73a0…`; stateful 4,888 records `3f53c8a33e979168…`; dynamic
+  737,960 records `83129cfd5aefb0f2…` (29 min, 25.6 GB uncompressed; deleted after checksumming, reproducible with `dynamic-suite export --lane …`).
+
+**Live, bounded (`icebergcompat-s8` 1.12.0, `icebergcompat-s8m` main; fresh processes):**
+- 84 results in 18 runs; 80 counted: 53 PASS_SUPPORTED, 2 PASS_EXPECTED_REJECTION, 18
+  BLOCKED_FIXTURE, 3 BLOCKED_CAPABILITY_UNKNOWN, 2 INCONCLUSIVE_COMMIT, 2
+  FAIL_COMPATIBILITY. Mutation 2/2 detected. 39 V4 capability entries recorded.
+- Stateful S1–S3 and Dynamic D1, D3, D5, D6 PASS; D2 (1.12.0 → 1.10.1) and D4
+  (main → 1.12.0) FAIL_COMPATIBILITY, attributed (S8-F11, S8-F10).
+- Harness defects fixed: RL-0082 (helper JSON), RL-0083 (layout observation), RL-0084
+  (Parquet and root manifests unreadable by the observer), RL-0085 (root causes lost),
+  RL-0086 (non-atomic helper), RL-0087 (order-dependent root cleanup), RL-0088 (no case
+  id for admitted main-lane stateful tests).
+- Operator error: one concurrent pair of cases on one stack; both marked invalid and rerun.
+
+**Not run:** the complete V4 suites (Phase 5), retained / multi-actor lanes at V4,
+servers 1.10.2 / 1.11.0 at V4, STATUS.md and the aggregate report (Step 10).
+
+**Next:** Step 9, the final harness reliability and failure-attribution audit
+(`final-audit` session). Inputs from this step: S8-F7 (multi-commit reconciliation),
+same-stack isolation (operator error above), S8-F5 (V4 fixture for removing operations).

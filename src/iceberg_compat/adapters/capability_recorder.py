@@ -145,6 +145,8 @@ def record_run(repo: Path, artifacts: Path, run_id: str, *, write: bool = True) 
                             "output)")
     operations = json.loads((repo / "spec/phase1/operations.json").read_text())
     category = {o["operation_id"]: o["category"] for o in operations}
+    from ..planner import v4_variants  # V4-R03 variants are recorded in their family file
+    category.update(v4_variants.categories(repo))
     try:
         capability.load(repo)  # the existing files must be valid before anything is added
     except capability.CapabilityFileError as exc:

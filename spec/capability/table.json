@@ -18,6 +18,24 @@
   "entries": [
     {
       "key": {
+        "operation_id": "TABLE.create_empty",
+        "client": "main-3c9c63e64aea",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.create_empty(format_version=4) on client main-3c9c63e64aea x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s8-atomic-s1120-c/execution/atomic_AT.44e1dbde4d38eba8d2a1.json",
+        "result_sha256": "2cab0206264a5be9c87d5664d36847a96366551af110181aa7e31fce67257d38",
+        "candidate_id": "AT.44e1dbde4d38eba8d2a1",
+        "case_id": "CASE.AT.44e1dbde4d38eba8d2a1.479fc2bfd961",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "TABLE.drop",
         "client": "1.12.0",
         "server": "1.12.0",
