@@ -12,7 +12,12 @@
     "run-s8-s1120-dynamic",
     "run-s8-s1120-d5-dynamic",
     "run-s8-smain-stateful",
-    "run-s8-smain-dynamic"
+    "run-s8-smain-dynamic",
+    "run-s8-atomic-s1120-e",
+    "run-s8-atomic-smain-d",
+    "run-s8-s1120-d5b-dynamic",
+    "run-s8-smain-b-stateful",
+    "run-s8-smain-b-dynamic"
   ],
   "cases": {
     "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c@run-s8-atomic-s1120": {
@@ -34,6 +39,46 @@
     "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-c": {
       "classification": "harness_defect",
       "mechanism": "RL-0086: geo-append committed the schema change before 1.10.1's Parquet writer refused geometry ('Unsupported type for Parquet: geometry'), so the rejection left a mutation (INCONCLUSIVE_COMMIT). Helper v6 uses one transaction; rerun."
+    },
+    "DY.5a5d37a861d6fb93eb15@run-s8-s1120-dynamic": {
+      "classification": "confirmed_mechanism",
+      "is_compatibility_failure": true,
+      "mechanism": "S8-F11: after client 1.12.0 wrote at V4 (Parquet leaf manifests), the rolled-back client 1.10.1 cannot read the table: 'UnsupportedOperationException: Custom types are not yet supported', thrown by 1.10.1's Parquet$ReadBuilder.setRootType/setCustomType (javap), which manifest reading needs; 1.12.0's builder has no such limit. A safe failure (no mutation), graded FAIL_COMPATIBILITY by the shared rule because READ.scan is measured SUPPORTED for 1.10.1 x 1.12.0 on a 1.10.1-written V4 table."
+    },
+    "DY.a89aaf58a85a38e4fb4f@run-s8-smain-dynamic": {
+      "classification": "confirmed_mechanism",
+      "is_compatibility_failure": true,
+      "mechanism": "S8-F10: after frozen main wrote at V4, the rolled-back client 1.12.0 cannot even parse the table's snapshot: 'IllegalArgumentException: Cannot parse missing list: manifests' (a main V4 snapshot has root-manifest, no manifest list). Safe failure. Corrects V4-R01 V4-F04: 1.12.0's V4 reader classes exist, but its SnapshotParser rejects a main snapshot before any of them is reached."
+    },
+    "DY.fc435b47c97096fd46e1@run-s8-smain-dynamic": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "DY.13d4b3c7fc64aca921df@run-s8-smain-dynamic": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain-b": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0087: the root's DROP of the previous case's main-written table failed in the client under test (1.12.0 cannot load it). Rerun after the harness-side cleanup."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain-c": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0085 (incomplete first fix): the fixture failure reason still lost the root cause. Rerun in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-d": {
+      "classification": "harness_defect",
+      "invalid": true,
+      "mechanism": "INVALID (campaign operator error): this case ran concurrently with another case on the same stack and table wg.t (s8: atomic geo case finished 16:43:10, dynamic D5 16:43:24), so each saw the other's commits (FAIL_UNSAFE_REJECTION / FAIL_CORRECTNESS are contamination, not Iceberg results). Rerun sequentially (run-s8-atomic-s1120-e, run-s8-s1120-d5b). Isolation within one stack depends on strict sequencing: input for the Step 9 audit (Phase 4.5 P05)."
+    },
+    "DY.bd332d766a7a41124347@run-s8-s1120-d5-dynamic": {
+      "classification": "harness_defect",
+      "invalid": true,
+      "mechanism": "INVALID (campaign operator error): this case ran concurrently with another case on the same stack and table wg.t (s8: atomic geo case finished 16:43:10, dynamic D5 16:43:24), so each saw the other's commits (FAIL_UNSAFE_REJECTION / FAIL_CORRECTNESS are contamination, not Iceberg results). Rerun sequentially (run-s8-atomic-s1120-e, run-s8-s1120-d5b). Isolation within one stack depends on strict sequencing: input for the Step 9 audit (Phase 4.5 P05)."
     }
   },
   "findings": [
@@ -157,6 +202,34 @@
         "run-s8-atomic-smain-b CASE.AT.ce4a6d59166ff21040f8.3a30e8909540 (observer reads the root tree, RL-0084)"
       ],
       "is_compatibility_failure": false
+    },
+    {
+      "id": "S8-F10",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F04",
+        "V4-F05"
+      ],
+      "statement": "A V4 table written by frozen main is unusable by stable 1.12.0 clients: its SnapshotParser rejects a main V4 snapshot ('Cannot parse missing list: manifests'), so 1.12.0 can neither read it (dynamic client rollback main -> 1.12.0, FAIL_COMPATIBILITY) nor DROP it. The same parser fails server-side in S8-F1.",
+      "evidence": [
+        "run-s8-smain-dynamic DY.a89aaf58a85a38e4fb4f",
+        "live reproduction on icebergcompat-s8m: 1.12.0 DROP TABLE of a main-written V4 table"
+      ],
+      "is_compatibility_failure": "yes, measured between the frozen main build and a stable release at the draft format; a safe failure (no mutation, no wrong data)",
+      "corrects": "V4-R01 V4-F04 harness_relevance ('a table written by pinned main and read by client 1.12.0 is the only Spark-reachable way to exercise this reader'): the reader is never reached"
+    },
+    {
+      "id": "S8-F11",
+      "classification": "confirmed_mechanism",
+      "features": [
+        "V4-F14"
+      ],
+      "statement": "A V4 table written by stable 1.12.0 (Parquet leaf manifests) is unreadable by stable 1.10.1 ('Custom types are not yet supported' from 1.10.1's Parquet read builder): a client rollback 1.12.0 -> 1.10.1 at V4 breaks reads. Two stable releases that both accept format 4 are not read-compatible at it. Explains Phase 3's unexplained BLOCKED V4.CLIENT_ROLLBACK.s1.12.0.1.12.0_to_1.10.1.",
+      "evidence": [
+        "run-s8-s1120-dynamic DY.5a5d37a861d6fb93eb15",
+        "javap: Parquet$ReadBuilder.setRootType/setCustomType in 1.10.1 throw; absent in 1.12.0"
+      ],
+      "is_compatibility_failure": "yes, measured between stable releases at the draft format; safe failure"
     }
   ]
 }

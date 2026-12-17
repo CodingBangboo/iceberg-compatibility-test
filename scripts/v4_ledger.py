@@ -176,6 +176,8 @@ def executed(runs: list[str], annotations: dict) -> list[dict]:
                 "classification": klass,
                 "mechanism": note.get("mechanism"),
                 "is_compatibility_failure": note.get("is_compatibility_failure", False),
+                # Contaminated or otherwise invalid runs stay listed, never counted.
+                "invalid": bool(note.get("invalid")),
                 "result": {"path": str(path.relative_to(_artifacts().parent))
                            if _artifacts().parent in path.parents else str(path),
                            "sha256": _sha(path)},
@@ -187,7 +189,10 @@ def build(runs: list[str]) -> dict:
     annotations = json.loads(ANNOTATIONS.read_text()) if ANNOTATIONS.exists() else {"cases": {}}
     rows = executed(runs, annotations.get("cases") or {})
     counts: dict = {"by_verdict": {}, "by_classification": {}, "by_cell_kind": {}}
+    counts["invalid_excluded"] = sum(1 for r in rows if r["invalid"])
     for r in rows:
+        if r["invalid"]:
+            continue
         kind = (f"{'main' if str(r['client']).startswith('main-') else 'stable'}/"
                 f"{'main' if str(r['server']).startswith('main-') else 'stable'}")
         for key, value in (("by_verdict", r["verdict"]), ("by_classification", r["classification"]),
