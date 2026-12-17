@@ -1252,6 +1252,124 @@ def cmd_controls(args: argparse.Namespace) -> int:
     return EXIT_OK if evidence["passed"] else EXIT_BLOCKED
 
 
+ATOMIC_SUMMARY = REPO / "reports" / "atomic_suite.json"
+
+
+def _atomic_context(args: argparse.Namespace):
+    from .planner import atomic_suite
+
+    inputs = planner.load_inputs(REPO)
+    return atomic_suite, atomic_suite.build_context(
+        REPO, inputs, atomic_suite.Settings(capability_policy=args.capability_policy))
+
+
+def _measured_operations() -> set[str]:
+    measured = set()
+    for path in sorted((REPO / "spec" / "capability").glob("*.json")):
+        for entry in json.loads(path.read_text()).get("entries") or []:
+            if (entry.get("evidence") or {}).get("basis") == "measured":
+                measured.add(entry["key"]["operation_id"])
+    return measured
+
+
+#: Keys of the committed summary that `atomic-suite verify` compares. The generator
+#: block also records the spec revision at generation time, which a later freeze of an
+#: unrelated spec file changes without changing a single obligation.
+ATOMIC_COMPARED = ("sha256", "lines", "summary", "census", "bindings")
+
+
+def cmd_atomic_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 5 (P4-03): generate, verify, select or run the Atomic suite."""
+    atomic_suite, ctx = _atomic_context(args)
+    if args.action == "generate":
+        run_id = args.run_id or _run_id()
+        out_dir = REPO / "artifacts" / run_id / "atomic"
+        manifest = args.output or out_dir / "atomic-manifest.jsonl"
+        freeze_path = REPO / "spec" / "reconciliation" / "spec-freeze.json"
+        freeze = json.loads(freeze_path.read_text()) if freeze_path.exists() else {}
+        freeze = {"revision": freeze.get("revision"), "sha256": freeze.get("spec_sha256")}
+        summary = atomic_suite.write_manifest(ctx, manifest, spec_freeze=freeze)
+        summary["generator"]["regenerate"] = (
+            "iceberg-compat atomic-suite generate --capability-policy "
+            f"{args.capability_policy}")
+        (manifest.parent / "atomic-summary.json").write_text(
+            json.dumps(summary, indent=2, sort_keys=True) + "\n")
+        if args.write_summary:
+            ATOMIC_SUMMARY.parent.mkdir(parents=True, exist_ok=True)
+            ATOMIC_SUMMARY.write_text(json.dumps(summary, indent=2, sort_keys=True) + "\n")
+        s = summary["summary"]
+        print("atomic suite (planning only; nothing executed)")
+        print(f"  obligations {summary['lines']}  sha256 {summary['sha256']}")
+        for lane, counts in s["by_lane"].items():
+            print(f"  {lane:18} total {counts['total']:6}  admitted {counts['admitted']:6}  "
+                  f"{counts['by_status']}")
+        print(f"  by_initial_format {s['by_initial_format']}")
+        print(f"  operations registered {s['operations_registered']}, admitted in the "
+              f"adopted lane {s['operations_admitted_in_adopted_lane']}")
+        print(f"  wrote {manifest}")
+        if args.write_summary:
+            print(f"  wrote {ATOMIC_SUMMARY}")
+        return EXIT_OK
+
+    if args.action == "verify":
+        committed = json.loads((args.summary or ATOMIC_SUMMARY).read_text())
+        digest, lines = atomic_suite.checksum(ctx)
+        ok = digest == committed["sha256"] and lines == committed["lines"]
+        print(f"  regenerated {lines} obligations sha256 {digest}")
+        print(f"  committed   {committed['lines']} obligations sha256 {committed['sha256']}")
+        print(f"  => {'IDENTICAL' if ok else 'DIFFERS: regenerate the summary'}")
+        return EXIT_OK if ok else EXIT_VALIDATION
+
+    records = list(atomic_suite.read_manifest(args.manifest))
+    if args.action == "select" or args.representative:
+        clients = tuple(args.client) if args.client else ("1.12.0", "1.10.1")
+        selected = atomic_suite.representative_selection(
+            records, seed=args.seed, server=args.server, clients=clients,
+            formats=tuple(args.formats), measured_ops=_measured_operations())
+    else:
+        wanted = set(args.case_id or ())
+        selected = [r for r in records if r["case_id"] in wanted]
+        missing = wanted - {r["case_id"] for r in selected}
+        if missing:
+            print(f"not in the manifest (or not admitted): {sorted(missing)}", file=sys.stderr)
+            return EXIT_USAGE
+    if args.action == "select":
+        for r in selected:
+            fmt = "N/A" if r["initial_format"] is None else f"V{r['initial_format']}"
+            print(f"{r['case_id']}  {r['client']} x {r['server']} {fmt:3} "
+                  f"{r['operation_id']} {r['binding']}  [{r['status']}]")
+        return EXIT_OK
+
+    from .runner import atomic_run
+
+    wrong = [r["case_id"] for r in selected if r["server"] != args.server]
+    if wrong:
+        print(f"cases for another server release than the stack's {args.server}: {wrong}",
+              file=sys.stderr)
+        return EXIT_USAGE
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    payloads = atomic_run.run_records(
+        REPO, selected, project=args.project, rest_url=args.rest_url,
+        jars_dir=args.jars_dir, out_dir=out_dir, capability_policy=args.capability_policy,
+        mutate=args.mutate)
+    (out_dir.parent / "atomic-run.json").write_text(json.dumps({
+        "manifest": str(args.manifest), "selection_seed": args.seed,
+        "representative": bool(args.representative), "mutation_test": bool(args.mutate),
+        "cases": [{"case_id": p["case_id"], "operation": p["workload"],
+                   "client": p["client"], "server": p["server"],
+                   "initial_format": p["manifest_record"]["initial_format"],
+                   "planned_status": p["manifest_record"]["status"],
+                   "verdict": p["verdict"]} for p in payloads],
+    }, indent=2, sort_keys=True) + "\n")
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} cases detected the wrong expectation")
+        return EXIT_OK if detected else EXIT_VALIDATION
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1395,6 +1513,38 @@ def build_parser() -> argparse.ArgumentParser:
              "measured spec/capability entry; the policy from Step 5)",
     )
     execute_cmd.set_defaults(func=cmd_execute)
+
+    atomic_cmd = sub.add_parser(
+        "atomic-suite",
+        help="Phase 4 Step 5: generate / verify / select / run the full Atomic suite",
+    )
+    atomic_cmd.add_argument("action", choices=["generate", "verify", "select", "run"])
+    atomic_cmd.add_argument(
+        "--capability-policy", choices=sorted(capability_files.POLICIES), default="measured",
+        help="D11: the suites are generated under 'measured' (atomic cases are capability "
+             "probes under either policy)")
+    atomic_cmd.add_argument("--run-id", default=None)
+    atomic_cmd.add_argument("--output", type=Path, default=None, help="manifest JSONL path")
+    atomic_cmd.add_argument("--write-summary", action="store_true",
+                            help="also write the committed summary reports/atomic_suite.json")
+    atomic_cmd.add_argument("--summary", type=Path, default=None,
+                            help="summary to verify against (default: the committed one)")
+    atomic_cmd.add_argument("--manifest", type=Path, default=None,
+                            help="manifest JSONL to select or run from")
+    atomic_cmd.add_argument("--case-id", action="append", default=None)
+    atomic_cmd.add_argument("--representative", action="store_true",
+                            help="run the deterministic representative selection")
+    atomic_cmd.add_argument("--seed", default="phase4-step5")
+    atomic_cmd.add_argument("--server", default="1.12.0",
+                            help="server release of the running stack")
+    atomic_cmd.add_argument("--client", action="append", default=None,
+                            help="client release(s) for the selection (repeatable)")
+    atomic_cmd.add_argument("--formats", type=int, nargs="+", default=[1, 2, 3])
+    atomic_cmd.add_argument("--project", default="icebergcompat")
+    atomic_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    atomic_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    atomic_cmd.add_argument("--mutate", action="store_true")
+    atomic_cmd.set_defaults(func=cmd_atomic_suite)
 
     record_cmd = sub.add_parser(
         "capability-record",

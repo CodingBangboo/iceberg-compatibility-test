@@ -98,6 +98,10 @@ class ConfigDefaults(CatOp):
     did. A client that predates the property (1.10.1) always sends ``%1F``.
     """
 
+    #: Catalog configuration / listing: the requested table format does not reach it
+    #: (its tables are created with the server default). Atomic suite: format N/A.
+    format_independent = True
+
     NS = "p4e_cfg"
     CHILD = "n1"
     CLIENT_CONF = ["--conf", f"spark.sql.catalog.{spark.CATALOG}.namespace-separator=%1F"]
@@ -212,6 +216,10 @@ class EndpointDiscovery(CatOp):
 
 class Pagination(CatOp):
     """SHOW TABLES with ``rest-page-size=2`` over 5 tables: no missing or duplicate id."""
+
+    #: Catalog configuration / listing: the requested table format does not reach it
+    #: (its tables are created with the server default). Atomic suite: format N/A.
+    format_independent = True
 
     NS = "p4e_page"
     CONF = ["--conf", f"spark.sql.catalog.{spark.CATALOG}.rest-page-size={PAGE_SIZE}"]
