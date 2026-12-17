@@ -1366,6 +1366,208 @@
       ],
       "verification_test": "tests/unit/test_step5_validation_fixes.py::test_table_list_expectation_excludes_views",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0058",
+      "classification": "approved decision",
+      "record_ids": [
+        "SCHEMA.add_nested",
+        "SCHEMA.add_array_element_field",
+        "SCHEMA.add_map_value_field",
+        "SCHEMA.drop_nested",
+        "SCHEMA.rename_nested",
+        "TYPE.nested_null",
+        "SCHEMA.identifier_composite",
+        "SCHEMA.identifier_float",
+        "FORMAT.v3_default_read",
+        "FORMAT.v3_default_write",
+        "FORMAT.v3_row_lineage",
+        "FORMAT.v3_unknown",
+        "TYPE.uuid",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_nested.py",
+        "src/iceberg_compat/adapters/families/_v3.py",
+        "infra/fixture-helper/FixtureHelper.java",
+        "spec/reconciliation/batches/batch-b-dispositions.json",
+        "spec/expected_rejections/schema.json"
+      ],
+      "prior_claim": "Step 4 dispositions: the nested fixture had no recipe; the identifier fixtures needed columns the base fixture lacks; four V3 features and UUID were UNKNOWN or unproducible through Spark SQL.",
+      "current_evidence_or_decision": "D20 (user, 2026-12-16): close every Step 5 implementation gap that is technically feasible. The blockers were in the harness: the row oracle compares nested values since RL-B-007, an auxiliary table can carry the inventory fixture's exact columns, and the pinned Java fixture helper can add uuid/unknown columns through the Iceberg API of the release under test (Types.UUIDType / Types.UnknownType exist in all five client builds, checked in the attested jars).",
+      "resolution": "13 adapters. The V3 features and UUID are probes with no prior claim (D13); SCHEMA.identifier_float is a safe negative with ER-SCHEMA-007, registered pre-observation from Schema.validateIdentifierField (lines 172-175 / 178-181 from the compiled LineNumberTable). The five dispositions left are client-inexpressible types, a KMS, and a transform with no Spark syntax.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0059",
+      "classification": "factual correction",
+      "record_ids": [
+        "DELETE.position_read",
+        "DELETE.position_sequence",
+        "D20"
+      ],
+      "source_paths": [
+        "spec/capability/delete.json",
+        "src/iceberg_compat/adapters/families/delete.py"
+      ],
+      "prior_claim": "V3 cells BLOCKED_FIXTURE: no producer writes the position-delete fixture on a V3 table; inherited position deletes were called a FORMAT-path fixture.",
+      "current_evidence_or_decision": "The Iceberg spec forbids ADDING position delete files to a V3 table but V3 readers must apply existing ones. A V2 table with a real position delete, explicitly upgraded to V3, is a spec-valid V3 fixture.",
+      "resolution": "The V3 cell's binding is inherited_from=2: the fixture rebuilds the base root at V2, writes a Spark merge-on-read position delete (strict representation check), upgrades to V3 and checks the UUID and the delete file survive. The two BLOCKED_FIXTURE capability entries are removed. Atomic format cells mean the format at the operation; fixture production, including an explicit upgrade, is recorded in the binding and the export.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0060",
+      "classification": "harness defect",
+      "record_ids": [
+        "PART.create_identity",
+        "PART.create_year",
+        "PART.create_month",
+        "PART.create_day",
+        "PART.create_hour",
+        "PART.create_bucket",
+        "PART.create_truncate",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/part.py"
+      ],
+      "prior_claim": "PART.create_* structural precondition: 'adopted formats only (V1-V3); V4 is the experimental lane' (NOT_APPLICABLE at V4).",
+      "current_evidence_or_decision": "V4 is a reporting lane, not an applicability rule; the restriction made 175 V4 obligations untestable.",
+      "resolution": "Removed. V4 cells are tests in the experimental_v4 lane, admitted or blocked by capability evidence like every other V4 cell.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0061",
+      "classification": "harness defect",
+      "record_ids": [
+        "P4-03",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/atomic_suite.py",
+        "src/iceberg_compat/planner/export.py"
+      ],
+      "prior_claim": "atomic_suite.materialize refused every non-admitted manifest line: a blocked test could not be rebuilt or exported.",
+      "current_evidence_or_decision": "D20: missing evidence blocks execution admission, not test implementation; blocked but fully specified tests must stay materializable and exportable.",
+      "resolution": "specify() rebuilds any test regardless of admission; materialize() = specify() + admission (NotAdmitted); export_record() writes the standalone test (plan-export/1). Obligations with no test raise NoTest and export their reason.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0062",
+      "classification": "harness defect",
+      "record_ids": [
+        "D11",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/capability.py",
+        "src/iceberg_compat/planner/admission.py",
+        "src/iceberg_compat/planner/plan.py"
+      ],
+      "prior_claim": "Under the measured tier a documented claim without a measured record became the generic BLOCKED_CAPABILITY_UNKNOWN and blocked the suffix: only the first missing operation of a plan was named.",
+      "current_evidence_or_decision": "D20 agreed items 1-3 (user, 2026-12-16).",
+      "resolution": "capability.resolve marks such decisions pending_measurement; admission records BLOCKED_PENDING_ATOMIC_EVIDENCE, keeps modelling the success path and lists every pending key; plans blocked by nothing else get status BLOCKED_PENDING_ATOMIC_EVIDENCE with the atomic candidate IDs that would unblock each key; `iceberg-compat revalidate` / `atomic-suite revalidate` re-decide admission under current evidence and refuse a changed candidate set.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_capability_wiring.py::test_measured_tier_blocks_and_never_turns_unknown_into_expected_negative",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0063",
+      "classification": "approved decision",
+      "record_ids": [
+        "P4-03",
+        "Step 4 open item: declared-parameter map",
+        "D20"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/parameter_map.py",
+        "spec/reconciliation/parameter_map.json",
+        "spec/expected_rejections/format.json",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "Every adapter declared one atomic binding (binding axis width 1), accepted as a limitation.",
+      "current_evidence_or_decision": "D20: resolve the parameter map against the approved specification; do not assume one binding per operation. The spec puts most meaningful values into variant IDs; the remaining spec-grounded axes are source types of partition transforms (Appendix B, verified against the spec's test vectors), downgrade targets (adjacent and skip), sort direction x null order, and add_bucket's source type.",
+      "resolution": "Every parameter key is classified (8 classes, none unclassified) with the record generated from the live adapters; 10 domain axes expanded. Expected-rejection entries may be scoped to a binding (scope.args), most specific wins: ER-FORMAT-003 covers the V3 -> V1 skip downgrade.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0064",
+      "classification": "harness defect",
+      "record_ids": [
+        "fixture helper"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/fixture_helper.py"
+      ],
+      "prior_claim": "The helper's compiled classes were cached per release only.",
+      "current_evidence_or_decision": "A changed helper source (new add-column command) would have reused stale classes without it.",
+      "resolution": "The cache is keyed on the source sha256 as well.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0065",
+      "classification": "harness defect",
+      "record_ids": [
+        "unit test runs in side worktrees"
+      ],
+      "source_paths": [
+        "tests/unit/test_d20_step5.py"
+      ],
+      "prior_claim": "A full non-slow pytest run in a side worktree tests that worktree's code.",
+      "current_evidence_or_decision": "MEASURED (D20 work): the shared venv's editable install points at the main checkout's src/, so pytest in a worktree imported ai_main's package; the first D20 run reported 748 passed while the branch had 10 failures.",
+      "resolution": "Worktree runs use PYTHONPATH=src and confirm iceberg_compat.__file__. Results quoted for this branch come from such runs only.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py::test_tests_import_this_checkout",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0066",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "META.position_deletes",
+        "META.files",
+        "META.all_delete_files",
+        "MAINT.rewrite_position_deletes",
+        "MAINT.rewrite_position_filter"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_history.py",
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+      ],
+      "prior_claim": "Their position_deleted fixture is produced by a Spark merge-on-read delete and validated as 'one position delete recorded (file or DV)'.",
+      "current_evidence_or_decision": "At V3 that producer writes a deletion vector, so the V3 cells of these operations exercise DVs under the position_deleted fixture name. Found by the D20 audit; not introduced by it.",
+      "resolution": "Open: either take the inherited V2 -> V3 fixture (RL-0059) at V3, or rename the V3 cell's fixture to dv_deleted and say so. Until then the deviation is listed here and in the completeness report.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0067",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "PART.create_identity"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/parameter_map.py"
+      ],
+      "prior_claim": "Identity partitioning is a domain axis over source types.",
+      "current_evidence_or_decision": "The identity partition path of a timestamp/timestamptz source is not modelled (its human string is not derived here), so those two source types are not generated.",
+      "resolution": "Open: model Identity.toHumanString for timestamps from the pinned sources, then add the two bindings.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_d20_step5.py",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {

@@ -232,18 +232,6 @@
       "category": "DELETE",
       "measured_supported_cells": 1,
       "operation_id": "DELETE.position_read",
-      "recorded_capability_limits": [
-        {
-          "capability": "BLOCKED_FIXTURE",
-          "key": {
-            "client": null,
-            "operation_id": "DELETE.position_read",
-            "server": null,
-            "table_format": 3
-          },
-          "reason": "A V3 table cannot receive NEW position delete files (deletion vectors replace them), so no producer available to this harness writes the position-delete fixture on a table created at V3: Spark's merge-on-read delete writes a DV, and the pinned Java fixture helper writes only equality deletes. Inherited position deletes (V2 -> V3 upgrade) are a FORMAT-path fixture, not an initial-V3 one."
-        }
-      ],
       "status": "ADAPTER"
     },
     {
@@ -251,18 +239,6 @@
       "category": "DELETE",
       "measured_supported_cells": 1,
       "operation_id": "DELETE.position_sequence",
-      "recorded_capability_limits": [
-        {
-          "capability": "BLOCKED_FIXTURE",
-          "key": {
-            "client": null,
-            "operation_id": "DELETE.position_sequence",
-            "server": null,
-            "table_format": 3
-          },
-          "reason": "A V3 table cannot receive NEW position delete files (deletion vectors replace them), so no producer available to this harness writes the position-delete fixture on a table created at V3: Spark's merge-on-read delete writes a DV, and the pinned Java fixture helper writes only equality deletes. Inherited position deletes (V2 -> V3 upgrade) are a FORMAT-path fixture, not an initial-V3 one."
-        }
-      ],
       "status": "ADAPTER"
     },
     {
@@ -303,7 +279,7 @@
       "batch": "B",
       "category": "FORMAT",
       "operation_id": "FORMAT.format_downgrade",
-      "registered_expected_rejections": 2,
+      "registered_expected_rejections": 3,
       "status": "ADAPTER"
     },
     {
@@ -2292,7 +2268,7 @@
     }
   ],
   "operations_with_measured_evidence": 71,
-  "registered_expected_rejection_entries": 36,
+  "registered_expected_rejection_entries": 37,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",
     "NO_ADAPTER is unfinished work, never a blocker.",

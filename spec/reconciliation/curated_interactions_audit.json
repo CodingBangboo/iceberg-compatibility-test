@@ -14,7 +14,7 @@
     "LANE_REQUIRED": 8,
     "MODEL_CONTRACT": 1,
     "NOT_APPLICABLE": 1,
-    "NO_ADAPTER": 2
+    "NO_ADAPTER": 1
   },
   "dispositions": {
     "COMPILED": 5,
@@ -73,13 +73,6 @@
     {
       "blockers": [
         {
-          "class": "NO_ADAPTER",
-          "detail": "adapter not implemented in Phase 3",
-          "operations": [
-            "SCHEMA.rename_nested"
-          ]
-        },
-        {
           "class": "FIXTURE_NOT_MODELLED",
           "detail": "fixture 'nested' has no recipe in the state model (modelled: ['base', 'empty']); compiling from the base root would not exercise the declared intent",
           "fixture_id": "nested"
@@ -98,7 +91,6 @@
       "intent_review": "Declared fixture + history + target express the rationale once the listed blockers are removed; transition placement comes from the dynamic planner.",
       "interaction_id": "INT.nested_rename",
       "owners": [
-        "Batch B (SCHEMA)",
         "Step 6: fixture recipe in the state model"
       ],
       "phase3_compiled": false,

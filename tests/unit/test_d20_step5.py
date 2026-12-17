@@ -48,6 +48,16 @@ def _one(records, op, fmt, **binding):
     raise AssertionError(f"no record {op} V{fmt} {binding}")
 
 
+def test_tests_import_this_checkout():
+    """RL-0065: the shared venv's editable install points at the main checkout; a test
+    run in a side worktree without PYTHONPATH=src would silently test other code."""
+    import iceberg_compat
+
+    assert Path(iceberg_compat.__file__).resolve().is_relative_to((REPO / "src").resolve()), (
+        f"iceberg_compat imported from {iceberg_compat.__file__}, not {REPO / 'src'}: "
+        "run with PYTHONPATH=src")
+
+
 # --- Iceberg spec Appendix B: the hash the bucket oracle computes -------------------
 
 @pytest.mark.parametrize("value,expected", [
