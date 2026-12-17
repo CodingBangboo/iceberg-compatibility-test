@@ -359,3 +359,18 @@ def test_main_root_manifest_rows_project_to_live_files():
     assert list(mp.live_data(obs)) == ["n/t/data/00000-2-a.parquet"]
     assert not mp._is_manifest_location(row["location"])
     assert mp._is_manifest_location("s3://warehouse/n/t/metadata/leaf-1.parquet")
+
+
+def test_v4_f02_rejection_is_expected_where_the_release_puts_the_check():
+    """Main client: client-local (ER-FORMAT-V4-001). Stable client through a main server:
+    server-side 400 (ER-FORMAT-V4-002). Stable/stable: no V4-F02 check exists, nothing
+    is expected (measured: accepted)."""
+    registry = er.load(REPO)
+    op = "FORMAT.v4_snapshot_timestamp_behind"
+    assert registry.find(client=MAIN, server="1.12.0", operation=op, table_format=4).id == "ER-FORMAT-V4-001"
+    assert registry.find(client=MAIN, server=MAIN, operation=op, table_format=4).id == "ER-FORMAT-V4-001"
+    server_side = registry.find(client="1.10.1", server=MAIN, operation=op, table_format=4)
+    assert server_side.id == "ER-FORMAT-V4-002"
+    assert server_side.exception == "org.apache.iceberg.exceptions.BadRequestException"
+    assert server_side.registered["origin"] == "post_observation"
+    assert registry.find(client="1.12.0", server="1.12.0", operation=op, table_format=4) is None
