@@ -261,12 +261,15 @@ class Pagination(CatOp):
 
     def run_surface(self, ctx, state, args, statements, jars, prepared=None) -> SurfaceResult:
         run = sp.run_sql(ctx, jars, statements, extra_conf=self.CONF)
-        return SurfaceResult(run.returncode, run.stdout, run.stderr, [],
-                             {"rows": sp.text_rows(run.stdout)})
+        # Every non-empty stdout line: SHOW TABLES rows are bare names, without a tab.
+        rows = [line.split("\t") for line in run.stdout.splitlines() if line.strip()]
+        return SurfaceResult(run.returncode, run.stdout, run.stderr, [], {"rows": rows})
 
     def verify_success(self, ctx, state, args, run, jars, prepared=None, mutate=False) -> dict:
-        listed = [row[1] for row in (getattr(run, "evidence", {}) or {}).get("rows") or []
-                  if len(row) >= 2 and row[0] == self.NS]
+        # spark-sql prints SHOW TABLES as bare names (RL-0051); see show_tables_names.
+        from .table import show_tables_names
+        listed = show_tables_names((getattr(run, "evidence", {}) or {}).get("rows") or [],
+                                   self.NS)
         expected = sp.catalog_names(ctx, self.NS).get("tables") or []
         if mutate:
             expected = expected + ["p4e_phantom"]

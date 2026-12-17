@@ -220,3 +220,19 @@ def test_recipes_agree_with_batch_b_driver():
             assert case_args == recipe.args, op
         if recipe.formats is not None:
             assert tuple(case["formats"]) == recipe.formats, op
+
+
+def test_fixture_format_floor_cells_are_not_applicable(records):
+    """RL-0052: a cell below its fixture's format floor is not a rejection test."""
+    fixtures = json.loads((REPO / "spec" / "phase1" / "fixtures.json").read_text())
+    for fixture, basis in A.FIXTURE_FLOOR_BASIS.items():
+        assert basis in fixtures[fixture], fixture
+    by = {(r["operation_id"], r["initial_format"]): r for r in records
+          if r["client"] == r["server"] == "1.12.0"}
+    for op, fmt in (("DELETE.deletion_vector", 2), ("DELETE.position_read", 1),
+                    ("MAINT.rewrite_position_deletes", 1), ("FORMAT.v3_geo", 2)):
+        assert by[(op, fmt)]["status"] == A.S_NOT_APPLICABLE, op
+    assert by[("DELETE.deletion_vector", 3)]["status"] in A.ADMITTED_STATUSES
+    # Genuine format-floor negatives on a producible fixture are kept.
+    for op in ("DELETE.row_mor", "UPDATE.mor", "MERGE.mor"):
+        assert by[(op, 1)]["status"] == A.S_NEGATIVE, op

@@ -73,6 +73,25 @@ SCOPE_FORMAT_INDEPENDENT = "format_independent"
 #: coverage.
 FIXTURE_FORMAT_FOR_FORMAT_INDEPENDENT = 2
 
+#: Inventory fixtures that cannot exist below a table format, from their definitions in
+#: ``spec/phase1/fixtures.json`` (quoted in `FIXTURE_FLOOR_BASIS`). An atomic cell below
+#: its operation's fixture floor is NOT_APPLICABLE: the precondition cannot be
+#: produced, so the cell is neither a support test nor a rejection test (RL-0052). A
+#: format-floor negative whose fixture CAN exist (a merge-on-read DELETE, UPDATE or
+#: MERGE attempted on a V1 ``base`` table) stays an expected-negative obligation.
+FIXTURE_FORMAT_FLOORS = {
+    "position_deleted": 2, "equality_deleted": 2, "mixed_deleted": 2,
+    "dangling_deleted": 2, "dv_deleted": 3, "v3": 3,
+}
+FIXTURE_FLOOR_BASIS = {
+    "position_deleted": "base format 2+",
+    "equality_deleted": "base format 2",
+    "mixed_deleted": "position_deleted plus",
+    "dangling_deleted": "position_deleted then",
+    "dv_deleted": "v3;",
+    "v3": "base format 3",
+}
+
 # Obligation statuses (planning only; runtime verdicts stay in correctness_verdicts).
 S_ADMITTED = "ADMITTED"
 S_PROBE = "ADMITTED_AS_PROBE"
@@ -265,6 +284,16 @@ def _templates(ctx: Context, operation_id: str, table_format: int | None) -> lis
     def refused(status: str, reason: str, source: str = "") -> list[Template]:
         return [Template(binding_index=0, bindings_total=0,
                          refusal=(status, reason, source), **common)]
+
+    fixture_id = ctx.inventory_fixtures.get(operation_id)
+    floor = FIXTURE_FORMAT_FLOORS.get(fixture_id)
+    if floor is not None and table_format is not None and table_format < floor:
+        return refused(
+            S_NOT_APPLICABLE,
+            f"the inventory fixture {fixture_id!r} cannot exist below V{floor} "
+            f"(spec/phase1/fixtures.json: {FIXTURE_FLOOR_BASIS[fixture_id]!r}...); a V"
+            f"{table_format} cell has no producible precondition, so it is neither a "
+            "support nor a rejection test", "spec/phase1/fixtures.json")
 
     adapter = ctx.registry.get(operation_id)
     if adapter is None:

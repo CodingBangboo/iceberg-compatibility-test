@@ -1213,6 +1213,95 @@
       ],
       "verification_test": "tests/unit/test_search_bound.py",
       "status": "OPEN (Step 6 model work)"
+    },
+    {
+      "id": "RL-0051",
+      "classification": "harness defect",
+      "record_ids": [
+        "CAT.pagination",
+        "TABLE.list",
+        "P4-03",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/cat.py",
+        "src/iceberg_compat/adapters/families/table.py"
+      ],
+      "prior_claim": "CAT.pagination and TABLE.list read SHOW TABLES output as tab-separated namespace/tableName/isTemporary rows (unit-tested with that shape; neither had run live).",
+      "current_evidence_or_decision": "MEASURED in Step 5's representative atomic run (run-s5-representative, 1.12.0 x 1.12.0): the spark-sql CLI prints SHOW TABLES as bare table names, one per line (Spark's Hive-style result formatting of ShowTablesExec); stdout was 't0\\nt1\\nt2\\nt3\\nt4\\n' for the five fixture tables, while SHOW VIEWS printed 's5probe\\tv1\\tfalse'. Same on client 1.10.1. CAT.pagination graded FAIL_CORRECTNESS with an empty listing although the fixture validated and the server paginated: an oracle defect, not an Iceberg result.",
+      "resolution": "show_tables_names() reads the bare-name form (and the three-column form, filtered by namespace); CAT.pagination keeps every stdout line. The FAIL_CORRECTNESS record is kept as defect evidence and not relabelled; the case is re-run after the fix.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "artifacts/run-s5-postfix"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0052",
+      "classification": "harness defect",
+      "record_ids": [
+        "P4-03",
+        "DELETE.*",
+        "MAINT.rewrite_position_*",
+        "STREAM.read_*_delete",
+        "FORMAT.v3_*"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/atomic_suite.py",
+        "spec/phase1/fixtures.json"
+      ],
+      "prior_claim": "(first Step 5 manifest) An operation below its inventory format floor was admitted as an expected-negative atomic case, including reads and maintenance whose fixture (delete files, a deletion vector, a V3 table) cannot exist below that format.",
+      "current_evidence_or_decision": "MEASURED: DELETE.deletion_vector at V2 (run-s5-representative) was planned ADMITTED_EXPECTED_NEGATIVE and ended BLOCKED_FIXTURE ('dv written (object storage)' failed: a V2 merge-on-read delete writes a position delete). spec/phase1/fixtures.json defines position_deleted 'base format 2+', equality_deleted 'base format 2', mixed/dangling_deleted on top of position_deleted, dv_deleted 'v3', v3 'base format 3'.",
+      "resolution": "The generator registers a cell below its fixture's format floor as NOT_APPLICABLE with that citation (FIXTURE_FORMAT_FLOORS), before admission and before a disposition. Format-floor negatives on a producible fixture (DELETE.row_mor, UPDATE.mor, MERGE.mor on a V1 base table) stay expected negatives. Per release pair: 16 cells moved from ADMITTED_EXPECTED_NEGATIVE, plus the disposition cells below the floor.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_atomic_suite.py::test_fixture_format_floor_cells_are_not_applicable",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0053",
+      "classification": "factual correction",
+      "record_ids": [
+        "P4-03",
+        "plan --full-atomic"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/atomic_suite.py"
+      ],
+      "prior_claim": "`iceberg-compat plan --full-atomic` 'materialises atomic obligations for the entire inventory (Phase 4 scale)'.",
+      "current_evidence_or_decision": "It registers the Phase 3 execution subset only (2 clients x 2 servers), one binding per operation, every operation multiplied by every table format (namespace operations included), with status REGISTERED/NO_ADAPTER and no admission, fixture or disposition. P4-03 needs all 16 pairs, the frozen-main experimental pairs, N/A for non-table operations, fixtures and bindings, admission, and a deterministic manifest.",
+      "resolution": "New generator planner/atomic_suite.py (`iceberg-compat atomic-suite`), streaming JSONL with SHA-256, summary reports/atomic_suite.json, replay check. plan.generate is unchanged (its atomic block still serves the Phase 3 subset and the WG tests). Non-table operations: BaseAdapter.format_independent, set for NS (14), VIEW except VIEW.query (12), CAT.config_defaults and CAT.pagination.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "docs/phase4/STEP5_ATOMIC.md"
+      ],
+      "verification_test": "tests/unit/test_atomic_suite.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0054",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG.rewrite_path_full",
+        "MIG.rewrite_path_incremental",
+        "MIG.register_table",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "The MIG history fixture (rewrite_path_*, register) writes one data file per commit; its validation requires data files == commits.",
+      "current_evidence_or_decision": "MEASURED in run-s5-representative (client 1.10.1 x server 1.12.0, V1): the two-row VALUES insert was split across two Spark tasks, giving 3 data files for 2 commits; the fixture failed validation and the case was BLOCKED_FIXTURE (correctly not graded). The inserts lacked the COALESCE(1) layout control the session-source path of the same adapter already used.",
+      "resolution": "The history inserts use SELECT /*+ COALESCE(1) */ * FROM VALUES, as the session-source inserts do. The BLOCKED_FIXTURE record is kept; the case is re-run after the fix.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "artifacts/run-s5-postfix"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_mig_history_fixture_controls_its_file_layout",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

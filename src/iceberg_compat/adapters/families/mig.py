@@ -224,7 +224,11 @@ class MigOp(SurfaceAdapter):
                            f"CREATE TABLE {source} ({SCHEMA_SQL}) USING iceberg "
                            f"TBLPROPERTIES ('format-version'='{fmt}')"]
             for batch in SOURCE_BATCHES:
-                statements.append(f"INSERT INTO {source} VALUES {_values(batch)}")
+                # One data file per commit (the validation counts them): without the
+                # hint Spark may split a VALUES insert across tasks (RL-0054, MEASURED:
+                # 3 files for 2 commits in run-s5-representative on client 1.10.1).
+                statements.append(f"INSERT INTO {source} SELECT /*+ COALESCE(1) */ * "
+                                  f"FROM VALUES {_values(batch)} AS v(id, p, v, note)")
         produced = sp.run_sql(ctx, jars, statements, extra_conf=RESOLVING_IO)
         if not produced.ok:
             raise FixtureInvalid(self.operation_id,

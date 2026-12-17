@@ -217,7 +217,26 @@ def _new_location(op, obs):
 
 
 def parse_show_tables(text):
-    return [{"table": cols[1]} for cols in text if len(cols) >= 2]
+    """SHOW TABLES rows. The spark-sql CLI prints only the table name, one per line
+    (Spark's Hive-style result formatting of ShowTablesExec; MEASURED on clients 1.10.1
+    and 1.12.0, Step 5, RL-0051); a namespace/tableName/isTemporary row is also read."""
+    return [{"table": name} for name in show_tables_names(text)]
+
+
+def show_tables_names(rows, namespace: str | None = None) -> list[str]:
+    """Table names from spark-sql ``SHOW TABLES`` output rows (split on tabs).
+
+    A one-column row is a bare table name (the CLI's form). A three-column row is
+    namespace, table, isTemporary; with ``namespace`` given, only its rows count.
+    """
+    names = []
+    for cols in rows:
+        cols = [c.strip() for c in cols]
+        if len(cols) == 1 and cols[0]:
+            names.append(cols[0])
+        elif len(cols) >= 2 and (namespace is None or cols[0] == namespace):
+            names.append(cols[1])
+    return names
 
 
 def _list_expected(op):
