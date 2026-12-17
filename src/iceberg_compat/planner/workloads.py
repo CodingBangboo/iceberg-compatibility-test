@@ -625,6 +625,13 @@ def load_curated(
             # step outside it would be predicted wrongly, so the interaction is
             # retained with the limitation rather than compiled.
             violation = adapter.model_contract(state, args)
+            inherit = getattr(adapter, "inherited_binding", None)
+            if violation and inherit is not None and actions:
+                # Step 6: the history produced the fixture; use it if the adapter
+                # declares that its statements, model and oracles hold on it.
+                alternative = inherit(state, args)
+                if alternative is not None:
+                    args, violation = alternative, adapter.model_contract(state, alternative)
             if violation:
                 failure = {
                     "interaction_id": interaction_id,

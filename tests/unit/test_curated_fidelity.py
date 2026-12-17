@@ -44,6 +44,7 @@ def test_only_faithful_interactions_compile(loaded):
         "INT.compact_delete", "INT.delete_append", "INT.delete_manifest_filter",
         "INT.equality_newer", "INT.failed_merge", "INT.format_v3", "INT.int_promotion",
         "INT.manifest_delete", "INT.mixed_merge", "INT.orphan_after_failure",
+        "INT.partition_merge",
         "INT.purge_new_server", "INT.replace_atomic", "INT.rollback_after_new_write",
         "INT.rollback_snapshot", "INT.schema_drop_readd", "INT.tag_expiration",
         "INT.view_replace"]
@@ -65,6 +66,19 @@ def test_recipe_compiled_interactions_start_with_their_fixture_steps(loaded):
             op for op, _ in recipe.steps]
         assert [a.operation_id for a in w.actions[w.fixture_steps:]] == (
             list(record.get("history") or []) + [record["target_operation_id"]])
+
+
+def test_inherited_fixture_is_only_used_after_the_history_built_it(loaded):
+    """INT.partition_merge: the partitioned recipe plus PART.replace and an append give
+    two spec generations; MERGE.partition_evolved then runs on THAT state (binding
+    fixture=inherited) instead of building its own fixture on an unpartitioned table."""
+    _, workloads, _ = loaded
+    w = next(w for w in workloads if w.origin_ids == ("INT.partition_merge",))
+    assert [a.operation_id for a in w.actions] == [
+        "PART.add_identity", "WRITE.insert_values", "PART.replace", "WRITE.insert_values",
+        "MERGE.partition_evolved"]
+    assert w.actions[-1].arg_dict == {"fixture": "inherited"}
+    assert all(a.arg_dict.get("fixture") != "inherited" for a in w.actions[:-1])
 
 
 def test_in_step_fixtures_only_with_an_empty_history(loaded):

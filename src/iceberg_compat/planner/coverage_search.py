@@ -374,7 +374,8 @@ def coverage_of(histories, operations_universe, root_fixtures=None) -> dict:
     mixes = set()
     for h in histories:
         mixes.update(tuple(sorted((x, y))) for x in h.patterns for y in h.patterns if x < y)
-        ops.update(a.operation_id for a in h.actions)
+        # Step 6: fixture-production steps of a root recipe are never coverage.
+        ops.update(a.operation_id for a in h.actions[getattr(h, "fixture_steps", 0):])
         fam.update(h.family_pairs)
         pairs.update(h.op_pairs)
         for p in h.patterns:

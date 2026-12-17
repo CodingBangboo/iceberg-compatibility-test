@@ -156,6 +156,12 @@ def _pin_digests(lockfile: dict) -> dict:
     return pins
 
 
+#: Step 6: the roots the coverage-guided search starts from (planner/roots.py). ``typed``
+#: is base plus the typed columns, so the TYPE.* and type-promotion adapters, which
+#: bind those columns, have viable states (RL-0050: never explored before).
+SEARCH_ROOTS = ("empty", "base", "typed")
+
+
 def _coverage_pool(
     registry: Registry,
     policy: Policy,
@@ -175,8 +181,15 @@ def _coverage_pool(
     max_histories = (policy.histories_per_selected * max_workloads
                      if max_workloads else policy.max_histories)
     pools: list[list[Workload]] = []
-    for root_fixture, seeded in (("empty", False), ("base", True)):
-        root = initial_state(table_format, seeded=seeded)
+    from . import roots as _roots
+
+    for root_index, root_fixture in enumerate(SEARCH_ROOTS):
+        seeded = _roots.RECIPES[root_fixture].seeded
+        try:
+            root, prefix = _roots.build(root_fixture, table_format, registry)
+        except _roots.RecipeError as exc:
+            ledger.notes.append(f"search root {root_fixture} at V{table_format}: {exc}")
+            continue
         key = (root_fixture, root)
         if memo is not None and key in memo:
             kept, stats, goals = memo[key]
@@ -192,13 +205,17 @@ def _coverage_pool(
         workloads = []
         for index, history in enumerate(kept):
             workloads.append(Workload(
-                actions=history.actions, initial_format=table_format,
+                # Step 6: a recipe root's production steps come first; they carry no
+                # step classes, so they never count as coverage.
+                actions=prefix + history.actions, initial_format=table_format,
                 root_fixture=root_fixture, provenance=("search",),
                 tags=_coverage_tags(registry, history.actions),
-                step_classes=history.step_classes, patterns=history.patterns,
+                step_classes=(frozenset(),) * len(prefix) + history.step_classes,
+                patterns=history.patterns,
                 family_pairs=history.family_pairs, op_pairs=history.op_pairs,
-                # Interleave the two roots so a selection tie alternates between them.
-                rank=2 * index + (1 if seeded else 0),
+                # Interleave the roots so a selection tie alternates between them.
+                rank=len(SEARCH_ROOTS) * index + root_index,
+                fixture_steps=len(prefix),
             ))
         pools.append(workloads)
         record = coverage_search.stats_record(stats, goals, registry)
