@@ -171,11 +171,36 @@ and D in parallel. E once D-P4-2 is settled.
   batches A–D at format 4, stable and main. Add helper-written cases per D-P4-4.
 - Keep V4 outside every adopted-format denominator.
 
-### Step 9: Final audit
-- Audit the Atomic, Stateful, Dynamic and V4 suites together against the D20 definition
-  (complete, fully specified, executor-consumable tests), using the committed offline
-  completeness audits; every remaining gap is listed with its reason and owner.
-- Scope and acceptance criteria to be set by the user before the step starts.
+### Step 9: Final harness reliability and failure-attribution audit
+After Steps 5–8, before Phase 4.5. Harness QA, not formal evaluation: no performance
+work, no coverage reduction, no scope expansion. Instructions (user):
+`/Users/nuoyajiang/Workspace/next_instructions/final_audit_instructions.rtf`.
+- **Six independent audits (subagents), isolated worktrees and stacks:** A adapters and
+  parameter bindings; B fixtures and isolation; C correctness oracles; D stateful
+  generation; E dynamic execution; F failure attribution and reporting. Shared-code
+  changes go through the primary agent.
+- **Risk-based runtime campaign** across all three suites and V1–V4, by distinct
+  harness paths, starting from same-version baseline controls; follow-up rounds on
+  unvalidated and defect-affected paths; configurable overnight budget. Not the full
+  suites.
+- **Mandatory failure attribution** for every unexpected failure (harness,
+  infrastructure, fixture, capability assumption, expected unsupported, genuine
+  incompatibility, genuine correctness failure, insufficient evidence), with the
+  existing verdicts. No unexplained exception becomes FAIL_COMPATIBILITY; the listed
+  preconditions (running artifacts, fixture, SQL, bindings, expectation, oracle,
+  baseline, reproducibility) are checked first.
+- **Evidence and replay** for every failure; unknown commits reconciled, never retried
+  blindly; representative failures reproduced from exported plans.
+- **Defect policy:** reproduce, root-cause, find shared paths, fix, regression test,
+  rerun, regenerate plans, invalidate unreliable evidence. Expectations are never
+  edited to make tests pass.
+- **Attribution mechanism verified** with negative and mutation controls (malformed
+  test, bad fixture, wrong expectation, infrastructure failure, expected rejection,
+  reproducible incompatibility, unresolved commit): false passes and false failures.
+- **Final completeness audit** of the adopted and V4 suites against the deck,
+  contracts, inventory, bounds, decisions, capability registry, exports and ledgers.
+- **Deliverable:** `HARNESS_RELIABILITY_AUDIT.md` plus machine-readable evidence, and
+  the Phase 4 exit assessment; commit and freeze; stop at the Phase 4 exit.
 
 ### Step 10: Validation, reconciliation, freeze (P4-09, P4-10)
 - Run the mutation, failure and replay regressions. Every obligation must map to a plan
