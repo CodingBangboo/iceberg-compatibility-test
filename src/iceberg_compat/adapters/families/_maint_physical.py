@@ -466,7 +466,12 @@ def parquet_rows_to_entries(rows: list[dict]) -> list[dict]:
 
 
 def read_parquet_manifests(ctx, files: dict[str, bytes]) -> dict[str, list[dict]]:
-    """Decode Parquet manifests with Spark's own Parquet reader (one JVM for all).
+    """Decode Parquet leaf manifests into the Avro entry shape (see `read_parquet_rows`)."""
+    return {k: parquet_rows_to_entries(v) for k, v in read_parquet_rows(ctx, files).items()}
+
+
+def read_parquet_rows(ctx, files: dict[str, bytes]) -> dict[str, list[dict]]:
+    """Read Parquet files with Spark's own Parquet reader (one JVM for all): raw rows.
 
     The bytes were fetched from object storage by this harness; they are copied into
     the client container and read as plain Parquet files, so Iceberg is not on the
@@ -504,7 +509,7 @@ def read_parquet_manifests(ctx, files: dict[str, bytes]) -> dict[str, list[dict]
         name, _, payload = line.partition("\t")
         if name in names and payload.startswith("{"):
             out[names[name]].append(json.loads(payload))
-    return {k: parquet_rows_to_entries(v) for k, v in out.items()}
+    return out
 
 
 # ---------------------------------------------------------------------------
