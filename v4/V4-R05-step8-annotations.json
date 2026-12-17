@@ -4,20 +4,21 @@
     "run-s8-atomic-s1120",
     "run-s8-atomic-s1120-b",
     "run-s8-atomic-s1120-c",
+    "run-s8-atomic-s1120-d",
+    "run-s8-atomic-s1120-e",
     "run-s8-atomic-smain",
     "run-s8-atomic-smain-b",
     "run-s8-atomic-smain-c",
-    "run-s8-atomic-s1120-d",
+    "run-s8-atomic-smain-d",
     "run-s8-s1120-stateful",
     "run-s8-s1120-dynamic",
     "run-s8-s1120-d5-dynamic",
-    "run-s8-smain-stateful",
-    "run-s8-smain-dynamic",
-    "run-s8-atomic-s1120-e",
-    "run-s8-atomic-smain-d",
     "run-s8-s1120-d5b-dynamic",
+    "run-s8-smain-dynamic",
     "run-s8-smain-b-stateful",
-    "run-s8-smain-b-dynamic"
+    "run-s8-smain-b-dynamic",
+    "run-s8-mutation-atomic",
+    "run-s8-mutation-dynamic"
   ],
   "cases": {
     "CASE.AT.9350615cbe191363fc2f.fbe8231cee2c@run-s8-atomic-s1120": {
@@ -79,6 +80,58 @@
       "classification": "harness_defect",
       "invalid": true,
       "mechanism": "INVALID (campaign operator error): this case ran concurrently with another case on the same stack and table wg.t (s8: atomic geo case finished 16:43:10, dynamic D5 16:43:24), so each saw the other's commits (FAIL_UNSAFE_REJECTION / FAIL_CORRECTNESS are contamination, not Iceberg results). Rerun sequentially (run-s8-atomic-s1120-e, run-s8-s1120-d5b). Isolation within one stack depends on strict sequencing: input for the Step 9 audit (Phase 4.5 P05)."
+    },
+    "CASE.AT.4a77a913800f508c8b5e.fbe8231cee2c@run-s8-atomic-s1120-e": {
+      "classification": "measured_behaviour",
+      "mechanism": "S8-F8: 1.10.1's Parquet writer refuses geometry ('Unsupported type for Parquet: geometry'); with helper v6 the refusal leaves nothing committed (RL-0086 verified). Graded BLOCKED: no expectation registered, never a pass."
+    },
+    "CASE.AT.ce4a6d59166ff21040f8.3a30e8909540@run-s8-atomic-smain-b": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F9: main's adaptive tree folds the small table's files into the root manifest; the fixture's 'at least two manifests' precondition cannot be produced."
+    },
+    "CASE.AT.ce4a6d59166ff21040f8.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "harness_defect",
+      "mechanism": "RL-0084 (main half): the observer could not read main's root manifest yet; rerun in run-s8-atomic-smain-b."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.39373f56cc54f9263f6f.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.8de25d9589b4cfdfaebb.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.9def337b3a6b7bf9fb43.3a30e8909540@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5: the single-file fixture's INSERT OVERWRITE is refused on main at V4 ('Cannot remove data files in v4'); root cause recorded in run-s8-atomic-smain-d."
+    },
+    "CASE.AT.e18df3cd4ff49762ba13.3a30e8909540@run-s8-atomic-smain-d": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F5 confirmed: 'java.lang.UnsupportedOperationException: Cannot remove data files in v4'."
+    },
+    "CASE.AT.b5d1c14ca3ee04a95930.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: server 1.12.0 cannot parse the main client's V4 commit (HTTP 500)."
+    },
+    "CASE.AT.7b8167b4b219e9d7eadc.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.d28d17d1b2534293ff33.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.e2d90c1735e599810a79.479fc2bfd961@run-s8-atomic-s1120": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F1: the base root (main-client appends) cannot be produced on server 1.12.0."
+    },
+    "CASE.AT.6f7d083efb0641b657eb.0575ac1a3e19@run-s8-atomic-smain": {
+      "classification": "confirmed_mechanism",
+      "mechanism": "S8-F2: the main REST server enforces V4-F02 for a stable client (400 BadRequestException). Unregistered at the time, so BLOCKED; registered afterwards as ER-FORMAT-V4-002 (post_observation) and graded PASS_EXPECTED_REJECTION in run-s8-atomic-smain-d."
     }
   },
   "findings": [
@@ -141,13 +194,14 @@
     },
     {
       "id": "S8-F5",
-      "classification": "suspected_mechanism",
+      "classification": "confirmed_mechanism",
       "features": [
         "V4-F05"
       ],
-      "statement": "On main x main at V4 every atomic case whose fixture removes data files (the F-03 single-file layout's INSERT OVERWRITE; 29 operations flagged by the V4-R01 operation audit) ends BLOCKED_FIXTURE before the operation under test runs. Suspected: RootManifestProducer's 'Cannot remove data files in v4' guard; the first records did not keep the root cause (RL-0085), so the attribution rerun decides.",
+      "statement": "On main x main at V4 every atomic case whose fixture removes data files (the F-03 single-file layout's INSERT OVERWRITE; 29 operations flagged by the V4-R01 operation audit) ends BLOCKED_FIXTURE before the operation under test runs. CONFIRMED: the fixture's INSERT OVERWRITE is refused with 'java.lang.UnsupportedOperationException: Cannot remove data files in v4' (RootManifestProducer, the same guard as ER-DELETE-V4-001); reproduced standalone on the s8m stack. On main at V4 a removing operation can therefore not be reached through this fixture at all; the registered DELETE/UPDATE/MERGE rejections stay unexercised (their cells end BLOCKED_FIXTURE, never a pass).",
       "evidence": [
-        "run-s8-atomic-smain: DELETE.row_cow, DELETE.row_mor, DELETE.equality_read main x main"
+        "run-s8-atomic-smain: DELETE.row_cow, DELETE.row_mor, DELETE.equality_read main x main",
+        "run-s8-atomic-smain-d CASE.AT.e18df3cd4ff49762ba13.3a30e8909540 (root cause recorded after RL-0085)"
       ],
       "is_compatibility_failure": false
     },
@@ -231,5 +285,8 @@
       ],
       "is_compatibility_failure": "yes, measured between stable releases at the draft format; safe failure"
     }
-  ]
+  ],
+  "unrun": {
+    "run-s8-smain-stateful": "stateful-suite run refused ST.8cf05b18ee5183dca0d8 before execution: admitted without a case id (RL-0088); no result file. Rerun as run-s8-smain-b-stateful."
+  }
 }
