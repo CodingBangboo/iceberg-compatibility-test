@@ -287,3 +287,49 @@ def test_manifest_layout_counts_only_objects_the_commit_wrote():
     assert layout["matches_v4_r01"] is True
     assert layout["written_by_this_commit"]["leaf_files"] == ["bbb-m0.parquet"]
     assert obs.expected == [] and obs.actual == [], "an observation, never graded"
+
+
+# --- RL-0084: Parquet leaf manifests (1.12.0 at V4) are observable -------------------
+
+def test_parquet_manifest_rows_project_like_avro_entries():
+    """Spark's to_json of a 1.12.0 Parquet leaf manifest (MEASURED shape) must project to
+    exactly what the Avro path yields: hex bounds, inherited sequence number None."""
+    from iceberg_compat.adapters.families import _maint_physical as mp
+    spark_row = {"status": 1, "snapshot_id": 67, "data_file": {
+        "content": 0, "file_path": "s3://warehouse/wg/t/data/a.parquet", "file_format": "PARQUET",
+        "record_count": 1, "file_size_in_bytes": 1038, "sort_order_id": 0,
+        "lower_bounds": {"1": "AQAAAA==", "2": "YQ=="}, "upper_bounds": {"1": "AQAAAA=="},
+        "partition": {"d": "1970-01-02"}}}
+    avro_entry = {"status": 1, "snapshot_id": 67, "data_file": {
+        "content": 0, "file_path": "s3://warehouse/wg/t/data/a.parquet", "file_format": "PARQUET",
+        "record_count": 1, "file_size_in_bytes": 1038, "sort_order_id": 0,
+        "lower_bounds": [{"key": 1, "value": b"\x01\x00\x00\x00"}, {"key": 2, "value": b"a"}],
+        "upper_bounds": [{"key": 1, "value": b"\x01\x00\x00\x00"}],
+        "partition": {"d": 1}}}
+    (entry,) = mp.parquet_rows_to_entries([spark_row])
+    assert mp._project_entry(entry) == mp._project_entry(avro_entry)
+
+
+def test_observer_routes_parquet_manifests_away_from_the_avro_decoder(monkeypatch):
+    from iceberg_compat.adapters.families import _maint_physical as mp
+    from iceberg_compat.runner import reconciliation
+    meta = {"format-version": 4, "current-snapshot-id": 7, "snapshots": [
+        {"snapshot-id": 7, "sequence-number": 1, "manifest-list": "s3://warehouse/wg/t/metadata/snap-7.avro"}]}
+    monkeypatch.setattr(reconciliation, "_catalog_db_pointer",
+                        lambda ctx, t, ns: (True, "s3://warehouse/wg/t/metadata/00001.metadata.json"))
+    monkeypatch.setattr(mp, "list_with_mtime", lambda ctx, prefix: {})
+    blobs = {"wg/t/metadata/00001.metadata.json": json.dumps(meta).encode(),
+             "wg/t/metadata/snap-7.avro": b"LIST", "wg/t/metadata/x-m0.parquet": b"PAR1...."}
+    monkeypatch.setattr(mp, "fetch_bytes", lambda ctx, key: blobs[key])
+    monkeypatch.setattr(mp, "read_avro", lambda data: ({}, [
+        {"manifest_path": "s3://warehouse/wg/t/metadata/x-m0.parquet", "content": 0,
+         "added_snapshot_id": 7}]) if data == b"LIST" else (_ for _ in ()).throw(mp.AvroError("not avro")))
+    seen = {}
+    def fake_reader(ctx, files):
+        seen.update(files)
+        return {k: [{"status": 1, "snapshot_id": 7, "data_file": {"file_path": "s3://d"}}] for k in files}
+    monkeypatch.setattr(mp, "read_parquet_manifests", fake_reader)
+    obs = mp.observe(object(), "wg", "t")
+    assert obs["errors"] == []
+    assert list(seen) == ["wg/t/metadata/x-m0.parquet"]
+    assert obs["manifests"]["s3://warehouse/wg/t/metadata/x-m0.parquet"][0]["file"]["file_path"] == "s3://d"

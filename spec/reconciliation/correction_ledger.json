@@ -1939,6 +1939,27 @@
       ],
       "verification_test": "tests/unit/test_v4_lane.py::test_manifest_layout_counts_only_objects_the_commit_wrote",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0084",
+      "classification": "harness defect",
+      "record_ids": [
+        "run-s8-atomic-s1120",
+        "CASE.AT.69aa510d3e70319c574f.fa15b7438243",
+        "MAINT.rewrite_manifests",
+        "V4-F14"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_physical.py"
+      ],
+      "prior_claim": "The MAINT/CDC physical observer decodes every manifest with its standard-library Avro reader.",
+      "current_evidence_or_decision": "MEASURED: client 1.12.0 x server 1.12.0 at V4, MAINT.rewrite_manifests ended BLOCKED_FIXTURE: 'manifest wg/t/metadata/...-m0.parquet unreadable: not an Avro object container file'. At format 4, 1.12.0 writes Parquet LEAF manifests (V4-F14 corrections_from_execution), so every MAINT/CDC oracle was blind at V4 with a 1.12.0 writer. The verdict was correctly BLOCKED (an observer that cannot see never passes), but the blindness was the harness's. Decoded with plain Spark (no Iceberg on the path), the Parquet entries have the Avro entry schema (status, snapshot_id, data_file{...}), bounds as base64.",
+      "resolution": "Fixed: the observer routes Parquet manifests (PAR1 magic) to one batched read by Spark's built-in Parquet reader in the client container (bytes fetched by the harness, copied in, read as plain files, UTC, microsecond timestamps); rows are normalised to the Avro entry shape (base64 -> bytes -> hex bounds, DATE partition values -> epoch days). The observation records which reader decoded which file. NOT fixed: main's root manifest (no manifest list; snapshot field 'root-manifest') is a different tree; see the V4-R05 ledger.",
+      "affected_artifacts": [
+        "artifacts/run-s8-atomic-s1120 (MAINT.rewrite_manifests)"
+      ],
+      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries; ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
