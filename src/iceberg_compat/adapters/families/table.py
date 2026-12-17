@@ -240,7 +240,8 @@ def show_tables_names(rows, namespace: str | None = None) -> list[str]:
 
 
 def _list_expected(op):
-    tables = sorted(op.probe.tables(op.after.namespace))
+    # Views live in the same catalog table but SHOW TABLES excludes them (RL-0057).
+    tables = sorted(op.probe.table_names(op.after.namespace))
     return [{"table": t} for t in tables]
 
 

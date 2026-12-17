@@ -1302,6 +1302,70 @@
       ],
       "verification_test": "tests/unit/test_step5_validation_fixes.py::test_mig_history_fixture_controls_its_file_layout",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0055",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "STREAM.read_start",
+        "STREAM.read_*",
+        "P4-03"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/stream.py"
+      ],
+      "prior_claim": "STREAM reads pass (Batch E dev runs, client 1.12.0 x server 1.12.0); cross-version only STREAM.write_append was run on client 1.10.1.",
+      "current_evidence_or_decision": "MEASURED in run-s5-representative: STREAM.read_start on client 1.10.1 x server 1.12.0, V2, fails in the client: 'ValidationException: Invalid S3 URI, cannot determine scheme: file:/tmp/p4e/stream/read_start-.../checkpoint/sources/0/offsets/0' (the Iceberg streaming source writes its initial offset through the table's S3FileIO, and the harness puts the checkpoint on the client's local disk). Graded FAIL_COMPATIBILITY under the D9 rules (claimed supported, rejected, no mutation); the server logs show only ordinary loads, so the failure is client-local and says nothing about the server.",
+      "resolution": "Verdict kept as graded, not relabelled. Attribution OPEN: whether this is a client-release capability difference (1.10.1 vs 1.12.0, independent of the server) or an artefact of the harness checkpoint location needs two controls not run in Step 5: the 1.10.1 x 1.10.1 diagonal, and the same case with the checkpoint under s3://warehouse/. Step 6/Phase 5.",
+      "affected_artifacts": [
+        "artifacts/run-s5-representative",
+        "findings/README.md"
+      ],
+      "verification_test": "(pending controls)",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0056",
+      "classification": "harness defect",
+      "record_ids": [
+        "MIG.rewrite_path_full",
+        "MIG.rewrite_path_incremental",
+        "MIG.register_table",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "The MIG history fixture's data files are every object under <ns>/<table>/data/.",
+      "current_evidence_or_decision": "MEASURED in run-s5-postfix after the RL-0054 fix: the fixture wrote exactly 2 new data files, but the listing held 5: DROP TABLE does not purge and the table is re-created at the same location, so an earlier run's objects remain. The fixture failed (BLOCKED_FIXTURE) and its oracle compared the rewrite listing with the same polluted set.",
+      "resolution": "Objects under the data prefix are recorded before fixture production and excluded from the fixture's data_objects (count, and the rewrite oracle's comparison).",
+      "affected_artifacts": [
+        "artifacts/run-s5-postfix",
+        "artifacts/run-s5-postfix2"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_mig_history_fixture_ignores_objects_of_an_earlier_run",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0057",
+      "classification": "harness defect",
+      "record_ids": [
+        "TABLE.list",
+        "P4-08"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/table.py"
+      ],
+      "prior_claim": "TABLE.list's expected listing is every iceberg_tables row of the namespace.",
+      "current_evidence_or_decision": "MEASURED in run-s5-postfix: with the RL-0051 parse fixed, SHOW TABLES returned the 4 tables of namespace wg; the expectation also held p4e_describe, a VIEW left by VIEW.describe. iceberg_tables stores views too (iceberg_type = 'VIEW'); SHOW TABLES excludes them (measured earlier: SHOW TABLES IN s5probe printed only the table).",
+      "resolution": "probe.table_names() excludes views and is the TABLE.list expectation. probe.tables() keeps its meaning for the other callers (fixture resets).",
+      "affected_artifacts": [
+        "artifacts/run-s5-postfix",
+        "artifacts/run-s5-postfix2"
+      ],
+      "verification_test": "tests/unit/test_step5_validation_fixes.py::test_table_list_expectation_excludes_views",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

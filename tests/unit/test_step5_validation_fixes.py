@@ -74,6 +74,7 @@ def test_mig_history_fixture_controls_its_file_layout(monkeypatch):
         raise Stop
 
     monkeypatch.setattr(sp, "run_sql", run_sql)
+    monkeypatch.setattr(sp, "list_prefix", lambda ctx, prefix: [])
     adapter = next(a for a in mig.ADAPTERS if a.operation_id == "MIG.rewrite_path_full")
     try:
         adapter.prepare_surface(None, initial_state(2, seeded=True), {}, "cp")
@@ -82,3 +83,46 @@ def test_mig_history_fixture_controls_its_file_layout(monkeypatch):
     inserts = [s for s in captured if s.startswith("INSERT INTO")]
     assert len(inserts) == len(mig.SOURCE_BATCHES)
     assert all("COALESCE(1)" in s for s in inserts), inserts
+
+
+def test_mig_history_fixture_ignores_objects_of_an_earlier_run(monkeypatch):
+    """RL-0056: DROP TABLE does not purge and the table is re-created at the same
+    location, so an earlier run's data files stay under the prefix (MEASURED:
+    run-s5-postfix listed 5 files, 2 of them from this fixture)."""
+    from iceberg_compat.adapters.families import mig
+
+    old = ["wg/p4e_rewrite_path_full/data/old-1.parquet",
+           "wg/p4e_rewrite_path_full/data/old-2.parquet"]
+    new = ["wg/p4e_rewrite_path_full/data/new-1.parquet",
+           "wg/p4e_rewrite_path_full/data/new-2.parquet"]
+    monkeypatch.setattr(sp, "list_prefix", lambda ctx, prefix: sorted(old + new))
+    monkeypatch.setattr(sp, "entry_with_metadata", lambda ctx, ns, name: {
+        "metadata_location": "m2", "metadata": {"snapshots": [{"snapshot-id": 1},
+                                                              {"snapshot-id": 2}]}})
+    adapter = next(a for a in mig.ADAPTERS if a.operation_id == "MIG.rewrite_path_full")
+    state = initial_state(2, seeded=True)
+    ok = adapter.validate_fixture(None, state, {"preexisting_data_objects": old}, "cp")
+    assert ok["match"] is True and ok["data_objects"] == new
+    try:
+        adapter.validate_fixture(None, state, {"preexisting_data_objects": []}, "cp")
+        raise AssertionError("leftover objects must fail validation without the baseline")
+    except mig.FixtureInvalid:
+        pass
+
+
+def test_table_list_expectation_excludes_views():
+    """RL-0057: SHOW TABLES excludes views; iceberg_tables holds both."""
+    from iceberg_compat.adapters.families import table
+
+    class Probe:
+        def table_names(self, ns):
+            return {"t", "ba_other"}
+
+        def tables(self, ns):  # what the catalog DB holds, views included
+            return {"t", "ba_other", "p4e_describe"}
+
+    class Op:
+        probe = Probe()
+        after = initial_state(2, seeded=True)
+
+    assert table._list_expected(Op()) == [{"table": "ba_other"}, {"table": "t"}]

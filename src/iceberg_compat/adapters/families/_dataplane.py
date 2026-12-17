@@ -180,6 +180,14 @@ class Probe:
                          f"where table_namespace = '{namespace}'")
         return {r[0] for r in rows}
 
+    def table_names(self, namespace: str) -> set[str]:
+        """Tables only. ``tables`` also returns views (iceberg_tables holds both); SHOW
+        TABLES lists tables only (MEASURED, Step 5, RL-0057)."""
+        rows = self.psql("select table_name from iceberg_tables "
+                         f"where table_namespace = '{namespace}' "
+                         "and coalesce(iceberg_type, 'TABLE') <> 'VIEW'")
+        return {r[0] for r in rows}
+
     def pointer(self, namespace: str, table: str) -> str | None:
         rows = self.psql("select metadata_location from iceberg_tables where "
                          f"table_namespace = '{namespace}' and table_name = '{table}'")
