@@ -1973,12 +1973,12 @@
         "src/iceberg_compat/adapters/families/_dataplane.py"
       ],
       "prior_claim": "A failed data-plane fixture records the first three exception-summary lines as its reason.",
-      "current_evidence_or_decision": "MEASURED: on main x main at V4 the F-03 single-file fixture (INSERT OVERWRITE) failed for DELETE.row_cow and DELETE.equality_read; the recorded reason held only Spark's generic 'OverwriteByExpressionExec ... is aborting / aborted / Failed in' lines, so the failure could not be attributed (the V4-R01 audit's fixture_production_hazard predicts 'Cannot remove data files in v4', which the record could neither confirm nor refute).",
-      "resolution": "Fixed: the reason keeps the first lines and every distinct 'Caused by' line. The affected cases are rerun to attribute the failure.",
+      "current_evidence_or_decision": "MEASURED: on main x main at V4 the F-03 single-file fixture (INSERT OVERWRITE) failed for DELETE.row_cow and DELETE.equality_read; the recorded reason held only Spark's generic 'OverwriteByExpressionExec ... is aborting / aborted / Failed in' lines, so the failure could not be attributed (the V4-R01 audit's fixture_production_hazard predicts 'Cannot remove data files in v4', which the record could neither confirm nor refute). The first fix (keep 'Caused by' lines of the exception summary) was measured INEFFECTIVE in run-s8-atomic-smain-b: the summary is capped at 12 lines and Spark's generic ERROR lines fill it before the first 'Caused by'. The root-preparation record had the same weakness (stderr_tail = the last 8 stack frames; a 1.12.0 x main root failure in run-s8-atomic-smain-b could not be attributed).",
+      "resolution": "Fixed: root causes are read from the raw stderr (every distinct 'Caused by:' line), for fixture failures and for root preparation (new root_causes field). Cases rerun.",
       "affected_artifacts": [
         "artifacts/run-s8-atomic-smain (fixture failure reasons)"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause",
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause; ::test_root_causes_are_read_from_raw_stderr",
       "status": "RESOLVED"
     },
     {

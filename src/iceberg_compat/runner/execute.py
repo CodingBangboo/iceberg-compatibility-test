@@ -712,6 +712,11 @@ def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     return statements
 
 
+def _root_causes(stderr: str) -> list[str]:
+    from ..adapters.families._dataplane import root_causes
+    return root_causes(stderr)
+
+
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
@@ -728,6 +733,8 @@ def prepare_root(
         "prepared": run.ok,
         "sql": statements,
         "stderr_tail": run.stderr.splitlines()[-8:] if not run.ok else [],
+        # RL-0085: the tail is stack frames; the root causes are what attribute it.
+        "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
 
 

@@ -313,6 +313,21 @@ def model_fields(schema: SchemaModel) -> list[dict]:
 # Fixtures
 # ----------------------------------------------------------------------------
 
+def root_causes(stderr: str, limit: int = 6) -> list[str]:
+    """Every distinct ``Caused by:`` line of a Java stderr, in order (RL-0085).
+
+    Read from the raw text: Spark prints enough generic ERROR lines that a capped
+    exception summary can end before the first ``Caused by``."""
+    out: list[str] = []
+    for line in (stderr or "").splitlines():
+        line = line.strip()
+        if line.startswith("Caused by:") and line[:400] not in out:
+            out.append(line[:400])
+            if len(out) >= limit:
+                break
+    return out
+
+
 def fixture_failure_causes(causes: list[str], head: int = 3, roots: int = 5) -> list[str]:
     """The first summary lines AND every distinct root cause (RL-0085).
 
@@ -350,7 +365,9 @@ class FixtureRun:
         if not result.ok:
             from ...runner import v4_verdicts
             causes = v4_verdicts.exception_summary(result.stderr or "")
-            self.failed = f"{what}: fixture SQL failed: {fixture_failure_causes(causes)}"
+            found = fixture_failure_causes(causes)
+            found += [c for c in root_causes(result.stderr or "") if c not in found]
+            self.failed = f"{what}: fixture SQL failed: {found}"
             return False
         return True
 

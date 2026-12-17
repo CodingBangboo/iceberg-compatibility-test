@@ -404,3 +404,15 @@ def test_geo_bounds_normalise_every_representation_to_the_spec_serialisation():
     assert VV.typed_geo_bounds({"lower_bound": b64(1, 2), "upper_bound": b64(3, 4)}) == want
     assert VV.typed_geo_bounds({"value_count": 2}) is None
     assert VV.typed_geo_bounds(None) is None
+
+
+def test_root_causes_are_read_from_raw_stderr():
+    from iceberg_compat.adapters.families._dataplane import root_causes
+    stderr = "\n".join(["ERROR x is aborting."] * 20 + [
+        "org.apache.spark.SparkException: Writing job aborted",
+        "\tat org.apache.spark.Foo(Foo.scala:1)",
+        "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4",
+        "\tat org.apache.iceberg.RootManifestProducer.deleteDataFile(RootManifestProducer.java:89)",
+        "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4"])
+    assert root_causes(stderr) == [
+        "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4"]
