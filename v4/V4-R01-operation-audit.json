@@ -110,7 +110,7 @@
    "no_claim": 3,
    "no_standing": 132
   },
-  "operations_with_measured_v4_evidence": 12,
+  "operations_with_measured_v4_evidence": 19,
   "operations_with_fixture_production_hazard_on_main": 29,
   "operations_with_registered_v4_rejection": 36
  },
@@ -4505,7 +4505,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.7d1849893c1cae7b0215.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.v3_variant",
@@ -5157,6 +5167,14 @@
     {
      "source": "spec/capability/format.json",
      "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.0af6fb7defc94b0c029d.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
      "client": "1.12.0",
      "server": "1.12.0",
      "basis": "measured",
@@ -5267,6 +5285,14 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.9350615cbe191363fc2f.json"
+    },
     {
      "source": "spec/capability/format.json",
      "capability": "SUPPORTED",
@@ -7245,7 +7271,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.69aa510d3e70319c574f.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.rewrite_mor",
@@ -10251,7 +10287,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.d1cd80c5e41beab2d9af.json"
+    }
+   ]
   },
   {
    "operation_id": "MERGE.partition_move",
@@ -13037,7 +13083,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.9ed9ea7ef441f9eaa3f0.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.add_identity",
@@ -14131,7 +14187,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.1a04cdb08b5cf72b7d41.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.branch_df",
@@ -16389,7 +16455,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.35ee24fff89805f5a9a7.json"
+    },
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.37011ed9d2fd9583cc65.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.snapshot_id_df",
@@ -20413,7 +20497,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.4eb1c8d67b9f977fc5c0.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.relax_required",

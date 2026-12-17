@@ -390,3 +390,17 @@ def test_fixture_failure_keeps_the_root_cause():
     out = fixture_failure_causes(causes)
     assert out[:3] == causes[:3]
     assert "Caused by: java.lang.UnsupportedOperationException: Cannot remove data files in v4" in out
+
+
+def test_geo_bounds_normalise_every_representation_to_the_spec_serialisation():
+    import base64
+    import struct
+    from iceberg_compat.adapters import v4_variants as VV
+    want = {"lower": VV.GEO_LOWER_HEX, "upper": VV.GEO_UPPER_HEX}
+    assert VV.GEO_LOWER_HEX == struct.pack("<dd", 1.0, 2.0).hex()
+    assert VV.typed_geo_bounds({"lower_bound": {"x": 1, "y": 2}, "upper_bound": {"x": 3, "y": 4}}) == want
+    assert VV.typed_geo_bounds({"geo_lower": [1.0, 2.0], "geo_upper": [3.0, 4.0]}) == want
+    b64 = lambda x, y: base64.b64encode(struct.pack("<dd", x, y)).decode()
+    assert VV.typed_geo_bounds({"lower_bound": b64(1, 2), "upper_bound": b64(3, 4)}) == want
+    assert VV.typed_geo_bounds({"value_count": 2}) is None
+    assert VV.typed_geo_bounds(None) is None
