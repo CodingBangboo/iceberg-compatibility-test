@@ -3,15 +3,15 @@
     "spec/PROVENANCE.json": "1ac32bec7514dd351d332e5c74d7f14c14ce5dec70457ff8d29935668a58cd9f",
     "spec/capability/cat.json": "3182c8ab1b03e63ba41d0294117518c16eeac077a636c07dea179bb93ad3d475",
     "spec/capability/cdc.json": "1f1f0f283e0b493d5a764063a572c520461c4c12bff243edf6a8ee361d957f67",
-    "spec/capability/delete.json": "38e2f87cb2431be2f3305f77996c9c82e1e099ac5d849fc7502b55fa0b112694",
+    "spec/capability/delete.json": "2ebebeaa27795744a0e18ff33aef3a599d0e0ecc0fb44850384a41859a9e9315",
     "spec/capability/format.json": "188514dba333357b67af426aff5f22fe1b290020acb95c4105e5c2bfc49497d7",
     "spec/capability/maint.json": "039500d89fa7b923022f79f01ad2b0c756668e81431fbabdbb966bd12ac4f3d8",
-    "spec/capability/merge.json": "8755732af417c25eb04752959992b43a6912c5fbf458b467aa80ab38157022d2",
+    "spec/capability/merge.json": "384bc538d0525a9bfa3db7ff87ff3868a2ee1391e8d8601a925d8bd1e05a63cd",
     "spec/capability/meta.json": "9d0f761d1a64ebd3115e38312b8d0d3a0224e8c6d57767988225f68fe7d7739a",
     "spec/capability/mig.json": "60e831ba134611f524ff7f865f4e4f1f5a2218a3eac8140630c5261c9f133822",
     "spec/capability/ns.json": "ca8b22c8f98f1dc0a7bc51e4996373aa4472ba40764c7b06c8dd98b26d1ee393",
     "spec/capability/part.json": "26a4e3aefa5579992a29b1f4ee55a684fdb46f99ebf714f7366c87818a75e012",
-    "spec/capability/read.json": "ac6fe8f65ca985292d7d87aa8bd9314edbce0deb0c0b722f09b4b1ab63258d4b",
+    "spec/capability/read.json": "6590dffbd6e274ba587330be15d6761d6efcb81fafaecd3b9fbb837580c00e01",
     "spec/capability/ref.json": "f9884eb949095befbc3b86f7706d45075423f026570f222ab9878538836b0d2e",
     "spec/capability/schema.json": "87a38b5b865627c6d51abfbc3b945417d778e23a3a4ccd6e2c462a1b6ae6c913",
     "spec/capability/snap.json": "2bd3025682a538db5062a7df5eb7b6b1843a1dc963d2b4dd04b365828b9bdfc0",
@@ -67,12 +67,13 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "f4afe8053a194b0ee984b69a4496d2d3431af3632930bfac24a2f8af27cc3d56",
-    "spec/reconciliation/correction_ledger.json": "63120ad5ebdf8231e136aa7da090b21b98566ef82e86558211ac62a33841e126",
+    "spec/reconciliation/correction_ledger.json": "0ac6f67813b0ceadab6f55c86a4c8f529a5c3b954ac048193459997217852a4c",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/parameter_map.json": "88c5c3bad06acc86f7cfa3588a224f412441770c4538319e64dd3abacf66dba8",
     "spec/reconciliation/search_coverage.json": "0f79fd930af158c14e24b3a71a12bd8cc7b29bd035f637856fa8a92b708b90e5",
-    "spec/reconciliation/step4_accounting.json": "08797e02de64c88e3bff376d8f5397e3e569a0ba16013724c7949a071fb42284",
+    "spec/reconciliation/step4_accounting.json": "3e7271092aee4faf1b04416ea63a9d5492d49441d089c64e7f51ca888a4ad2f7",
+    "spec/reconciliation/suite-freeze.json": "89bbbd6ef98d57605b9493f5cbd20833ebc31ad487787de163c740c81968df72",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -213,10 +214,18 @@
       "note": "Step 6: stateful suite; root recipes; evidence keyed at the operation (RL-0069); contracts RL-0070/RL-0073; measured evidence from run-s6-atomic-unblock/2/3; curated audit, accounting, search coverage, ledger RL-0068..RL-0073",
       "revision": "phase4-r17",
       "spec_sha256": "f9f0d2299f6874e0fbe93f203a30b62d8269f94506220733b4b60472eaa107c3"
+    },
+    {
+      "date": "2026-12-17",
+      "file_count": 75,
+      "git_parent_commit": "99346a9685715d2308bcbd4dde62abd7016872bd",
+      "note": "Step 7 complete: Dynamic suite (D21), suite-freeze for Phase 4.5, capability evidence run-s7-atomic-a/b/c, ledger RL-0074..RL-0079, FIXTURE_FORMAT contract (RL-0078)",
+      "revision": "phase4-r18",
+      "spec_sha256": "c317db58abadc1531d0c7f7d59227d4a7e04c460593f1ef69440a51178f3a0d8"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r17",
+  "revision": "phase4-r18",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "f9f0d2299f6874e0fbe93f203a30b62d8269f94506220733b4b60472eaa107c3"
+  "spec_sha256": "c317db58abadc1531d0c7f7d59227d4a7e04c460593f1ef69440a51178f3a0d8"
 }

@@ -35,7 +35,13 @@ def test_no_contract_prunes_an_adapter_at_its_atomic_root(fmt):
         bindings = (adapter.atomic_bindings(root) if hasattr(adapter, "atomic_bindings")
                     else list(adapter.parameter_domain(root, Policy())))
         for args in bindings:
-            assert adapter.model_contract(root, args) is None, adapter.operation_id
+            violation = adapter.model_contract(root, args)
+            if violation and violation.startswith("FIXTURE_FORMAT") and fmt < 2:
+                # RL-0078: a delete-file fixture cannot exist below V2; the atomic
+                # suite registers exactly these cells NOT_APPLICABLE (RL-0052,
+                # atomic_suite.FIXTURE_FORMAT_FLOORS), so no atomic probe is lost.
+                continue
+            assert violation is None, adapter.operation_id
 
 
 def test_no_admitted_model_raises_one_step_from_the_roots():

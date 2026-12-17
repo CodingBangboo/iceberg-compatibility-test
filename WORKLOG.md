@@ -1417,3 +1417,35 @@ Branch `phase4/step6`. Write-up: `docs/phase4/STEP6_STATEFUL.md`. Ledger RL-0068
 **Not run:** the full suite, cross-version and V4/main stateful runs, slow tests, `scripts/check.sh`, STATUS.md.
 
 **Next:** Step 7 (handed to the `step-7` session); Step 8; Step 9, the final audit.
+
+## Step 7: the Dynamic suite and the Phase 4 exit (2026-12-17)
+
+Branch `phase4/step7`. Write-up: `docs/phase4/STEP7_DYNAMIC.md`. Decisions: D21 (bounds,
+candidate pool for Phase 4.5) and D22 (pooled Spark applications: explored, then
+deferred to Phase 4.5). Ledger RL-0074–RL-0079. Spec frozen as `phase4-r18`.
+
+**Offline (MEASURED by `scripts/dynamic_completeness.py`):**
+- 1,098,920 dynamic candidates, all fully specified; 0 implementation gaps.
+- Of those: 12,538 admitted, 880,248 pending atomic evidence, 206,134 blocked otherwise.
+- All 200 edges appear at every format; every direction, ordering, placement, session
+  lane, restart control and the multi-actor lane are present.
+- Generation took 95 s on 7 workers.
+
+**Phase 4 exit (`scripts/phase4_exit.py`):** 17 of 17 requirements met. The suites are
+frozen in `spec/reconciliation/suite-freeze.json`.
+
+**Live, bounded (`icebergcompat-s7`, fresh processes):**
+- 4 atomic unblocking probes, all recorded.
+- 17 dynamic tests: 9 PASS_SUPPORTED, 4 PASS_EXPECTED_REJECTION, 3 correctly BLOCKED
+  (unregistered default-value rejection), 1 BLOCKED_FIXTURE (RL-0078, fixed).
+- Mutation: 2 of 2 detected.
+- Harness defects fixed:
+  - RL-0075: main runtime attestation;
+  - RL-0076: the retained, multi-actor and restart lanes, and boundary 0;
+  - RL-0078: delete fixtures below V2.
+- Pool non-equivalence (RL-0079) left open for Phase 4.5.
+
+**Not run:** the full suite (Phase 5), a T1 interior-placement test on the final suite,
+slow tests, `scripts/check.sh`, STATUS.md.
+
+**Next:** Step 8 (the `step-8` session), Step 9 (final audit), Step 10.

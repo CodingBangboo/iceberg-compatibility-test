@@ -894,9 +894,25 @@ def _rule_namespace_free(state, name):
     return None
 
 
+def _rule_delete_format(state, name):
+    """A delete-file fixture cannot exist below format 2 (RL-0078)."""
+    fmt = state.table.format_version
+    if fmt is not None and fmt < 2:
+        return contracts.reason("FIXTURE_FORMAT", f"fixture {name!r} writes a delete "
+                                f"file; the table is V{fmt}, delete files need V2+")
+    return None
+
+
+def _rule_equality_delete(state, name):
+    return _rule_delete_format(state, name)
+
+
 def _rule_mor_delete(state, name):
     """``mor_delete(id = N)``: a position delete / DV needs a row to mask and a row to
     keep (deleting every row of the single file is a metadata delete, F-03)."""
+    floor = _rule_delete_format(state, name)
+    if floor:
+        return floor
     inner = name[len("mor_delete("):-1]
     column, value = (part.strip() for part in inner.split("="))
     value = int(value) if value.lstrip("-").isdigit() else value.strip("'")
@@ -951,7 +967,7 @@ FIXTURE_COMPONENTS: tuple[tuple[str, bool, Callable | None], ...] = (
     ("delete", True, None),   # only after "history" (base root)
     ("single_file(", True, _rule_unpartitioned_with_rows),
     ("mor_delete(", True, _rule_mor_delete),
-    ("equality_delete(", True, None),
+    ("equality_delete(", True, _rule_equality_delete),
     ("partitioned", True, _rule_unpartitioned_with_rows),
     ("evolved_partition", True, _rule_unpartitioned_with_rows),
     ("evolved_schema", True, None),  # the base-column binding covers it

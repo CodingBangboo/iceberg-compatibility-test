@@ -1,0 +1,471 @@
+{
+  "all_met": true,
+  "coverage_kinds": {
+    "atomic": {
+      "admitted": 28764,
+      "generated": 34575
+    },
+    "dynamic": {
+      "admitted": 12538,
+      "executed": 17,
+      "generated": 1098920,
+      "materializable": 1098920,
+      "pending_atomic_evidence": 880248,
+      "selected": "Phase 4.5 (none selected here)"
+    },
+    "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
+    "stateful": {
+      "admitted": 1549,
+      "generated": 9400,
+      "materializable": 7185,
+      "pending_atomic_evidence": 4405
+    }
+  },
+  "generator": "scripts/phase4_exit.py (offline; runs nothing)",
+  "record": "reports/phase4_exit.json",
+  "remaining_blockers": {
+    "dynamic_blocked_other": 206134,
+    "open_ledger_entries": [
+      {
+        "classification": "factual correction",
+        "id": "RL-0003",
+        "status": "RESOLVED (scope of the Spark-level case narrowed, disclosed)",
+        "subject": "ADR-0007/CONTRACTS attribution: 'version skew is only what makes a real client send an unparseable body'; PLAN.md O2 asks for 'one Spark-level case'."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0005",
+        "status": "RECORDED; re-measure in Batch A",
+        "subject": "Gate 7 graded merge_duplicate_rejection PASS_EXPECTED_REJECTION."
+      },
+      {
+        "classification": "unresolved capability",
+        "id": "RL-0014",
+        "status": "OPEN (Batch A)",
+        "subject": "execute.py treated a planner KNOWN_UNSUPPORTED (format floor) rejection as PASS_EXPECTED_REJECTION."
+      },
+      {
+        "classification": "scope conflict",
+        "id": "RL-0019",
+        "status": "FLAGGED",
+        "subject": "PLAN.md D-P4-2 default: MIG uses a Spark session-catalog parquet table as a fixture producer."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0020",
+        "status": "RECORDED",
+        "subject": "The fixture's 500-for-bad-request and Jetty path rejection are known fixture behaviours."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0022",
+        "status": "RESOLVED (disclosed)",
+        "subject": "PHASE3_ADAPTERS iterated in a hand-written order."
+      },
+      {
+        "classification": "approved decision",
+        "id": "RL-0026",
+        "status": "APPROVED (user decision; no test applies)",
+        "subject": "A-P4-3: each adapter runs live on the 4 corner pairs x its applicable formats in Phase 4."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0042",
+        "status": "RESOLVED (partly; generate-based tests open)",
+        "subject": "The unit suite ran in about 3 s at the end of Phase 3."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0050",
+        "status": "OPEN (Step 6 model work)",
+        "subject": "(new) What the D19 search cannot explore, and why."
+      },
+      {
+        "classification": "unresolved capability",
+        "id": "RL-0055",
+        "status": "OPEN",
+        "subject": "STREAM reads pass (Batch E dev runs, client 1.12.0 x server 1.12.0); cross-version only STREAM.write_append was run on client 1.10.1."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0066",
+        "status": "OPEN",
+        "subject": "Their position_deleted fixture is produced by a Spark merge-on-read delete and validated as 'one position delete recorded (file or DV)'."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0067",
+        "status": "OPEN",
+        "subject": "Identity partitioning is a domain axis over source types."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0072",
+        "status": "OPEN",
+        "subject": "Curated interactions are compiled or retained with blockers."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0079",
+        "status": "OPEN",
+        "subject": "Pooled client applications (catalog cache off, reset after every call, new applications per catalog server) keep the meaning of a new spark-sql process per call."
+      }
+    ],
+    "stateful_no_test": {
+      "implementation_gap": 900,
+      "inapplicable": 415,
+      "other_lane": 800,
+      "technically_blocked": 100
+    }
+  },
+  "requirements": [
+    {
+      "evidence": {
+        "contract": {
+          "binary_edge_format": 384,
+          "configuration_format": 64,
+          "directed_binary_edges": 96,
+          "edge_format_per_direction": 96,
+          "edges_per_direction": 24,
+          "stable_pairs": 16
+        },
+        "measured": {
+          "configuration_format_cells": 64,
+          "directed_edges": 96,
+          "edges_per_direction": {
+            "client_rollback": 24,
+            "client_upgrade": 24,
+            "server_rollback": 24,
+            "server_upgrade": 24
+          },
+          "release_pairs": 16
+        }
+      },
+      "id": "C1",
+      "met": true,
+      "requirement": "Full stable census registered: pairs, configuration-format cells, directed edges, edges per direction",
+      "source": "contract raw_stable_counts"
+    },
+    {
+      "evidence": {
+        "note": "experimental bindings (stable/main and main/main); reported separately and never added to the stable census",
+        "pairs": [
+          "1.10.1 x main-3c9c63e64aea",
+          "1.10.2 x main-3c9c63e64aea",
+          "1.11.0 x main-3c9c63e64aea",
+          "1.12.0 x main-3c9c63e64aea",
+          "main-3c9c63e64aea x 1.10.1",
+          "main-3c9c63e64aea x 1.10.2",
+          "main-3c9c63e64aea x 1.11.0",
+          "main-3c9c63e64aea x 1.12.0",
+          "main-3c9c63e64aea x main-3c9c63e64aea"
+        ],
+        "pairs_with_main": 9,
+        "release": "main-3c9c63e64aea"
+      },
+      "id": "C2",
+      "met": true,
+      "requirement": "Pinned-main configurations registered separately (stable/main and main/main)",
+      "source": "contract release_policy; guide 6"
+    },
+    {
+      "evidence": {
+        "adopted_pair_format_cells": 48,
+        "client_newer_pairs": 6,
+        "client_older_pairs": 6,
+        "diagonal_pairs": 4,
+        "experimental_main_pairs": 9,
+        "experimental_main_release": "main-3c9c63e64aea",
+        "experimental_v4_pair_format_cells": 16,
+        "formats": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "stable_pair_format_cells": 64,
+        "stable_release_pairs": 16
+      },
+      "id": "A1",
+      "met": true,
+      "requirement": "Atomic suite covers every stable pair x V1-V4 and every main pair",
+      "source": "guide 5.1; A-P4-7"
+    },
+    {
+      "evidence": {
+        "by_category": {
+          "inapplicable": 2075,
+          "specified_blocked": 3386,
+          "specified_executable": 28764,
+          "technically_blocked": 200,
+          "unsupported_by_client": 150
+        },
+        "obligations": 34575
+      },
+      "id": "A2",
+      "met": true,
+      "requirement": "Every exported atomic test is complete (offline audit)",
+      "source": "D20; reports/atomic_completeness.json"
+    },
+    {
+      "evidence": {
+        "by_initial_format": {
+          "V1": 2350,
+          "V2": 2350,
+          "V3": 2350,
+          "V4": 2350
+        },
+        "pairs": 25
+      },
+      "id": "S1",
+      "met": true,
+      "requirement": "Stateful suite covers 25 pairs x V1-V4",
+      "source": "guide 5.3; D20"
+    },
+    {
+      "evidence": {
+        "patterns_unmet": {
+          "V1": [],
+          "V2": [],
+          "V3": [],
+          "V4": []
+        }
+      },
+      "id": "S2",
+      "met": true,
+      "requirement": "The six mandatory patterns are satisfied by selected histories at every format",
+      "source": "guide 5.3; patterns.py"
+    },
+    {
+      "evidence": {
+        "by_category": {
+          "implementation_gap": 900,
+          "inapplicable": 415,
+          "other_lane": 800,
+          "specified_blocked": 1774,
+          "specified_executable": 1006,
+          "specified_pending": 4405,
+          "technically_blocked": 100
+        },
+        "materializable_tests": 7185,
+        "obligations": 9400
+      },
+      "id": "S3",
+      "met": true,
+      "requirement": "Every exported stateful test is complete (offline audit)",
+      "source": "D20; reports/stateful_completeness.json"
+    },
+    {
+      "evidence": {
+        "edge_format_cells": 800,
+        "edges": 200,
+        "missing": []
+      },
+      "id": "D1",
+      "met": true,
+      "requirement": "Every directed edge (all four directions, adjacent and skip, stable and main) appears as a one-edge dynamic test at every format",
+      "source": "contract bounds.coverage_rule"
+    },
+    {
+      "evidence": {
+        "client_rollback": {
+          "admitted": 4353,
+          "blocked": 63766,
+          "generated": 351370,
+          "pending": 283251
+        },
+        "client_upgrade": {
+          "admitted": 4469,
+          "blocked": 63778,
+          "generated": 351370,
+          "pending": 283123
+        },
+        "server_rollback": {
+          "admitted": 5544,
+          "blocked": 93772,
+          "generated": 507220,
+          "pending": 407904
+        },
+        "server_upgrade": {
+          "admitted": 5836,
+          "blocked": 93876,
+          "generated": 507220,
+          "pending": 407508
+        }
+      },
+      "id": "D2",
+      "met": true,
+      "requirement": "All four binary directions generated",
+      "source": "contract transition_types"
+    },
+    {
+      "evidence": {
+        "closed_4_CCCC": 13000,
+        "closed_4_CCSS": 8320,
+        "closed_4_CSCS": 8320,
+        "closed_4_CSSC": 8320,
+        "closed_4_SCCS": 8320,
+        "closed_4_SCSC": 8320,
+        "closed_4_SSCC": 8320,
+        "closed_4_SSSS": 26000,
+        "loop": 109200,
+        "mixed_client_first": 145600,
+        "mixed_server_first": 145600,
+        "multi_actor": 18300,
+        "partial_reverse": 108600,
+        "repeated": 54300,
+        "restart_control": 61200,
+        "single": 367200
+      },
+      "id": "D3",
+      "met": true,
+      "requirement": "Both mixed orders, loops (round trips), repeated and partial-reverse 2-edge walks, and closed 4-transition walks are generated",
+      "source": "contract transition_policy, bounds"
+    },
+    {
+      "evidence": {
+        "after_fixture": 111960,
+        "after_last": 18300,
+        "after_root": 282456,
+        "before_last": 327860,
+        "interior": 712820
+      },
+      "id": "D4",
+      "met": true,
+      "requirement": "Transitions at distinct meaningful placements, including after the root / fixture, interior and before the last operation",
+      "source": "contract bounds.placement"
+    },
+    {
+      "evidence": {
+        "kind": {
+          "multi_actor": 18300,
+          "restart_control": 61200,
+          "transition": 1019420
+        },
+        "session_mode": {
+          "fresh": 854520,
+          "multi_actor": 18300,
+          "retained": 226100
+        }
+      },
+      "id": "D5",
+      "met": true,
+      "requirement": "Retained-session and fresh-session lanes kept distinct; restart controls and the multi-actor lane generated",
+      "source": "contract persistence; guide 5.4; PLAN Step 7"
+    },
+    {
+      "evidence": {
+        "lanes": {
+          "adopted": 360960,
+          "experimental_main": 615416,
+          "experimental_v4": 122544
+        },
+        "release_pairs": 25
+      },
+      "id": "D6",
+      "met": true,
+      "requirement": "Dynamic suite spans every start pair and V1-V4, with V4 and main in their own lanes",
+      "source": "contract coverage; guide 6"
+    },
+    {
+      "evidence": {
+        "binary_transitions": [
+          "0",
+          "1",
+          "2",
+          "4"
+        ],
+        "max_semantic_operations": 6
+      },
+      "id": "D7",
+      "met": true,
+      "requirement": "Within the approved bounds (<= 4 binary transitions; generated histories <= 6 semantic operations)",
+      "source": "contract bounds; D21"
+    },
+    {
+      "evidence": {
+        "by_category": {
+          "specified_blocked": 206134,
+          "specified_executable": 12538,
+          "specified_pending": 880248
+        },
+        "materializable_tests": 1098920,
+        "obligations": 1098920
+      },
+      "id": "D8",
+      "met": true,
+      "requirement": "Every exported dynamic test is complete (offline audit)",
+      "source": "D20; reports/dynamic_completeness.json"
+    },
+    {
+      "evidence": {
+        "distinct_evidence_keys": 15130,
+        "pending_atomic_evidence": 880248
+      },
+      "id": "D9",
+      "met": true,
+      "requirement": "Generation independent of admission: pending plans generated, linked to atomic candidates, revalidated without identity change",
+      "source": "D20"
+    },
+    {
+      "evidence": {
+        "by_verdict": {
+          "BLOCKED_CAPABILITY_UNKNOWN": 3,
+          "BLOCKED_FIXTURE": 1,
+          "PASS_EXPECTED_REJECTION": 4,
+          "PASS_SUPPORTED": 9
+        },
+        "executed": 17,
+        "harness_defects_found": [
+          {
+            "fixed": true,
+            "found_by": "session smoke test (main build reports version '3c9c63e.dirty')",
+            "ledger": "RL-0075",
+            "regression": "tests/unit/test_step7_dynamic.py::test_runtime_matches_by_version_or_commit; run-s7-dynamic server_upgrade to main"
+          },
+          {
+            "fixed": true,
+            "found_by": "Step 7 design (no retained / multi-actor lane, no in-plan restart control, no boundary 0)",
+            "ledger": "RL-0076",
+            "regression": "run-s7-dynamic retained, multi-actor and restart-control tests; test_boundary_zero_places_the_transition_before_the_first_operation"
+          },
+          {
+            "fixed": true,
+            "found_by": "run-s7-dynamic DY.98e8f4041f36a8e45c74 BLOCKED_FIXTURE ('Deletes are supported in V2 and above')",
+            "ledger": "RL-0078",
+            "regression": "test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable; suites regenerated"
+          },
+          {
+            "fixed": false,
+            "found_by": "run-s7-pooled DY.5194448a3670cec7150c BLOCKED_FIXTURE pooled, PASS fresh (run-s7-ab-fresh)",
+            "ledger": "RL-0079",
+            "note": "pooled applications (D22) deferred to Phase 4.5 by the user; not used by any Step 7 result"
+          }
+        ],
+        "strata_covered": [
+          "control:client_restart",
+          "control:server_restart",
+          "direction:client_rollback",
+          "direction:client_upgrade",
+          "direction:server_rollback",
+          "direction:server_upgrade",
+          "main:transition",
+          "multi_actor",
+          "negative_control",
+          "order:mixed_client_first",
+          "order:mixed_server_first",
+          "placement:after_fixture",
+          "rollback_after_format_evolution",
+          "round_trip_with_writes",
+          "session:retained",
+          "v4:client_transition",
+          "v4:server_transition"
+        ]
+      },
+      "id": "V1",
+      "met": true,
+      "requirement": "Representative dynamic runtime validation recorded (bounded; never suite coverage)",
+      "source": "Step 7 instruction 4"
+    }
+  ]
+}

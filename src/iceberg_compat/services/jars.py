@@ -96,3 +96,25 @@ def classpath(jars_dir: Path, release: str, container_dir: str = "/opt/iceberg-j
     return ",".join(
         f"{container_dir}/{release}/{entry['file']}" for entry in manifest["jars"]
     )
+
+
+def expected_runtime(jars_dir: Path, release: str) -> dict:
+    """What a client at ``release`` must report: its version, or for a build from a
+    pinned commit (the frozen main), that commit (Step 7: the version string of a main
+    build is a snapshot label, never the pin)."""
+    manifest = json.loads((jars_dir / release / "MANIFEST.json").read_text())
+    commit = manifest.get("source_commit")
+    return {"commit": commit} if commit else {"version": release}
+
+
+def runtime_matches(expected: dict, reported_version: str | None,
+                    reported_commit: str | None) -> bool:
+    if "commit" in expected:
+        # A build may report its full or abbreviated commit; at least 7 hex digits.
+        import re
+
+        # Only the leading hex digits: a local build may append e.g. ".dirty".
+        match = re.match(r"[0-9a-f]+", (reported_commit or "").strip().lower())
+        got, want = (match.group(0) if match else ""), expected["commit"]
+        return len(got) >= 7 and (want.startswith(got) or got.startswith(want))
+    return reported_version == expected["version"]

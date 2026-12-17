@@ -1692,6 +1692,149 @@
       ],
       "verification_test": "tests/unit/test_step6_stateful.py::test_maintenance_recipes_and_disabled_merge_need_the_base_columns",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0074",
+      "classification": "approved decision",
+      "record_ids": [
+        "D21",
+        "workload_transition_contract.json#/bounds"
+      ],
+      "source_paths": [
+        "DECISIONS.md",
+        "src/iceberg_compat/planner/dynamic_suite.py"
+      ],
+      "prior_claim": "Dynamic bounds were 'proposed_initial_finite_contract_review_before_full_enumeration' (6 operations, 4 transitions); literal enumeration over the Step 6 pool is ~120M plans.",
+      "current_evidence_or_decision": "User, 2026-12-17: tiers on a reduced multi-transition pool (T1 complete; T2 and closed adjacent T4 on curated + one search history per pattern per pair and format; retained/fresh, restart controls, multi-actor). Preserve the candidate pool and its coverage metadata for Phase 4.5's cost-aware selection; keep generated, selected, admitted and executed coverage apart.",
+      "resolution": "Implemented in planner/dynamic_suite.py; 1,111,410 candidates measured before implementation and generated as such (reports/dynamic_suite.json).",
+      "affected_artifacts": [
+        "reports/dynamic_suite.json",
+        "reports/dynamic_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_tiers_lanes_and_controls_are_counted_exactly",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0075",
+      "classification": "harness defect",
+      "record_ids": [
+        "runner/execute.py client transition attestation",
+        "main-3c9c63e64aea"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/services/jars.py",
+        "src/iceberg_compat/adapters/spark.py"
+      ],
+      "prior_claim": "A client transition is attested by `effective_iceberg_version(...) == to_pin`.",
+      "current_evidence_or_decision": "MEASURED (session smoke test, icebergcompat-s7): the frozen main build reports IcebergBuild.version() = '3c9c63e.dirty' and gitCommitId = 3c9c63e64aea7c51fc8d824cf27e14a312fccba6. The equality can never hold for 'main-3c9c63e64aea', so every client transition into or out of main would have been FAIL_CORRECTNESS: a harness defect, not an Iceberg finding. Never exercised before Step 7 (no dynamic plan had run a main client transition).",
+      "resolution": "Runtime attested by version for stable releases and by commit (MANIFEST.json source_commit, leading hex of the reported commit, >= 7 digits) for builds from a pinned commit (jars.expected_runtime / runtime_matches; spark.effective_iceberg_build).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_runtime_matches_by_version_or_commit",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0076",
+      "classification": "harness defect",
+      "record_ids": [
+        "execute_plan lanes",
+        "compile_schedule placements"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/sessions.py",
+        "infra/compose/spark/session_server.py",
+        "src/iceberg_compat/planner/releases.py"
+      ],
+      "prior_claim": "The executor serves atomic, stateful and dynamic plans alike; transitions replace a component in place.",
+      "current_evidence_or_decision": "execute_plan ran every step in a fresh spark-sql process: no retained-session lane (contract: 'retained client process for server-only transitions, with fresh-session control'), no multi-actor lane, and a same-pin restart control was not executable inside a plan. compile_schedule could not place a transition after the root and before the first operation, the seed shape of most curated interactions (history by the old binary, target by the new).",
+      "resolution": "session_server.py (one SparkSession, batches on request) and runner/sessions.py (retained and multi-actor drivers, application ids as evidence); execute_plan runs operation statements in the lane's live application, checks it survives server replacements, executes restart controls and actor join/return (with a closing read by the first actor); boundary 0 in compile_schedule.",
+      "affected_artifacts": [
+        "artifacts/run-s7-dynamic"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_boundary_zero_places_the_transition_before_the_first_operation",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0077",
+      "classification": "scope conflict",
+      "record_ids": [
+        "INT.server_live_session",
+        "INT.stale_commit",
+        "INT.unknown_commit",
+        "INT.append_nonconflicting",
+        "INT.merge_conflict",
+        "INT.merge_append",
+        "INT.drop_rename_conflict",
+        "INT.credential_refresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/dynamic_suite.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "prior_claim": "Step 6: 8 curated interactions are other_lane (LANE_REQUIRED), 800 Stateful obligations with no test.",
+      "current_evidence_or_decision": "INT.server_live_session needs one client session across a server replacement: the Dynamic suite's retained lane. The 5 concurrent and 2 fault interactions need concurrent commits or injected response loss / credential expiry, which a boundary placement is not (guide 5.4: no mid-RPC fault injection is implied; use the existing failure-semantics tests).",
+      "resolution": "INT.server_live_session is compiled as a Dynamic lane seed (dynamic_suite.LANE_SEED_FAMILIES) at every pair and format, retained and fresh. The other 7 remain other_lane, carried to the Phase 4 exit as such (gates 6 and 9 hold their lanes).",
+      "affected_artifacts": [
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_the_live_session_interaction_is_seeded_into_the_retained_lane",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0078",
+      "classification": "harness defect",
+      "record_ids": [
+        "DY.98e8f4041f36a8e45c74",
+        "ST.ce84c0e89fc1097cfff3",
+        "DELETE.equality_read",
+        "DELETE.position_read",
+        "DELETE.equality_null",
+        "DELETE.equality_sequence",
+        "DELETE.position_sequence",
+        "DELETE.mixed_delete",
+        "DELETE.deletion_vector",
+        "MERGE.existing_deletes",
+        "INT.equality_newer",
+        "INT.mixed_merge"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "prior_claim": "An operation whose own runtime fixture writes a delete file is, on a V1 table, an expected-negative step (format floor -> KNOWN_UNSUPPORTED); the Step 6 search generated such V1 histories (275 V1 Stateful tests) and the curated loader compiled INT.equality_newer / INT.mixed_merge at V1.",
+      "current_evidence_or_decision": "MEASURED in run-s7-dynamic (DY.98e8f4041f36a8e45c74, server_upgrade 1.11.0->1.12.0, V1): step 1 DELETE.equality_read was BLOCKED_FIXTURE: the fixture helper's equality-delete write raised java.lang.IllegalArgumentException 'Deletes are supported in V2 and above'. The precondition cannot be produced at V1, so the step is neither a support test nor a rejection test; the atomic suite already registers these cells NOT_APPLICABLE (RL-0052). Stateful/Dynamic disagreed with it.",
+      "resolution": "New D19 contract class FIXTURE_FORMAT: the mor_delete(...) and equality_delete(...) fixture components refuse format < 2, so the search no longer generates these steps and the curated loader dispositions such interactions as FIXTURE_FORMAT (category inapplicable). Stateful and Dynamic suites regenerated; the atomic suite is unchanged by the contract (only the three new evidence entries changed its reasons).",
+      "affected_artifacts": [
+        "artifacts/run-s7-dynamic",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_step7_dynamic.py::test_a_delete_fixture_below_v2_is_pruned_and_curated_is_inapplicable",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0079",
+      "classification": "harness defect",
+      "record_ids": [
+        "D22",
+        "DY.5194448a3670cec7150c",
+        "run-s7-pooled",
+        "run-s7-ab-fresh"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sql_pool.py",
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "Pooled client applications (catalog cache off, reset after every call, new applications per catalog server) keep the meaning of a new spark-sql process per call.",
+      "current_evidence_or_decision": "MEASURED: DY.5194448a3670cec7150c (client_upgrade 1.11.0->1.12.0, V1 table upgraded to V2) was BLOCKED_FIXTURE pooled: the position_deleted fixture's INSERT ... COALESCE(1) wrote 2 data files, so the DELETE removed a whole file. With fresh processes the same test PASSED every step. The fixture's statements on a scratch V2 table behaved identically fresh, pooled, after RESET and with the cache on, so the trigger depends on the history.",
+      "resolution": "Not fixed: the user deferred the optimisation to Phase 4.5 (D22). The pool is opt-in only and no Step 7 result uses it.",
+      "affected_artifacts": [
+        "artifacts/run-s7-pooled"
+      ],
+      "verification_test": "none yet (Phase 4.5: pooled/fresh equivalence over a larger set)",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {

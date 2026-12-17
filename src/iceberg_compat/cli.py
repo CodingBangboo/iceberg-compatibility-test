@@ -1310,6 +1310,7 @@ def cmd_controls(args: argparse.Namespace) -> int:
 
 
 ATOMIC_SUMMARY = REPO / "reports" / "atomic_suite.json"
+DYNAMIC_SUMMARY = REPO / "reports" / "dynamic_suite.json"
 
 
 def _atomic_context(args: argparse.Namespace):
@@ -1500,9 +1501,96 @@ def cmd_stateful_suite(args: argparse.Namespace) -> int:
         return EXIT_USAGE
     run_id = args.run_id or _run_id()
     out_dir = REPO / "artifacts" / run_id / "execution"
-    payloads = stateful_run.run_records(
-        REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
-        jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    from .runner import sql_pool
+
+    with sql_pool.pooled(args.session_pool):
+        payloads = stateful_run.run_records(
+            REPO, ctx, selected, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    print(f"\nevidence: {out_dir}")
+    if args.mutate:
+        detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
+        print(f"mutation test: {len(detected)}/{len(payloads)} detected")
+    return EXIT_OK
+
+
+def cmd_dynamic_suite(args: argparse.Namespace) -> int:
+    """Phase 4 Step 7: generate / verify / select / export / revalidate / run."""
+    from .planner import dynamic_suite as D
+    from .planner import revalidate as reval
+
+    out = args.dir
+    if args.action == "generate":
+        index = D.generate(REPO, out, stateful_manifest=args.stateful_manifest,
+                           workers=args.workers)
+        if args.write_summary:
+            DYNAMIC_SUMMARY.write_text(json.dumps(D.committed_summary(index), indent=1,
+                                                  sort_keys=True) + "\n")
+        s = index["summary"]
+        print(f"generated {index['lines']} dynamic candidates sha256 {index['sha256'][:16]} "
+              f"in {index['measurement']['generation_s']}s; admitted {s['admitted']}, "
+              f"pending atomic evidence {s['pending_atomic_evidence']}, "
+              f"blocked {s['blocked_other']}")
+        return EXIT_OK
+    if args.action == "verify":
+        committed = json.loads(DYNAMIC_SUMMARY.read_text())
+        index = json.loads((out / "index.json").read_text())
+        same = D.committed_summary(index) == committed
+        print("dynamic suite matches reports/dynamic_suite.json" if same else
+              "dynamic suite DIFFERS from reports/dynamic_suite.json")
+        return EXIT_OK if same else EXIT_VALIDATION
+    workloads = D.read_workloads(out)
+    ctx = D.build_context(REPO, planner.load_inputs(REPO))
+    wanted = set(args.candidate_id or ())
+    if args.action == "select":
+        pairs = set(D.REPRESENTATIVE_PAIRS)
+        records = [r for r in D.iter_manifest(out) if (r["client"], r["server"]) in pairs]
+        from .planner import export as plan_export
+
+        registered = frozenset(plan_export.rejection_index(REPO))
+        for r in D.representative_selection(records, workloads, registered=registered):
+            print(f"{r['candidate_id']}  {r['client']} x {r['server']} V{r['initial_format']} "
+                  f"{r['kind']}/{r['session_mode']} [{r['status']}] {'+'.join(r['strata'])}: "
+                  f"{' '.join(r['path'])} @{r['placements']}")
+        return EXIT_OK
+    records = [r for r in D.iter_manifest(out) if not wanted or r["candidate_id"] in wanted]
+    if wanted and len(records) != len(wanted):
+        print(f"not in the manifest: {sorted(wanted - {r['candidate_id'] for r in records})}",
+              file=sys.stderr)
+        return EXIT_USAGE
+    if args.action == "export":
+        from .planner import export as plan_export
+
+        refs = D.export_refs(REPO, out)
+        path = args.output or out / "dynamic-export.jsonl"
+        digest, lines = plan_export.write(
+            (D.export_record(ctx, r, workloads, refs) for r in records), path)
+        print(f"exported {lines} records sha256 {digest} -> {path}")
+        return EXIT_OK
+    if args.action == "revalidate":
+        fresh = [D.revalidate_record(ctx, r, workloads) for r in records]
+        result = reval.diff(records, fresh)
+        print(json.dumps(result, indent=2, sort_keys=True))
+        if args.output:
+            args.output.write_text("".join(canonical_json(r) + "\n" for r in fresh))
+        return EXIT_OK if result["same_candidate_set"] else EXIT_VALIDATION
+    from .runner import dynamic_run
+
+    if not wanted:
+        print("run needs --candidate-id (the complete suite is never run here)",
+              file=sys.stderr)
+        return EXIT_USAGE
+    selected = [D.revalidate_record(ctx, r, workloads) for r in records]
+    run_id = args.run_id or _run_id()
+    out_dir = REPO / "artifacts" / run_id / "execution"
+    from .runner import sql_pool
+
+    with sql_pool.pooled(args.session_pool) as pool:
+        payloads = dynamic_run.run_records(
+            REPO, ctx, selected, workloads, project=args.project, rest_url=args.rest_url,
+            jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
+    if pool is not None:
+        print(f"pooled applications: {pool.started} started for {pool.calls} calls")
     print(f"\nevidence: {out_dir}")
     if args.mutate:
         detected = [p for p in payloads if p["verdict"] == executor.FAIL_CORRECTNESS]
@@ -1723,7 +1811,34 @@ def build_parser() -> argparse.ArgumentParser:
     st_cmd.add_argument("--rest-url", default="http://localhost:8181")
     st_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     st_cmd.add_argument("--mutate", action="store_true")
+    st_cmd.add_argument("--session-pool", action="store_true",
+                        help="run spark-sql calls in pooled applications (D22)")
     st_cmd.set_defaults(func=cmd_stateful_suite)
+
+    dy_cmd = sub.add_parser("dynamic-suite",
+                            help="Phase 4 Step 7: generate / verify / select / export / "
+                                 "revalidate / run")
+    dy_cmd.add_argument("action", choices=["generate", "verify", "select", "export",
+                                           "revalidate", "run"])
+    dy_cmd.add_argument("--dir", type=Path, default=REPO / "artifacts" / "dynamic")
+    dy_cmd.add_argument("--stateful-manifest", type=Path,
+                        default=REPO / "artifacts" / "stateful" / "stateful-manifest.jsonl")
+    dy_cmd.add_argument("--workers", type=int, default=None)
+    dy_cmd.add_argument("--write-summary", action="store_true")
+    dy_cmd.add_argument("--output", type=Path, default=None)
+    dy_cmd.add_argument("--candidate-id", action="append", default=None)
+    dy_cmd.add_argument("--run-id", default=None)
+    dy_cmd.add_argument("--project", default="icebergcompat")
+    dy_cmd.add_argument("--rest-url", default="http://localhost:8181")
+    dy_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    dy_cmd.add_argument("--mutate", action="store_true")
+    dy_cmd.add_argument("--fresh-processes", action="store_true",
+                        help="the default: a new spark-sql process per call (kept so "
+                             "older command lines still parse)")
+    dy_cmd.add_argument("--session-pool", action="store_true",
+                        help="EXPLORATORY (D22, deferred to Phase 4.5): run spark-sql "
+                             "calls in pooled applications; not validated as equivalent")
+    dy_cmd.set_defaults(func=cmd_dynamic_suite)
 
     record_cmd = sub.add_parser(
         "capability-record",
