@@ -430,13 +430,18 @@ STRATA = (
 )
 
 
-def representative_selection(records, *, client="1.12.0", server="1.12.0") -> list[dict]:
+def representative_selection(records, *, client="1.12.0", server="1.12.0",
+                             avoid: frozenset = frozenset()) -> list[dict]:
     """Deterministic, stratified: per stratum the first matching test (patterns
     covered, then length, then candidate id), on the stratum's preferred format, never
     a test already chosen; only tests whose rejections all sit at the last step."""
     pool = [r for r in records if r["client"] == client and r["server"] == server
             and r["category"] == "test" and r["lane"] == atomic_suite.LANE_ADOPTED
-            and _only_last_negative(r)]
+            and _only_last_negative(r)
+            # ``avoid``: (operation, format) keys whose atomic probe was observed not to
+            # pass on this cell, so a test containing one can never be admitted.
+            and not any((k["operation_id"], k["table_format"]) in avoid
+                        for k in r.get("pending_atomic_evidence") or ())]
     chosen: list[dict] = []
     strata_of: dict[str, list[str]] = {}
     for name, fmt, pred in STRATA:
