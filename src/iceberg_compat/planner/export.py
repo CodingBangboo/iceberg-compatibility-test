@@ -331,6 +331,9 @@ def rejection_index(repo: Path) -> dict[str, list[str]]:
 def inventory_index(repo: Path) -> dict[str, dict]:
     """Per operation, the inventory's own target assertions (traceability)."""
     ops = json.loads((repo / "spec" / "phase1" / "operations.json").read_text())
+    from . import v4_variants  # Step 8: the V4-R03 variants carry their own assertions
+    ops = ops + [{"operation_id": e["operation_id"], "expected": e["expected"]}
+                 for e in v4_variants.load(repo) if e.get("expected")]
     return {o["operation_id"]: {"assertions": [a for a in o["expected"]["assertions"]],
                                 "expected_when_supported": o["expected"].get("when_supported")}
             for o in ops}

@@ -42,6 +42,7 @@ from iceberg_compat.adapters import v4_standing as V  # noqa: E402
 from iceberg_compat.adapters.base import Capability  # noqa: E402
 from iceberg_compat.planner import atomic_suite as A  # noqa: E402
 from iceberg_compat.planner import plan as planner  # noqa: E402
+from iceberg_compat.planner import v4_variants  # noqa: E402
 from iceberg_compat.runner import expected_rejections as ER  # noqa: E402
 
 OUT = REPO / V.AUDIT_PATH
@@ -203,6 +204,10 @@ def classification_for(kind: str, feats: list[dict], status: dict[str, str]) -> 
     if any(status.get(f["feature"]) == "specified_not_implemented" for f in feats):
         return "specified_not_implemented"
     if kind == "stable/stable":
+        if any(status.get(f["feature"]) == "implemented_on_main_only" for f in feats):
+            # e.g. V4-F02 on a stable pair: the commit path exists, the draft check does
+            # not; the probe measures that the stable release does not enforce it.
+            return "main_only_feature_absent_in_stable"
         return "implemented_in_stable"
     return "involves_main"
 
@@ -230,6 +235,10 @@ def standing_for(kind: str, klass: str, feats: list[dict], status: dict[str, str
                          f"({names}); outcome to be measured",
         "unresolved": f"the V4 path touches an unresolved feature ({names}); the probe "
                       "is how it gets resolved",
+        "main_only_feature_absent_in_stable": f"the stable releases implement the commit "
+                      f"path but not the main-only draft feature ({names}); the probe "
+                      "measures what a stable release does without it (expected: not "
+                      "enforced; never a V4 conformance claim)",
     }[classification]
     return {"probe": True, "classification": classification, "reason": reason}
 
@@ -319,11 +328,16 @@ def build(repo: Path) -> dict:
     measured = measured_at_v4(repo)
     rejections = ER.load(repo)
     operations = []
-    for operation_id in sorted(ctx.inputs.inventory_ids):
+    variant_features = {e["operation_id"]: e["feature"] for e in v4_variants.load(repo)}
+    for operation_id in sorted(set(ctx.inputs.inventory_ids) | set(ctx.v4_variant_ids)):
         family = ctx.categories.get(operation_id, operation_id.split(".")[0])
         scope = A.scope_of(ctx, operation_id)
         entry = {"operation_id": operation_id, "family": family, "batch": batch_of(family),
                  "scope": scope}
+        if operation_id in variant_features:
+            entry["v4_variant"] = {"registry": v4_variants.PATH,
+                                   "feature": variant_features[operation_id],
+                                   "cells": "format 4 only (V4-R03)"}
         if scope == A.SCOPE_FORMAT_INDEPENDENT:
             entry["v4_path"] = {"class": "format_independent",
                                 "detail": "the table format does not reach this operation; "
@@ -359,6 +373,11 @@ def build(repo: Path) -> dict:
         entry["expected_rejections_at_v4"] = {}
         for kind in V.CELL_KINDS:
             feats = features_for(klass, kind, operation_id) if refusal is None else []
+            if operation_id in variant_features:
+                for fid in variant_features[operation_id].replace(" ", "").split("/"):
+                    if fid not in {f["feature"] for f in feats}:
+                        feats.append({"feature": fid, "role": "the feature this V4 "
+                                      "variant exists to exercise (v4/V4-operations.json)"})
             for f in feats:
                 f["classification"] = status.get(f["feature"])
             entry["features"][kind] = feats
@@ -383,6 +402,7 @@ def build(repo: Path) -> dict:
     table_ops = [o for o in operations if o["scope"] != A.SCOPE_FORMAT_INDEPENDENT]
     summary = {
         "operations": len(operations),
+        "v4_variants": sum(1 for o in operations if "v4_variant" in o),
         "format_independent": len(operations) - len(table_ops),
         "table_operations": len(table_ops),
         "by_batch": {b: count(lambda o, b=b: o["batch"] == b) for b in BATCHES},
@@ -417,6 +437,7 @@ def build(repo: Path) -> dict:
             "feature_audit": {"path": str(FEATURES.relative_to(repo)),
                               "sha256": hashlib.sha256(FEATURES.read_bytes()).hexdigest()},
             "inventory": "spec/phase1/operations.json",
+            "v4_variants": v4_variants.provenance(repo),
             "expected_rejections": "spec/expected_rejections/",
             "measured_evidence": ["spec/capability/", str(LEDGER.relative_to(repo))],
         },

@@ -54,7 +54,12 @@ def test_every_inventory_operation_in_every_cell_of_its_scope(ctx, records):
                 expected.add((op, None))
             else:
                 expected.update((op, f) for f in ctx.inputs.formats)
+        # Step 8 (V4-R03): the V4 operation variants have format-4 cells and no others.
+        expected.update((op, 4) for op in ctx.v4_variant_ids)
         assert cells[(client, server)] == expected, (client, server)
+    assert ctx.v4_variant_ids, "the V4 variant registry is loaded"
+    assert not any(r.get("v4_variant") and r["initial_format"] != 4 for r in records)
+    assert not any(r.get("v4_variant") and r["lane"] == A.LANE_ADOPTED for r in records)
 
 
 def test_format_independent_operations_are_not_multiplied_by_format(ctx, records):
@@ -114,7 +119,8 @@ def test_probe_admission_only_for_unknown_capability(records):
 def test_every_adapter_is_admitted_somewhere_in_the_adopted_lane(ctx, records):
     admitted = {r["operation_id"] for r in records
                 if r["lane"] == A.LANE_ADOPTED and r["status"] in A.ADMITTED_STATUSES}
-    assert admitted == set(ctx.registry.adapters)
+    # The V4 operation variants (Step 8, V4-R03) have no adopted-lane cells by design.
+    assert admitted == set(ctx.registry.adapters) - set(ctx.v4_variant_ids)
 
 
 def test_not_applicable_cells_carry_a_reason(records):

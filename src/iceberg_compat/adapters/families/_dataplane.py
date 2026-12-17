@@ -1071,6 +1071,10 @@ class OpSpec:
     format_independent: bool = False
     #: Non-SQL program (DataFrame API) run by the PySpark driver.
     dataframe: bool = False
+    #: Step 8 (D-P4-4): the operation itself is one pinned fixture-helper command of
+    #: the client release under test (a public Iceberg Java API call Spark cannot make).
+    #: Its single statement is ``FIXTURE-HELPER <command> --opt value ...``.
+    helper: bool = False
     #: D19. Extra per-state precondition of this operation's model, beyond the generic
     #: ones `DataPlaneAdapter.model_contract` derives (``"<CLASS>: detail"`` or None).
     contract: Callable[[PlanningState, dict], str | None] | None = None
@@ -1303,6 +1307,8 @@ class DataPlaneAdapter(BaseAdapter):
         return out
 
     def run_statements(self, ctx, statements: list[str], jars):
+        if self.spec.helper:
+            return run_helper_statement(ctx, statements)
         if self.spec.dataframe:
             return run_pyspark(ctx, statements, jars)
         return spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
@@ -1332,6 +1338,63 @@ class DataPlaneAdapter(BaseAdapter):
                 checks.append({"name": getattr(check, "__name__", "check"),
                                "passed": None, "error": str(exc)})
         return checks
+
+
+HELPER_PREFIX = "FIXTURE-HELPER "
+
+
+def run_helper_statement(ctx, statements: list[str]) -> "spark.SqlResult":
+    """Run an operation that IS one fixture-helper command (Step 8, D-P4-4).
+
+    The command runs on the client container against the jars of the client release
+    under test, exactly like a helper-built fixture, and its table arguments are the
+    runtime namespace and table. The result has the shape of a SQL run so the executor
+    grades it unchanged: success, or a non-zero return code whose stderr carries the
+    Java exception type and message (what the D9 registry matches). The helper reports
+    what Iceberg did; every assertion is still made by the oracles.
+    """
+    import shlex
+    from pathlib import Path
+
+    from ...services import fixture_helper
+
+    if len(statements) != 1 or not statements[0].startswith(HELPER_PREFIX):
+        raise ValueError(f"a helper operation has exactly one {HELPER_PREFIX!r} statement")
+    tokens = shlex.split(statements[0][len(HELPER_PREFIX):])
+    command, rest = tokens[0], tokens[1:]
+    options: dict[str, str] = {}
+    while rest:
+        key = rest.pop(0)
+        if not key.startswith("--") or not rest:
+            raise ValueError(f"malformed helper statement {statements[0]!r}")
+        options[key[2:].replace("-", "_")] = rest.pop(0)
+    release = ctx.client_release or ""
+    source = Path(__file__).resolve().parents[4] / "infra" / "fixture-helper" / "FixtureHelper.java"
+    try:
+        built = fixture_helper.build(ctx.spark_container, source, release)
+    except fixture_helper.HelperError as exc:
+        return spark.SqlResult(2, "", f"ERROR fixture helper could not be built: {exc}", [])
+    if not built.get("compiled"):
+        return spark.SqlResult(2, json.dumps(built, sort_keys=True),
+                               f"ERROR fixture helper does not compile for {release}", [])
+    result = fixture_helper.run(
+        ctx.spark_container, release, command,
+        rest_uri="http://rest:8181", s3_endpoint="http://object-store:9000",
+        access_key=ctx.access_key, secret_key=ctx.secret_key, **options)
+    payload = result.payload
+    stdout = json.dumps(payload, sort_keys=True)
+    if result.ok:
+        return spark.SqlResult(0, stdout, "", [])
+    lines = []
+    if payload.get("exception_type"):
+        lines.append(f"Exception in fixture helper: {payload['exception_type']}: "
+                     f"{payload.get('exception_message')}")
+    if payload.get("cause_type"):
+        lines.append(f"Caused by: {payload['cause_type']}: {payload.get('cause_message')}")
+    if not lines:
+        lines.append(f"ERROR fixture helper status {result.status}: "
+                     f"{payload.get('message', '')} {result.stderr_tail}".strip())
+    return spark.SqlResult(result.returncode or 1, stdout, "\n".join(lines), [])
 
 
 # ----------------------------------------------------------------------------

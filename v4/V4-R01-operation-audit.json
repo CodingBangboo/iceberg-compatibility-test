@@ -9,6 +9,12 @@
    "sha256": "fea1326357336a3f5bb23da5476e2bc1cb04bc8276ad0538c1da470bded5b512"
   },
   "inventory": "spec/phase1/operations.json",
+  "v4_variants": {
+   "path": "v4/V4-operations.json",
+   "present": true,
+   "operations": 9,
+   "sha256": "6b978035d4ed915fd7c25a0f624a321c38e0ffd723a4e8d331c11b51d0a01b6f"
+  },
   "expected_rejections": "spec/expected_rejections/",
   "measured_evidence": [
    "spec/capability/",
@@ -42,12 +48,13 @@
   "V4-F14": "implemented_in_stable"
  },
  "summary": {
-  "operations": 342,
+  "operations": 351,
+  "v4_variants": 9,
   "format_independent": 28,
-  "table_operations": 314,
+  "table_operations": 323,
   "by_batch": {
    "A": 140,
-   "B": 81,
+   "B": 90,
    "C": 46,
    "D": 30,
    "E": 45
@@ -55,42 +62,43 @@
   "by_path_class": {
    "manifest_rewrite": 1,
    "metadata_commit": 23,
-   "no_case": 18,
+   "no_case": 24,
    "no_success_model": 30,
    "read_only": 95,
-   "snapshot_append": 47,
-   "snapshot_metadata": 24,
+   "snapshot_append": 48,
+   "snapshot_metadata": 26,
    "snapshot_remove_or_rewrite": 67,
    "table_create": 9
   },
   "probe_standing_by_kind": {
-   "stable/stable": 266,
-   "stable/main": 266,
-   "main/stable": 266,
-   "main/main": 266
+   "stable/stable": 269,
+   "stable/main": 269,
+   "main/stable": 269,
+   "main/main": 269
   },
   "classification_by_kind": {
    "stable/stable": {
     "implemented_in_stable": 263,
-    "no_case": 18,
+    "no_case": 24,
     "unresolved": 3,
-    "expected_negative_contract": 30
+    "expected_negative_contract": 30,
+    "main_only_feature_absent_in_stable": 3
    },
    "stable/main": {
-    "involves_main": 263,
-    "no_case": 18,
+    "involves_main": 266,
+    "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/stable": {
-    "involves_main": 263,
-    "no_case": 18,
+    "involves_main": 266,
+    "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
    },
    "main/main": {
-    "involves_main": 263,
-    "no_case": 18,
+    "involves_main": 266,
+    "no_case": 24,
     "unresolved": 3,
     "expected_negative_contract": 30
    }
@@ -98,13 +106,13 @@
   "static_claims_before_step8": {
    "adopted_format_claim_carried_into_v4": 144,
    "expected_negative_contract": 22,
-   "no_case": 18,
+   "no_case": 24,
    "no_claim": 2,
-   "no_standing": 128
+   "no_standing": 131
   },
   "operations_with_measured_v4_evidence": 5,
   "operations_with_fixture_production_hazard_on_main": 29,
-  "operations_with_registered_v4_rejection": 35
+  "operations_with_registered_v4_rejection": 36
  },
  "operations": [
   {
@@ -4511,6 +4519,760 @@
     "main/stable": [],
     "main/main": []
    }
+  },
+  {
+   "operation_id": "FORMAT.v4_column_files",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F07",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "BLOCKED_FIXTURE: MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches colum",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches colum"
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches colum"
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches colum"
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): MEASURED (javap on the pinned main jar): org.apache.iceberg.ColumnFile is a package-private interface and ColumnFileStruct a package-private class; no public builder or DataFiles method attaches colum"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F07",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F07",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F07",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F07",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_constraints",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F11",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "KNOWN_UNSUPPORTED: Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01).",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01)."
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01)."
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01)."
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: no Constraint, PrimaryKey or ConstraintParser class at the frozen commit or any stable tag (V4-R01)."
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F11",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F11",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F11",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F11",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_geo_bounds",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F09",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "NO_ADAPTER: IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could ",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (NO_ADAPTER): IMPLEMENTATION GAP, not a blocker. MEASURED (unzip -l / javap on the pinned main jar): main ships ParquetValueWriters$GeometryWriter, GeometryBoundsBuilder and GeometryFieldMetrics, so a helper could "
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F09",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F09",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F09",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F09",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_manifest_layout",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F05 / V4-F14 / V4-F08",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "static_claim": {
+    "before_step8": "no_standing",
+    "detail": "evidenced_formats was (1, 2, 3): no claim and no probe at V4, so every V4 cell was a permanent BLOCKED_CAPABILITY_UNKNOWN"
+   },
+   "v4_path": {
+    "class": "snapshot_append",
+    "detail": "the atomic case (fixture production and operation) commits snapshot(s) ['append']; rows only added",
+    "bindings_at_v4": 1
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": true,
+     "classification": "main_only_feature_absent_in_stable",
+     "reason": "the stable releases implement the commit path but not the main-only draft feature (V4-F01, V4-F05, V4-F08, V4-F14); the probe measures what a stable release does without it (expected: not enforced; never a V4 conformance claim)"
+    },
+    "stable/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F05, V4-F08, V4-F14); outcome to be measured"
+    },
+    "main/stable": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F05, V4-F08, V4-F14); outcome to be measured"
+    },
+    "main/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02, V4-F05, V4-F08, V4-F14); outcome to be measured"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "stable client: 1.12.0 writes Parquet LEAF manifests under an Avro manifest list; 1.10.x and 1.11.0 write Avro at both layers (measured, V4-R05 corrections_from_execution)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "stable client: 1.12.0 writes Parquet LEAF manifests under an Avro manifest list; 1.10.x and 1.11.0 write Avro at both layers (measured, V4-R05 corrections_from_execution)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the main REST server applies the AddSnapshot update with the monotonic-timestamp check",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "main client commits through RootManifestProducer: a Parquet root manifest, no manifest list",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "Parquet manifests (main writer)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "typed content stats aggregated by the main writer",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "main enforces a strictly increasing snapshot timestamp (an ordinary commit satisfies it)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F05",
+      "role": "main client commits through RootManifestProducer: a Parquet root manifest, no manifest list",
+      "classification": "implemented_on_main_only"
+     },
+     {
+      "feature": "V4-F14",
+      "role": "Parquet manifests (main writer)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F08",
+      "role": "typed content stats aggregated by the main writer",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "main enforces a strictly increasing snapshot timestamp (an ordinary commit satisfies it)",
+      "classification": "implemented_on_main_only"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_relative_location",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F03",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "BLOCKED_FIXTURE: No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own uni",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own uni"
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own uni"
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own uni"
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (BLOCKED_FIXTURE): No producible precondition without new Iceberg code. MEASURED (javap on the pinned jars): LocationUtil.relativizeLocation is public at 1.12.0 and main, but V4-R01 found it called only from its own uni"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F03",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F03",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F03",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F03",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_in_stable"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_snapshot_timestamp_ahead",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F02",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "static_claim": {
+    "before_step8": "no_standing",
+    "detail": "evidenced_formats was (1, 2, 3): no claim and no probe at V4, so every V4 cell was a permanent BLOCKED_CAPABILITY_UNKNOWN"
+   },
+   "v4_path": {
+    "class": "snapshot_metadata",
+    "detail": "moves the current snapshot or a ref (['helper_snapshot']) without writing data files",
+    "bindings_at_v4": 1
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": true,
+     "classification": "main_only_feature_absent_in_stable",
+     "reason": "the stable releases implement the commit path but not the main-only draft feature (V4-F01, V4-F02); the probe measures what a stable release does without it (expected: not enforced; never a V4 conformance claim)"
+    },
+    "stable/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    },
+    "main/stable": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    },
+    "main/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_snapshot_timestamp_behind",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F02",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "static_claim": {
+    "before_step8": "no_standing",
+    "detail": "evidenced_formats was (1, 2, 3): no claim and no probe at V4, so every V4 cell was a permanent BLOCKED_CAPABILITY_UNKNOWN"
+   },
+   "v4_path": {
+    "class": "snapshot_metadata",
+    "detail": "moves the current snapshot or a ref (['helper_snapshot']) without writing data files",
+    "bindings_at_v4": 1
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": true,
+     "classification": "main_only_feature_absent_in_stable",
+     "reason": "the stable releases implement the commit path but not the main-only draft feature (V4-F01, V4-F02); the probe measures what a stable release does without it (expected: not enforced; never a V4 conformance claim)"
+    },
+    "stable/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    },
+    "main/stable": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    },
+    "main/main": {
+     "probe": true,
+     "classification": "involves_main",
+     "reason": "the frozen main build implements this V4 path (V4-F01, V4-F02); outcome to be measured"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F01",
+      "role": "format version 4 accepted by both sides (SUPPORTED_TABLE_FORMAT_VERSION = 4 at every audited ref)",
+      "classification": "implemented_in_stable"
+     },
+     {
+      "feature": "V4-F02",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "implemented_on_main_only"
+     }
+    ]
+   },
+   "expected_rejections_at_v4": {
+    "main/stable": [
+     "ER-FORMAT-V4-001"
+    ],
+    "main/main": [
+     "ER-FORMAT-V4-001"
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_vector_type",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F10",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "KNOWN_UNSUPPORTED: Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fac",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fac"
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fac"
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fac"
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: format/spec.md defines vector(E, D) for V4, and no VectorType, no 'vector' branch in Types.fromPrimitiveString exists at the frozen commit or any stable tag (V4-R01). A fac"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F10",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F10",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F10",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F10",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ]
+   }
+  },
+  {
+   "operation_id": "FORMAT.v4_write_default_expression",
+   "family": "FORMAT",
+   "batch": "B",
+   "scope": "table",
+   "v4_variant": {
+    "registry": "v4/V4-operations.json",
+    "feature": "V4-F12",
+    "cells": "format 4 only (V4-R03)"
+   },
+   "v4_path": {
+    "class": "no_case",
+    "detail": "KNOWN_UNSUPPORTED: Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is ic",
+    "bindings_at_v4": 0
+   },
+   "standing": {
+    "stable/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is ic"
+    },
+    "stable/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is ic"
+    },
+    "main/stable": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is ic"
+    },
+    "main/main": {
+     "probe": false,
+     "classification": "no_case",
+     "reason": "no atomic case at V4 (KNOWN_UNSUPPORTED): Specified, not implemented: SchemaParser.defaultFromJson returns a Literal, not an expression, at the frozen commit (V4-R01). The only guard that names it is in spark/v4.2; this harness's client is ic"
+    }
+   },
+   "features": {
+    "stable/stable": [
+     {
+      "feature": "V4-F12",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "stable/main": [
+     {
+      "feature": "V4-F12",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/stable": [
+     {
+      "feature": "V4-F12",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ],
+    "main/main": [
+     {
+      "feature": "V4-F12",
+      "role": "the feature this V4 variant exists to exercise (v4/V4-operations.json)",
+      "classification": "specified_not_implemented"
+     }
+    ]
+   },
+   "related_features_not_exercised": [
+    {
+     "feature": "V4-F12",
+     "exercised": false,
+     "note": "this operation sets or reads a LITERAL default (a V3 feature, implemented); V4's value-expression write-default is specified and not implemented, and no Spark 3.5 surface reaches it"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.expire_branch",

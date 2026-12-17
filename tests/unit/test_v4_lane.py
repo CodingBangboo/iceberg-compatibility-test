@@ -153,7 +153,8 @@ def test_committed_operation_audit_is_current():
 def test_operation_audit_covers_every_table_operation_in_every_configuration(ctx):
     audit = json.loads((REPO / V.AUDIT_PATH).read_text())
     ops = {o["operation_id"]: o for o in audit["operations"]}
-    assert set(ops) == set(ctx.inputs.inventory_ids)
+    assert set(ops) == set(ctx.inputs.inventory_ids) | set(ctx.v4_variant_ids)
+    assert {o for o, e in ops.items() if "v4_variant" in e} == set(ctx.v4_variant_ids)
     for op, entry in ops.items():
         if entry["scope"] == A.SCOPE_FORMAT_INDEPENDENT:
             assert entry["standing"] == {}

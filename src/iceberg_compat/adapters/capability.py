@@ -200,6 +200,8 @@ def load(repo: Path) -> tuple[CapabilityEvidence, dict[str, int]]:
     """Every family file into one `CapabilityEvidence`; also entries per family."""
     operations = json.loads((repo / "spec/phase1/operations.json").read_text())
     category = {o["operation_id"]: o["category"] for o in operations}
+    from ..planner import v4_variants as _variants  # V4-R03 variants are recordable too
+    category.update(_variants.categories(repo))
     formats = set(json.loads((repo / "resolved-lock.json").read_text())
                   .get("table_format_versions") or [])
     pins = _known_pins(repo)

@@ -52,7 +52,10 @@ SPARK_ERROR_CLASS = re.compile(r"\[[A-Z][A-Z0-9_]*(\.[A-Z0-9_]+)*\]")
 def _inventory(repo: Path) -> dict[str, str]:
     """operation_id -> category, from the inventory."""
     data = json.loads((repo / OPERATIONS_PATH).read_text())
-    return {op["operation_id"]: op["category"] for op in data}
+    out = {op["operation_id"]: op["category"] for op in data}
+    from ..planner import v4_variants  # Step 8: V4-R03 variants belong to a family too
+    out.update(v4_variants.categories(repo))
+    return out
 
 
 def _table_formats(scope: dict, entry_id: str) -> tuple[int, ...] | None:

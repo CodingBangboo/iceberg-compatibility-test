@@ -514,8 +514,9 @@ def test_adapters_without_the_hook_never_capture_metadata(monkeypatch):
 
 def test_batch_b_expected_rejections_load_and_match_the_compiled_variants():
     registry = er.load(REPO)
+    # Step 8's V4 entries (ER-*-V4-*) are pinned in tests/unit/test_v4_lane.py.
     ours = {e.id: e for e in registry.expectations if e.source.split("/")[-1] in (
-        "schema.json", "part.json", "format.json", "type.json")}
+        "schema.json", "part.json", "format.json", "type.json") and "-V4-" not in e.id}
     assert sorted(ours) == ["ER-FORMAT-001", "ER-FORMAT-002", "ER-FORMAT-003", "ER-PART-001",
                             "ER-SCHEMA-001",
                             "ER-SCHEMA-002", "ER-SCHEMA-003", "ER-SCHEMA-004", "ER-SCHEMA-005",

@@ -249,7 +249,10 @@ def test_atomic_completeness_audit_finds_no_implementation_gap_in_a_slice(ctx):
     import atomic_completeness
 
     report = atomic_completeness.audit(ctx)
-    assert report["implementation_gaps"] == []
+    # Step 8: the one recorded implementation gap is the V4 variant FORMAT.v4_geo_bounds
+    # (V4-F09), feasible through a helper and not built; it must stay visible as a gap,
+    # and nothing else may join it.
+    assert [g["operations"] for g in report["implementation_gaps"]] == [["FORMAT.v4_geo_bounds"]]
     assert report["fully_specified"] > 0
 
 

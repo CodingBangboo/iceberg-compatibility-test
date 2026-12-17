@@ -38,8 +38,12 @@ import org.apache.iceberg.CatalogProperties;
 import org.apache.iceberg.DeleteFile;
 import org.apache.iceberg.PartitionSpec;
 import org.apache.iceberg.Schema;
+import org.apache.iceberg.HasTableOperations;
 import org.apache.iceberg.Snapshot;
+import org.apache.iceberg.SnapshotParser;
 import org.apache.iceberg.Table;
+import org.apache.iceberg.TableMetadata;
+import org.apache.iceberg.TableOperations;
 import org.apache.iceberg.catalog.Namespace;
 import org.apache.iceberg.catalog.TableIdentifier;
 import org.apache.iceberg.data.GenericRecord;
@@ -58,7 +62,7 @@ public final class FixtureHelper {
     String command = opts.getOrDefault("command", "capabilities");
     Map<String, Object> out = new LinkedHashMap<>();
     out.put("command", command);
-    out.put("helper_version", "2");
+    out.put("helper_version", "3");
     try {
       switch (command) {
         case "equality-delete":
@@ -72,6 +76,9 @@ public final class FixtureHelper {
           break;
         case "add-column":
           out.putAll(addColumn(opts));
+          break;
+        case "snapshot-timestamp":
+          out.putAll(snapshotTimestamp(opts));
           break;
         default:
           out.put("status", "USAGE_ERROR");
@@ -298,6 +305,78 @@ public final class FixtureHelper {
             + "on the classpath. It is NOT a test of the rejection behaviour and must "
             + "not be reported as one.");
     return out;
+  }
+
+  // ------------------------------------------- V4-F02 snapshot timestamp order
+
+  /**
+   * Commit one child of the current snapshot whose timestamp is the parent's plus
+   * {@code --offset-ms} (negative: earlier than its parent). Step 8, D-P4-4.
+   *
+   * <p>V4-F02: format 4 requires a snapshot's timestamp to be strictly after its
+   * parent's (spec.md lines 1346, 2436-2437). Spark never produces an out-of-order
+   * timestamp, so the rejection path is unreachable from the client axis. It IS
+   * reachable through public API only: {@code SnapshotParser.toJson/fromJson} (public
+   * class), {@code TableMetadata.buildFrom(base).setBranchSnapshot(child, "main")} and
+   * {@code TableOperations.commit(base, updated)} via {@code HasTableOperations}. No
+   * Iceberg code is added or bypassed: whatever check a release has runs where that
+   * release puts it (the builder in the client, or the REST server applying the
+   * AddSnapshot update).
+   *
+   * <p>The child is a copy of the parent's JSON with a new id, the parent as parent,
+   * the next sequence number, the table's next row id (V3+), zero added rows and an
+   * "append" summary marked as written by this helper. It references the parent's own
+   * manifest list, so the table's data is unchanged: the only new fact is the
+   * timestamp. The harness verifies the result independently from metadata.json.
+   */
+  private static Map<String, Object> snapshotTimestamp(Map<String, String> opts) {
+    Map<String, Object> out = new LinkedHashMap<>();
+    long offset = Long.parseLong(require(opts, "offset-ms"));
+    RESTCatalog catalog = catalog(opts);
+    Table table = loadTable(opts, catalog);
+    TableOperations ops = ((HasTableOperations) table).operations();
+    TableMetadata base = ops.current();
+    Snapshot parent = base.currentSnapshot();
+    out.put("format_version", base.formatVersion());
+    if (parent == null) {
+      out.put("status", "USAGE_ERROR");
+      out.put("message", "the table has no current snapshot to be a parent");
+      return out;
+    }
+    long childId = ops.newSnapshotId();
+    long childTs = parent.timestampMillis() + offset;
+    String json = SnapshotParser.toJson(parent);
+    json = setNumber(json, "snapshot-id", childId);
+    json = setNumber(json, "parent-snapshot-id", parent.snapshotId());
+    json = setNumber(json, "timestamp-ms", childTs);
+    json = setNumber(json, "sequence-number", base.lastSequenceNumber() + 1);
+    if (base.formatVersion() >= 3) {
+      json = setNumber(json, "first-row-id", base.nextRowId());
+      json = setNumber(json, "added-rows", 0L);
+    }
+    json = json.replaceFirst("\"summary\":\\{[^}]*\\}",
+        "\"summary\":{\"operation\":\"append\",\"fixture-helper\":\"snapshot-timestamp\"}");
+    Snapshot child = SnapshotParser.fromJson(json);
+    out.put("parent_snapshot_id", parent.snapshotId());
+    out.put("parent_timestamp_ms", parent.timestampMillis());
+    out.put("child_snapshot_id", childId);
+    out.put("child_timestamp_ms", childTs);
+    out.put("offset_ms", offset);
+    // Either call may refuse; main() reports the exception type and message as data.
+    TableMetadata updated = TableMetadata.buildFrom(base).setBranchSnapshot(child, "main").build();
+    ops.commit(base, updated);
+    out.put("status", "OK");
+    return out;
+  }
+
+  /** Set (or add) one numeric top-level field of a compact JSON object. */
+  private static String setNumber(String json, String key, long value) {
+    String pattern = "\"" + java.util.regex.Pattern.quote(key) + "\":-?\\d+";
+    String replacement = "\"" + key + "\":" + value;
+    if (java.util.regex.Pattern.compile(pattern).matcher(json).find()) {
+      return json.replaceFirst(pattern, java.util.regex.Matcher.quoteReplacement(replacement));
+    }
+    return "{" + replacement + "," + json.substring(1);
   }
 
   // ------------------------------------------------------------ capabilities

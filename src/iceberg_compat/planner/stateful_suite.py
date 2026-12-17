@@ -83,8 +83,12 @@ def build_context(repo: Path, inputs: PlanInputs, *, selected: int = SELECTED_PE
     atomic = atomic_suite.build_context(
         repo, inputs, atomic_suite.Settings(capability_policy="measured"),
         clients=clients, servers=servers)
+    # Step 8: the Atomic registry also holds the V4 operation variants (V4-R03), which
+    # have format-4 atomic cells only; the Stateful search pool must not see them, so
+    # this suite's registry is the inventory's alone, as before Step 8.
+    registry = Registry(inputs.inventory_ids)
     ctx = Context(
-        inputs=inputs, registry=atomic.registry, evidence=atomic.evidence,
+        inputs=inputs, registry=registry, evidence=atomic.evidence,
         evidence_record=atomic.evidence_record, atomic=atomic,
         policy=policy or Policy(), selected=selected, pairs=atomic.pairs,
         tier=capability_files.tier_for("measured", STATEFUL))
