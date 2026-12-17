@@ -2046,6 +2046,63 @@
       ],
       "verification_test": "tests/unit/test_v4_lane.py::test_admitted_stateful_tests_with_the_main_build_get_a_case_id",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0089",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "RL-0087",
+        "S8 operator error"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/compose.py",
+        "src/iceberg_compat/runner/transitions.py"
+      ],
+      "prior_claim": "Compose operations are 'scoped to one project name so a case can never disturb another stack' (services/compose.py docstring).",
+      "current_evidence_or_decision": "STATIC, confirmed by unit reproduction: every compose call and every server transition used the single infra/compose/.env of the checkout. render-env for a second project overwrote it; replace_server rewrote ICEBERG_SERVER_IMAGE in it and recreated the named project's rest service from it, so a transition on stack B read stack A's REST_PORT/client pin and changed the image stack A would be recreated from. Concurrent stacks from one checkout were therefore not isolated.",
+      "resolution": "Fixed: compose.env_file(project) prefers infra/compose/.env.<project> (render-env --project P --output ...) and refuses a shared .env rendered for another project; transitions read and write only the project's file.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0089 tests)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0090",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "Step 7 dynamic lanes",
+        "gate 4"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/transitions.py",
+        "src/iceberg_compat/runner/dynamic_run.py"
+      ],
+      "prior_claim": "A server transition step is PASS_SUPPORTED when state is durable across it (execute.py: runtime_ok defaulted to True for server transitions).",
+      "current_evidence_or_decision": "STATIC, confirmed by unit reproduction: replace_server's readiness, container replacement and errors were never consulted for a real server upgrade/rollback, and the running image was never compared with the pin (to_pin was read back from .env). A failed recreate left the old server running, nothing changed, durability passed and the 'upgrade' was PASS_SUPPORTED, with every later step run against the old server: a false pass. dynamic_run._reset_server likewise trusted .env for the running server. A pin that did not take effect was graded FAIL_CORRECTNESS (an Iceberg verdict) instead of a stack failure.",
+      "resolution": "Fixed: TransitionEvidence records image_expected and the image Docker reports (image_running); succeeded = no errors, ready, container replaced, pinned image. A failed server replacement is INCONCLUSIVE_INFRA with the suffix NOT_RUN; an unattested client pin / lost retained application is INCONCLUSIVE_INFRA; only state lost across an attested replacement is FAIL_CORRECTNESS. Setup asks Docker, not .env, and a failed setup replacement is INCONCLUSIVE_INFRA. Restart control requires the same attestation. Earlier dynamic PASS results remain valid only where their recorded evidence shows container_actually_replaced and readiness (re-audited in Step 9).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0090 tests)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0091",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "S8 operator error (V4-R05 invalid results)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/stacklock.py",
+        "src/iceberg_compat/cli.py"
+      ],
+      "prior_claim": "Isolation inside one stack is maintained by strict sequencing (operator discipline).",
+      "current_evidence_or_decision": "MEASURED in Step 8: two runners on icebergcompat-s8 both used wg.t and produced FAIL_UNSAFE_REJECTION and FAIL_CORRECTNESS that were contamination. Nothing in the harness detected or prevented it.",
+      "resolution": "Fixed: every CLI command that acts on a stack (run actions, gates, doctor, execute, replay) holds an exclusive non-blocking flock per project in a host-wide lock directory; a second runner is REFUSED (exit 3) naming the holder. Released by the kernel on exit.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0091 tests)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

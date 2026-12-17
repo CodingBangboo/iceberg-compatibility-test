@@ -30,10 +30,15 @@ from . import expected_rejections, sessions, transitions
 
 def _reset_server(stack: StackContext, release: str, repo: Path) -> dict:
     wanted = transitions.server_image_for(release, repo)
-    current = transitions._read_env().get("ICEBERG_SERVER_IMAGE")
-    if current == wanted and compose.container_id(stack.rest_container):
+    # RL-0090: ask Docker what runs, not the env file (a failed recreate, or another
+    # stack's transition, left the file naming an image that was not running).
+    current = compose.running_image(stack.rest_container)
+    if current == wanted and compose.wait_healthy(stack.rest_container, attempts=3):
         return {"server_reset": False, "image": current}
     evidence = transitions.replace_server(stack, release, repo)
+    if not evidence.succeeded:
+        raise compose.ComposeError(
+            f"setup could not start server {release}: {evidence.as_dict()}")
     return {"server_reset": True, "image": wanted, "evidence": evidence.as_dict(),
             "note": "setup before the root; not a transition of the test"}
 
@@ -95,6 +100,15 @@ def run_records(repo: Path, ctx: dynamic_suite.Context, records: list[dict],
                 mode="dynamic", client=record["client"], server=record["server"],
                 initial_format=record["initial_format"], verdict=executor.INCONCLUSIVE_INFRA,
                 reason=f"the client session could not be started: {exc}; not graded")
+        except compose.ComposeError as exc:
+            # RL-0090: the stack could not be put in the record's starting
+            # configuration; nothing about Iceberg was observed.
+            prepared = {"prepared": None}
+            result = executor.ExecutionResult(
+                case_id=record["case_id"], candidate_id=record["candidate_id"],
+                mode="dynamic", client=record["client"], server=record["server"],
+                initial_format=record["initial_format"], verdict=executor.INCONCLUSIVE_INFRA,
+                reason=f"stack setup failed: {exc}; not graded")
         except subprocess.TimeoutExpired as exc:
             prepared = {"prepared": None, "timeout_s": exc.timeout}
             result = executor.ExecutionResult(

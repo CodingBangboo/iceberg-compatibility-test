@@ -1,0 +1,181 @@
+"""Phase 4 Step 9 (final harness reliability audit): regression tests for the defects
+the audit confirmed. One test (or a few) per ledger entry; the entry names the defect.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from iceberg_compat.planner.operations import CapabilityEvidence, Registry
+from iceberg_compat.planner.releases import Node, Transition
+from iceberg_compat.planner.workloads import initial_state
+from iceberg_compat.runner import execute, transitions
+from iceberg_compat.services import compose
+from iceberg_compat.services import state as state_service
+from iceberg_compat.services.state import StackContext
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+# ----------------------------------------------------------------------------------
+# RL-0089: one shared infra/compose/.env for every stack of a checkout
+# ----------------------------------------------------------------------------------
+
+def _env(path: Path, project: str, image: str = "img:a") -> None:
+    path.write_text(f"COMPOSE_PROJECT_NAME={project}\nICEBERG_SERVER_IMAGE={image}\n"
+                    "REST_PORT=8181\n")
+
+
+def test_env_file_refuses_a_file_rendered_for_another_project(tmp_path, monkeypatch):
+    shared = tmp_path / ".env"
+    _env(shared, "stack-a")
+    monkeypatch.setattr(compose, "ENV_FILE", shared)
+    assert compose.env_file("stack-a") == shared
+    with pytest.raises(compose.ComposeError, match="rendered for project 'stack-a'"):
+        compose.env_file("stack-b")
+
+
+def test_env_file_prefers_the_projects_own_file(tmp_path, monkeypatch):
+    shared = tmp_path / ".env"
+    _env(shared, "stack-a")
+    own = tmp_path / ".env.stack-b"
+    _env(own, "stack-b", "img:b")
+    monkeypatch.setattr(compose, "ENV_FILE", shared)
+    assert compose.env_file("stack-b") == own
+
+
+def test_a_transition_on_one_stack_never_rewrites_another_stacks_file(tmp_path,
+                                                                      monkeypatch):
+    shared = tmp_path / ".env"
+    _env(shared, "stack-a", "img:a")
+    own = tmp_path / ".env.stack-b"
+    _env(own, "stack-b", "img:b")
+    monkeypatch.setattr(compose, "ENV_FILE", shared)
+    transitions._set_env("ICEBERG_SERVER_IMAGE", "img:new", "stack-b")
+    assert "ICEBERG_SERVER_IMAGE=img:a" in shared.read_text()
+    assert "ICEBERG_SERVER_IMAGE=img:new" in own.read_text()
+    assert transitions._read_env("stack-b")["ICEBERG_SERVER_IMAGE"] == "img:new"
+
+
+# ----------------------------------------------------------------------------------
+# RL-0090: a server transition was graded on durability alone
+# ----------------------------------------------------------------------------------
+
+def _evidence(**kw) -> transitions.TransitionEvidence:
+    base = dict(component="iceberg_catalog_server_release", from_pin="1.10.1",
+                to_pin="1.12.0", container_before="aaa", container_after="bbb",
+                readiness=True, image_expected="img:1.12.0", image_running="img:1.12.0")
+    base.update(kw)
+    return transitions.TransitionEvidence(**base)
+
+
+@pytest.mark.parametrize("kw,ok", [
+    ({}, True),
+    ({"container_after": "aaa"}, False),             # recreate did nothing
+    ({"readiness": False}, False),                   # never became healthy
+    ({"image_running": "img:1.10.1"}, False),        # old server still running
+    ({"errors": ["up failed: port in use"]}, False),
+    ({"image_expected": None, "image_running": None}, False),
+])
+def test_transition_evidence_succeeds_only_when_the_pinned_image_runs(kw, ok):
+    evidence = _evidence(**kw)
+    assert evidence.succeeded is ok
+    assert evidence.as_dict()["effective_runtime_matches_pin"] is (
+        evidence.image_running == evidence.image_expected and bool(evidence.image_expected))
+
+
+def _server_transition() -> Transition:
+    return Transition("server_upgrade", Node("1.12.0", "1.10.1"), Node("1.12.0", "1.12.0"))
+
+
+def _run_with_transition(monkeypatch, evidence, *, durable=True):
+    observation = {"n": 0}
+
+    def capture(ctx, namespace, table):
+        observation["n"] += 1
+        return {"n": 1 if durable else observation["n"]}
+
+    monkeypatch.setattr(state_service, "capture", capture)
+    monkeypatch.setattr(state_service, "compare",
+                        lambda a, b, expect_new_snapshots=False: {"passed": a == b})
+    monkeypatch.setattr(transitions, "replace_server", lambda *a, **k: evidence)
+    inventory = [o["operation_id"] for o in json.loads(
+        (REPO / "spec/phase1/operations.json").read_text())]
+    return execute.execute_plan(
+        StackContext(project="t", rest_url="http://x", client_release="1.12.0",
+                     server_release="1.10.1"),
+        candidate_id="c", case_id=None, mode="dynamic",
+        schedule=(("transition", _server_transition()),),
+        root=initial_state(2, seeded=True), registry=Registry(inventory, []),
+        evidence=CapabilityEvidence(), jars_dir=Path("/nonexistent"), repo=REPO,
+        initial_format=2)
+
+
+def test_failed_server_replacement_is_infra_not_a_pass(monkeypatch):
+    # Before RL-0090 the old server kept running, nothing about the table changed, and
+    # the "upgrade" step was PASS_SUPPORTED.
+    result = _run_with_transition(monkeypatch, _evidence(image_running="img:1.10.1"))
+    step = result.steps[0]
+    assert step.verdict == execute.INCONCLUSIVE_INFRA
+    assert "not attested" in step.reason
+
+
+def test_attested_server_replacement_with_preserved_state_passes(monkeypatch):
+    result = _run_with_transition(monkeypatch, _evidence())
+    assert result.steps[0].verdict == execute.PASS_SUPPORTED
+
+
+def test_attested_replacement_that_lost_state_is_still_a_correctness_failure(monkeypatch):
+    result = _run_with_transition(monkeypatch, _evidence(), durable=False)
+    assert result.steps[0].verdict == execute.FAIL_CORRECTNESS
+
+
+# ----------------------------------------------------------------------------------
+# RL-0091: nothing stopped two runners from sharing one stack
+# ----------------------------------------------------------------------------------
+
+def test_a_second_runner_on_the_same_stack_is_refused(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+
+    from iceberg_compat.services import stacklock
+
+    monkeypatch.setenv("ICEBERG_COMPAT_LOCK_DIR", str(tmp_path))
+    with stacklock.hold("stack-a", "first runner"):
+        # A different process (as a second runner from another worktree would be).
+        probe = subprocess.run(
+            [sys.executable, "-c",
+             "from iceberg_compat.services import stacklock\n"
+             "try:\n"
+             "    stacklock.hold('stack-a').__enter__()\n"
+             "except stacklock.StackBusy as e:\n"
+             "    print('BUSY', e)\n"
+             "with stacklock.hold('stack-b'):\n"
+             "    print('OTHER-OK')\n"],
+            capture_output=True, text=True, env={**__import__('os').environ},
+        )
+        assert "BUSY" in probe.stdout and "first runner" in probe.stdout
+        assert "OTHER-OK" in probe.stdout
+    # Released with the holder: a later runner proceeds.
+    with stacklock.hold("stack-a"):
+        pass
+
+
+@pytest.mark.parametrize("argv,locked", [
+    (["atomic-suite", "run", "--project", "p"], True),
+    (["atomic-suite", "generate"], False),
+    (["atomic-suite", "export"], False),
+    (["stateful-suite", "run", "--project", "p"], True),
+    (["stateful-suite", "revalidate"], False),
+    (["dynamic-suite", "run"], True),
+    (["dynamic-suite", "verify"], False),
+    (["doctor", "--client", "1.12.0", "--server", "1.12.0"], True),
+    (["render-env", "--client", "1.12.0", "--server", "1.12.0"], False),
+])
+def test_only_commands_that_act_on_a_stack_take_its_lock(argv, locked):
+    from iceberg_compat import cli
+
+    assert cli._uses_stack(cli.build_parser().parse_args(argv)) is locked

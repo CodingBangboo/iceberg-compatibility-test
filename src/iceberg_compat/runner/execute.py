@@ -270,6 +270,20 @@ def execute_plan(
                     )
                     ctx = replace(ctx, server_release=transition.to_pin)
                     transition_evidence = evidence_obj.as_dict()
+                    if not evidence_obj.succeeded:
+                        # RL-0090: the replacement itself failed (compose error, not
+                        # ready, container not replaced or not the pinned image). That
+                        # is the stack, not Iceberg: no durability verdict, no suffix.
+                        result.steps.append(StepResult(
+                            index, "transition", transition.describe(), INCONCLUSIVE_INFRA,
+                            reason="server replacement not attested (replaced="
+                                   f"{evidence_obj.replaced}, ready={evidence_obj.readiness}, "
+                                   f"running={evidence_obj.image_running}, expected="
+                                   f"{evidence_obj.image_expected}, errors="
+                                   f"{evidence_obj.errors}); dependent suffix not run",
+                            transition_evidence=transition_evidence))
+                        suffix_blocked = True
+                        continue
                     if sessions is not None:
                         # Retained lane: the SAME client application must survive.
                         transition_evidence.update(sessions.after_server_transition())
@@ -298,15 +312,24 @@ def execute_plan(
                 captured_before, after, expect_new_snapshots=False
             )
             runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
-            verdict = (
-                PASS_SUPPORTED if (durability["passed"] and runtime_ok) else FAIL_CORRECTNESS
-            )
+            # RL-0090: a pin that did not take effect (or a lane that lost its retained
+            # application) is a harness/stack failure; only lost or altered table state
+            # across a verified replacement is a correctness failure.
+            if not durability["passed"] and runtime_ok:
+                verdict, reason = FAIL_CORRECTNESS, "state changed across the transition"
+            elif not runtime_ok:
+                verdict = INCONCLUSIVE_INFRA
+                reason = ("transition not attested: the pinned runtime or the retained "
+                          "application was not observed after the replacement")
+            else:
+                verdict, reason = (PASS_SUPPORTED,
+                                   "state verified before any post-transition mutation")
             if verdict != PASS_SUPPORTED:
                 suffix_blocked = True
             result.steps.append(
                 StepResult(
                     index, "transition", transition.describe(), verdict,
-                    reason="state verified before any post-transition mutation",
+                    reason=reason,
                     transition_evidence=transition_evidence,
                     durability=durability,
                 )
@@ -803,10 +826,11 @@ def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_clie
                      sessions) -> tuple[dict, bool]:
     """TPL.SERVER-RESTART / TPL.CLIENT-RESTART at the same pin: 0 binary transitions."""
     if transition.component == "server":
-        evidence = transitions.replace_server(
-            ctx, transition.to_pin, repo, from_release=transition.from_pin).as_dict()
+        evidence_obj = transitions.replace_server(
+            ctx, transition.to_pin, repo, from_release=transition.from_pin)
+        evidence = evidence_obj.as_dict()
         evidence["control"] = "same-pin server restart (not a binary transition)"
-        ok = bool(evidence.get("readiness")) and bool(evidence.get("container_actually_replaced"))
+        ok = evidence_obj.succeeded  # RL-0090: replaced, ready AND the pinned image
         if sessions is not None:
             evidence.update(sessions.after_server_transition())
             ok = ok and evidence["client_application_retained"]
