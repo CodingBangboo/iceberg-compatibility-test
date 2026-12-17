@@ -1325,3 +1325,55 @@ STORAGE_PREFIX and REPLACE_RESETS leaves, 8 operations never explored (7 with no
 binding in any reached state, MAINT.rewrite_hilbert structurally UNKNOWN).
 
 Spec re-frozen as `phase4-r14`.
+
+## Phase 4 Step 5: the full Atomic suite, gate P4-03 (2026-12-17)
+
+Branch `phase4/step5` (own worktree; own stack `icebergcompat-s5` on port 8611; the main
+checkout is untouched). Write-up: `docs/phase4/STEP5_ATOMIC.md`. Assumptions A-P4-7..10.
+Ledger RL-0051..RL-0057. Spec re-frozen as `phase4-r15`.
+
+**Generator.** `planner/atomic_suite.py` with `iceberg-compat atomic-suite
+generate|verify|select|run`. It registers every obligation before admission:
+
+- 16 stable pairs plus the 9 frozen-main pairs;
+- V1-V4, with N/A for the 28 format-independent operations (`BaseAdapter.format_independent`);
+- all 342 operations (318 adapters plus 24 dispositions);
+- fixture recipes (`planner/atomic_recipes.py`, copied from Batch B; a test guards drift);
+- every binding.
+
+Each obligation is then admitted under `--capability-policy measured`. The output is a
+deterministic JSONL stream: 32,100 lines, sha256 `983d8df6...`, about 2.5 s to
+generate. The summary is committed as `reports/atomic_suite.json`.
+
+- Adopted lane: 15,520 obligations, 13,703 admitted.
+- Experimental V4: 5,024 obligations, 2,488 admitted.
+- Experimental main: 11,556 obligations, 9,098 admitted.
+
+All 318 adapters are admitted somewhere in the adopted lane. `materialize` rebuilds a
+case from the spec and refuses a stale line. Case IDs of unaffected cells stayed
+identical across the two regenerations.
+
+**MEASURED: representative validation.** 21 cases, one per family, on server 1.12.0
+with clients 1.12.0 and 1.10.1, across V1-V3 and N/A. Then post-fix re-runs and a
+mutation run.
+
+- Result: 10 PASS_SUPPORTED, 6 PASS_EXPECTED_REJECTION, 2 FAIL_COMPATIBILITY.
+- Five harness defects, all fixed with regression tests (failing records kept):
+  - RL-0051: SHOW TABLES prints bare names;
+  - RL-0052: cells below a fixture's format floor were planned as negatives;
+  - RL-0054: MIG fixture file layout;
+  - RL-0056: MIG fixture polluted by an earlier run's objects;
+  - RL-0057: TABLE.list counted a view.
+- After the fixes, all four affected cases PASS_SUPPORTED.
+- Mutation run: 2/2 detected.
+- Findings:
+  - CDC.net_changes on client 1.10.1 matches the F-P4-03 signature (added to that finding);
+  - STREAM.read_start on client 1.10.1 fails client-local: candidate F-P4-04, attribution
+    open until the 1.10.1 diagonal and an s3:// checkpoint control are run (RL-0055).
+
+**NOT MEASURED.** The rest of the 32,100 obligations (Phase 5, D14). Other server
+releases. The STREAM controls.
+
+**Limitation.** Every adapter declares one atomic binding, so the binding axis has
+width 1. Parameter variation lives in the inventory variant IDs. Widening it is the
+Step 4 open item "declared-parameter map".

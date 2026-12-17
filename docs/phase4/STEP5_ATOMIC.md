@@ -1,7 +1,7 @@
 # Phase 4 Step 5: the Atomic suite (gate P4-03)
 
 **Branch:** `phase4/step5` (own worktree, own Compose project `icebergcompat-s5`).
-**Spec revision:** `phase4-r15`. **Ledger:** RL-0051, RL-0052, RL-0053.
+**Spec revision:** `phase4-r15`. **Ledger:** RL-0051 to RL-0057.
 **Assumptions:** A-P4-7 to A-P4-10 (DECISIONS.md).
 
 ## What Step 5 had to produce
@@ -100,7 +100,58 @@ already enumerates every binding an adapter returns.
 
 ## Representative validation (A-P4-9)
 
-VALIDATION_SECTION
+**Stack and selection.** All runs used the isolated stack `icebergcompat-s5`
+(server 1.12.0, REST port 8611). The selection is
+`atomic-suite select --manifest ... --seed phase4-step5`: one admitted case per family,
+spread across client 1.12.0 and client 1.10.1 and across V1, V2, V3 and N/A, preferring
+operations with no measured evidence. Every case went through `execute_plan`, with the
+one verdict classifier and the expected-rejection registry bound to HEAD. Evidence is
+under `artifacts/<run>/execution/` in the worktree.
+
+**Not executed.** The other 32,000+ obligations are not executed: that is Phase 5
+(D14). Planning is not a result, and an admitted case is not a pass.
+
+**`run-s5-representative`: 21 cases, first manifest (sha `92396ce7…`).**
+
+| verdict | n | cases |
+|---|---|---|
+| PASS_SUPPORTED | 10 | MERGE.schema_evolved (1.10.1, V3), META.refs (V1), NS.create (N/A), READ.incremental_open (V3), SCHEMA.reorder_first (V1), SNAP.rollback_time (1.10.1, V1), SORT.local (V2), TYPE.local_timestamp (1.10.1, V3, recipe fixture), VIEW.describe (1.10.1, N/A), WRITE.insert_values (V2) |
+| PASS_EXPECTED_REJECTION | 6 | FORMAT.format_downgrade (1.10.1, V2), MAINT.rewrite_hilbert (V3), PART.invalid_transform (1.10.1, V2, recipe), REF.tag_write (1.10.1, V3), TABLE.rtas_failure (V3), UPDATE.mor (V1, format-floor negative) |
+| FAIL_CORRECTNESS | 1 | CAT.pagination (N/A). **Harness defect RL-0051:** the oracle could not read spark-sql's bare-name `SHOW TABLES` output |
+| FAIL_COMPATIBILITY | 2 | CDC.net_changes (1.10.1, V1): the F-P4-03 `Suspicious Path Character` signature, added to that finding. STREAM.read_start (1.10.1, V2): client-local, candidate F-P4-04, attribution open (RL-0055) |
+| BLOCKED_FIXTURE | 2 | DELETE.deletion_vector (V2): **RL-0052**, a cell below its fixture's format floor, now NOT_APPLICABLE in the manifest. MIG.rewrite_path_full (1.10.1, V1): **RL-0054**, a fixture without layout control |
+
+**`run-s5-postfix`: 4 cases from the regenerated manifest (sha `983d8df6…`).**
+
+- CAT.pagination: PASS_SUPPORTED.
+- DELETE.no_match: PASS_SUPPORTED. It is the DELETE family's case in the regenerated
+  selection.
+- TABLE.list (1.10.1, V2): FAIL_CORRECTNESS. Its parse was fixed, but its expectation
+  counted a view (**RL-0057**).
+- MIG.rewrite_path_full: BLOCKED_FIXTURE. Its layout was fixed: 2 new files. The
+  listing also held an earlier run's objects (**RL-0056**).
+
+**`run-s5-postfix2`: 2 cases after RL-0056 and RL-0057.** MIG.rewrite_path_full (1.10.1, V1) and TABLE.list (1.10.1, V2): both PASS_SUPPORTED. The stack still held the earlier run's objects and the leftover view, which is exactly the situation the fixes address.
+
+**`run-s5-mutation`: 2 cases with `--mutate`.** WRITE.insert_values (V2) and
+TYPE.decimal (1.10.1, V3, recipe fixture). Both returned FAIL_CORRECTNESS, so 2/2
+wrong expectations were detected.
+
+**What the validation established.**
+
+- The manifest drives the real executor. Each case was rebuilt from the spec, and its
+  identity was checked before it ran.
+- Recipe fixtures are produced and validated before use.
+- Both clients of one server, all three adopted formats, and N/A cells run.
+- Expected negatives are graded only through registered expectations.
+- The oracles catch wrong expectations.
+
+**What it found.** Five harness defects, all fixed with regression tests and their
+failing records kept: RL-0051, RL-0052, RL-0054, RL-0056, RL-0057. It also found one
+new signature for an existing finding (F-P4-03) and one candidate finding (F-P4-04).
+Five defects in 21 + 6 cases is evidence that the roughly 174 adapters with no live
+run yet will need Phase 5's first pass to be read as adapter validation as much as
+compatibility measurement.
 
 ## Not done here
 
