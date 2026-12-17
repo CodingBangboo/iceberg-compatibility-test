@@ -58,7 +58,7 @@ DEFAULT_CLASS = {
     "FAIL_UNSAFE_REJECTION": "unresolved",
 }
 CLASSES = ("measured_behaviour", "expected_unsupported_behaviour", "suspected_mechanism",
-           "confirmed_mechanism", "unresolved", "harness_defect")
+           "confirmed_mechanism", "unresolved", "harness_defect", "mutation_control")
 
 
 def _artifacts() -> Path:
@@ -157,7 +157,14 @@ def executed(runs: list[str], annotations: dict) -> list[dict]:
             case = data.get("case_id") or data.get("candidate_id")
             # A case may run in more than one run (before and after a fix): a note keyed
             # "<case>@<run>" wins over one keyed by the case alone.
-            note = annotations.get(f"{case}@{run}") or annotations.get(case) or {}
+            cand = data.get("candidate_id")
+            note = (annotations.get(f"{case}@{run}") or annotations.get(f"{cand}@{run}")
+                    or annotations.get(case) or annotations.get(cand) or {})
+            if data.get("mutation_test"):
+                # A mutation control: FAIL_CORRECTNESS is the expected detection.
+                note = {"classification": "mutation_control",
+                        "mechanism": "wrong expectation injected (--mutate); detected"
+                        if data["verdict"] == "FAIL_CORRECTNESS" else "NOT detected"}
             klass = note.get("classification") or DEFAULT_CLASS.get(data["verdict"], "unresolved")
             if klass not in CLASSES:
                 raise SystemExit(f"{case}: unknown classification {klass!r}")
@@ -190,8 +197,11 @@ def build(runs: list[str]) -> dict:
     rows = executed(runs, annotations.get("cases") or {})
     counts: dict = {"by_verdict": {}, "by_classification": {}, "by_cell_kind": {}}
     counts["invalid_excluded"] = sum(1 for r in rows if r["invalid"])
+    controls = [r for r in rows if r["classification"] == "mutation_control"]
+    counts["mutation_controls"] = {"run": len(controls), "detected": sum(
+        1 for r in controls if r["verdict"] == "FAIL_CORRECTNESS")}
     for r in rows:
-        if r["invalid"]:
+        if r["invalid"] or r["classification"] == "mutation_control":
             continue
         kind = (f"{'main' if str(r['client']).startswith('main-') else 'stable'}/"
                 f"{'main' if str(r['server']).startswith('main-') else 'stable'}")
@@ -212,6 +222,8 @@ def build(runs: list[str]) -> dict:
             "unresolved": "measured but not explained, or not graded",
             "harness_defect": "the harness, not Iceberg, produced the outcome; fixed and "
                               "rerun",
+            "mutation_control": "a deliberately wrong expectation; FAIL_CORRECTNESS means "
+                                "the oracle detected it",
         },
         "runs": runs,
         "suite_coverage": suite_coverage(),

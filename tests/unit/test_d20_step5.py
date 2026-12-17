@@ -98,7 +98,8 @@ def test_blocked_tests_are_specified_and_exportable_but_not_executable(ctx, reco
     unaudited.evidence = ctx.evidence.copy()
     unaudited.evidence.v4_standing = None
     unaudited._templates = {}
-    t = A.templates(unaudited, "WRITE.insert_values", 4)[0]
+    # An operation with no measured V4 record (measured ones are admitted on evidence).
+    t = A.templates(unaudited, "SCHEMA.drop_top", 4)[0]
     r = A.obligation(unaudited, t, "stable", "1.12.0", "1.12.0")
     assert r["status"] == "BLOCKED_CAPABILITY_UNKNOWN" and r["workload_identity"], r
     ctx = unaudited

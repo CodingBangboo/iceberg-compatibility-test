@@ -1863,7 +1863,7 @@
         "reports/stateful_completeness.json",
         "reports/dynamic_completeness.json"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py (no claim at V4 / same claim at V3; measured evidence still speaks; probe with standing and genuine unknown without; pending vs genuine in the measured tier; format-independent untouched; synthetic format stays out; audit current and complete)",
+      "verification_test": "tests/unit/test_v4_lane.py (no claim at V4 / same claim at V3 (also: measured evidence still speaks; probe with standing and genuine unknown without; pending vs genuine in the measured tier; format-independent untouched; synthetic format stays out; audit current and complete))",
       "status": "RESOLVED"
     },
     {
@@ -1895,7 +1895,7 @@
         "v4/V4-R01-operation-audit.json",
         "reports/atomic_suite.json"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py; tests/unit/test_atomic_suite.py::test_every_inventory_operation_in_every_cell_of_its_scope (variants in V4 cells only); runtime: Step 8 campaign",
+      "verification_test": "tests/unit/test_v4_lane.py (also: tests/unit/test_atomic_suite.py::test_every_inventory_operation_in_every_cell_of_its_scope (variants in V4 cells only); runtime: Step 8 campaign)",
       "status": "RESOLVED"
     },
     {
@@ -1917,7 +1917,7 @@
       "affected_artifacts": [
         "artifacts/run-s8-atomic-s1120 (cases run with helper v3)"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_helper_rewrites_pretty_printed_snapshot_json; ::test_helper_statement_is_one_concrete_command",
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_helper_rewrites_pretty_printed_snapshot_json (also: ::test_helper_statement_is_one_concrete_command)",
       "status": "RESOLVED"
     },
     {
@@ -1958,7 +1958,7 @@
       "affected_artifacts": [
         "artifacts/run-s8-atomic-s1120 (MAINT.rewrite_manifests)"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries; ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4; ::test_main_root_manifest_rows_project_to_live_files",
+      "verification_test": "tests/unit/test_v4_lane.py::test_parquet_manifest_rows_project_like_avro_entries (also: ::test_observer_routes_parquet_manifests_away_from_the_avro_decoder; live: rerun of MAINT.rewrite_manifests on 1.12.0 x 1.12.0 at V4; ::test_main_root_manifest_rows_project_to_live_files)",
       "status": "RESOLVED"
     },
     {
@@ -1978,7 +1978,7 @@
       "affected_artifacts": [
         "artifacts/run-s8-atomic-smain (fixture failure reasons)"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause; ::test_root_causes_are_read_from_raw_stderr",
+      "verification_test": "tests/unit/test_v4_lane.py::test_fixture_failure_keeps_the_root_cause (also: ::test_root_causes_are_read_from_raw_stderr)",
       "status": "RESOLVED"
     },
     {
@@ -1998,7 +1998,7 @@
       "affected_artifacts": [
         "artifacts/run-s8-atomic-s1120-c (FORMAT.v4_geo_bounds on 1.10.1)"
       ],
-      "verification_test": "live rerun of FORMAT.v4_geo_bounds on 1.10.1 x 1.12.0 (a safe rejection: catalog pointer unchanged); compile check on 1.10.1 and main",
+      "verification_test": "tests/unit/test_v4_lane.py (also: live rerun of FORMAT.v4_geo_bounds on 1.10.1 x 1.12.0 (a safe rejection: catalog pointer unchanged); compile check on 1.10.1 and main)",
       "status": "RESOLVED"
     },
     {
@@ -2021,7 +2021,7 @@
         "artifacts/run-s8-atomic-smain-b",
         "artifacts/run-s8-smain-dynamic"
       ],
-      "verification_test": "tests/unit/test_v4_lane.py::test_leftover_table_is_cleared_by_the_harness_not_the_client_under_test; live rerun",
+      "verification_test": "tests/unit/test_v4_lane.py::test_leftover_table_is_cleared_by_the_harness_not_the_client_under_test (also: live rerun)",
       "status": "RESOLVED"
     },
     {

@@ -2,29 +2,29 @@
   "all_met": true,
   "coverage_kinds": {
     "atomic": {
-      "admitted": 28764,
-      "generated": 34575
+      "admitted": 32214,
+      "generated": 34825
     },
     "dynamic": {
-      "admitted": 12538,
+      "admitted": 13465,
       "executed": 17,
       "generated": 1098920,
       "materializable": 1098920,
-      "pending_atomic_evidence": 880248,
+      "pending_atomic_evidence": 1080291,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1549,
+      "admitted": 1662,
       "generated": 9400,
       "materializable": 7185,
-      "pending_atomic_evidence": 4405
+      "pending_atomic_evidence": 5517
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
   "record": "reports/phase4_exit.json",
   "remaining_blockers": {
-    "dynamic_blocked_other": 206134,
+    "dynamic_blocked_other": 5164,
     "open_ledger_entries": [
       {
         "classification": "factual correction",
@@ -195,12 +195,12 @@
       "evidence": {
         "by_category": {
           "inapplicable": 2075,
-          "specified_blocked": 3386,
-          "specified_executable": 28764,
-          "technically_blocked": 200,
-          "unsupported_by_client": 150
+          "specified_blocked": 61,
+          "specified_executable": 32214,
+          "technically_blocked": 250,
+          "unsupported_by_client": 225
         },
-        "obligations": 34575
+        "obligations": 34825
       },
       "id": "A2",
       "met": true,
@@ -242,9 +242,9 @@
           "implementation_gap": 900,
           "inapplicable": 415,
           "other_lane": 800,
-          "specified_blocked": 1774,
-          "specified_executable": 1006,
-          "specified_pending": 4405,
+          "specified_blocked": 6,
+          "specified_executable": 1662,
+          "specified_pending": 5517,
           "technically_blocked": 100
         },
         "materializable_tests": 7185,
@@ -269,28 +269,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 4353,
-          "blocked": 63766,
+          "admitted": 4644,
+          "blocked": 1246,
           "generated": 351370,
-          "pending": 283251
+          "pending": 345480
         },
         "client_upgrade": {
-          "admitted": 4469,
-          "blocked": 63778,
+          "admitted": 4809,
+          "blocked": 1258,
           "generated": 351370,
-          "pending": 283123
+          "pending": 345303
         },
         "server_rollback": {
-          "admitted": 5544,
-          "blocked": 93772,
+          "admitted": 5903,
+          "blocked": 1852,
           "generated": 507220,
-          "pending": 407904
+          "pending": 499465
         },
         "server_upgrade": {
-          "admitted": 5836,
-          "blocked": 93876,
+          "admitted": 6303,
+          "blocked": 1956,
           "generated": 507220,
-          "pending": 407508
+          "pending": 498961
         }
       },
       "id": "D2",
@@ -385,9 +385,9 @@
     {
       "evidence": {
         "by_category": {
-          "specified_blocked": 206134,
-          "specified_executable": 12538,
-          "specified_pending": 880248
+          "specified_blocked": 5164,
+          "specified_executable": 13465,
+          "specified_pending": 1080291
         },
         "materializable_tests": 1098920,
         "obligations": 1098920
@@ -399,8 +399,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 15130,
-        "pending_atomic_evidence": 880248
+        "distinct_evidence_keys": 18179,
+        "pending_atomic_evidence": 1080291
       },
       "id": "D9",
       "met": true,
@@ -466,6 +466,76 @@
       "met": true,
       "requirement": "Representative dynamic runtime validation recorded (bounded; never suite coverage)",
       "source": "Step 7 instruction 4"
+    },
+    {
+      "evidence": {
+        "operations": 352,
+        "table_operations": 324,
+        "v4_variants": 10
+      },
+      "id": "V4-1",
+      "met": true,
+      "requirement": "V4-R01 operation audit covers every table operation and V4 variant in all four release configurations (stable/stable, stable/main, main/stable, main/main)",
+      "source": "guide section 6; A-P4-12"
+    },
+    {
+      "evidence": {
+        "adopted_records_at_v4_or_variant": 0,
+        "adopted_total": 16688,
+        "experimental_main_total": 12537,
+        "experimental_v4_total": 5600
+      },
+      "id": "V4-2",
+      "met": true,
+      "requirement": "V4 kept outside every adopted-format denominator: no adopted-lane obligation is at format 4 or a V4 variant (Atomic manifest scanned)",
+      "source": "guide section 6; V4-R05"
+    },
+    {
+      "evidence": {
+        "by_cell_kind": [
+          "main/main",
+          "main/stable",
+          "stable/main",
+          "stable/stable"
+        ],
+        "executed": 82,
+        "findings": 11
+      },
+      "id": "V4-3",
+      "met": true,
+      "requirement": "Representative V4 runtime validation recorded in the separate V4-R05 ledger: every release configuration executed, mechanisms classified",
+      "source": "Step 8 instruction 5"
+    },
+    {
+      "evidence": {
+        "dispositions": [
+          [
+            "FORMAT.v4_column_files",
+            "BLOCKED_FIXTURE"
+          ],
+          [
+            "FORMAT.v4_constraints",
+            "KNOWN_UNSUPPORTED"
+          ],
+          [
+            "FORMAT.v4_relative_location",
+            "BLOCKED_FIXTURE"
+          ],
+          [
+            "FORMAT.v4_vector_type",
+            "KNOWN_UNSUPPORTED"
+          ],
+          [
+            "FORMAT.v4_write_default_expression",
+            "KNOWN_UNSUPPORTED"
+          ]
+        ],
+        "variants": 10
+      },
+      "id": "V4-4",
+      "met": true,
+      "requirement": "Every V4 draft feature without an inventory operation is a registered V4 variant with an adapter or an evidence-backed disposition (no NO_ADAPTER)",
+      "source": "V4-R03; D-P4-4"
     }
   ]
 }
