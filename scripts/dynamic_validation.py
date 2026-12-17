@@ -45,6 +45,49 @@ def _transition_proof(step: dict) -> dict:
     }
 
 
+def _payloads(run: str) -> dict[str, dict]:
+    out = {}
+    for path in sorted((REPO / "artifacts" / run / "execution").glob("dynamic_*.json")):
+        p = json.loads(path.read_text())
+        out[p["candidate_id"]] = p
+    return out
+
+
+def _run_seconds(run: str) -> float | None:
+    """Wall clock of a run, from its evidence files' modification times and the
+    timestamps written around it (scratch records: pooled_start/pooled_end)."""
+    files = sorted((REPO / "artifacts" / run / "execution").glob("dynamic_*.json"),
+                   key=lambda p: p.stat().st_mtime)
+    if len(files) < 2:
+        return None
+    return round(files[-1].stat().st_mtime - files[0].stat().st_mtime, 1)
+
+
+def equivalence(pooled_run: str, fresh_runs: list[str]) -> dict:
+    """D22: the same tests pooled and in fresh processes, verdict by verdict."""
+    fresh: dict = {}
+    for run in fresh_runs:
+        fresh.update(_payloads(run))
+    pooled = _payloads(pooled_run)
+    rows, same = [], 0
+    for cid, p in sorted(pooled.items()):
+        f = fresh.get(cid)
+        if f is None:
+            rows.append({"candidate_id": cid, "pooled": p["verdict"], "fresh": None})
+            continue
+        steps_p = [s["verdict"] for s in p["steps"]]
+        steps_f = [s["verdict"] for s in f["steps"]]
+        equal = p["verdict"] == f["verdict"] and steps_p == steps_f
+        same += equal
+        rows.append({"candidate_id": cid, "pooled": p["verdict"], "fresh": f["verdict"],
+                     "steps_equal": steps_p == steps_f, "equal": equal,
+                     **({} if equal else {"pooled_steps": steps_p, "fresh_steps": steps_f})})
+    compared = sum(1 for r in rows if r["fresh"] is not None)
+    return {"pooled_run": pooled_run, "fresh_runs": fresh_runs, "compared": compared,
+            "identical": same, "rows": rows,
+            "pooled_mode_recorded": sorted({p.get("execution_mode") for p in pooled.values()})}
+
+
 def summarise(runs: list[str], mutation_runs: list[str], defects: list[dict],
               workloads: dict) -> dict:
     tests = []
@@ -100,10 +143,20 @@ def main() -> int:
     parser.add_argument("--run", action="append", required=True)
     parser.add_argument("--mutation-run", action="append", default=[])
     parser.add_argument("--defects", type=Path, default=None)
+    parser.add_argument("--pooled-run", default=None)
+    parser.add_argument("--fresh-run", action="append", default=[])
+    parser.add_argument("--timing", type=Path, default=None,
+                        help="JSON {run_id: seconds} measured around the runs")
     parser.add_argument("--dir", type=Path, default=REPO / D.DEFAULT_DIR)
     args = parser.parse_args()
     defects = json.loads(args.defects.read_text()) if args.defects else []
     report = summarise(args.run, args.mutation_run, defects, D.read_workloads(args.dir))
+    if args.pooled_run:
+        report["pool_equivalence"] = equivalence(args.pooled_run, args.fresh_run)
+        timing = json.loads(args.timing.read_text()) if args.timing else {}
+        report["pool_equivalence"]["wall_clock_s"] = {
+            run: timing.get(run, _run_seconds(run))
+            for run in [args.pooled_run, *args.fresh_run]}
     OUT.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({k: report[k] for k in ("executed", "by_verdict", "strata_missing")},
                      indent=1))

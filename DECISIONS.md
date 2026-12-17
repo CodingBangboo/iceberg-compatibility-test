@@ -846,7 +846,7 @@ before work went on.
 
 | | |
 |---|---|
-| **State** | `APPROVED` → implemented (branch `phase4/step7`); equivalence measured before it becomes the default |
+| **State** | `DEFERRED` to Phase 4.5 (user, 2026-12-17, same day): exploration only; the default stays a new `spark-sql` process per call |
 | **Decided by** | User, 2026-12-17 |
 | **Changes** | The standing choice recorded at the Step 6 handover ("the user decided NOT to optimise before Phase 4.5"); PLAN Phase 4.5 lever P04 (Spark session reuse) is brought forward for the per-call pool only |
 
@@ -877,11 +877,26 @@ read-back oracle, attestation and root preparation started its own `spark-sql` J
   - the retained and multi-actor lanes keep their own default-caching applications;
   - adapter-specific runners and calls with extra conf keep their own processes;
   - a client restart control forces a new application;
-- the pool is the default for `dynamic-suite run` (`--fresh-processes` restores the old
-  behaviour) and opt-in for `stateful-suite run` (`--session-pool`). Each test records
-  its execution mode;
-- equivalence with fresh processes is measured on the same representative tests,
-  verdict by verdict and step by step, in `reports/dynamic_validation.json`.
+- each test records its execution mode.
+
+**Deferred, quoted (user, 2026-12-17):** "I think we can forget about the optimization
+and just continue with original test method. Anyway that belongs to phase 4.5. I asked
+you before just to let you explore a bit."
+
+**State of the exploration, left for Phase 4.5 (P04):**
+
+- The code stays, opt-in only (`--session-pool` on `dynamic-suite run` and
+  `stateful-suite run`). Every Step 7 result was produced with fresh processes.
+- Measured:
+  - one short test (1 operation, 1 client transition) took 88 s pooled against 84 s
+    fresh. A client transition starts a new application anyway.
+  - `DY.5194448a3670cec7150c` ended BLOCKED_FIXTURE pooled: its `position_deleted`
+    fixture's `INSERT ... COALESCE(1)` wrote 2 data files, so the DELETE removed a whole
+    file. The same statements on a scratch table gave identical results fresh, pooled,
+    after RESET, and with the catalog cache on, so that isolated case does not
+    reproduce it. Whether the pool is implicated is settled by the fresh run
+    `run-s7-ab-fresh` of the same test (`reports/dynamic_validation.json`).
+- Phase 4.5 must prove equivalence on a larger set before relying on it.
 
 ---
 

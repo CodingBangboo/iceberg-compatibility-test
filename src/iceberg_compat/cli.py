@@ -1585,7 +1585,7 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
     out_dir = REPO / "artifacts" / run_id / "execution"
     from .runner import sql_pool
 
-    with sql_pool.pooled(not args.fresh_processes) as pool:
+    with sql_pool.pooled(args.session_pool) as pool:
         payloads = dynamic_run.run_records(
             REPO, ctx, selected, workloads, project=args.project, rest_url=args.rest_url,
             jars_dir=args.jars_dir, out_dir=out_dir, mutate=args.mutate)
@@ -1833,8 +1833,11 @@ def build_parser() -> argparse.ArgumentParser:
     dy_cmd.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     dy_cmd.add_argument("--mutate", action="store_true")
     dy_cmd.add_argument("--fresh-processes", action="store_true",
-                        help="a new spark-sql process per call (pre-D22 behaviour) "
-                             "instead of pooled applications")
+                        help="the default: a new spark-sql process per call (kept so "
+                             "older command lines still parse)")
+    dy_cmd.add_argument("--session-pool", action="store_true",
+                        help="EXPLORATORY (D22, deferred to Phase 4.5): run spark-sql "
+                             "calls in pooled applications; not validated as equivalent")
     dy_cmd.set_defaults(func=cmd_dynamic_suite)
 
     record_cmd = sub.add_parser(
