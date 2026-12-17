@@ -170,6 +170,10 @@ and D in parallel. E once D-P4-2 is settled.
 - Same frozen main SHA. Expand the V4-R01 audit and the V4-R05 ledger to cover
   batches A–D at format 4, stable and main. Add helper-written cases per D-P4-4.
 - Keep V4 outside every adopted-format denominator.
+- **Done (branch `phase4/step8`, `docs/phase4/STEP8_V4.md`).** One V4 standing rule
+  (A-P4-12) from the V4-R01 operation audit; 10 V4 variants (A-P4-13); V4-F02 and V4-F09
+  helper-written cases; 84 runtime results on two stacks, 7 harness defects fixed
+  (RL-0082..0088), 11 findings in V4-R05; Phase 4 exit 21/21; spec phase4-r19.
 
 ### Step 9: Final harness reliability and failure-attribution audit
 After Steps 5–8, before Phase 4.5. Harness QA, not formal evaluation: no performance
