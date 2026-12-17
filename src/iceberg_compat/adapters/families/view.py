@@ -129,6 +129,9 @@ class ViewOp(SurfaceAdapter):
         # (module docstring), except VIEW.query, which reads the base table's rows
         # through the view after appending to it: the table format reaches it.
         self.format_independent = operation_id != "VIEW.query"
+        # Step 6: every view operation creates its view (fixtures.json ``view``) inside
+        # its own step, via `fixture_statements`, before the operation under test.
+        self.produces_fixtures = ("view",)
 
     # -- naming -----------------------------------------------------------------
     def view(self, state) -> str:

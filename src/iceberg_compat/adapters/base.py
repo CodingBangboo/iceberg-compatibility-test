@@ -218,6 +218,23 @@ class BaseAdapter:
         """
         return None
 
+    def evidence_state(self, state: PlanningState, args: dict) -> PlanningState:
+        """The state capability evidence is keyed against (Step 6, RL-0069).
+
+        Evidence is keyed by the table format the step acts at. Before a create there
+        is no table (format None), so a create is keyed by the format it creates (its
+        ``format_version`` argument, else the history's initial format), as the
+        atomic recorder keys its passing create probe. A format-independent operation
+        is recorded for any format (key format None), which matches every state.
+        """
+        if state.table.format_version is not None:
+            return state
+        fmt = args.get("format_version") or state.initial_format
+        if fmt is None:
+            return state
+        from dataclasses import replace as _replace
+        return state.with_table(_replace(state.table, format_version=int(fmt)))
+
     def structural_precondition(self, state: PlanningState, args: dict) -> Decision:
         if not state.table.exists:
             return Decision(Applicability.NOT_APPLICABLE, "table does not exist")

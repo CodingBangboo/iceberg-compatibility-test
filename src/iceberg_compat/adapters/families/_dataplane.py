@@ -1065,6 +1065,11 @@ class OpSpec:
     #: base-column binding (SCHEMA_BINDING) does not apply. Set only after reading
     #: the statements and every oracle of the operation.
     schema_agnostic: bool = False
+    #: Step 6: the operation may run on a fixture the HISTORY already produced
+    #: (binding ``fixture: "inherited"``) instead of building its own. Returns None
+    #: when ``state`` carries everything the statements, model and oracles need, else
+    #: the reason ("<CLASS>: detail"). Declared only after reading all three.
+    inherits: Callable[[PlanningState], str | None] | None = None
 
 
 class DataPlaneAdapter(BaseAdapter):
@@ -1105,6 +1110,10 @@ class DataPlaneAdapter(BaseAdapter):
         if not state.table.exists and self.spec.atomic_root != "namespace":
             return None  # structural precondition: the table does not exist
         args = self._clean(args)
+        if self._inherited(args):
+            if self.spec.inherits is None:
+                return contracts.reason("MODEL_ERROR", "no inherited-fixture contract")
+            return self.spec.inherits(state)
         if self.schema_bound:
             violation = contracts.base_schema_violation(state)
             if violation:
@@ -1142,6 +1151,16 @@ class DataPlaneAdapter(BaseAdapter):
     def successor_limitation(self, state, args) -> str | None:
         return self.spec.successor_limitation or None
 
+    @staticmethod
+    def _inherited(args: dict) -> bool:
+        return args.get("fixture") == "inherited"
+
+    def inherited_binding(self, state, args: dict) -> dict | None:
+        """Step 6: the binding that uses the fixture the history produced, if valid."""
+        if self.spec.inherits is None or self.spec.inherits(state) is not None:
+            return None
+        return dict(self._clean(args), fixture="inherited")
+
     def atomic_bindings(self, state) -> list[dict]:
         return [dict(self.spec.args)]
 
@@ -1170,6 +1189,8 @@ class DataPlaneAdapter(BaseAdapter):
         return evidence.lookup(self.operation_id, state)
 
     def fixture_state(self, state: PlanningState, args: dict) -> PlanningState:
+        if self._inherited(args):
+            return state  # the history already produced the fixture (Step 6)
         return self.spec.fixture.model(state, args)
 
     @staticmethod
@@ -1231,8 +1252,9 @@ class DataPlaneAdapter(BaseAdapter):
     def prepare_fixture(self, ctx, state, args, jars) -> dict:
         probe = Probe(ctx, jars)
         fr = FixtureRun(probe, state, args)
+        fixture = NONE if self._inherited(args) else self.spec.fixture
         try:
-            ok = self.spec.fixture.run(fr)
+            ok = fixture.run(fr)
             if ok:
                 final = self.fixture_state(state, args)
                 fr.captured["target"] = table_snapshot(probe, final.namespace,
@@ -1241,7 +1263,7 @@ class DataPlaneAdapter(BaseAdapter):
         except Unreadable as exc:
             ok, fr.failed = False, f"fixture validation source unreadable: {exc}"
         return {
-            "fixture": self.spec.fixture.name,
+            "fixture": "inherited" if self._inherited(args) else self.spec.fixture.name,
             "prepared": bool(ok) and not fr.failed,
             "reason": fr.failed,
             "sql": fr.sql,

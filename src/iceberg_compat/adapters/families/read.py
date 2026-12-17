@@ -350,6 +350,14 @@ class ReadTaggedSnapshot(DataPlaneAdapter):
             token = dict(state.table.refs).get(args["ref"])
             current = state.table.current_snapshot
             if current is not None and token == current.token:
+                # RL-0070: time travel reads the snapshot's schema; the current rows
+                # and columns are the prediction only if the schema is unchanged.
+                now = tuple((f.field_id, f.name, f.type) for f in state.table.schema.fields)
+                if current.schema_sig and current.schema_sig != now:
+                    return contracts.reason(
+                        "ROWS_AT_SNAPSHOT", f"ref {args['ref']!r} points at {token}, "
+                        "written under an earlier schema; time travel reads that schema, "
+                        "which the model does not keep")
                 return None
             return contracts.reason(
                 "ROWS_AT_SNAPSHOT", f"ref {args['ref']!r} points at {token}, main at "

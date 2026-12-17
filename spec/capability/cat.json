@@ -18,20 +18,36 @@
   "entries": [
     {
       "key": {
-        "operation_id": "CAT.purge_owner",
+        "operation_id": "CAT.cached_reload",
         "client": "1.12.0",
         "server": "1.12.0",
-        "table_format": 2
+        "table_format": 3
       },
       "capability": "SUPPORTED",
-      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "reason": "PASS_SUPPORTED atomic probe CAT.cached_reload on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
       "evidence": {
         "basis": "measured",
-        "run": "artifacts/run-p4e-smoke-c112/execution/atomic_AT.89ff5cbd94f650d3edf5.json",
-        "result_sha256": "eb9f5399e1d3b0d11b43c605637688c560cf89cd8df9b7a41ed6a4cd3c708c46",
-        "candidate_id": "AT.89ff5cbd94f650d3edf5",
-        "case_id": "CASE.AT.89ff5cbd94f650d3edf5.fa15b7438243",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.dfa28dd0fc9666c808d7.json",
+        "result_sha256": "04a4420d8d3cb8a06053dea81e17d444fbd5b60d2bb4f6dce3df936823d7c36f",
+        "candidate_id": "AT.dfa28dd0fc9666c808d7",
+        "case_id": "CASE.AT.dfa28dd0fc9666c808d7.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.credential_expiry",
+        "client": null,
+        "server": "1.12.0",
+        "table_format": null
+      },
+      "capability": "BLOCKED_FIXTURE",
+      "reason": "nothing is vended, so nothing can expire: same measured fixture refusal as CAT.credentials (no adapter; disposition) (hand-reviewed, Batch E RL-E-007)",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-blocked/execution/atomic_AT.d60ecdd185b35eb32f05.json",
+        "result_sha256": "ee823bb9eae692571a0cde5a4de6906ed7a4c7826f28ed54b84fd5e9ef4e301c",
+        "note": "server-side property of the fixture; keyed to the one server measured. Some evidence fields are redacted by services/redact (keys containing 'credentials'); load_keys and load_status are not"
       }
     },
     {
@@ -52,18 +68,20 @@
     },
     {
       "key": {
-        "operation_id": "CAT.credential_expiry",
-        "client": null,
+        "operation_id": "CAT.purge_owner",
+        "client": "1.12.0",
         "server": "1.12.0",
-        "table_format": null
+        "table_format": 2
       },
-      "capability": "BLOCKED_FIXTURE",
-      "reason": "nothing is vended, so nothing can expire: same measured fixture refusal as CAT.credentials (no adapter; disposition) (hand-reviewed, Batch E RL-E-007)",
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
       "evidence": {
         "basis": "measured",
-        "run": "artifacts/run-p4e-smoke-blocked/execution/atomic_AT.d60ecdd185b35eb32f05.json",
-        "result_sha256": "ee823bb9eae692571a0cde5a4de6906ed7a4c7826f28ed54b84fd5e9ef4e301c",
-        "note": "server-side property of the fixture; keyed to the one server measured. Some evidence fields are redacted by services/redact (keys containing 'credentials'); load_keys and load_status are not"
+        "run": "artifacts/run-p4e-smoke-c112/execution/atomic_AT.89ff5cbd94f650d3edf5.json",
+        "result_sha256": "eb9f5399e1d3b0d11b43c605637688c560cf89cd8df9b7a41ed6a4cd3c708c46",
+        "candidate_id": "AT.89ff5cbd94f650d3edf5",
+        "case_id": "CASE.AT.89ff5cbd94f650d3edf5.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
       }
     }
   ]

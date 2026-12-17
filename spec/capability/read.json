@@ -18,6 +18,114 @@
   "entries": [
     {
       "key": {
+        "operation_id": "READ.branch_df",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.branch_df on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.07a893e60ba77d4276af.json",
+        "result_sha256": "8e63ad9582dddb9a8279e11443f567cdfed1109d3988c20dcd8daf901ae63b96",
+        "candidate_id": "AT.07a893e60ba77d4276af",
+        "case_id": "CASE.AT.07a893e60ba77d4276af.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.branch_df",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.branch_df on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.772e8cbef6be5677194b.json",
+        "result_sha256": "80d02f9bf403f5208204b5263326fcb32fa7687b15a6fba9408eb91b2e306fcc",
+        "candidate_id": "AT.772e8cbef6be5677194b",
+        "case_id": "CASE.AT.772e8cbef6be5677194b.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.format_parquet",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.format_parquet on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.c883f45f397185c1b6e6.json",
+        "result_sha256": "341f4317db921e28bb4173a7263cd8329a7f7da4770e1d3d879c43f2aa029310",
+        "candidate_id": "AT.c883f45f397185c1b6e6",
+        "case_id": "CASE.AT.c883f45f397185c1b6e6.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.nested_projection",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.nested_projection on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0cf8df61a0af98a60d54.json",
+        "result_sha256": "32eb13c7f395a61c660e4e1895dbe6a444fea79c0e661070b4bfe3a45eeca226",
+        "candidate_id": "AT.0cf8df61a0af98a60d54",
+        "case_id": "CASE.AT.0cf8df61a0af98a60d54.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.null_filter",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.null_filter on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.3ccbf90df40d97dd4fe3.json",
+        "result_sha256": "2995a46ff2161c54fbd7016dbcb97bd2c4f4bee2ecd2b66b1eebefca98c4c2f3",
+        "candidate_id": "AT.3ccbf90df40d97dd4fe3",
+        "case_id": "CASE.AT.3ccbf90df40d97dd4fe3.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.null_filter",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.null_filter on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.62f98d98083aae8b35af.json",
+        "result_sha256": "9d92484d55d9da908ec678f3cdcf6d2bcf5f9a8989cd96d3e6e50438a6c756a8",
+        "candidate_id": "AT.62f98d98083aae8b35af",
+        "case_id": "CASE.AT.62f98d98083aae8b35af.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "READ.projection",
         "client": "1.10.1",
         "server": "1.12.0",
@@ -36,6 +144,78 @@
     },
     {
       "key": {
+        "operation_id": "READ.scan",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.scan on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.9b24c481db69d87d4356.json",
+        "result_sha256": "1738c491a43cfcd2031a1050c07032f82c0c482c6ae748663fca02d59dcbc4e7",
+        "candidate_id": "AT.9b24c481db69d87d4356",
+        "case_id": "CASE.AT.9b24c481db69d87d4356.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.snapshot_id_sql",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.snapshot_id_sql(snapshot=first) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.79ca3530a61bb5f2b5f3.json",
+        "result_sha256": "227b1da26b03b640496ecafe4674aff7f62c822d837c0d1682bdf8f0c4126ac0",
+        "candidate_id": "AT.79ca3530a61bb5f2b5f3",
+        "case_id": "CASE.AT.79ca3530a61bb5f2b5f3.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.snapshot_id_sql",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.snapshot_id_sql(snapshot=first) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.b2ec92d733891d79cf50.json",
+        "result_sha256": "856102d8214b130365c3bc0149b387325952e68ef71a0a9873f6b1b1c20f6800",
+        "candidate_id": "AT.b2ec92d733891d79cf50",
+        "case_id": "CASE.AT.b2ec92d733891d79cf50.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.snapshot_id_sql",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.snapshot_id_sql(snapshot=first) on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.9b10828be995d66510d3.json",
+        "result_sha256": "f772da561657d731bc626930c632b848b193716fae7612e76864a9633b7f6efc",
+        "candidate_id": "AT.9b10828be995d66510d3",
+        "case_id": "CASE.AT.9b10828be995d66510d3.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "READ.snapshot_time_df",
         "client": "1.12.0",
         "server": "1.12.0",
@@ -49,6 +229,78 @@
         "result_sha256": "6a011eb882e3f49ce1a47631cf3a4a0d5134eeae9d7815184dcc891ca0abe3dd",
         "candidate_id": "AT.35d86386c40b1108fdaa",
         "case_id": "CASE.AT.35d86386c40b1108fdaa.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.tag_sql",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.tag_sql on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.cd81a567227ee4c27c2b.json",
+        "result_sha256": "43e82f0c3ff11160f7cc289cd9922c6dc1aa3d7f814f836ba2be8b4a810a317c",
+        "candidate_id": "AT.cd81a567227ee4c27c2b",
+        "case_id": "CASE.AT.cd81a567227ee4c27c2b.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.tag_sql",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.tag_sql on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0aa9a765e447138efa26.json",
+        "result_sha256": "243afb5d6f2232c2e214a882dc607e0ef076f5b6be4eb47b075c655960000579",
+        "candidate_id": "AT.0aa9a765e447138efa26",
+        "case_id": "CASE.AT.0aa9a765e447138efa26.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.vectorized",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.vectorized on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.810c172d339b5315e060.json",
+        "result_sha256": "98d120ca3ec26c2ca49972b4d1a9236aae811e586342ce2c2e627a15eedce575",
+        "candidate_id": "AT.810c172d339b5315e060",
+        "case_id": "CASE.AT.810c172d339b5315e060.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "READ.vectorized",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe READ.vectorized on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.26e08bd3f8cb6a4980d1.json",
+        "result_sha256": "e259944bd4e6b8dbfbba3dd8fe1b9db71d2ebcdd924c837cbaadf049981b6589",
+        "candidate_id": "AT.26e08bd3f8cb6a4980d1",
+        "case_id": "CASE.AT.26e08bd3f8cb6a4980d1.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
     }

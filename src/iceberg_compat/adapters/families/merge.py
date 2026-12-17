@@ -178,6 +178,18 @@ def _branch_merge(op, obs):
     refs_fact(op, obs, moved=[BRANCH], fixed=["main"])
 
 
+def _has_two_spec_generations_and_ids(*ids):
+    def rule(state):
+        from ._evolution import evo
+        if len(evo(state.table).specs) < 2:
+            return "PARTITION_LAYOUT: needs two partition-spec generations"
+        have = {r.get("id") for r in rows_of(state)}
+        if not set(ids) <= have or "note" not in state.table.schema.names():
+            return f"SCHEMA_BINDING: needs rows {sorted(ids)} and column note"
+        return None
+    return rule
+
+
 SPECS = (
     OpSpec(
         "MERGE.insert",
@@ -292,6 +304,10 @@ SPECS = (
         (main_rows(),), minimum_format=1,
         fixture=Fixture("evolved_partition", fx_evolved_partition, model_evolved_partition),
         claim="MERGE across two partition-spec generations", evidence=DOC,
+        # Step 6: the statement names ids 1 and 5 and columns note; the model updates
+        # matched rows generically; main_rows reads the model. So a history that
+        # produced two spec generations and holds both ids suffices.
+        inherits=_has_two_spec_generations_and_ids(1, 5),
     ),
     OpSpec(
         "MERGE.existing_deletes",

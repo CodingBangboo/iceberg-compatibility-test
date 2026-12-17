@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from ..adapters.capability import OBSERVE, probe_admissible, resolve
+from ..adapters.capability import MEASURED, OBSERVE, probe_admissible, resolve
 from .operations import Capability, CapabilityEvidence, Registry
 from .releases import Transition
 from .state import PlanningState
@@ -103,6 +103,11 @@ class AdmissionResult:
             "pending_atomic_evidence": self.pending,
             "verification_points": self.verification_points,
         }
+
+
+def tier_for_step(tier: str, structural) -> str:
+    """A-P4-11: the tier a step's capability is resolved in (see validate_stepwise)."""
+    return OBSERVE if structural.is_expected_negative and tier == MEASURED else tier
 
 
 def validate_stepwise(
@@ -219,7 +224,13 @@ def validate_stepwise(
             suffix_blocked = True
             continue
 
-        capability = resolve(adapter, state, args, evidence, tier)
+        # A-P4-11: D11's measured-only rule governs claims of SUPPORT. A structural
+        # expected-negative step claims none: its contract is a safe rejection, graded
+        # only through the D9 registry (an unregistered rejection is never a pass), and
+        # capability-record never records rejections, so no atomic run could unblock
+        # it. Such a step is resolved in the observe tier, in admission and execution.
+        capability = resolve(adapter, state, args, evidence,
+                             tier_for_step(tier, structural))
         outcome = "expected_rejection" if structural.is_expected_negative else "success"
 
         if capability.capability is Capability.KNOWN_UNSUPPORTED:
@@ -262,9 +273,11 @@ def validate_stepwise(
             # blocks the suffix as before.
             effect = adapter.expected_effect(state, args, outcome)
             if effect.state is not None and not effect.is_unknown:
+                keyed = getattr(adapter, "evidence_state", lambda st, a: st)(state, args)
                 key = {"operation_id": action.operation_id,  # type: ignore[union-attr]
                        "client": state.client_pin, "server": state.server_pin,
-                       "table_format": state.table.format_version,
+                       "table_format": (None if getattr(adapter, "format_independent", False)
+                                        else keyed.table.format_version),
                        "step": index}
                 result.pending.append(key)
                 result.steps.append(

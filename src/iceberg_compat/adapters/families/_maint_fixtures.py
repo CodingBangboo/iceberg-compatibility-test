@@ -283,6 +283,18 @@ class PhysicalMixin:
             return None
         return recipes(f"{state.namespace}.{state.table_name}")[name]
 
+    def model_contract(self, state, args) -> str | None:
+        """RL-0073: a recipe's SQL inserts base rows by position (``SELECT * FROM VALUES
+        ... AS v(id, p, v, note)``) and its model appends base rows, so it holds only on
+        the base columns. Found by run-s6-stateful2: MAINT.rewrite_mor after ADD COLUMN
+        and MAINT.expire_branch on a table created with another schema were
+        BLOCKED_FIXTURE mid-history (the fixture's own validation caught it)."""
+        from .. import contracts
+        recipe = self._recipe(state, args)
+        if recipe is not None and recipe.sql:
+            return contracts.base_schema_violation(state)
+        return None
+
     def fixture_precondition(self, state, args) -> Decision | None:
         """NOT_APPLICABLE reasons shared by every recipe-backed adapter."""
         table = state.table

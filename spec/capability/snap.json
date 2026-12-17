@@ -18,6 +18,24 @@
   "entries": [
     {
       "key": {
+        "operation_id": "SNAP.cherry_append",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.cherry_append(fixture=diverged,snapshot=x4_fx_audit) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.afca5219454d62a1fd94.json",
+        "result_sha256": "065bea07d61a361d18a5a02bd9d4a05f297f4c89e6acb815abd798f8ef1c730a",
+        "candidate_id": "AT.afca5219454d62a1fd94",
+        "case_id": "CASE.AT.afca5219454d62a1fd94.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "SNAP.rollback_id",
         "client": "1.10.1",
         "server": "1.12.0",
@@ -31,6 +49,24 @@
         "result_sha256": "437d7393f344467ef15a5d428fc0d2ce801b77791b8164ca6d5d5bb7303a1227",
         "candidate_id": "AT.08f1ed925f74941a674b",
         "case_id": "CASE.AT.08f1ed925f74941a674b.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.set_current",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.set_current(fixture=diverged,to=x4_fx_audit) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.fcda27c068df7cbf5588.json",
+        "result_sha256": "a6187e90cbf5c56a235e829e3d911607a8cac64f7bb4b67647b48a6c014c552b",
+        "candidate_id": "AT.fcda27c068df7cbf5588",
+        "case_id": "CASE.AT.fcda27c068df7cbf5588.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
     }

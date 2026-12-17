@@ -91,16 +91,26 @@ def candidate_entry(payload: dict, name: str, run_id: str, digest: str) -> dict 
         return "root fixture not recorded as prepared"
     operation = (step.get("grading") or {}).get("operation")
     client, server = payload.get("client"), payload.get("server")
-    table_format = payload.get("initial_format")
+    # RL-0069: the format at the operation (a fixture may have upgraded the table, e.g.
+    # FORMAT.v2_delete_after_upgrade runs at V2 in its V1 cell); older results lack it.
+    graded_format = (step.get("grading") or {}).get("table_format")
+    table_format = graded_format if isinstance(graded_format, int) else payload.get("initial_format")
     if not operation or not client or not server or not isinstance(table_format, int):
         return "operation, client, server or format missing from the result"
     run_path = f"artifacts/{run_id}/execution/{name}"
+    # RL-0069: a format-independent operation (namespaces, views, catalog config) is
+    # not reached by the table format; its atomic cell is N/A and runs on a V2 fixture
+    # only because a table must exist. Record it for any format.
+    from ..planner.operations import Registry
+    adapter = Registry([operation]).get(operation)
+    if adapter is not None and getattr(adapter, "format_independent", False):
+        table_format = None
     return {
         "key": {"operation_id": operation, "client": client, "server": server,
                 "table_format": table_format},
         "capability": "SUPPORTED",
         "reason": (f"PASS_SUPPORTED atomic probe {step.get('label')} on client {client} x "
-                   f"server {server} at V{table_format}: data oracle matched and the "
+                   f"server {server} at {'any format' if table_format is None else f'V{table_format}'}: data oracle matched and the "
                    "catalog saw the request"),
         "evidence": {
             "basis": "measured",

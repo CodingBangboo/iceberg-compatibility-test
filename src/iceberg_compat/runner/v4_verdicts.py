@@ -584,6 +584,8 @@ def classify_step(
                                 table_format=table_format, args=args)
     out: dict = {
         "operation": operation,
+        # RL-0069: the table format AT the operation (evidence is keyed by it).
+        "table_format": table_format,
         "expectation_id": expectation.id if expectation else None,
         "registry_sha256": registry.sha256,
     }

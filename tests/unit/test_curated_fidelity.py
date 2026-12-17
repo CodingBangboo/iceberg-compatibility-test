@@ -33,19 +33,71 @@ def test_nothing_is_dropped(loaded):
 
 
 def test_only_faithful_interactions_compile(loaded):
-    """Phase 4 Batch B adds two, each checked for intent below: INT.schema_drop_readd
-    (drop_readd asserts the new field id and NULL for old rows) and INT.int_promotion
-    (promote_int itself writes values beyond the int range, which the follow-up read of
-    the target insert must return with every old value).
-
-    The Batch A merge adds two more, also checked for intent: INT.purge_new_server
-    (base fixture; TABLE.purge's oracle asserts only the files the table referenced are
-    removed) and INT.schema_rename_read, which D19 withdrew again: see
-    `test_schema_rename_read_is_retained_by_its_target_contract`."""
+    """Step 6: declared fixtures compile through planner/roots.py recipes (production
+    steps before the history), or, when the history is empty and the target produces
+    exactly the declared fixture inside its own step, as that one step. Each kind is
+    checked for intent in the tests below."""
     _, workloads, _ = loaded
     assert sorted(w.origin_ids[0] for w in workloads) == [
-        "INT.failed_merge", "INT.int_promotion", "INT.purge_new_server",
-        "INT.rollback_after_new_write", "INT.schema_drop_readd"]
+        "INT.branch_expiration", "INT.branch_fast_forward", "INT.branch_merge",
+        "INT.cdc_after_upgrade", "INT.checkpoint_client", "INT.checkpoint_server",
+        "INT.compact_delete", "INT.delete_append", "INT.delete_manifest_filter",
+        "INT.equality_newer", "INT.failed_merge", "INT.format_v3", "INT.int_promotion",
+        "INT.manifest_delete", "INT.mixed_merge", "INT.orphan_after_failure",
+        "INT.partition_merge",
+        "INT.purge_new_server", "INT.replace_atomic", "INT.rollback_after_new_write",
+        "INT.rollback_snapshot", "INT.schema_drop_readd", "INT.tag_expiration",
+        "INT.view_replace"]
+
+
+def test_recipe_compiled_interactions_start_with_their_fixture_steps(loaded):
+    from iceberg_compat.planner import roots
+
+    interactions, workloads, _ = loaded
+    declared = {i["interaction_id"]: i for i in interactions}
+    for w in workloads:
+        record = declared[w.origin_ids[0]]
+        recipe = roots.RECIPES.get(record["fixture_id"])
+        if "fixture_in_target_step" in w.provenance or recipe is None or not recipe.steps:
+            continue
+        assert w.root_fixture == record["fixture_id"]
+        assert w.fixture_steps == len(recipe.steps)
+        assert [a.operation_id for a in w.actions[:w.fixture_steps]] == [
+            op for op, _ in recipe.steps]
+        assert [a.operation_id for a in w.actions[w.fixture_steps:]] == (
+            list(record.get("history") or []) + [record["target_operation_id"]])
+
+
+def test_inherited_fixture_is_only_used_after_the_history_built_it(loaded):
+    """INT.partition_merge: the partitioned recipe plus PART.replace and an append give
+    two spec generations; MERGE.partition_evolved then runs on THAT state (binding
+    fixture=inherited) instead of building its own fixture on an unpartitioned table."""
+    _, workloads, _ = loaded
+    w = next(w for w in workloads if w.origin_ids == ("INT.partition_merge",))
+    assert [a.operation_id for a in w.actions] == [
+        "PART.add_identity", "WRITE.insert_values", "PART.replace", "WRITE.insert_values",
+        "MERGE.partition_evolved"]
+    assert w.actions[-1].arg_dict == {"fixture": "inherited"}
+    assert all(a.arg_dict.get("fixture") != "inherited" for a in w.actions[:-1])
+
+
+def test_in_step_fixtures_only_with_an_empty_history(loaded):
+    """A target that builds its fixture itself compiles alone only when nothing was
+    declared before it: otherwise its fixture would be produced AFTER the history and
+    invert the interaction (e.g. a tag taken after the rename it should precede)."""
+    from iceberg_compat.planner.operations import Registry
+    from iceberg_compat.planner.workloads import own_fixture_ids
+
+    interactions, workloads, rejections = loaded
+    declared = {i["interaction_id"]: i for i in interactions}
+    ops = Registry([w.actions[0].operation_id for w in workloads])
+    for w in workloads:
+        if "fixture_in_target_step" not in w.provenance:
+            continue
+        record = declared[w.origin_ids[0]]
+        assert not record.get("history") and len(w.actions) == 1
+        assert record["fixture_id"] in own_fixture_ids(ops.get(w.actions[0].operation_id))
+    assert "INT.tag_schema" in rejections and "INT.branch_schema" in rejections
 
 
 def test_schema_rename_read_is_retained_by_its_target_contract(loaded):
@@ -74,11 +126,22 @@ def test_int_promotion_compiles_with_its_beyond_int_values(loaded):
     assert {2147483648, -2147483649} <= values and {10, 20, 30, 40} <= values
 
 
-def test_unmodelled_fixture_blocks_compilation(loaded):
-    """INT.delete_append needs a position-deleted table; from base it tests nothing."""
-    _, _, rejections = loaded
-    assert "FIXTURE_NOT_MODELLED" in _classes(rejections["INT.delete_append"])
-    assert "FIXTURE_NOT_MODELLED" in _classes(rejections["INT.import_rename"])
+def test_unmodelled_fixture_blocks_compilation(loaded, repo_root):
+    """INT.delete_append needs a position-deleted table; from base it tests nothing.
+    Step 6: it compiles from the position_deleted recipe (a real MoR delete first), and
+    only at V2: a table created at V1 or V3+ cannot hold position deletes."""
+    interactions, workloads, rejections = loaded
+    w = next(w for w in workloads if w.origin_ids == ("INT.delete_append",))
+    assert [a.operation_id for a in w.actions] == ["DELETE.row_mor", "WRITE.insert_values"]
+    assert w.fixture_steps == 1 and w.root_fixture == "position_deleted"
+    ops = [o["operation_id"] for o in json.loads(
+        (repo_root / "spec/phase1/operations.json").read_text())]
+    for fmt in (1, 3):
+        _, rej = load_curated(interactions, Registry(ops), Policy(), table_format=fmt)
+        by_id = {r["interaction_id"]: r for r in rej}
+        assert _classes(by_id["INT.delete_append"]) == {"FIXTURE_FORMAT"}
+    assert "FIXTURE_NOT_MODELLED" in _classes(rejections["INT.nested_rename"])
+    assert _classes(rejections["INT.import_rename"]) == {"FIXTURE_UNPRODUCIBLE"}
 
 
 def test_concurrency_is_not_compiled_as_one_actor(loaded):
@@ -126,7 +189,9 @@ def test_declared_parameters_are_bound_through_the_map(loaded):
     from iceberg_compat.adapters.families.schema import RenameColumn
 
     _, _, rejections = loaded
-    assert _classes(rejections["INT.partition_rename"]) == {"FIXTURE_NOT_MODELLED"}
+    # Step 6: the partitioned recipe now exists; the remaining blocker is the target's
+    # base-column contract after the rename (field-id re-binding not modelled).
+    assert _classes(rejections["INT.partition_rename"]) == {"MODEL_CONTRACT"}
     mapping = RenameColumn.declared_parameter_map
     assert {mapping[k]: v for k, v in {"column": "p", "new_name": "p_new"}.items()} == {
         "from": "p", "to": "p_new"}

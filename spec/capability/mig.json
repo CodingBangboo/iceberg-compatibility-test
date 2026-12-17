@@ -18,6 +18,39 @@
   "entries": [
     {
       "key": {
+        "operation_id": "MIG.add_files_filter",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "BLOCKED_ARTIFACT",
+      "reason": "a partitioned add_files writes staging manifests through the Hadoop FileSystem API and the pinned Spark image ships no s3 Hadoop filesystem (no hadoop-aws): 'No FileSystem for scheme \"s3\"'. Hand-reviewed, Batch E RL-E-005. The run's own verdict (FAIL_UNSAFE_REJECTION, RL-E-014) is not changed by this entry.",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-p4e-smoke-blocked2/execution/atomic_AT.1eb1a9b55c63993f8b53.json",
+        "result_sha256": "a6f4c440b594d96f35f5732e6da74f0da15ed199fc4e054841db8b6ab5aafb8a"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.register_table",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.register_table on client 1.12.0 x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.05150377e5d3b68b82db.json",
+        "result_sha256": "2b170af92e66a6724875a3316f551ff4c94772f14fbdfa0995ec2005caf6f9f6",
+        "candidate_id": "AT.05150377e5d3b68b82db",
+        "case_id": "CASE.AT.05150377e5d3b68b82db.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "MIG.snapshot",
         "client": "1.10.1",
         "server": "1.12.0",
@@ -50,21 +83,6 @@
         "candidate_id": "AT.b3a455c0d1ea9c020662",
         "case_id": "CASE.AT.b3a455c0d1ea9c020662.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "MIG.add_files_filter",
-        "client": "1.12.0",
-        "server": "1.12.0",
-        "table_format": 2
-      },
-      "capability": "BLOCKED_ARTIFACT",
-      "reason": "a partitioned add_files writes staging manifests through the Hadoop FileSystem API and the pinned Spark image ships no s3 Hadoop filesystem (no hadoop-aws): 'No FileSystem for scheme \"s3\"'. Hand-reviewed, Batch E RL-E-005. The run's own verdict (FAIL_UNSAFE_REJECTION, RL-E-014) is not changed by this entry.",
-      "evidence": {
-        "basis": "measured",
-        "run": "artifacts/run-p4e-smoke-blocked2/execution/atomic_AT.1eb1a9b55c63993f8b53.json",
-        "result_sha256": "a6f4c440b594d96f35f5732e6da74f0da15ed199fc4e054841db8b6ab5aafb8a"
       }
     }
   ]

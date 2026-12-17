@@ -18,6 +18,24 @@
   "entries": [
     {
       "key": {
+        "operation_id": "TABLE.drop",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.drop on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.b0d13112798791fa2a59.json",
+        "result_sha256": "5bafb2d68b9f090a3305c90639c1c02354c30c513f45ba0280c5e130c2c5990e",
+        "candidate_id": "AT.b0d13112798791fa2a59",
+        "case_id": "CASE.AT.b0d13112798791fa2a59.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "TABLE.purge",
         "client": "1.12.0",
         "server": "1.12.0",

@@ -158,6 +158,10 @@ class SnapshotToken:
     operation_index: int
     kind: str  # append | overwrite | delete | replace | compact | ...
     parent: str | None = None
+    #: Step 6 (RL-0070): the schema the snapshot was written under, as (field id, name,
+    #: type). Iceberg time travel to a snapshot reads that snapshot's schema, so a read
+    #: predicted from the CURRENT schema holds only while the two are the same.
+    schema_sig: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -199,6 +203,7 @@ class TableState:
             operation_index=operation_index,
             kind=kind,
             parent=parent,
+            schema_sig=tuple((f.field_id, f.name, f.type) for f in self.schema.fields),
         )
         refs = dict(self.refs)
         refs["main"] = token.token

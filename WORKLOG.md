@@ -1396,3 +1396,24 @@ Decision D20; ledger RL-0058–RL-0067.
 **Not run:** the full Atomic suite (Phase 5), slow tests, `scripts/check.sh`, STATUS.md.
 
 **Process defect found (RL-0065).** Tests run from a worktree imported the main checkout's package. Worktree runs must use `PYTHONPATH=src`; a test now guards this.
+
+## Step 6: the complete Stateful suite (2026-12-17)
+
+Branch `phase4/step6`. Write-up: `docs/phase4/STEP6_STATEFUL.md`. Ledger RL-0068–RL-0073; assumption A-P4-11.
+
+**Offline (MEASURED by `scripts/stateful_completeness.py`):**
+- 9,400 obligations; 7,260 are fully specified tests.
+- Of those tests: 1,036 admitted, 4,437 pending atomic evidence, 1,787 blocked otherwise.
+- Of the obligations with no test: 340 inapplicable, 800 other lane, 100 technically blocked.
+- 900 implementation gaps: 9 curated interactions (RL-0072, OPEN).
+- Generation took 289 s, peak RSS 1.7 GB.
+
+**Live, bounded (server 1.12.0 × client 1.12.0, stack `icebergcompat-s6`):**
+- 87 atomic unblocking cases were run; 84 measured SUPPORTED entries were recorded.
+- Revalidation admitted every selected test.
+- 15 stateful tests ran across two selections. They found three harness defects (RL-0069, RL-0070, RL-0073), all fixed with regression tests.
+- Mutation: 6 of 6 detected. One first timed out under host load (INCONCLUSIVE_INFRA, correctly) and was detected on rerun.
+
+**Not run:** the full suite, cross-version and V4/main stateful runs, slow tests, `scripts/check.sh`, STATUS.md.
+
+**Next:** Step 7 (handed to the `step-7` session); Step 8; Step 9, the final audit.
