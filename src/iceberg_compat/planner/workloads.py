@@ -115,6 +115,11 @@ class Workload:
     op_pairs: tuple[tuple[str, str], ...] = ()
     #: Generation order (lower = generated earlier); a selection tie-breaker only.
     rank: int = 0
+    #: Step 6: the first ``fixture_steps`` actions produce the root recipe's fixture
+    #: (planner/roots.py). They run and are verified like any step but are never
+    #: counted as coverage of their operations. Not part of the identity (the recipe
+    #: name, ``root_fixture``, is).
+    fixture_steps: int = 0
 
     @property
     def semantic_identity(self) -> str:
@@ -418,6 +423,67 @@ def _declared_parameters(record: dict) -> dict[str, dict]:
     return out
 
 
+#: Canonical inventory fixture ids of an adapter's own runtime fixture components.
+_OWN_FIXTURE_ALIASES = (
+    ("nested_full", "nested"), ("nested", "nested"), ("branched", "branched"),
+    ("tagged", "tagged"), ("history", "history"), ("unregistered", "unregistered"),
+    ("evolved_partition", "evolved_partition"), ("partitioned", "partitioned"),
+    ("typed", "typed"), ("sorted", "sorted"), ("expired", "expired"),
+)
+
+
+def own_fixture_ids(adapter) -> set[str]:
+    """Inventory fixture ids the adapter produces itself, at run time, before its step.
+
+    From a data-plane adapter's declared ``Fixture`` components, a ``fixture`` argument
+    of its binding (Batch C/D history and maintenance adapters), or a ``fixture``
+    attribute. Delete fixtures are recognised by their components: a merge-on-read
+    position delete and/or an equality delete.
+    """
+    names: list[str] = []
+    spec = getattr(adapter, "spec", None)
+    fixture = getattr(spec, "fixture", None)
+    if fixture is not None:
+        names.extend(str(getattr(fixture, "name", fixture)).split("+"))
+    names.extend(getattr(adapter, "produces_fixtures", ()) or ())  # explicit declaration
+    for name in ("fixture", "recipe"):  # Batch C/E attribute; Batch D maintenance recipe
+        attr = getattr(adapter, name, None)
+        if isinstance(attr, str):
+            names.append(attr)
+    try:
+        for args in adapter.atomic_bindings(initial_state(2, seeded=True)) \
+                if hasattr(adapter, "atomic_bindings") else []:
+            if isinstance(args.get("fixture"), str):
+                names.append(args["fixture"])
+    except Exception:
+        pass
+    getter = getattr(adapter, "args", None)
+    if callable(getter):
+        try:
+            value = getter().get("fixture")
+            if isinstance(value, str):
+                names.append(value)
+        except Exception:
+            pass
+    out: set[str] = set()
+    mor = any(n.startswith("mor_delete(") for n in names)
+    eq = any(n.startswith("equality_delete(") for n in names)
+    if mor and eq:
+        out.add("mixed_deleted")
+    elif eq:
+        out.add("equality_deleted")
+    elif mor:
+        out.add("position_deleted")
+    for n in names:
+        if "position_deleted" in n:  # e.g. Batch D's partitioned_position_deleted
+            out.add("position_deleted")
+        for prefix, canonical in _OWN_FIXTURE_ALIASES:
+            if n == prefix or n.startswith(prefix + "(") or n == canonical:
+                out.add(canonical)
+        out.add(n)
+    return out
+
+
 def load_curated(
     interactions: list[dict],
     registry: Registry,
@@ -468,12 +534,24 @@ def load_curated(
                 "detail": "adapter not implemented in Phase 3",
                 "operations": missing,
             })
-        if fixture_id not in MODELLED_FIXTURES:
+        from . import roots as _roots
+
+        self_produced = (not record.get("history") and target is not None
+                         and registry.get(target) is not None
+                         and fixture_id in own_fixture_ids(registry.get(target)))
+        if fixture_id in _roots.UNPRODUCIBLE and not self_produced:
+            blockers.append({
+                "class": "FIXTURE_UNPRODUCIBLE",
+                "detail": f"fixture {fixture_id!r}: {_roots.UNPRODUCIBLE[fixture_id]}",
+                "fixture_id": fixture_id,
+            })
+        elif (fixture_id not in MODELLED_FIXTURES and fixture_id not in _roots.RECIPES
+              and not self_produced):
             blockers.append({
                 "class": "FIXTURE_NOT_MODELLED",
-                "detail": f"fixture {fixture_id!r} has no recipe in the state model "
-                          f"(modelled: {sorted(MODELLED_FIXTURES)}); compiling from the "
-                          "base root would not exercise the declared intent",
+                "detail": f"fixture {fixture_id!r} has no recipe (planner/roots.py) and the "
+                          "target does not produce it itself; compiling from the base "
+                          "root would not exercise the declared intent",
                 "fixture_id": fixture_id,
             })
         family = record.get("transition_family")
@@ -508,8 +586,21 @@ def load_curated(
             continue
 
         seeded = fixture_id != "empty"
-        state = initial_state(table_format, seeded=seeded)
-        actions: list[BoundAction] = []
+        recipe_name = "base" if seeded else "empty"
+        prefix: tuple[BoundAction, ...] = ()
+        if fixture_id in _roots.RECIPES and not self_produced:
+            try:
+                state, prefix = _roots.build(fixture_id, table_format, registry)
+            except _roots.RecipeError as exc:
+                rejections.append({
+                    "interaction_id": interaction_id, "reason": str(exc),
+                    "fixture_id": fixture_id,
+                    "blockers": [{"class": "FIXTURE_FORMAT", "detail": str(exc)}]})
+                continue
+            recipe_name = fixture_id
+        else:
+            state = initial_state(table_format, seeded=seeded)
+        actions: list[BoundAction] = list(prefix)
         failure: dict | None = None
         for operation_id in declared:
             adapter = registry.get(operation_id)
@@ -572,10 +663,12 @@ def load_curated(
             Workload(
                 actions=tuple(actions),
                 initial_format=state.initial_format or table_format,
-                root_fixture="base" if seeded else "empty",
-                provenance=("curated",),
+                root_fixture=recipe_name,
+                provenance=("curated",) + (("fixture_in_target_step",) if self_produced
+                                           else ()),
                 origin_ids=(interaction_id,),
-                tags=_coverage_tags(registry, tuple(actions)),
+                tags=_coverage_tags(registry, tuple(actions[len(prefix):])),
+                fixture_steps=len(prefix),
             )
         )
     return workloads, rejections

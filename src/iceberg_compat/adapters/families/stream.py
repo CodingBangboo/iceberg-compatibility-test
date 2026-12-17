@@ -125,6 +125,10 @@ class StreamOp(SurfaceAdapter):
         self.schema_bound = self.spec.into_base
         # Inventory format_constraint.minimum_candidate (position_deleted fixture).
         self.minimum_format = 2 if operation_id in FORMAT_FLOOR_2 else 1
+        # Step 6: a restart case writes the stream and its checkpoint inside its own
+        # step before restarting from it, so it produces fixtures.json
+        # ``stream_checkpoint`` itself (curated INT.checkpoint_* compile as one step).
+        self.produces_fixtures = ("stream_checkpoint",) if self.spec.restart else ()
 
     def structural_precondition(self, state, args) -> Decision:
         if self.spec.upgrade:
