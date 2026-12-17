@@ -175,12 +175,14 @@ def dynamic() -> dict:
 
 
 _RELEASE = r"(main-[0-9a-f]{12}|\d+\.\d+\.\d+)"
-_EDGE = re.compile(rf"^(?P<direction>[a-z_]+)\[{_RELEASE}(?P<sep>[\^v=]){_RELEASE}\]$")
+_EDGE = re.compile(rf"^(?P<direction>[a-z_]+)\[{_RELEASE}(?P<sep>[\^v=+-]){_RELEASE}\]$")
 
 
 def _end(r: dict) -> tuple[str, str]:
     """(client, server) at the end of the walk: each path edge names its target,
-    ``direction[from^to]`` (upgrade), ``[fromvto]`` (rollback), ``[x=x]`` (restart)."""
+    ``direction[from^to]`` (upgrade), ``[fromvto]`` (rollback), ``[x=x]`` (restart),
+    ``client_actor_join[a+b]`` (a second live client at b) and ``client_actor_return[b-a]``
+    (back to a). The release in force afterwards is always the second one."""
     client, server = r["client"], r["server"]
     for edge in r.get("path") or []:
         m = _EDGE.match(edge)
