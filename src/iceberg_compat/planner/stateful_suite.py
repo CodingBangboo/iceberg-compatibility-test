@@ -437,13 +437,18 @@ def representative_selection(records, *, client="1.12.0", server="1.12.0") -> li
     pool = [r for r in records if r["client"] == client and r["server"] == server
             and r["category"] == "test" and r["lane"] == atomic_suite.LANE_ADOPTED
             and _only_last_negative(r)]
-    chosen: list[tuple[str, dict]] = []
-    taken: set = set()
+    chosen: list[dict] = []
+    strata_of: dict[str, list[str]] = {}
     for name, fmt, pred in STRATA:
-        matches = [r for r in pool if pred(r) and r["candidate_id"] not in taken]
+        covering = [r for r in chosen if pred(r)]
+        if covering:  # an already chosen test covers this stratum too
+            strata_of[covering[0]["candidate_id"]].append(name)
+            continue
+        matches = [r for r in pool if pred(r) and r["candidate_id"] not in strata_of]
         matches.sort(key=lambda r: (r["initial_format"] != fmt, -len(r["patterns"]),
                                     -len(r["actions"]), r["candidate_id"]))
         if matches:
-            chosen.append((name, matches[0]))
-            taken.add(matches[0]["candidate_id"])
-    return [dict(r, stratum=name) for name, r in chosen]
+            chosen.append(matches[0])
+            strata_of[matches[0]["candidate_id"]] = [name]
+    return [dict(r, stratum="+".join(strata_of[r["candidate_id"]]),
+                 strata=strata_of[r["candidate_id"]]) for r in chosen]
