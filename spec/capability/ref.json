@@ -105,6 +105,24 @@
         "case_id": "CASE.AT.7efc510ecdacc77f6b0f.fbe8231cee2c",
         "verdict": "PASS_SUPPORTED"
       }
+    },
+    {
+      "key": {
+        "operation_id": "REF.tag_create",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.tag_create(name=audit) on client 1.12.0 x server 1.12.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.9a2493cf74b6926d599d.json",
+        "result_sha256": "49cdfeec7f690d6f7d132e361db7f19c2c30db7c8d13ae65e0694dc1bc16b34e",
+        "candidate_id": "AT.9a2493cf74b6926d599d",
+        "case_id": "CASE.AT.9a2493cf74b6926d599d.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
     }
   ]
 }
