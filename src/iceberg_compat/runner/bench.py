@@ -51,6 +51,9 @@ class Policy:
     order: str = "canonical"
     #: route `spark.run_sql` through `sql_pool` (P04); False = a new JVM per call
     session_pool: bool = False
+    #: live pooled applications per worker (each ~550 MB in the Spark container); with
+    #: several workers on one Docker VM, fewer keeps memory headroom (Phase 4.5)
+    pool_max_apps: int = 3
     workers: int = 1
     version: str = POLICY_VERSION
 
@@ -504,7 +507,7 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
     done: list[dict] = []
     pool_stats = None
     try:
-        with sql_pool.pooled(policy.session_pool) as pool:
+        with sql_pool.pooled(policy.session_pool, policy.pool_max_apps) as pool:
             for case_id in pending:
                 case = by_id[case_id]
                 i = position[case_id]

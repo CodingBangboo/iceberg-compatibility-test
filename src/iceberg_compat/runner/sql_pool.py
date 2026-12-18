@@ -171,12 +171,12 @@ class SqlPool:
 
 
 @contextmanager
-def pooled(enabled: bool = True):
+def pooled(enabled: bool = True, max_applications: int = MAX_APPLICATIONS):
     """Install a pool for `spark.run_sql` for the duration of the block."""
     if not enabled:
         yield None
         return
-    pool = SqlPool()
+    pool = SqlPool(max_applications=max_applications)
     previous = spark.set_pool(pool)
     try:
         yield pool

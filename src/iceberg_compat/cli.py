@@ -1787,7 +1787,7 @@ def cmd_bench(args: argparse.Namespace) -> int:
             f"{args.project}-spark", args.jars_dir, sorted({c["client"] for c in
                                                              selection["cases"]}))
     policy = bench.Policy(name=args.policy, session_pool=args.session_pool, order=args.order,
-                          workers=args.workers)
+                          workers=args.workers, pool_max_apps=args.pool_max_apps)
     (out_dir / env_name).write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
     summary = bench.run_selection(
         REPO, selection, records, policy=policy, project=args.project,
@@ -2247,6 +2247,8 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--policy", default="isolation-first")
     bench.add_argument("--session-pool", action="store_true")
+    bench.add_argument("--pool-max-apps", type=int, default=3,
+                       help="live pooled applications per worker (memory headroom)")
     bench.add_argument("--order", choices=["canonical", "scheduled"], default="canonical")
     bench.add_argument("--calibrate", action="store_true",
                        help="measure a trivial spark-sql call per client release first")
