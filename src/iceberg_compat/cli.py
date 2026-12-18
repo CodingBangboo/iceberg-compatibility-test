@@ -1742,6 +1742,16 @@ def cmd_bench(args: argparse.Namespace) -> int:
         return EXIT_OK
     from .runner import bench
 
+    if args.action == "diff":
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        result = bench.differential(artifacts / args.prior_run[0], artifacts / args.prior_run[1])
+        out = PHASE45_REPORTS / f"differential_{args.prior_run[0]}__{args.prior_run[1]}.json"
+        out.write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
+        print(f"compared {result['compared']}, identical {result['identical']}, divergent "
+              f"{len(result['divergent'])} -> {out}")
+        for r in result["divergent"]:
+            print(f"  {r['case_id']}: {r.get('reason') or r['diffs'][:3]}")
+        return EXIT_OK if not result["divergent"] else EXIT_VALIDATION
     if args.action == "progress":
         artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
         print(json.dumps(bench.progress(artifacts / args.run_id), indent=1, sort_keys=True))
@@ -2213,7 +2223,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
     bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget",
-                                          "plan-stage2", "progress", "plan-continue"])
+                                          "plan-stage2", "progress", "plan-continue", "diff"])
     bench.add_argument("--prior-run", action="append", default=None,
                        help="plan-continue: an executed run counted against the budget")
     bench.add_argument("--stage1-run", default="p45-b1000-stage1")

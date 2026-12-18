@@ -642,3 +642,71 @@ def progress(run_dir: Path, *, recent: int = 40) -> dict:
             {"case_id": r["case_id"], "suite": r["suite"], "verdict": r["verdict"]}
             for r in terminal if r["verdict"] not in PASSING],
     }
+
+
+# --------------------------------------------------------------------------- P11
+
+def _canon_rows(rows) -> list | None:
+    if rows is None:
+        return None
+    return sorted(json.dumps(r, sort_keys=True, default=str) for r in rows)
+
+
+def semantic_view(payload: dict) -> dict:
+    """What must be identical between two policies for one case (P11). Nondeterministic
+    identifiers (timestamps, snapshot ids, physical paths, application ids) are left
+    out; relationships that matter are compared through the oracles' own verdicts."""
+    steps = []
+    for s in payload.get("steps") or ():
+        g = s.get("grading") or {}
+        steps.append({
+            "kind": s.get("kind"), "label": s.get("label"), "verdict": s.get("verdict"),
+            "data_match": (s.get("comparison") or {}).get("match"),
+            "actual_rows": _canon_rows(s.get("actual_rows")),
+            "expected_rows": _canon_rows(s.get("expected_rows")),
+            "mutated": (g.get("mutation") or {}).get("mutated"),
+            "state_oracle_passed": (g.get("state_oracle") or {}).get("passed"),
+            "metadata_oracle_passed": (g.get("metadata_oracle") or {}).get("passed"),
+            "expectation_id": g.get("expectation_id"),
+        })
+    return {"verdict": payload.get("verdict"), "client": payload.get("client"),
+            "server": payload.get("server"), "initial_format": payload.get("initial_format"),
+            "prepared": (payload.get("root_preparation") or {}).get("prepared"),
+            "steps": steps}
+
+
+def differential(run_a: Path, run_b: Path) -> dict:
+    """Compare the terminal evidence of two runs of the same cases, case by case."""
+    from . import checkpoint
+
+    def terminal(run: Path) -> dict:
+        store = checkpoint.Store(run / "run.db")
+        try:
+            return {r["case_id"]: r for r in store.terminal_records()}
+        finally:
+            store.close()
+
+    a, b = terminal(run_a), terminal(run_b)
+    rows = []
+    for case_id in sorted(set(a) | set(b)):
+        if case_id not in a or case_id not in b:
+            rows.append({"case_id": case_id, "equal": False,
+                         "reason": "terminal in only one run"})
+            continue
+        va = semantic_view(json.loads(Path(a[case_id]["evidence"]).read_text()))
+        vb = semantic_view(json.loads(Path(b[case_id]["evidence"]).read_text()))
+        diffs = []
+        for k in ("verdict", "client", "server", "initial_format", "prepared"):
+            if va[k] != vb[k]:
+                diffs.append({"field": k, "a": va[k], "b": vb[k]})
+        if len(va["steps"]) != len(vb["steps"]):
+            diffs.append({"field": "steps", "a": len(va["steps"]), "b": len(vb["steps"])})
+        for i, (sa, sb) in enumerate(zip(va["steps"], vb["steps"])):
+            for k in sa:
+                if sa[k] != sb[k]:
+                    diffs.append({"field": f"steps[{i}].{k}", "a": sa[k], "b": sb[k]})
+        rows.append({"case_id": case_id, "equal": not diffs, "diffs": diffs[:20],
+                     "verdict_a": va["verdict"], "verdict_b": vb["verdict"]})
+    return {"run_a": str(run_a), "run_b": str(run_b), "compared": len(rows),
+            "identical": sum(r["equal"] for r in rows),
+            "divergent": [r for r in rows if not r["equal"]], "rows": rows}
