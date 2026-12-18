@@ -500,3 +500,60 @@ def test_supported_step_killed_by_the_oom_killer_is_infra(monkeypatch):
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
     assert "137" in result.steps[0].grading["infra"]["signature"]
+
+
+# RL-0093: oracle reads that fail or come back empty -------------------------------
+
+def _patch_selects(monkeypatch, world, answer):
+    """After _install: every SELECT returns ``answer(world, text)``."""
+    def run_sql(container, statements, jars, **kw):
+        text = statements.strip()
+        if text.startswith("SELECT"):
+            return answer(world, text)
+        for prefix, act in world.behaviour.items():
+            if prefix in text:
+                world.server_lines += 1
+                return act(world)
+        raise AssertionError(f"unexpected SQL in test: {text[:120]}")
+    monkeypatch.setattr(execute.spark, "run_sql", run_sql)
+
+
+def test_a_read_step_answering_nothing_is_not_rescued_by_a_harness_reread(monkeypatch):
+    world, root = seeded_world()
+    _install(monkeypatch, world)
+    # The client under test answers the scan with no rows (the table has 2); a fresh
+    # re-read by the harness would see both. Before RL-0093 that re-read was graded.
+    calls = {"n": 0}
+
+    def answer(w, t):
+        calls["n"] += 1
+        return SqlResult(0, "", "", [] if calls["n"] == 1 else [dict(r) for r in w.rows])
+    _patch_selects(monkeypatch, world, answer)
+    result = run(monkeypatch, world, root, [bind("READ.scan", {})], install=False)
+    assert result.steps[0].verdict == v.FAIL_CORRECTNESS
+
+
+def test_failed_follow_up_read_without_an_iceberg_answer_is_infra(monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": ok_insert}
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "Exception in thread main java.lang.IllegalStateException: no driver\n", []))
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert result.steps[0].oracle["follow_up_read_failed"] is True
+
+
+def test_an_iceberg_error_reading_the_written_table_stays_a_correctness_failure(
+        monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": ok_insert}
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "org.apache.iceberg.exceptions.NotFoundException: File does not exist: "
+               "s3://warehouse/wg/t/data/x.parquet\n", []))
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.FAIL_CORRECTNESS
+    assert result.steps[0].actual_rows[0]["__read_failed__"] is True

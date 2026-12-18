@@ -1458,6 +1458,15 @@ def fresh_reads(op: OpContext, obs: Observed, reads: list[tuple[str, str, Iterab
             f"SELECT to_json(named_struct('__q', '{tag}', '__r', struct({', '.join(cols)})), "
             f"map('ignoreNullFields', 'false')) FROM {source}")
     result = op.probe.sql(statements)
+    if not result.ok:
+        from ...runner import v4_verdicts
+        if not v4_verdicts.read_failure_is_iceberg(result.stderr, result.returncode):
+            # RL-0093: the verifying read failed without an Iceberg answer: the
+            # oracle is not established (INCONCLUSIVE_INFRA), not "wrong data".
+            obs.reads.append({"sql": statements, "ok": False,
+                              "stderr_causes": _causes(result.stderr)})
+            raise Unreadable(f"fresh read failed (exit {result.returncode}): "
+                             + "; ".join(_causes(result.stderr))[:300])
     got: dict[str, list[dict]] = {tag: [] for tag, *_ in reads}
     for parsed in result.rows:
         got.setdefault(parsed.get("__q"), []).append(parsed.get("__r") or {})

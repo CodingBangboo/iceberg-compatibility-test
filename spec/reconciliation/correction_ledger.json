@@ -2103,6 +2103,46 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0091 tests)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0092",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor E-03",
+        "S8-F10",
+        "S8-F11"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/services/compose.py"
+      ],
+      "prior_claim": "A rejected step whose capability was claimed SUPPORTED, with no forbidden mutation, is FAIL_COMPATIBILITY (v4_verdicts.classify_step).",
+      "current_evidence_or_decision": "STATIC, confirmed by unit reproduction (auditor E): 'Error response from daemon: container is not running', 'Connection refused', OutOfMemoryError and ClassNotFoundException for the Iceberg runtime were each graded FAIL_COMPATIBILITY under a SUPPORTED claim. Nothing checked docker exec's exit code or whether the stack was alive. S8-F10/F11 remain justified, but by human annotation; the harness alone could not tell them from an outage.",
+      "resolution": "Fixed: every rejected step records an infra check (environment signature from Docker/JVM/transport output or exit codes 125/126/127/137/143; spark and rest containers running; catalog /v1/config answering). Either an environment signature or a dead stack makes the step INCONCLUSIVE_INFRA whatever the claim, with mutation evidence kept. A guard test proves no registered expected-rejection message matches an environment marker. S8-F10/F11 messages still grade FAIL_COMPATIBILITY on a live stack.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0092), tests/unit/test_execute_grading.py::test_supported_step_rejected_while_the_catalog_is_down_is_infra, ::test_supported_step_killed_by_the_oom_killer_is_infra",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0093",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors A-01, B-02, C-01, C-02, C-06"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "A successful step is verified by its own rows when it returns any, otherwise by a follow-up read; an unestablished DataPlane oracle is INCONCLUSIVE_INFRA only when the comparison happened to match.",
+      "current_evidence_or_decision": "STATIC, confirmed by unit reproduction: (1) a read step whose live client answered with NO rows was graded on the harness's own fresh re-read instead (false pass, retained/multi-actor lanes, READ.scan ran there in Steps 7-8); (2) the follow-up read's exit status was ignored: an unreadable table compared [] with an empty model (false pass for create steps; run-s7-dynamic FORMAT.create_v2 0 vs 0) and with a non-empty model became FAIL_CORRECTNESS 'silently wrong results' (misattribution); (3) DataPlane fresh reads that failed for environmental reasons produced a marker row -> FAIL_CORRECTNESS; (4) an unestablished oracle with a mismatching comparison was FAIL_CORRECTNESS.",
+      "resolution": "Fixed: a step whose last statement is a json_row query is graded on its own answer, empty included. A failed follow-up/fresh read is an observation (FAIL_CORRECTNESS, causes kept) only when the client ran to an Iceberg exception with no environment signature; otherwise the oracle is unestablished and the step INCONCLUSIVE_INFRA with the causes recorded. Any unestablished oracle is INCONCLUSIVE_INFRA regardless of the comparison.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_execute_grading.py (RL-0093 tests: red on the old executor, green now)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

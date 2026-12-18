@@ -364,6 +364,20 @@ def infrastructure_failure(messages: list[str] | None,
     return None
 
 
+def read_failure_is_iceberg(stderr: str, returncode: int | None = None) -> bool:
+    """RL-0093: did an oracle's read fail with an answer from Iceberg itself?
+
+    True only when the client ran to an Iceberg exception and no environment
+    signature is present: then "the table this operation produced cannot be read" is
+    an observation about Iceberg. Anything else (no output, Spark-side failure,
+    transport, Docker) means the oracle's source was unreadable: not established.
+    """
+    messages = exception_summary(stderr or "")
+    if infrastructure_failure(messages + (stderr or "").splitlines()[-200:], returncode):
+        return False
+    return any("org.apache.iceberg" in line for line in messages)
+
+
 def _first_cause(messages: list[str]) -> str:
     """The line that says why. The client's own complaint about an unparseable
     error body ("Cannot parse missing field: error") is a symptom, not the cause."""

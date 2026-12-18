@@ -500,8 +500,10 @@ def execute_plan(
                 actual = observed["actual"]
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
-                if observed.get("established") is False and data_correct:
-                    # A source the oracle needs was unreadable: never a pass.
+                if observed.get("established") is False:
+                    # A source the oracle needs was unreadable: never a pass, and
+                    # (RL-0093) never a correctness failure either -- the comparison
+                    # it would rest on was not made.
                     result.steps.append(StepResult(
                         index, "operation", action.describe(), INCONCLUSIVE_INFRA,
                         sql=statements,
@@ -519,17 +521,41 @@ def execute_plan(
                     # caught.
                     expected = [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
                 # Verify against the independently predicted model, not a Spark
-                # read-back of itself. Only read steps return rows; others are
-                # verified by a follow-up read.
-                if run.rows:
+                # read-back of itself. A step whose own statement is a JSON-row
+                # query is graded on ITS answer, even an empty one (RL-0093: an empty
+                # answer from the live client used to be replaced by the harness's
+                # own fresh re-read, a false pass in the retained lanes). Others are
+                # verified by a follow-up read whose failure is never compared as [].
+                if _returns_json_rows(statements) or run.rows:
                     actual = run.rows
                 else:
-                    actual = spark.run_sql(
+                    reread = spark.run_sql(
                         ctx.spark_container,
                         f"SELECT {spark.json_row(*success_state.table.schema.names())} "
                         f"FROM {state.namespace}.{state.table_name};",
                         jars,
-                    ).rows
+                    )
+                    if not reread.ok and not verdicts.read_failure_is_iceberg(
+                            reread.stderr, reread.returncode):
+                        result.steps.append(StepResult(
+                            index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                            sql=statements, expected_rows=expected,
+                            reason="the follow-up read that verifies this step failed "
+                                   "without an Iceberg answer; not graded",
+                            request_evidence=request_evidence,
+                            oracle={"follow_up_read_failed": True,
+                                    "returncode": reread.returncode,
+                                    "causes": verdicts.exception_summary(
+                                        reread.stderr or "")[:8]}))
+                        suffix_blocked = True
+                        continue
+                    actual = reread.rows
+                    if not reread.ok:
+                        # An Iceberg exception reading the table this operation just
+                        # produced: an observation, kept with its cause.
+                        actual = [{"__read_failed__": True,
+                                   "causes": verdicts.exception_summary(
+                                       reread.stderr or "")[:4]}]
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
             metadata_check = None
@@ -791,6 +817,12 @@ def prepare_root(
         # RL-0085: the tail is stack frames; the root causes are what attribute it.
         "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
+
+
+def _returns_json_rows(statements) -> bool:
+    """The step's own last statement is a query emitting json_row() rows."""
+    last = (list(statements) or [""])[-1].strip()
+    return last.upper().startswith("SELECT TO_JSON(STRUCT(")
 
 
 def _infra_check(ctx: StackContext, run, messages: list[str]) -> dict:
