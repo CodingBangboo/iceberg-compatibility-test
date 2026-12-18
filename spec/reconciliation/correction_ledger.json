@@ -3110,6 +3110,23 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0142",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-b1000-rerun3 CASE.DY.36a06aab13d49c93de9c (client_rollback 1.12.0 -> 1.10.1 on a V4 table, follow-up read)",
+        "p45-b1000-stage2b CASE.DY.7170ad17345122c5f2b7 (1.10.2 actor closing read)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "RL-0093: a follow-up read failed with an Iceberg answer only when an exception line names org.apache.iceberg.",
+      "current_evidence_or_decision": "An older client (1.10.x) reading a V4 table fails with 'java.lang.UnsupportedOperationException: Custom types are not yet supported' (also 'Missing required field: partition' for 1.11.0). The exception is thrown from Iceberg code (stack frames at org.apache.iceberg.*), but its class is java.lang, so read_failure_is_iceberg says no and the step is INCONCLUSIVE_INFRA ('without an Iceberg answer'). The same holds for fresh spark-sql output; not a pool effect.",
+      "resolution": "OPEN for review (attribution policy, D9, V4 lane): proposal: treat an exception whose top stack frames are org.apache.iceberg.* as an Iceberg answer, so an older client's refusal to read a V4 table is graded (for example as a registered expected rejection in the V4 lane) instead of not graded. Not changed overnight: it would turn not-graded results into graded ones.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {
