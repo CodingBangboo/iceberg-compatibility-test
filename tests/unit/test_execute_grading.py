@@ -478,3 +478,25 @@ def test_a_genuinely_client_local_rejection_keeps_its_label(monkeypatch):
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     assert result.steps[0].request_evidence["request_observed_at_server"] is False
     assert "client-local" in result.steps[0].reason
+
+
+def test_supported_step_rejected_while_the_catalog_is_down_is_infra(monkeypatch):
+    """RL-0092: the same rejection as above, but the catalog no longer answers after
+    the step: an environment failure, never FAIL_COMPATIBILITY."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.iceberg.exceptions.BadRequestException: Malformed request\n")}
+    monkeypatch.setattr(execute, "_catalog_answers", lambda url: False)
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert result.steps[0].grading["infra"]["catalog_config_answered"] is False
+
+
+def test_supported_step_killed_by_the_oom_killer_is_infra(monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": lambda w: SqlResult(137, "", "Killed\n", [])}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert "137" in result.steps[0].grading["infra"]["signature"]

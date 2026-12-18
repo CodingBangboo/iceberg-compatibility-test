@@ -638,6 +638,7 @@ def execute_plan(
             registry=expectations, mutation=mutation, reconciliation=reconciled,
             table_format=table_format, claimed=claimed,
             args={k: v for k, v in args.items() if k != "_runtime"},
+            infra=_infra_check(ctx, run, messages),
         )
         verdict = graded["verdict"]
         reason = graded.get("reason", "")
@@ -790,6 +791,35 @@ def prepare_root(
         # RL-0085: the tail is stack frames; the root causes are what attribute it.
         "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
+
+
+def _infra_check(ctx: StackContext, run, messages: list[str]) -> dict:
+    """RL-0092: was the environment intact when this step was rejected?
+
+    The signature comes from the raw output (Docker, JVM, transport); liveness asks
+    Docker whether the client and server containers still run and the catalog whether
+    it still answers /v1/config. Recorded for every rejection, so a reviewer can see
+    the stack was up when a rejection was graded as an Iceberg outcome.
+    """
+    raw = [line for line in ((run.stderr or "") + "\n" + (run.stdout or "")).splitlines()
+           if line.strip()]
+    signature = verdicts.infrastructure_failure(messages + raw[-200:], run.returncode)
+    containers = {name: compose.is_running(name)
+                  for name in (ctx.spark_container, ctx.rest_container)}
+    catalog = _catalog_answers(ctx.rest_url)
+    alive = all(containers.values()) and catalog
+    return {"signature": signature, "alive": alive, "returncode": run.returncode,
+            "containers_running": containers, "catalog_config_answered": catalog}
+
+
+def _catalog_answers(rest_url: str) -> bool:
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"{rest_url.rstrip('/')}/v1/config", timeout=10) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001 - any failure to answer is "not answering"
+        return False
 
 
 # ----------------------------------------------------------------- Step 7 lanes

@@ -101,6 +101,14 @@ def running_image(container: str) -> str | None:
     return result.stdout.strip() or None if result.returncode == 0 else None
 
 
+def is_running(container: str) -> bool:
+    result = subprocess.run(
+        ["docker", "inspect", container, "--format", "{{.State.Running}}"],
+        capture_output=True, text=True, timeout=30,
+    )
+    return result.returncode == 0 and result.stdout.strip() == "true"
+
+
 def wait_healthy(container: str, attempts: int = 60, delay: float = 2.0) -> bool:
     for _ in range(attempts):
         result = subprocess.run(

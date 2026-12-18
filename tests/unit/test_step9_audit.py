@@ -179,3 +179,61 @@ def test_only_commands_that_act_on_a_stack_take_its_lock(argv, locked):
     from iceberg_compat import cli
 
     assert cli._uses_stack(cli.build_parser().parse_args(argv)) is locked
+
+
+# ----------------------------------------------------------------------------------
+# RL-0092: an environment failure under a SUPPORTED claim became FAIL_COMPATIBILITY
+# ----------------------------------------------------------------------------------
+
+from iceberg_compat.runner import v4_verdicts as _v  # noqa: E402
+
+_NO_MUTATION = {"mutated": False, "source": "test"}
+
+
+def _classify(messages, infra):
+    return _v.classify_step(
+        operation="WRITE.insert_values", client="1.12.0", server="1.12.0",
+        succeeded=False, messages=messages, registry=_v.Registry(expectations=[], sha256=None),
+        mutation=_NO_MUTATION, table_format=2, claimed=_v.CLAIM_SUPPORTED, infra=infra)
+
+
+@pytest.mark.parametrize("message", [
+    "Error response from daemon: container abc is not running",
+    "java.lang.OutOfMemoryError: Java heap space",
+    "java.lang.ClassNotFoundException: org.apache.iceberg.spark.SparkCatalog",
+    "Caused by: java.net.ConnectException: Connection refused",
+])
+def test_environment_signatures_are_inconclusive_infra_not_compatibility(message):
+    signature = _v.infrastructure_failure([message])
+    assert signature
+    graded = _classify([message], {"signature": signature, "alive": True})
+    assert graded["verdict"] == _v.INCONCLUSIVE_INFRA
+
+
+def test_a_rejection_after_which_the_stack_is_down_is_inconclusive_infra():
+    graded = _classify(["org.apache.iceberg.exceptions.RESTException: boom"],
+                       {"signature": None, "alive": False})
+    assert graded["verdict"] == _v.INCONCLUSIVE_INFRA
+
+
+def test_killed_client_process_is_an_environment_failure():
+    assert "137" in _v.infrastructure_failure([], 137)
+    assert _v.infrastructure_failure([], 1) is None
+
+
+def test_a_genuine_iceberg_rejection_on_a_live_stack_stays_fail_compatibility():
+    # S8-F11's message: a real cross-version read failure, stack alive.
+    msg = ["java.lang.UnsupportedOperationException: Custom types are not yet supported"]
+    assert _v.infrastructure_failure(msg) is None
+    graded = _classify(msg, {"signature": None, "alive": True})
+    assert graded["verdict"] == _v.FAIL_COMPATIBILITY
+
+
+def test_no_infra_marker_is_an_iceberg_or_catalog_message():
+    # The markers must never match a registered expected rejection's message.
+    from iceberg_compat.runner import expected_rejections as er
+
+    registry = er.load(REPO)
+    for expectation in registry.expectations:
+        text = f"{expectation.exception}: {expectation.message}"
+        assert _v.infrastructure_failure([text]) is None, expectation.id

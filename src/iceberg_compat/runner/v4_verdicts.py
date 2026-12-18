@@ -328,6 +328,42 @@ def classify_rejection(messages: list[str]) -> str:
     return REJECTION_OTHER
 
 
+#: Step 9 (RL-0092): failures of the execution environment, not of Iceberg. Each is
+#: a message the JVM, the AWS SDK or Docker itself produces; none is an Iceberg or
+#: catalog error message. A rejection carrying one is never graded as an Iceberg
+#: outcome (an unexplained exception must not become FAIL_COMPATIBILITY).
+_INFRA_MARKERS: tuple[tuple[str, str], ...] = (
+    ("Error response from daemon", "docker daemon error"),
+    ("No such container", "container missing"),
+    ("OCI runtime exec failed", "docker exec failed"),
+    ("java.lang.OutOfMemoryError", "JVM out of memory"),
+    ("ClassNotFoundException: org.apache.iceberg", "client classpath broken"),
+    ("NoClassDefFoundError: org/apache/iceberg", "client classpath broken"),
+    ("java.net.ConnectException", "connection refused"),
+    ("Connection refused", "connection refused"),
+    ("java.net.UnknownHostException", "host not resolvable"),
+    ("java.net.SocketTimeoutException", "socket timeout"),
+    ("Unable to execute HTTP request", "object store / HTTP transport failure"),
+    ("No space left on device", "disk full"),
+)
+#: docker exec / shell exit codes that mean the client process did not run to an
+#: answer of its own: 125 docker failed, 126/127 not executable / not found,
+#: 137 SIGKILL (OOM killer), 143 SIGTERM.
+INFRA_EXIT_CODES = frozenset({125, 126, 127, 137, 143})
+
+
+def infrastructure_failure(messages: list[str] | None,
+                           returncode: int | None = None) -> str | None:
+    """The environment failure the captured output shows, or None."""
+    if returncode in INFRA_EXIT_CODES:
+        return f"client process exit code {returncode}"
+    text = "\n".join(messages or [])
+    for marker, label in _INFRA_MARKERS:
+        if marker in text:
+            return f"{label} ({marker})"
+    return None
+
+
 def _first_cause(messages: list[str]) -> str:
     """The line that says why. The client's own complaint about an unparseable
     error body ("Cannot parse missing field: error") is a symptom, not the cause."""
@@ -556,8 +592,14 @@ def classify_step(
     table_format: int | None = None,
     claimed: str | None = None,
     args: dict | None = None,
+    infra: dict | None = None,
 ) -> dict:
     """Classify one graded operation.
+
+    ``infra`` (RL-0092) is the executor's check of the environment after a rejected
+    step: ``{"signature": str | None, "alive": bool | None, ...}``. A rejection with an
+    environment signature, or after which the stack is not alive, is
+    INCONCLUSIVE_INFRA whatever the claim: it says nothing about Iceberg.
 
     ``mutation`` is the forbidden-mutation check for a rejected step:
     ``{"mutated": bool | None, ...}`` where ``None`` means it could not be
@@ -660,6 +702,16 @@ def classify_step(
         mutation = mutation or {
             "mutated": False, "source": "reconciliation", "detail": reconciliation,
         }
+
+    if infra is not None and (infra.get("signature") or infra.get("alive") is False):
+        out.update(verdict=INCONCLUSIVE_INFRA, infra=infra, mutation=mutation, reason=(
+            "the step failed in the execution environment, not with an Iceberg answer: "
+            + (infra.get("signature") or "the stack was not alive after the step")
+            + ("; committed state CHANGED, so the operation may have applied before "
+               "the failure" if (mutation or {}).get("mutated") else "")
+            + ". Not graded; evidence preserved (if the request itself brought the "
+            "server down, that is found by replay, not assumed)"))
+        return out
 
     if mutation is None or mutation.get("mutated") is None:
         out.update(verdict=INCONCLUSIVE_COMMIT, mutation=mutation, reason=(
