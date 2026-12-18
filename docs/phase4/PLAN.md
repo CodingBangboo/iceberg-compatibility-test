@@ -176,6 +176,7 @@ and D in parallel. E once D-P4-2 is settled.
   (RL-0082..0088), 11 findings in V4-R05; Phase 4 exit 21/21; spec phase4-r19.
 
 ### Step 9: Final harness reliability and failure-attribution audit
+**Status: DONE (2026-12-17)**: `HARNESS_RELIABILITY_AUDIT.md`, RL-0089–RL-0120, spec phase4-r20.
 After Steps 5–8, before Phase 4.5. Harness QA, not formal evaluation: no performance
 work, no coverage reduction, no scope expansion. Instructions (user):
 `/Users/nuoyajiang/Workspace/next_instructions/final_audit_instructions.rtf`.

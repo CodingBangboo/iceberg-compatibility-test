@@ -1490,3 +1490,53 @@ servers 1.10.2 / 1.11.0 at V4, STATUS.md and the aggregate report (Step 10).
 **Next:** Step 9, the final harness reliability and failure-attribution audit
 (`final-audit` session). Inputs from this step: S8-F7 (multi-commit reconciliation),
 same-stack isolation (operator error above), S8-F5 (V4 fixture for removing operations).
+
+## Step 9: final harness reliability and failure-attribution audit (2026-12-17)
+
+Branch `phase4/final-audit`. Report: `HARNESS_RELIABILITY_AUDIT.md`. Evidence:
+`reports/step9/` (harness_reliability_audit.json, findings.json, annotations.json,
+removed_capability_entries.json). Campaign scripts and selections:
+`docs/phase4/step9_campaign/`. Ledger RL-0089–RL-0120. Spec frozen as `phase4-r20`.
+
+**Static (six auditor subagents A–F, read-only):** 67 findings (1 critical, 12 high,
+30 medium, 24 low): 44 fixed, 3 partly fixed, 20 open and documented (16 low).
+
+**Runtime (MEASURED, three isolated stacks fa1/fa2/fa3, budget set by the user, done 20:30):**
+- 132 results in 30 runs: 119 counted, 7 controls, 6 excluded (harness defect).
+- 8 live attribution controls plus a transition mutation, all attributed as intended.
+- S8-F11 reproduced from the exported plan. S8-F7 re-graded per statement: the INSERT
+  reconciled ABORTED, and the step is FAIL_COMPATIBILITY via REST.BAD_REQUEST_IS_400.
+- Found live: RL-0099 (V1 void-field naming), RL-0113 (1.10.x streaming checkpoint),
+  RL-0116 (`add_files` staging manifests), RL-0119 (regression of RL-0101), RL-0120
+  (V3 deletion vectors are not rewrite targets). Each was attributed with same-version
+  baselines and the source.
+
+**Fixed (highlights):**
+- RL-0090: server transitions are now attested (critical: a failed replacement used to
+  pass).
+- RL-0091: one runner per stack.
+- RL-0092 and RL-0104: environment failures and documentation claims never give
+  FAIL_COMPATIBILITY.
+- RL-0093: vacuous or misattributed oracle reads.
+- RL-0096 and RL-0115: stateful format labels and pattern credit.
+- RL-0101: per-statement reconciliation.
+- RL-0102: lane separation in the report.
+- RL-0106: evidence and replay data.
+
+**Evidence:**
+- 2 contaminated results invalidated.
+- 35 capability entries removed (1 mis-attributed, 34 lost).
+- 87 scratch-only evidence files copied into `artifacts/`.
+
+**Regenerated:** all three suites, completeness, accounting, V4 audit/coverage/ledger.
+Phase 4 exit 21/21. 955 unit tests pass.
+
+**Not run:** round 4 (re-measuring the 34 lost cells, cut by budget); 1.10.2/1.11.0
+baselines; main/main and stable/main atomic cells (Step 8 covered them at V4).
+
+**Next:** Phase 4.5. Inputs:
+- hadoop-aws in the Spark image (RL-0113, RL-0116);
+- re-measure the 34 cells;
+- register the unregistered expected negatives;
+- RL-E-014 (user decision);
+- the open medium findings (B-04, C-04, C-05, D-05, E-05, E-06).

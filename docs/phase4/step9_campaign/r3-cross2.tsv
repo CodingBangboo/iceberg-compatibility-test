@@ -1,0 +1,14 @@
+CASE.AT.4a265adf3e449a39cde8.fbe8231cee2c	adopted	FORMAT	format_upgraded	ADMITTED_EXPECTED_NEGATIVE	V3	FORMAT.format_downgrade	{"to": 2}
+CASE.AT.0825a5df35d55b7bb662.fbe8231cee2c	adopted	SCHEMA	typed	ADMITTED_EXPECTED_NEGATIVE	V2	SCHEMA.narrow_int	{"column": "c_long"}
+CASE.AT.cc825fea0c23313effab.fbe8231cee2c	adopted	FORMAT	v3	ADMITTED_AS_PROBE	V3	FORMAT.v3_default_read	{}
+CASE.AT.52f3e01569a9b01e2d9c.fbe8231cee2c	adopted	TABLE	two_tables	ADMITTED_EXPECTED_NEGATIVE	V1	TABLE.register_conflict	{}
+CASE.AT.031cc791f6d214b0bc3d.fbe8231cee2c	adopted	REF	branched	ADMITTED_EXPECTED_NEGATIVE	V1	REF.branch_duplicate	{"fixture": "branched", "name": "fx_branch"}
+CASE.AT.2982f88653ec79083d5c.fbe8231cee2c	adopted	MIG	imported	ADMITTED_EXPECTED_NEGATIVE	V2	MIG.add_files_duplicate	{}
+CASE.AT.9897ec2d71c59b0816d2.fbe8231cee2c	adopted	MAINT	small_files	ADMITTED_EXPECTED_NEGATIVE	V2	MAINT.rewrite_hilbert	{}
+CASE.AT.e61bae28cf0ee4dbbddc.fbe8231cee2c	adopted	MAINT	small_files	ADMITTED	V1	MAINT.rewrite_partial	{}
+CASE.AT.79b62d975246d18a3cc3.fbe8231cee2c	adopted	WRITE	branched	ADMITTED	V2	WRITE.branch_wap	{}
+CASE.AT.8523bf03c090eb8affe8.fbe8231cee2c	adopted	WRITE	sorted	ADMITTED	V1	WRITE.distribution_range	{}
+CASE.AT.5963a9229dd16b7686b3.fbe8231cee2c	adopted	SORT	typed	ADMITTED	V3	SORT.null_order	{"order": "v:desc:first,id:asc:last"}
+CASE.AT.53de26082921bbd79c5f.fbe8231cee2c	adopted	SCHEMA	identifier	ADMITTED	V2	SCHEMA.identifier_drop	{"column": "id"}
+CASE.AT.59061303b5328c762d39.fbe8231cee2c	adopted	READ	orc	ADMITTED	V3	READ.format_orc	{}
+CASE.AT.1e3b74235f28748c25d5.fbe8231cee2c	adopted	MAINT	position_deleted	ADMITTED	V3	MAINT.rewrite_position_filter	{}

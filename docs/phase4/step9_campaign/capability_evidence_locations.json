@@ -1,0 +1,1463 @@
+{
+ "generated_by": "Step 9 audit (F-09)",
+ "counts": {
+  "main checkout": 92,
+  "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/": 83,
+  "step7 scratch worktree": 4,
+  "MISSING": 34
+ },
+ "entries": [
+  {
+   "file": "spec/capability/delete.json",
+   "key": {
+    "operation_id": "DELETE.equality_null",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.ba3cf034179542ab9a18.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/delete.json",
+   "key": {
+    "operation_id": "DELETE.equality_sequence",
+    "client": "1.10.2",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s7-atomic-c/execution/atomic_AT.c582ab74446a6fe79555.json",
+   "found": "step7 scratch worktree"
+  },
+  {
+   "file": "spec/capability/delete.json",
+   "key": {
+    "operation_id": "DELETE.metadata_partition",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.a1196ef48c9a50456481.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/delete.json",
+   "key": {
+    "operation_id": "DELETE.position_read",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.f3d9382a2eca0083614a.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/delete.json",
+   "key": {
+    "operation_id": "DELETE.row_cow",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.ebdc990d0191757b01d8.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.create_v1",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.d382108353cd61f27142.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.create_v2",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_FORMAT-create_v2_AT.e6e100dda51d7cc55e51.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.create_v3",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.05dd4aaa22285768fe46.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.upgrade_1_2",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.eecf1a43bb9214d7a4c3.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.upgrade_2_3",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_FORMAT-upgrade_2_3_AT.75f82eab7a44705c5723.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.upgrade_2_3",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_FORMAT-upgrade_2_3_AT.0c233c86a06cf447aed8.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.v2_delete_after_upgrade",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.fa9880160752bf755586.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/format.json",
+   "key": {
+    "operation_id": "FORMAT.v3_dv",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.334243a0b24e4f1a30d1.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.expire_branch",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.2b587fe572790a2a3f08.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.expire_protected",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.e4ce8af612f21b28a040.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.expire_retain",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.ac919e64174ac0638104.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.expire_time",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.7eb893da61c030f4a058.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.orphan_delete",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.878d53ab39625c28604f.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.orphan_delete",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.6c64f9b7d63c62b2076b.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.remove_dangling",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.67a97c1c4f7f6e6f6f3f.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.rewrite_binpack",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.af40e92c936b73379220.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.rewrite_mor",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.af791d1d876947200a33.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.rewrite_partial",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.cf36d4686aa97ad6774b.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.stats_partition",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.06c7beca16dcbde5ec67.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/maint.json",
+   "key": {
+    "operation_id": "MAINT.stats_table",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.d3fb05ed78929684c4d5.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.branch",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.62a0c06779f30abf5f97.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.clause_order",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.4287d1c3ddf61ffa0f50.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.conditional",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.fd9f3ed1fb1437610623.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.existing_deletes",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.15f12baecb89f5987511.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.insert",
+    "client": "1.12.0",
+    "server": "1.11.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s7-atomic-b/execution/atomic_AT.79ce6b488a4cbbe11ea3.json",
+   "found": "step7 scratch worktree"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.not_matched_by_source",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.55d9b0a8cf58563373a8.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.partition_evolved",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.27d2adb2a46b76324b7e.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.schema_evolved",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.248ec6045fb8588ea178.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.schema_evolved",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.cf9dbc9b26e6aef30f05.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/merge.json",
+   "key": {
+    "operation_id": "MERGE.schema_evolved",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.71d344bb9529f66e5d44.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/mig.json",
+   "key": {
+    "operation_id": "MIG.register_table",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.05150377e5d3b68b82db.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/ns.json",
+   "key": {
+    "operation_id": "NS.create",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": null
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.fc30e0162f10d35c8a48.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/ns.json",
+   "key": {
+    "operation_id": "NS.create_properties",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": null
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.141bf964638e6b4a2e7c.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_bucket",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-add_bucket_AT.b47fa18dae3ca82f719f.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_bucket",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.372afc9f62e3bc80fcf1.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_identity",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_PART-add_identity_AT.c8d4d18555510021e95d.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_identity",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-add_identity_AT.f58548bb787c0de7a935.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_identity",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.98e624b9fd3d4beda356.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_named",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-add_named_AT.553279c9b31d9270431d.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.add_named",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.2ef31ce023044bbe95bb.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_bucket",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_bucket_AT.71ce625f1c1b2b0a0ea7.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_day",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_day_AT.1a3cf9573f485c33d72c.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_hour",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_hour_AT.0bb9ae02336d02e055b4.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_identity",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_identity_AT.d9a790b3223d89e0812a.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_month",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_month_AT.86356d9dd1bb27150143.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_truncate",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_truncate_AT.66ddbb9d9b9f937245c6.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.create_year",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-create_year_AT.0ccb9c4ba5801d4ef317.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.drop",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-drop_AT.d2e6ca3aa2e4fe1d2bd4.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.multi_spec_read",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-multi_spec_read_AT.23521299d5acd8e8f110.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.multi_spec_write",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-multi_spec_write_AT.fa9c5de17c70ca87d95f.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.multi_spec_write",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.5805be686d6583a55fcd.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.rename_source",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-rename_source_AT.c506af61a528b73a70e5.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/part.json",
+   "key": {
+    "operation_id": "PART.replace",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_PART-replace_AT.0ac5bf837608d7ec5617.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.branch_df",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.07a893e60ba77d4276af.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.branch_df",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.772e8cbef6be5677194b.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.format_parquet",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.c883f45f397185c1b6e6.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.nested_projection",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0cf8df61a0af98a60d54.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.null_filter",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.3ccbf90df40d97dd4fe3.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.null_filter",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.62f98d98083aae8b35af.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.scan",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s7-atomic-a/execution/atomic_AT.536a95192229d850dbbb.json",
+   "found": "step7 scratch worktree"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.scan",
+    "client": "1.12.0",
+    "server": "1.11.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s7-atomic-b/execution/atomic_AT.0dd6f776cf598f768383.json",
+   "found": "step7 scratch worktree"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.scan",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.9b24c481db69d87d4356.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.snapshot_id_sql",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.79ca3530a61bb5f2b5f3.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.snapshot_id_sql",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.b2ec92d733891d79cf50.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.snapshot_id_sql",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.9b10828be995d66510d3.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.tag_sql",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.cd81a567227ee4c27c2b.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.tag_sql",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0aa9a765e447138efa26.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.vectorized",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.810c172d339b5315e060.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/read.json",
+   "key": {
+    "operation_id": "READ.vectorized",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.26e08bd3f8cb6a4980d1.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/ref.json",
+   "key": {
+    "operation_id": "REF.branch_retention",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.9a9e709efee1a2f05dd1.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/ref.json",
+   "key": {
+    "operation_id": "REF.tag_create",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.9a2493cf74b6926d599d.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/ref.json",
+   "key": {
+    "operation_id": "REF.tag_create",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.547b3d94e9c14622ee37.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_after",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_after_AT.3fb8d74bcd96f36558c4.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_after",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.9eb89efb813c1e7fea8e.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_first",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_first_AT.e205410a26ebda4eb424.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_first",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.a29a3b773d8d0513c2a4.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_multiple",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_multiple_AT.7781faaea94b78858be3.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_optional",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-add_optional_AT.c16eecdd754638e60719.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.add_optional",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.2ffecb09e90463ebf1ad.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.comment",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-comment_AT.bc37f8eb38cbc5f2e7e7.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.drop_readd",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_SCHEMA-drop_readd_AT.9c2c8832e6ef65c4847f.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.drop_readd",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-drop_readd_AT.989409a96b5afeae2c32.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.drop_top",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.075b6f7dbaa0c202a611.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.drop_top",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-drop_top_AT.d7dff533c84b8a4959c8.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.drop_top",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.ccbbbad54a061863c94d.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.identifier_drop",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-c1120-s1120-v2/execution/atomic_SCHEMA-identifier_drop_AT.6e2e5e6ed14ccbb551b9.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.promote_decimal",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.1181cf076dc28ec0a693.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.promote_float",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.d64e8304ae1a6a1e7e40.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.relax_required",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.c83455d014038914090c.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/schema.json",
+   "key": {
+    "operation_id": "SCHEMA.rename_top",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.91a481db500ed6d186cf.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/snap.json",
+   "key": {
+    "operation_id": "SNAP.cherry_append",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.afca5219454d62a1fd94.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/snap.json",
+   "key": {
+    "operation_id": "SNAP.set_current",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.fcda27c068df7cbf5588.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.clear",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.4c4a03db49b978b5324e.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.global",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_SORT-global_AT.df683165992b0bd50c8d.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.global",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-global_AT.4def60d13257f2579692.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.global",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock2/execution/atomic_AT.8240f6b608915a7babe2.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.local",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.0870213d30551c7349da.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.replace",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.2d800a8ebaf63e8107b9.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/sort.json",
+   "key": {
+    "operation_id": "SORT.replace",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_SORT-replace_AT.695608f123c05ae76667.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/stream.json",
+   "key": {
+    "operation_id": "STREAM.maintenance",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.613fd975204c592f49f7.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/table.json",
+   "key": {
+    "operation_id": "TABLE.drop",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.b0d13112798791fa2a59.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.binary",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.ef7e93538243760ee20f.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.decimal",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-smoke2-c1120-s1120-v2/execution/atomic_TYPE-decimal_AT.5d22b609a9531702832b.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.decimal",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.a934abfd6baa509e2970.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.utc_timestamp",
+    "client": "1.10.1",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_TYPE-utc_timestamp_AT.a66b82e91d5aa65f6083.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.utc_timestamp",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_TYPE-utc_timestamp_AT.3bbc46f601969a52edae.json",
+   "found": "MISSING"
+  },
+  {
+   "file": "spec/capability/type.json",
+   "key": {
+    "operation_id": "TYPE.uuid",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.b218121d757f322e64ee.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/update.json",
+   "key": {
+    "operation_id": "UPDATE.branch",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.c97f2f767dc731bec70d.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/update.json",
+   "key": {
+    "operation_id": "UPDATE.cow",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.48a9c4c7c80d982e74dd.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/update.json",
+   "key": {
+    "operation_id": "UPDATE.nested",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.69a2a8d458bc4235a716.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.branch_insert",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.07a969ada574b3c6370a.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.file_size",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.2cfe007011a8a27d9e81.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.insert_select",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.31797bcacbe7eff33224.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.insert_values",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 2
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.be86a38a94fa27dcab3a.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.insert_values",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 3
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock/execution/atomic_AT.3538081c2ce23a676f88.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  },
+  {
+   "file": "spec/capability/write.json",
+   "key": {
+    "operation_id": "WRITE.static_overwrite_all",
+    "client": "1.12.0",
+    "server": "1.12.0",
+    "table_format": 1
+   },
+   "capability": "SUPPORTED",
+   "run": "artifacts/run-s6-atomic-unblock3/execution/atomic_AT.f5edb8074b8ebdc6fd5b.json",
+   "found": "scratch /private/tmp/claude-501/s/616037358679/scratchpad/step6/"
+  }
+ ]
+}
