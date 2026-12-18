@@ -33,6 +33,42 @@
         "case_id": "CASE.AT.c46330520935c2f66f2d.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
+    },
+    {
+      "key": {
+        "operation_id": "CDC.changelog_range",
+        "client": "1.11.0",
+        "server": "1.11.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CDC.changelog_range on client 1.11.0 x server 1.11.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b1000-stage1/attempts/ATT.460caf57b9c4419e/atomic_AT.e44e103b9c20df6062d0.json",
+        "result_sha256": "5e2fd66b7c196b92847825b7e1a7b63e8d50ada9e5997b6612bb58e48e7b01ba",
+        "candidate_id": "AT.e44e103b9c20df6062d0",
+        "case_id": "CASE.AT.e44e103b9c20df6062d0.c8f01c535a34",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CDC.update_images",
+        "client": "1.12.0",
+        "server": "1.10.1",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CDC.update_images on client 1.12.0 x server 1.10.1 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b1000-stage1b/attempts/ATT.20712bca8b2f4185/atomic_AT.8d13bcde3f44286e9489.json",
+        "result_sha256": "0b620794aadc4ebd198110b01a57814d57500871bef62ac7437cca0720465070",
+        "candidate_id": "AT.8d13bcde3f44286e9489",
+        "case_id": "CASE.AT.8d13bcde3f44286e9489.08b298861c39",
+        "verdict": "PASS_SUPPORTED"
+      }
     }
   ]
 }

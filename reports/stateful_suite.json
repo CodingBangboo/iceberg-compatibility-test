@@ -2062,7 +2062,7 @@
   "generator": {
     "admission_tier": "measured",
     "capability_evidence": {
-      "entries_total": 180,
+      "entries_total": 620,
       "policy": "measured",
       "source": "spec/capability",
       "tiers": {
@@ -2101,19 +2101,19 @@
   "manifest": "stateful-manifest.jsonl",
   "manifest_path_hint": "artifacts/stateful/stateful-manifest.jsonl",
   "measurement": {
-    "generation_s": 338.0,
+    "generation_s": 323.2,
     "hard_timeout_hit": false,
     "note": "wall clock and memory of this machine; not compared by verify",
-    "peak_rss_mb": 1604.0,
-    "pool_V1_s": 80.6,
-    "pool_V2_s": 68.8,
-    "pool_V3_s": 94.3,
-    "pool_V4_s": 94.3,
-    "total_s": 341.6
+    "peak_rss_mb": 1605.2,
+    "pool_V1_s": 79.6,
+    "pool_V2_s": 66.1,
+    "pool_V3_s": 89.6,
+    "pool_V4_s": 87.9,
+    "total_s": 327.2
   },
-  "sha256": "7c7456157d2ef64fc0a7c2e84bc666ac5e0f332e076845971620aa1c183903eb",
+  "sha256": "7c867b8258976f84e32028c57485b808bc3702f54cee21777148089cbe741253",
   "summary": {
-    "admitted": 1651,
+    "admitted": 1676,
     "by_initial_format": {
       "V1": 2350,
       "V2": 2350,
@@ -2130,10 +2130,10 @@
           "test": 3488
         },
         "by_status": {
-          "ADMITTED": 695,
-          "ADMITTED_WITH_EXPECTED_NEGATIVE": 98,
+          "ADMITTED": 702,
+          "ADMITTED_WITH_EXPECTED_NEGATIVE": 103,
           "BLOCKED": 17,
-          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 2678,
+          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 2666,
           "NO_TEST": 1024
         },
         "total": 4512
@@ -2147,10 +2147,10 @@
           "test": 2610
         },
         "by_status": {
-          "ADMITTED": 519,
-          "ADMITTED_WITH_EXPECTED_NEGATIVE": 65,
+          "ADMITTED": 524,
+          "ADMITTED_WITH_EXPECTED_NEGATIVE": 68,
           "BLOCKED": 26,
-          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 2000,
+          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1992,
           "NO_TEST": 774
         },
         "total": 3384
@@ -2164,10 +2164,10 @@
           "test": 1152
         },
         "by_status": {
-          "ADMITTED": 256,
-          "ADMITTED_WITH_EXPECTED_NEGATIVE": 18,
+          "ADMITTED": 259,
+          "ADMITTED_WITH_EXPECTED_NEGATIVE": 20,
           "BLOCKED": 8,
-          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 870,
+          "BLOCKED_PENDING_ATOMIC_EVIDENCE": 865,
           "NO_TEST": 352
         },
         "total": 1504
@@ -2177,9 +2177,9 @@
       "curated": 4400,
       "search": 5000
     },
-    "distinct_atomic_candidates_to_unblock": 18818,
+    "distinct_atomic_candidates_to_unblock": 18442,
     "materializable_tests": 7250,
     "obligations": 9400,
-    "pending_atomic_evidence": 5548
+    "pending_atomic_evidence": 5523
   }
 }

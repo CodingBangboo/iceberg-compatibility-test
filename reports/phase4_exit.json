@@ -6,19 +6,19 @@
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 12905,
+      "admitted": 16577,
       "executed": 17,
       "generated": 1224670,
       "materializable": 1224670,
-      "pending_atomic_evidence": 1208375,
+      "pending_atomic_evidence": 1204703,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1651,
+      "admitted": 1676,
       "generated": 9400,
       "materializable": 7210,
-      "pending_atomic_evidence": 5548
+      "pending_atomic_evidence": 5523
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
@@ -109,6 +109,18 @@
         "id": "RL-0079",
         "status": "OPEN",
         "subject": "Pooled client applications (catalog cache off, reset after every call, new applications per catalog server) keep the meaning of a new spark-sql process per call."
+      },
+      {
+        "classification": "unresolved capability",
+        "id": "RL-0124",
+        "status": "OPEN",
+        "subject": "STREAM.read_rate (streaming-max-files-per-micro-batch=1 under Trigger.AvailableNow) never measured on 1.10.x clients (RL-0113 blocked them)."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0129",
+        "status": "RESOLVED (code); session-lane reruns pending",
+        "subject": "A pooled or retained session_server application prints what spark-sql prints, so the harness parses its stdout identically."
       }
     ],
     "stateful_no_test": {
@@ -243,8 +255,8 @@
           "inapplicable": 390,
           "other_lane": 800,
           "specified_blocked": 11,
-          "specified_executable": 1651,
-          "specified_pending": 5548,
+          "specified_executable": 1676,
+          "specified_pending": 5523,
           "technically_blocked": 100
         },
         "materializable_tests": 7210,
@@ -269,28 +281,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 4473,
+          "admitted": 5605,
           "blocked": 1009,
           "generated": 411820,
-          "pending": 406338
+          "pending": 405206
         },
         "client_upgrade": {
-          "admitted": 4679,
+          "admitted": 6042,
           "blocked": 1011,
           "generated": 411820,
-          "pending": 406130
+          "pending": 404767
         },
         "server_rollback": {
-          "admitted": 5660,
+          "admitted": 7180,
           "blocked": 1258,
           "generated": 587320,
-          "pending": 580402
+          "pending": 578882
         },
         "server_upgrade": {
-          "admitted": 6026,
+          "admitted": 7660,
           "blocked": 1502,
           "generated": 587320,
-          "pending": 579792
+          "pending": 578158
         }
       },
       "id": "D2",
@@ -386,8 +398,8 @@
       "evidence": {
         "by_category": {
           "specified_blocked": 3390,
-          "specified_executable": 12905,
-          "specified_pending": 1208375
+          "specified_executable": 16577,
+          "specified_pending": 1204703
         },
         "materializable_tests": 1224670,
         "obligations": 1224670
@@ -399,8 +411,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 18455,
-        "pending_atomic_evidence": 1208375
+        "distinct_evidence_keys": 18095,
+        "pending_atomic_evidence": 1204703
       },
       "id": "D9",
       "met": true,

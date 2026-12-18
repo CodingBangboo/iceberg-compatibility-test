@@ -2,7 +2,7 @@
  "generator": {
   "admission_tier": "measured",
   "capability_evidence": {
-   "entries_total": 180,
+   "entries_total": 620,
    "policy": "measured",
    "source": "spec/capability",
    "tiers": {
@@ -45,7 +45,7 @@
    "generator": "stateful-suite/1",
    "lines": 9400,
    "manifest": "stateful-manifest.jsonl",
-   "sha256": "7c7456157d2ef64fc0a7c2e84bc666ac5e0f332e076845971620aa1c183903eb"
+   "sha256": "7c867b8258976f84e32028c57485b808bc3702f54cee21777148089cbe741253"
   },
   "step_codes": {
    "ADMITTED": "A",
@@ -69,17 +69,17 @@
  },
  "lines": 1224670,
  "measurement_reference": {
-  "generation_s": 119.0,
+  "generation_s": 142.4,
   "note": "wall clock and memory of this machine; not compared by verify",
-  "peak_rss_mb": 186.8,
+  "peak_rss_mb": 188.8,
   "workers": 6
  },
  "pending_links": {
   "file": "pending-links.jsonl",
-  "lines": 18455,
-  "sha256": "84e8a3e2a477ce179b90fe7bbd0b503750535b6818a04ef5d0f395cbbafde80b"
+  "lines": 18095,
+  "sha256": "f35dbbe5c89dfe9d4f281f6cedd6bed19183f73918b5f9fd7a3a03211dabd167"
  },
- "sha256": "de02addad5a89bfa95b72900e643d0a92342e8c48d417619e430db2f1e42fe8a",
+ "sha256": "ddd7020afa6edb338557b4a424bcaeaebd2a1a8c8a8cd660f01b57abd8c4f08a",
  "shards": [
   {
    "file": "00.jsonl.gz",
@@ -88,7 +88,7 @@
     "1.10.1",
     "1.10.1"
    ],
-   "sha256": "6abc7714909dab920aa59b8e743a135b13ce7ac80d66f5e9af78e2432304d0f1"
+   "sha256": "b46af9c4700c82c04bf59e7cdd632912d49e362dce03183f6a0eaf831a9bfb0f"
   },
   {
    "file": "01.jsonl.gz",
@@ -97,7 +97,7 @@
     "1.10.1",
     "1.10.2"
    ],
-   "sha256": "a1c6b6e00bcbf2ccd2156aa9c119ecce1d5860eaeea8756ffa913374e31d100c"
+   "sha256": "2fc9c2e7fd45e0c86ca4fed28e62676703cb5c69aa68fa8890bc93758f471434"
   },
   {
    "file": "02.jsonl.gz",
@@ -106,7 +106,7 @@
     "1.10.1",
     "1.11.0"
    ],
-   "sha256": "26d6e46670737d13b4fb0b49933dcdf346e4a8474f665c23854d3a959f046936"
+   "sha256": "1741b7d519c3b8f51ba0a5c4ada0718806a45e1a6b93ad22c051fafcff2ea0a7"
   },
   {
    "file": "03.jsonl.gz",
@@ -115,7 +115,7 @@
     "1.10.1",
     "1.12.0"
    ],
-   "sha256": "a9921ac72bea86fac44b58e39cc8e4052e0401b0cc54555bb5e2814d1671df18"
+   "sha256": "453a688640193c1b07a693a2d44fa19714118962a31e4086a8575871a46ba33c"
   },
   {
    "file": "04.jsonl.gz",
@@ -124,7 +124,7 @@
     "1.10.2",
     "1.10.1"
    ],
-   "sha256": "835c77aa26a705ff1a922b626e68405693a92604bc1d20d78252359224dd632d"
+   "sha256": "1eead1b31c98d34b59d42736170f8c991d1ceca1e6d8a52b587495dbffa07805"
   },
   {
    "file": "05.jsonl.gz",
@@ -133,7 +133,7 @@
     "1.10.2",
     "1.10.2"
    ],
-   "sha256": "9e37cf97d20759de5c045816e4932158dd7b1dea64bf0e1c4c7c965fc8aa1ecf"
+   "sha256": "086b98c60e52ff755e47566c4e17b6f3d575d5cd56e1f937e32179a0e813135f"
   },
   {
    "file": "06.jsonl.gz",
@@ -142,7 +142,7 @@
     "1.10.2",
     "1.11.0"
    ],
-   "sha256": "bfa2ba69d4d520494c64fca68b4521a7a5e67959e4eb6ebb93a17ddf0f7c187a"
+   "sha256": "a2555b9fa339e28e6ecba2cc1e5597ba620eddcf3f540967c251214391e8774c"
   },
   {
    "file": "07.jsonl.gz",
@@ -151,7 +151,7 @@
     "1.10.2",
     "1.12.0"
    ],
-   "sha256": "95f9a390e7c7120bb485d0bf7e6dcce2f8886ec8a6d999dca53a2e6dc0319bed"
+   "sha256": "7b039fa85f3cd4276434acd6e38a72a4d51986dbe9687c3b72bf4dd8bcddba1a"
   },
   {
    "file": "08.jsonl.gz",
@@ -160,7 +160,7 @@
     "1.11.0",
     "1.10.1"
    ],
-   "sha256": "b421e7c463d8d1352bae4ba1a1073493feca5180d3f956c9d10cce5aaa52e4ad"
+   "sha256": "c088ed344484cc23ee508da2d1f4c14f5fb85f7c761567896e3e3ee3911699b7"
   },
   {
    "file": "09.jsonl.gz",
@@ -169,7 +169,7 @@
     "1.11.0",
     "1.10.2"
    ],
-   "sha256": "93f35379c654bb20018335827b55ae4c3230f215a02848993705a52704fff5af"
+   "sha256": "223c2f32accfa038cecd239a8deecb73b99922865e089ba02b8425ee0b1827b6"
   },
   {
    "file": "10.jsonl.gz",
@@ -178,7 +178,7 @@
     "1.11.0",
     "1.11.0"
    ],
-   "sha256": "d9440137e0c9f3580df2c3fa8da8ff9c6fe57750375f01d160a34fb12ad414af"
+   "sha256": "8e9d5f8781faccb623a1d35a3c97ffad4b1da1034d7a1864c62cde893a1be57d"
   },
   {
    "file": "11.jsonl.gz",
@@ -187,7 +187,7 @@
     "1.11.0",
     "1.12.0"
    ],
-   "sha256": "4c14f5ecb9cd2eb666888ad737091108eb5f125f18ea38e1e7f621e1d19f213d"
+   "sha256": "68a0de0177779fae18534f762067f58c3d09ddedf82f9e3a1e43ad27ed54623f"
   },
   {
    "file": "12.jsonl.gz",
@@ -196,7 +196,7 @@
     "1.12.0",
     "1.10.1"
    ],
-   "sha256": "d1aff0b05dd451449c2fcaaedfe5bc3aad0473aa3aa925a0f00244289798fe16"
+   "sha256": "ed37eb5543f58f04825088cf8e6b3fe591edcdc45a2da3ed792b409af12b0887"
   },
   {
    "file": "13.jsonl.gz",
@@ -205,7 +205,7 @@
     "1.12.0",
     "1.10.2"
    ],
-   "sha256": "16254dd6946061a8002b3169adf3fb8f2f4869bd8d554f3e5d86d75d79faf92b"
+   "sha256": "2734ed61c681ea72d9b6be664dd193147edd477993c8b7ba37c15eb8d4370712"
   },
   {
    "file": "14.jsonl.gz",
@@ -214,7 +214,7 @@
     "1.12.0",
     "1.11.0"
    ],
-   "sha256": "7bd926a923c30f8f76b53e79f20acf85a6f4a27ec3d5fd81e65600fd8b5e54d7"
+   "sha256": "d68decfbef15e36b92bbe02132f530e7504ef4ad4338bc1b940886836662a783"
   },
   {
    "file": "15.jsonl.gz",
@@ -223,7 +223,7 @@
     "1.12.0",
     "1.12.0"
    ],
-   "sha256": "10df5ff142b221fbc026d04efbb95f6b3f340f639b2e62edd758808c2a76b3e7"
+   "sha256": "8ec514a240ab6b5f81e49cc6ce4eb77dba08b653c0d9f70b0b06857a7ebbe111"
   },
   {
    "file": "16.jsonl.gz",
@@ -232,7 +232,7 @@
     "1.10.1",
     "main-3c9c63e64aea"
    ],
-   "sha256": "3f41cbf8ccef43cf0605977ace52249dd5542459bac76cc300c17aeb5467330f"
+   "sha256": "ea0c43681ab3329d30fb1085bed2199ee94a0969676a5c0a572c6f9bc4089dfa"
   },
   {
    "file": "17.jsonl.gz",
@@ -241,7 +241,7 @@
     "1.10.2",
     "main-3c9c63e64aea"
    ],
-   "sha256": "eb2d79d324af9a383747d80fd3078d9003d44f3d33883e37441753037145c3d2"
+   "sha256": "f3ec4d0dc0fb1147a228659c1d80f3768a5bf7063897bf936d6a3b9f3ce4aace"
   },
   {
    "file": "18.jsonl.gz",
@@ -250,7 +250,7 @@
     "1.11.0",
     "main-3c9c63e64aea"
    ],
-   "sha256": "2cfb5dfc8ffba83ca0ff5418f60a70096fd979ddd8b69319dd5fa113e99aa141"
+   "sha256": "05b15acfe25b19c325883f9a0266bf7925a5b3c1e8421dd9c73f23c62ded5d74"
   },
   {
    "file": "19.jsonl.gz",
@@ -259,7 +259,7 @@
     "1.12.0",
     "main-3c9c63e64aea"
    ],
-   "sha256": "fad05444133fe62942760faac245b1ed13ec0c1d996baeda498d55a87bdda748"
+   "sha256": "bda6ff0ef3b82d4575ff3a97a5fd6efb99596881608ebe269aab882181ccd83d"
   },
   {
    "file": "20.jsonl.gz",
@@ -268,7 +268,7 @@
     "main-3c9c63e64aea",
     "1.10.1"
    ],
-   "sha256": "403e075d379e61abe7e923492e7c1fafd560543001308db84a4b97ea82798b33"
+   "sha256": "d24ea37d0cc79003109d4d03f8a6158b0c1f4eb56f2ecb78246dc5e93bd93260"
   },
   {
    "file": "21.jsonl.gz",
@@ -277,7 +277,7 @@
     "main-3c9c63e64aea",
     "1.10.2"
    ],
-   "sha256": "4743df57f017e8b9d2d3926b40274b9fd280d3a3deb78bdb3fb5c9ddbae70d6d"
+   "sha256": "f6146d35f276dfeb4d64ca3eae6ec5a4af10248c3a4d06fd1ec2feaa1530f415"
   },
   {
    "file": "22.jsonl.gz",
@@ -286,7 +286,7 @@
     "main-3c9c63e64aea",
     "1.11.0"
    ],
-   "sha256": "56b65c16aad2e72199b919b95683175e0cbad250ab3586c5cdf2a662f3c0e57e"
+   "sha256": "8f7277185e1178073129e40087f2d36e6fb03b7acd54064f43bf0f3329cd6957"
   },
   {
    "file": "23.jsonl.gz",
@@ -295,7 +295,7 @@
     "main-3c9c63e64aea",
     "1.12.0"
    ],
-   "sha256": "6c293795fc5ee8797899f9ba26c32cb2fe5b9df22c7e01f97610dc399ddb24c8"
+   "sha256": "a5a0f39e29ed7c8b3c94bfc4ed62294f5ae6cf56ccfa35507ee0f29d3bbc5e81"
   },
   {
    "file": "24.jsonl.gz",
@@ -304,643 +304,643 @@
     "main-3c9c63e64aea",
     "main-3c9c63e64aea"
    ],
-   "sha256": "c8ffb3493dcf473c935b84178ecbf5dcd2937b28f0dc30cd886c193f9add82d7"
+   "sha256": "71531df0bcaa92b4eb1d3d8ad307d64f2e2dc97f479600585e810ae41cc358b7"
   }
  ],
  "summary": {
-  "admitted": 12905,
+  "admitted": 16577,
   "blocked_other": 3390,
   "by": {
    "binary_transitions": {
     "0": {
-     "admitted": 1250,
+     "admitted": 1713,
      "blocked": 370,
      "generated": 80150,
-     "pending": 78530
+     "pending": 78067
     },
     "1": {
-     "admitted": 2452,
+     "admitted": 3223,
      "blocked": 1260,
      "generated": 362700,
-     "pending": 358988
+     "pending": 358217
     },
     "2": {
-     "admitted": 9203,
+     "admitted": 11581,
      "blocked": 1760,
      "generated": 658700,
-     "pending": 647737
+     "pending": 645359
     },
     "4": {
-     "admitted": 0,
+     "admitted": 60,
      "blocked": 0,
      "generated": 123120,
-     "pending": 123120
+     "pending": 123060
     }
    },
    "direction": {
     "client_rollback": {
-     "admitted": 4473,
+     "admitted": 5605,
      "blocked": 1009,
      "generated": 411820,
-     "pending": 406338
+     "pending": 405206
     },
     "client_upgrade": {
-     "admitted": 4679,
+     "admitted": 6042,
      "blocked": 1011,
      "generated": 411820,
-     "pending": 406130
+     "pending": 404767
     },
     "server_rollback": {
-     "admitted": 5660,
+     "admitted": 7180,
      "blocked": 1258,
      "generated": 587320,
-     "pending": 580402
+     "pending": 578882
     },
     "server_upgrade": {
-     "admitted": 6026,
+     "admitted": 7660,
      "blocked": 1502,
      "generated": 587320,
-     "pending": 579792
+     "pending": 578158
     }
    },
    "end_lane_pair": {
     "1.10.1 x 1.10.1": {
-     "admitted": 446,
+     "admitted": 474,
      "blocked": 236,
      "generated": 46222,
-     "pending": 45540
+     "pending": 45512
     },
     "1.10.1 x 1.10.2": {
-     "admitted": 446,
+     "admitted": 673,
      "blocked": 236,
      "generated": 48382,
-     "pending": 47700
+     "pending": 47473
     },
     "1.10.1 x 1.11.0": {
-     "admitted": 446,
+     "admitted": 454,
      "blocked": 236,
      "generated": 48742,
-     "pending": 48060
+     "pending": 48052
     },
     "1.10.1 x 1.12.0": {
-     "admitted": 641,
+     "admitted": 771,
      "blocked": 406,
      "generated": 48382,
-     "pending": 47335
+     "pending": 47205
     },
     "1.10.1 x main-3c9c63e64aea": {
-     "admitted": 447,
+     "admitted": 456,
      "blocked": 236,
      "generated": 46222,
-     "pending": 45539
+     "pending": 45530
     },
     "1.10.2 x 1.10.1": {
-     "admitted": 446,
+     "admitted": 451,
      "blocked": 8,
      "generated": 47842,
-     "pending": 47388
+     "pending": 47383
     },
     "1.10.2 x 1.10.2": {
-     "admitted": 446,
+     "admitted": 744,
      "blocked": 8,
      "generated": 51082,
-     "pending": 50628
+     "pending": 50330
     },
     "1.10.2 x 1.11.0": {
-     "admitted": 446,
+     "admitted": 454,
      "blocked": 8,
      "generated": 51442,
-     "pending": 50988
+     "pending": 50980
     },
     "1.10.2 x 1.12.0": {
-     "admitted": 518,
+     "admitted": 540,
      "blocked": 178,
      "generated": 51082,
-     "pending": 50386
+     "pending": 50364
     },
     "1.10.2 x main-3c9c63e64aea": {
-     "admitted": 447,
+     "admitted": 454,
      "blocked": 8,
      "generated": 47842,
-     "pending": 47387
+     "pending": 47380
     },
     "1.11.0 x 1.10.1": {
-     "admitted": 446,
+     "admitted": 451,
      "blocked": 8,
      "generated": 48022,
-     "pending": 47568
+     "pending": 47563
     },
     "1.11.0 x 1.10.2": {
-     "admitted": 446,
+     "admitted": 463,
      "blocked": 8,
      "generated": 51262,
-     "pending": 50808
+     "pending": 50791
     },
     "1.11.0 x 1.11.0": {
-     "admitted": 446,
+     "admitted": 544,
      "blocked": 8,
      "generated": 51622,
-     "pending": 51168
+     "pending": 51070
     },
     "1.11.0 x 1.12.0": {
-     "admitted": 461,
+     "admitted": 674,
      "blocked": 178,
      "generated": 51262,
-     "pending": 50623
+     "pending": 50410
     },
     "1.11.0 x main-3c9c63e64aea": {
-     "admitted": 447,
+     "admitted": 551,
      "blocked": 8,
      "generated": 48022,
-     "pending": 47567
+     "pending": 47463
     },
     "1.12.0 x 1.10.1": {
-     "admitted": 446,
+     "admitted": 573,
      "blocked": 12,
      "generated": 47842,
-     "pending": 47384
+     "pending": 47257
     },
     "1.12.0 x 1.10.2": {
-     "admitted": 446,
+     "admitted": 701,
      "blocked": 12,
      "generated": 51082,
-     "pending": 50624
+     "pending": 50369
     },
     "1.12.0 x 1.11.0": {
-     "admitted": 460,
+     "admitted": 654,
      "blocked": 12,
      "generated": 51442,
-     "pending": 50970
+     "pending": 50776
     },
     "1.12.0 x 1.12.0": {
-     "admitted": 1572,
+     "admitted": 2740,
      "blocked": 222,
      "generated": 51082,
-     "pending": 49288
+     "pending": 48120
     },
     "1.12.0 x main-3c9c63e64aea": {
-     "admitted": 584,
+     "admitted": 875,
      "blocked": 12,
      "generated": 47842,
-     "pending": 47246
+     "pending": 46955
     },
     "main-3c9c63e64aea x 1.10.1": {
-     "admitted": 446,
+     "admitted": 465,
      "blocked": 236,
      "generated": 46222,
-     "pending": 45540
+     "pending": 45521
     },
     "main-3c9c63e64aea x 1.10.2": {
-     "admitted": 446,
+     "admitted": 487,
      "blocked": 236,
      "generated": 48382,
-     "pending": 47700
+     "pending": 47659
     },
     "main-3c9c63e64aea x 1.11.0": {
-     "admitted": 446,
+     "admitted": 485,
      "blocked": 236,
      "generated": 48742,
-     "pending": 48060
+     "pending": 48021
     },
     "main-3c9c63e64aea x 1.12.0": {
-     "admitted": 461,
+     "admitted": 765,
      "blocked": 406,
      "generated": 48382,
-     "pending": 47515
+     "pending": 47211
     },
     "main-3c9c63e64aea x main-3c9c63e64aea": {
-     "admitted": 623,
+     "admitted": 678,
      "blocked": 236,
      "generated": 46222,
-     "pending": 45363
+     "pending": 45308
     }
    },
    "initial_format": {
     "V1": {
-     "admitted": 6338,
+     "admitted": 7571,
      "blocked": 1040,
      "generated": 306710,
-     "pending": 299332
+     "pending": 298099
     },
     "V2": {
-     "admitted": 2134,
+     "admitted": 3078,
      "blocked": 690,
      "generated": 329750,
-     "pending": 326926
+     "pending": 325982
     },
     "V3": {
-     "admitted": 2012,
+     "admitted": 2479,
      "blocked": 620,
      "generated": 295580,
-     "pending": 292948
+     "pending": 292481
     },
     "V4": {
-     "admitted": 2421,
+     "admitted": 3449,
      "blocked": 1040,
      "generated": 292630,
-     "pending": 289169
+     "pending": 288141
     }
    },
    "kind": {
     "multi_actor": {
-     "admitted": 820,
+     "admitted": 981,
      "blocked": 160,
      "generated": 19700,
-     "pending": 18720
+     "pending": 18559
     },
     "restart_control": {
-     "admitted": 430,
+     "admitted": 732,
      "blocked": 210,
      "generated": 60450,
-     "pending": 59810
+     "pending": 59508
     },
     "transition": {
-     "admitted": 11655,
+     "admitted": 14864,
      "blocked": 3020,
      "generated": 1144520,
-     "pending": 1129845
+     "pending": 1126636
     }
    },
    "lane": {
     "adopted": {
-     "admitted": 4728,
+     "admitted": 5956,
      "blocked": 811,
      "generated": 406880,
-     "pending": 401341
+     "pending": 400113
     },
     "experimental_main": {
-     "admitted": 7225,
+     "admitted": 9002,
      "blocked": 2151,
      "generated": 689086,
-     "pending": 679710
+     "pending": 677933
     },
     "experimental_v4": {
-     "admitted": 952,
+     "admitted": 1619,
      "blocked": 428,
      "generated": 128704,
-     "pending": 127324
+     "pending": 126657
     }
    },
    "ordering": {
     "closed_4_CCCC": {
-     "admitted": 0,
+     "admitted": 28,
      "blocked": 0,
      "generated": 18000,
-     "pending": 18000
+     "pending": 17972
     },
     "closed_4_CCSS": {
-     "admitted": 0,
+     "admitted": 4,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11516
     },
     "closed_4_CSCS": {
-     "admitted": 0,
+     "admitted": 2,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11518
     },
     "closed_4_CSSC": {
-     "admitted": 0,
+     "admitted": 10,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11510
     },
     "closed_4_SCCS": {
-     "admitted": 0,
+     "admitted": 1,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11519
     },
     "closed_4_SCSC": {
-     "admitted": 0,
+     "admitted": 3,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11517
     },
     "closed_4_SSCC": {
-     "admitted": 0,
+     "admitted": 8,
      "blocked": 0,
      "generated": 11520,
-     "pending": 11520
+     "pending": 11512
     },
     "closed_4_SSSS": {
-     "admitted": 0,
+     "admitted": 4,
      "blocked": 0,
      "generated": 36000,
-     "pending": 36000
+     "pending": 35996
     },
     "loop": {
-     "admitted": 2598,
+     "admitted": 3571,
      "blocked": 480,
      "generated": 125400,
-     "pending": 122322
+     "pending": 121349
     },
     "mixed_client_first": {
-     "admitted": 3274,
+     "admitted": 3880,
      "blocked": 640,
      "generated": 167200,
-     "pending": 163286
+     "pending": 162680
     },
     "mixed_server_first": {
-     "admitted": 3286,
+     "admitted": 3948,
      "blocked": 640,
      "generated": 167200,
-     "pending": 163274
+     "pending": 162612
     },
     "multi_actor": {
-     "admitted": 820,
+     "admitted": 981,
      "blocked": 160,
      "generated": 19700,
-     "pending": 18720
+     "pending": 18559
     },
     "partial_reverse": {
-     "admitted": 25,
+     "admitted": 108,
      "blocked": 0,
      "generated": 132600,
-     "pending": 132575
+     "pending": 132492
     },
     "repeated": {
-     "admitted": 20,
+     "admitted": 74,
      "blocked": 0,
      "generated": 66300,
-     "pending": 66280
+     "pending": 66226
     },
     "restart_control": {
-     "admitted": 430,
+     "admitted": 732,
      "blocked": 210,
      "generated": 60450,
-     "pending": 59810
+     "pending": 59508
     },
     "single": {
-     "admitted": 2452,
+     "admitted": 3223,
      "blocked": 1260,
      "generated": 362700,
-     "pending": 358988
+     "pending": 358217
     }
    },
    "pattern": {
     "data_evolution": {
-     "admitted": 0,
+     "admitted": 73,
      "blocked": 0,
      "generated": 181950,
-     "pending": 181950
+     "pending": 181877
     },
     "format_evolution": {
-     "admitted": 0,
+     "admitted": 207,
      "blocked": 0,
      "generated": 210490,
-     "pending": 210490
+     "pending": 210283
     },
     "historical_state": {
-     "admitted": 0,
+     "admitted": 566,
      "blocked": 0,
      "generated": 161460,
-     "pending": 161460
+     "pending": 160894
     },
     "maintenance": {
-     "admitted": 0,
+     "admitted": 628,
      "blocked": 490,
      "generated": 322350,
-     "pending": 321860
+     "pending": 321232
     },
     "partition_evolution": {
-     "admitted": 0,
+     "admitted": 321,
      "blocked": 0,
      "generated": 249550,
-     "pending": 249550
+     "pending": 249229
     },
     "schema_evolution": {
-     "admitted": 0,
+     "admitted": 424,
      "blocked": 0,
      "generated": 198240,
-     "pending": 198240
+     "pending": 197816
     }
    },
    "placement_class": {
     "after_fixture": {
-     "admitted": 404,
+     "admitted": 552,
      "blocked": 0,
      "generated": 111960,
-     "pending": 111556
+     "pending": 111408
     },
     "after_last": {
-     "admitted": 820,
+     "admitted": 981,
      "blocked": 160,
      "generated": 19700,
-     "pending": 18720
+     "pending": 18559
     },
     "after_root": {
-     "admitted": 12318,
+     "admitted": 14782,
      "blocked": 2634,
      "generated": 363052,
-     "pending": 348100
+     "pending": 345636
     },
     "before_last": {
-     "admitted": 273,
+     "admitted": 903,
      "blocked": 154,
      "generated": 376148,
-     "pending": 375721
+     "pending": 375091
     },
     "interior": {
-     "admitted": 17,
+     "admitted": 845,
      "blocked": 602,
      "generated": 823670,
-     "pending": 823051
+     "pending": 822223
     }
    },
    "release_pair": {
     "1.10.1 x 1.10.1": {
-     "admitted": 479,
+     "admitted": 571,
      "blocked": 152,
      "generated": 46222,
-     "pending": 45591
+     "pending": 45499
     },
     "1.10.1 x 1.10.2": {
-     "admitted": 479,
+     "admitted": 669,
      "blocked": 152,
      "generated": 48382,
-     "pending": 47751
+     "pending": 47561
     },
     "1.10.1 x 1.11.0": {
-     "admitted": 479,
+     "admitted": 553,
      "blocked": 152,
      "generated": 48742,
-     "pending": 48111
+     "pending": 48037
     },
     "1.10.1 x 1.12.0": {
-     "admitted": 592,
+     "admitted": 727,
      "blocked": 203,
      "generated": 48382,
-     "pending": 47587
+     "pending": 47452
     },
     "1.10.1 x main-3c9c63e64aea": {
-     "admitted": 483,
+     "admitted": 555,
      "blocked": 152,
      "generated": 46222,
-     "pending": 45587
+     "pending": 45515
     },
     "1.10.2 x 1.10.1": {
-     "admitted": 478,
+     "admitted": 545,
      "blocked": 104,
      "generated": 47842,
-     "pending": 47260
+     "pending": 47193
     },
     "1.10.2 x 1.10.2": {
-     "admitted": 478,
+     "admitted": 608,
      "blocked": 104,
      "generated": 51082,
-     "pending": 50500
+     "pending": 50370
     },
     "1.10.2 x 1.11.0": {
-     "admitted": 478,
+     "admitted": 556,
      "blocked": 104,
      "generated": 51442,
-     "pending": 50860
+     "pending": 50782
     },
     "1.10.2 x 1.12.0": {
-     "admitted": 497,
+     "admitted": 594,
      "blocked": 155,
      "generated": 51082,
-     "pending": 50430
+     "pending": 50333
     },
     "1.10.2 x main-3c9c63e64aea": {
-     "admitted": 482,
+     "admitted": 550,
      "blocked": 104,
      "generated": 47842,
-     "pending": 47256
+     "pending": 47188
     },
     "1.11.0 x 1.10.1": {
-     "admitted": 478,
+     "admitted": 555,
      "blocked": 104,
      "generated": 48022,
-     "pending": 47440
+     "pending": 47363
     },
     "1.11.0 x 1.10.2": {
-     "admitted": 478,
+     "admitted": 554,
      "blocked": 104,
      "generated": 51262,
-     "pending": 50680
+     "pending": 50604
     },
     "1.11.0 x 1.11.0": {
-     "admitted": 478,
+     "admitted": 566,
      "blocked": 104,
      "generated": 51622,
-     "pending": 51040
+     "pending": 50952
     },
     "1.11.0 x 1.12.0": {
-     "admitted": 485,
+     "admitted": 715,
      "blocked": 155,
      "generated": 51262,
-     "pending": 50622
+     "pending": 50392
     },
     "1.11.0 x main-3c9c63e64aea": {
-     "admitted": 482,
+     "admitted": 613,
      "blocked": 104,
      "generated": 48022,
-     "pending": 47436
+     "pending": 47305
     },
     "1.12.0 x 1.10.1": {
-     "admitted": 490,
+     "admitted": 620,
      "blocked": 110,
      "generated": 47842,
-     "pending": 47242
+     "pending": 47112
     },
     "1.12.0 x 1.10.2": {
-     "admitted": 490,
+     "admitted": 644,
      "blocked": 110,
      "generated": 51082,
-     "pending": 50482
+     "pending": 50328
     },
     "1.12.0 x 1.11.0": {
-     "admitted": 490,
+     "admitted": 620,
      "blocked": 110,
      "generated": 51442,
-     "pending": 50842
+     "pending": 50712
     },
     "1.12.0 x 1.12.0": {
-     "admitted": 991,
+     "admitted": 1722,
      "blocked": 186,
      "generated": 51082,
-     "pending": 49905
+     "pending": 49174
     },
     "1.12.0 x main-3c9c63e64aea": {
-     "admitted": 583,
+     "admitted": 828,
      "blocked": 110,
      "generated": 47842,
-     "pending": 47149
+     "pending": 46904
     },
     "main-3c9c63e64aea x 1.10.1": {
-     "admitted": 480,
+     "admitted": 560,
      "blocked": 152,
      "generated": 46222,
-     "pending": 45590
+     "pending": 45510
     },
     "main-3c9c63e64aea x 1.10.2": {
-     "admitted": 480,
+     "admitted": 570,
      "blocked": 152,
      "generated": 48382,
-     "pending": 47750
+     "pending": 47660
     },
     "main-3c9c63e64aea x 1.11.0": {
-     "admitted": 480,
+     "admitted": 592,
      "blocked": 152,
      "generated": 48742,
-     "pending": 48110
+     "pending": 47998
     },
     "main-3c9c63e64aea x 1.12.0": {
-     "admitted": 487,
+     "admitted": 738,
      "blocked": 203,
      "generated": 48382,
-     "pending": 47692
+     "pending": 47441
     },
     "main-3c9c63e64aea x main-3c9c63e64aea": {
-     "admitted": 608,
+     "admitted": 752,
      "blocked": 152,
      "generated": 46222,
-     "pending": 45462
+     "pending": 45318
     }
    },
    "session_mode": {
     "fresh": {
-     "admitted": 10392,
+     "admitted": 13317,
      "blocked": 2650,
      "generated": 957970,
-     "pending": 944928
+     "pending": 942003
     },
     "multi_actor": {
-     "admitted": 820,
+     "admitted": 981,
      "blocked": 160,
      "generated": 19700,
-     "pending": 18720
+     "pending": 18559
     },
     "retained": {
-     "admitted": 1693,
+     "admitted": 2279,
      "blocked": 580,
      "generated": 247000,
-     "pending": 244727
+     "pending": 244141
     }
    },
    "source": {
     "curated": {
-     "admitted": 12905,
+     "admitted": 15001,
      "blocked": 2480,
      "generated": 231800,
-     "pending": 216415
+     "pending": 214319
     },
     "search": {
-     "admitted": 0,
+     "admitted": 1576,
      "blocked": 910,
      "generated": 992870,
-     "pending": 991960
+     "pending": 990384
     }
    },
    "t1_edge_format": {
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.10.2] V2": {
      "admitted": 1,
@@ -961,10 +961,10 @@
      "pending": 298
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.11.0] V2": {
      "admitted": 1,
@@ -985,16 +985,16 @@
      "pending": 298
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.12.0] V3": {
      "admitted": 1,
@@ -1003,16 +1003,16 @@
      "pending": 303
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.10.1/S1.10.1 client_upgrade[1.10.1^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -1033,10 +1033,10 @@
      "pending": 297
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 14,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 586
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.10.2] V2": {
      "admitted": 2,
@@ -1057,10 +1057,10 @@
      "pending": 594
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.11.0] V2": {
      "admitted": 2,
@@ -1081,16 +1081,16 @@
      "pending": 594
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 14,
      "generated": 602,
-     "pending": 580
+     "pending": 578
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 4,
+     "admitted": 8,
      "blocked": 2,
      "generated": 610,
-     "pending": 604
+     "pending": 600
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^1.12.0] V3": {
      "admitted": 2,
@@ -1105,10 +1105,10 @@
      "pending": 580
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V2": {
      "admitted": 2,
@@ -1129,28 +1129,28 @@
      "pending": 594
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.10.2] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
-    },
-    "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.10.2] V3": {
-     "admitted": 1,
-     "blocked": 0,
-     "generated": 304,
      "pending": 303
     },
+    "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.10.2] V3": {
+     "admitted": 2,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 302
+    },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.10.2] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.11.0] V1": {
      "admitted": 4,
@@ -1177,16 +1177,16 @@
      "pending": 298
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.12.0] V3": {
      "admitted": 1,
@@ -1195,10 +1195,10 @@
      "pending": 303
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^main-3c9c63e64aea] V1": {
      "admitted": 4,
@@ -1213,10 +1213,10 @@
      "pending": 303
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^main-3c9c63e64aea] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 304,
-     "pending": 302
+     "pending": 301
     },
     "C1.10.1/S1.10.2 client_upgrade[1.10.1^main-3c9c63e64aea] V4": {
      "admitted": 1,
@@ -1225,10 +1225,10 @@
      "pending": 297
     },
     "C1.10.1/S1.10.2 server_rollback[1.10.2v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/S1.10.2 server_rollback[1.10.2v1.10.1] V2": {
      "admitted": 2,
@@ -1279,10 +1279,10 @@
      "pending": 580
     },
     "C1.10.1/S1.10.2 server_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 4,
+     "admitted": 8,
      "blocked": 2,
      "generated": 610,
-     "pending": 604
+     "pending": 600
     },
     "C1.10.1/S1.10.2 server_upgrade[1.10.2^1.12.0] V3": {
      "admitted": 2,
@@ -1363,10 +1363,10 @@
      "pending": 303
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^1.12.0] V1": {
      "admitted": 4,
@@ -1381,22 +1381,22 @@
      "pending": 304
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 302
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.10.1/S1.11.0 client_upgrade[1.10.1^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -1417,10 +1417,10 @@
      "pending": 297
     },
     "C1.10.1/S1.11.0 server_rollback[1.11.0v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/S1.11.0 server_rollback[1.11.0v1.10.1] V2": {
      "admitted": 2,
@@ -1441,10 +1441,10 @@
      "pending": 594
     },
     "C1.10.1/S1.11.0 server_rollback[1.11.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 588
     },
     "C1.10.1/S1.11.0 server_rollback[1.11.0v1.10.2] V2": {
      "admitted": 2,
@@ -1471,10 +1471,10 @@
      "pending": 580
     },
     "C1.10.1/S1.11.0 server_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 4,
+     "admitted": 8,
      "blocked": 2,
      "generated": 610,
-     "pending": 604
+     "pending": 600
     },
     "C1.10.1/S1.11.0 server_upgrade[1.11.0^1.12.0] V3": {
      "admitted": 2,
@@ -1537,10 +1537,10 @@
      "pending": 291
     },
     "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 290
     },
     "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.11.0] V2": {
      "admitted": 1,
@@ -1555,46 +1555,46 @@
      "pending": 303
     },
     "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 3,
      "blocked": 6,
      "generated": 299,
-     "pending": 291
-    },
-    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 6,
-     "blocked": 6,
-     "generated": 301,
-     "pending": 289
-    },
-    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 8,
-     "blocked": 3,
-     "generated": 305,
-     "pending": 294
-    },
-    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V3": {
-     "admitted": 7,
-     "blocked": 0,
-     "generated": 304,
-     "pending": 297
-    },
-    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 5,
-     "blocked": 6,
-     "generated": 299,
-     "pending": 288
-    },
-    "C1.10.1/S1.12.0 client_upgrade[1.10.1^main-3c9c63e64aea] V1": {
-     "admitted": 4,
-     "blocked": 7,
-     "generated": 301,
      "pending": 290
     },
+    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V1": {
+     "admitted": 9,
+     "blocked": 6,
+     "generated": 301,
+     "pending": 286
+    },
+    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V2": {
+     "admitted": 19,
+     "blocked": 3,
+     "generated": 305,
+     "pending": 283
+    },
+    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V3": {
+     "admitted": 9,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 295
+    },
+    "C1.10.1/S1.12.0 client_upgrade[1.10.1^1.12.0] V4": {
+     "admitted": 8,
+     "blocked": 6,
+     "generated": 299,
+     "pending": 285
+    },
+    "C1.10.1/S1.12.0 client_upgrade[1.10.1^main-3c9c63e64aea] V1": {
+     "admitted": 6,
+     "blocked": 7,
+     "generated": 301,
+     "pending": 288
+    },
     "C1.10.1/S1.12.0 client_upgrade[1.10.1^main-3c9c63e64aea] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 305,
-     "pending": 303
+     "pending": 302
     },
     "C1.10.1/S1.12.0 client_upgrade[1.10.1^main-3c9c63e64aea] V3": {
      "admitted": 1,
@@ -1609,10 +1609,10 @@
      "pending": 290
     },
     "C1.10.1/S1.12.0 server_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/S1.12.0 server_rollback[1.12.0v1.10.1] V2": {
      "admitted": 2,
@@ -1633,10 +1633,10 @@
      "pending": 592
     },
     "C1.10.1/S1.12.0 server_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 14,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 586
     },
     "C1.10.1/S1.12.0 server_rollback[1.12.0v1.10.2] V2": {
      "admitted": 2,
@@ -1747,28 +1747,28 @@
      "pending": 303
     },
     "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
-    },
-    "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 4,
-     "blocked": 0,
-     "generated": 301,
      "pending": 297
     },
+    "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.12.0] V1": {
+     "admitted": 5,
+     "blocked": 0,
+     "generated": 301,
+     "pending": 296
+    },
     "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 301
     },
     "C1.10.1/Smain-3c9c63e64aea client_upgrade[1.10.1^1.12.0] V4": {
      "admitted": 2,
@@ -1801,10 +1801,10 @@
      "pending": 295
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V2": {
      "admitted": 2,
@@ -1825,10 +1825,10 @@
      "pending": 594
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 588
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V2": {
      "admitted": 2,
@@ -1879,10 +1879,10 @@
      "pending": 580
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 4,
+     "admitted": 8,
      "blocked": 2,
      "generated": 610,
-     "pending": 604
+     "pending": 600
     },
     "C1.10.1/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V3": {
      "admitted": 2,
@@ -1897,10 +1897,10 @@
      "pending": 580
     },
     "C1.10.2/S1.10.1 client_rollback[1.10.2v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.10.2/S1.10.1 client_rollback[1.10.2v1.10.1] V2": {
      "admitted": 1,
@@ -1951,10 +1951,10 @@
      "pending": 297
     },
     "C1.10.2/S1.10.1 client_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.2/S1.10.1 client_upgrade[1.10.2^1.12.0] V3": {
      "admitted": 1,
@@ -1963,10 +1963,10 @@
      "pending": 303
     },
     "C1.10.2/S1.10.1 client_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.10.2/S1.10.1 client_upgrade[1.10.2^main-3c9c63e64aea] V1": {
      "admitted": 4,
@@ -1993,28 +1993,28 @@
      "pending": 297
     },
     "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
-    },
-    "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.10.2] V3": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 608,
      "pending": 606
     },
+    "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.10.2] V3": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 604
+    },
     "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.10.2/S1.10.1 server_upgrade[1.10.1^1.11.0] V1": {
      "admitted": 8,
@@ -2089,10 +2089,10 @@
      "pending": 596
     },
     "C1.10.2/S1.10.2 client_rollback[1.10.2v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 294
     },
     "C1.10.2/S1.10.2 client_rollback[1.10.2v1.10.1] V2": {
      "admitted": 1,
@@ -2137,16 +2137,16 @@
      "pending": 298
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^1.12.0] V3": {
      "admitted": 1,
@@ -2155,10 +2155,10 @@
      "pending": 303
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^main-3c9c63e64aea] V1": {
      "admitted": 4,
@@ -2173,10 +2173,10 @@
      "pending": 303
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^main-3c9c63e64aea] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 304,
-     "pending": 302
+     "pending": 301
     },
     "C1.10.2/S1.10.2 client_upgrade[1.10.2^main-3c9c63e64aea] V4": {
      "admitted": 1,
@@ -2323,10 +2323,10 @@
      "pending": 303
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^1.12.0] V1": {
      "admitted": 4,
@@ -2341,22 +2341,22 @@
      "pending": 304
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 302
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.10.2/S1.11.0 client_upgrade[1.10.2^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -2401,28 +2401,28 @@
      "pending": 596
     },
     "C1.10.2/S1.11.0 server_rollback[1.11.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.10.2/S1.11.0 server_rollback[1.11.0v1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
-    },
-    "C1.10.2/S1.11.0 server_rollback[1.11.0v1.10.2] V3": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 608,
      "pending": 606
     },
+    "C1.10.2/S1.11.0 server_rollback[1.11.0v1.10.2] V3": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 604
+    },
     "C1.10.2/S1.11.0 server_rollback[1.11.0v1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.10.2/S1.11.0 server_upgrade[1.11.0^1.12.0] V1": {
      "admitted": 8,
@@ -2479,10 +2479,10 @@
      "pending": 290
     },
     "C1.10.2/S1.12.0 client_rollback[1.10.2v1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 1,
      "generated": 305,
-     "pending": 302
+     "pending": 300
     },
     "C1.10.2/S1.12.0 client_rollback[1.10.2v1.10.1] V3": {
      "admitted": 1,
@@ -2497,10 +2497,10 @@
      "pending": 290
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 290
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.11.0] V2": {
      "admitted": 1,
@@ -2515,46 +2515,46 @@
      "pending": 303
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 6,
      "generated": 299,
-     "pending": 292
+     "pending": 291
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 6,
+     "admitted": 9,
      "blocked": 6,
      "generated": 301,
-     "pending": 289
+     "pending": 286
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 7,
+     "admitted": 12,
      "blocked": 3,
      "generated": 305,
-     "pending": 295
+     "pending": 290
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.12.0] V3": {
-     "admitted": 7,
+     "admitted": 9,
      "blocked": 0,
      "generated": 304,
-     "pending": 297
+     "pending": 295
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 3,
+     "admitted": 6,
      "blocked": 6,
      "generated": 299,
-     "pending": 290
+     "pending": 287
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 7,
      "generated": 301,
-     "pending": 290
+     "pending": 288
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^main-3c9c63e64aea] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 305,
-     "pending": 303
+     "pending": 302
     },
     "C1.10.2/S1.12.0 client_upgrade[1.10.2^main-3c9c63e64aea] V3": {
      "admitted": 1,
@@ -2593,28 +2593,28 @@
      "pending": 596
     },
     "C1.10.2/S1.12.0 server_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.10.2/S1.12.0 server_rollback[1.12.0v1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
-    },
-    "C1.10.2/S1.12.0 server_rollback[1.12.0v1.10.2] V3": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 608,
      "pending": 606
     },
+    "C1.10.2/S1.12.0 server_rollback[1.12.0v1.10.2] V3": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 604
+    },
     "C1.10.2/S1.12.0 server_rollback[1.12.0v1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.10.2/S1.12.0 server_rollback[1.12.0v1.11.0] V1": {
      "admitted": 8,
@@ -2707,28 +2707,28 @@
      "pending": 303
     },
     "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
-    },
-    "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 4,
-     "blocked": 0,
-     "generated": 301,
      "pending": 297
     },
+    "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.12.0] V1": {
+     "admitted": 5,
+     "blocked": 0,
+     "generated": 301,
+     "pending": 296
+    },
     "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 301
     },
     "C1.10.2/Smain-3c9c63e64aea client_upgrade[1.10.2^1.12.0] V4": {
      "admitted": 2,
@@ -2785,28 +2785,28 @@
      "pending": 596
     },
     "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
-    },
-    "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V3": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 608,
      "pending": 606
     },
+    "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V3": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 604
+    },
     "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.10.2/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V1": {
      "admitted": 8,
@@ -2857,10 +2857,10 @@
      "pending": 584
     },
     "C1.11.0/S1.10.1 client_rollback[1.11.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.11.0/S1.10.1 client_rollback[1.11.0v1.10.1] V2": {
      "admitted": 1,
@@ -2911,10 +2911,10 @@
      "pending": 297
     },
     "C1.11.0/S1.10.1 client_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.11.0/S1.10.1 client_upgrade[1.11.0^1.12.0] V3": {
      "admitted": 1,
@@ -2923,10 +2923,10 @@
      "pending": 303
     },
     "C1.11.0/S1.10.1 client_upgrade[1.11.0^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.11.0/S1.10.1 client_upgrade[1.11.0^main-3c9c63e64aea] V1": {
      "admitted": 4,
@@ -2971,10 +2971,10 @@
      "pending": 606
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.11.0] V1": {
      "admitted": 8,
@@ -2995,16 +2995,16 @@
      "pending": 606
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 12,
      "generated": 602,
-     "pending": 582
+     "pending": 580
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V2": {
      "admitted": 2,
@@ -3019,10 +3019,10 @@
      "pending": 606
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 12,
      "generated": 598,
-     "pending": 584
+     "pending": 582
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V1": {
      "admitted": 8,
@@ -3043,16 +3043,16 @@
      "pending": 606
     },
     "C1.11.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 294
     },
     "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.1] V2": {
      "admitted": 1,
@@ -3073,40 +3073,40 @@
      "pending": 297
     },
     "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.2] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
-    },
-    "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.2] V3": {
-     "admitted": 1,
-     "blocked": 0,
-     "generated": 304,
      "pending": 303
     },
+    "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.2] V3": {
+     "admitted": 2,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 302
+    },
     "C1.11.0/S1.10.2 client_rollback[1.11.0v1.10.2] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^1.12.0] V3": {
      "admitted": 1,
@@ -3115,10 +3115,10 @@
      "pending": 303
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^main-3c9c63e64aea] V1": {
      "admitted": 4,
@@ -3133,10 +3133,10 @@
      "pending": 303
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^main-3c9c63e64aea] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 304,
-     "pending": 302
+     "pending": 301
     },
     "C1.11.0/S1.10.2 client_upgrade[1.11.0^main-3c9c63e64aea] V4": {
      "admitted": 1,
@@ -3187,16 +3187,16 @@
      "pending": 606
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 12,
      "generated": 602,
-     "pending": 582
+     "pending": 580
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V2": {
      "admitted": 2,
@@ -3211,10 +3211,10 @@
      "pending": 606
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 12,
      "generated": 598,
-     "pending": 584
+     "pending": 582
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V1": {
      "admitted": 8,
@@ -3235,10 +3235,10 @@
      "pending": 606
     },
     "C1.11.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.11.0 client_rollback[1.11.0v1.10.1] V1": {
      "admitted": 4,
@@ -3301,22 +3301,22 @@
      "pending": 304
     },
     "C1.11.0/S1.11.0 client_upgrade[1.11.0^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 302
     },
     "C1.11.0/S1.11.0 client_upgrade[1.11.0^1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.11.0/S1.11.0 client_upgrade[1.11.0^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.11.0/S1.11.0 client_upgrade[1.11.0^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -3385,10 +3385,10 @@
      "pending": 596
     },
     "C1.11.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 12,
      "generated": 602,
-     "pending": 582
+     "pending": 580
     },
     "C1.11.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V2": {
      "admitted": 2,
@@ -3403,10 +3403,10 @@
      "pending": 606
     },
     "C1.11.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 12,
      "generated": 598,
-     "pending": 584
+     "pending": 582
     },
     "C1.11.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V1": {
      "admitted": 8,
@@ -3427,10 +3427,10 @@
      "pending": 606
     },
     "C1.11.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.1] V1": {
      "admitted": 4,
@@ -3439,10 +3439,10 @@
      "pending": 290
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 1,
      "generated": 305,
-     "pending": 302
+     "pending": 300
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.1] V3": {
      "admitted": 1,
@@ -3451,10 +3451,10 @@
      "pending": 302
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.1] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 7,
      "generated": 299,
-     "pending": 290
+     "pending": 288
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.2] V1": {
      "admitted": 4,
@@ -3475,46 +3475,46 @@
      "pending": 303
     },
     "C1.11.0/S1.12.0 client_rollback[1.11.0v1.10.2] V4": {
-     "admitted": 1,
-     "blocked": 6,
-     "generated": 299,
-     "pending": 292
-    },
-    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 6,
-     "blocked": 6,
-     "generated": 301,
-     "pending": 289
-    },
-    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 7,
-     "blocked": 3,
-     "generated": 305,
-     "pending": 295
-    },
-    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V3": {
-     "admitted": 7,
-     "blocked": 0,
-     "generated": 304,
-     "pending": 297
-    },
-    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V4": {
      "admitted": 3,
      "blocked": 6,
      "generated": 299,
      "pending": 290
     },
+    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V1": {
+     "admitted": 11,
+     "blocked": 6,
+     "generated": 301,
+     "pending": 284
+    },
+    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V2": {
+     "admitted": 13,
+     "blocked": 3,
+     "generated": 305,
+     "pending": 289
+    },
+    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V3": {
+     "admitted": 9,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 295
+    },
+    "C1.11.0/S1.12.0 client_upgrade[1.11.0^1.12.0] V4": {
+     "admitted": 17,
+     "blocked": 6,
+     "generated": 299,
+     "pending": 276
+    },
     "C1.11.0/S1.12.0 client_upgrade[1.11.0^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 7,
      "blocked": 7,
      "generated": 301,
-     "pending": 290
+     "pending": 287
     },
     "C1.11.0/S1.12.0 client_upgrade[1.11.0^main-3c9c63e64aea] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 305,
-     "pending": 303
+     "pending": 302
     },
     "C1.11.0/S1.12.0 client_upgrade[1.11.0^main-3c9c63e64aea] V3": {
      "admitted": 1,
@@ -3523,10 +3523,10 @@
      "pending": 302
     },
     "C1.11.0/S1.12.0 client_upgrade[1.11.0^main-3c9c63e64aea] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 7,
      "generated": 299,
-     "pending": 291
+     "pending": 290
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.10.1] V1": {
      "admitted": 8,
@@ -3547,10 +3547,10 @@
      "pending": 606
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.10.1] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.10.2] V1": {
      "admitted": 8,
@@ -3571,10 +3571,10 @@
      "pending": 606
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.11.0] V1": {
      "admitted": 8,
@@ -3595,10 +3595,10 @@
      "pending": 606
     },
     "C1.11.0/S1.12.0 server_rollback[1.12.0v1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 10,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 588
     },
     "C1.11.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V1": {
      "admitted": 8,
@@ -3619,10 +3619,10 @@
      "pending": 606
     },
     "C1.11.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.11.0/Smain-3c9c63e64aea client_rollback[1.11.0v1.10.1] V1": {
      "admitted": 4,
@@ -3673,22 +3673,22 @@
      "pending": 298
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 301
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^1.12.0] V4": {
      "admitted": 2,
@@ -3703,10 +3703,10 @@
      "pending": 296
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^main-3c9c63e64aea] V2": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 1,
      "generated": 305,
-     "pending": 303
+     "pending": 301
     },
     "C1.11.0/Smain-3c9c63e64aea client_upgrade[1.11.0^main-3c9c63e64aea] V3": {
      "admitted": 1,
@@ -3787,16 +3787,16 @@
      "pending": 606
     },
     "C1.11.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.11.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 12,
      "generated": 602,
-     "pending": 582
+     "pending": 580
     },
     "C1.11.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V2": {
      "admitted": 2,
@@ -3811,16 +3811,16 @@
      "pending": 606
     },
     "C1.11.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 12,
      "generated": 598,
-     "pending": 584
+     "pending": 582
     },
     "C1.12.0/S1.10.1 client_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.12.0/S1.10.1 client_rollback[1.12.0v1.10.1] V2": {
      "admitted": 1,
@@ -3913,16 +3913,16 @@
      "pending": 297
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.10.2] V3": {
      "admitted": 2,
@@ -3931,10 +3931,10 @@
      "pending": 606
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.11.0] V1": {
      "admitted": 8,
@@ -3949,58 +3949,58 @@
      "pending": 608
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.11.0] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 608,
-     "pending": 606
+     "pending": 604
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 12,
+     "admitted": 18,
      "blocked": 12,
      "generated": 602,
-     "pending": 578
+     "pending": 572
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 14,
+     "admitted": 32,
      "blocked": 6,
      "generated": 610,
-     "pending": 590
+     "pending": 572
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V3": {
-     "admitted": 14,
+     "admitted": 18,
      "blocked": 0,
      "generated": 608,
-     "pending": 594
+     "pending": 590
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^1.12.0] V4": {
-     "admitted": 6,
+     "admitted": 12,
      "blocked": 12,
      "generated": 598,
-     "pending": 580
+     "pending": 574
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V3": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 608,
-     "pending": 606
+     "pending": 602
     },
     "C1.12.0/S1.10.1 server_upgrade[1.10.1^main-3c9c63e64aea] V4": {
      "admitted": 4,
@@ -4009,10 +4009,10 @@
      "pending": 594
     },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 294
     },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.1] V2": {
      "admitted": 1,
@@ -4033,28 +4033,28 @@
      "pending": 297
     },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.2] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
-    },
-    "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.2] V3": {
-     "admitted": 1,
-     "blocked": 0,
-     "generated": 304,
      "pending": 303
     },
+    "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.2] V3": {
+     "admitted": 2,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 302
+    },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.10.2] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "C1.12.0/S1.10.2 client_rollback[1.12.0v1.11.0] V1": {
      "admitted": 4,
@@ -4093,10 +4093,10 @@
      "pending": 303
     },
     "C1.12.0/S1.10.2 client_upgrade[1.12.0^main-3c9c63e64aea] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 1,
      "generated": 304,
-     "pending": 302
+     "pending": 301
     },
     "C1.12.0/S1.10.2 client_upgrade[1.12.0^main-3c9c63e64aea] V4": {
      "admitted": 1,
@@ -4111,10 +4111,10 @@
      "pending": 594
     },
     "C1.12.0/S1.10.2 server_rollback[1.10.2v1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/S1.10.2 server_rollback[1.10.2v1.10.1] V3": {
      "admitted": 2,
@@ -4123,10 +4123,10 @@
      "pending": 606
     },
     "C1.12.0/S1.10.2 server_rollback[1.10.2v1.10.1] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.11.0] V1": {
      "admitted": 8,
@@ -4141,58 +4141,58 @@
      "pending": 608
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.11.0] V3": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 608,
-     "pending": 606
+     "pending": 602
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 594
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 12,
+     "admitted": 20,
      "blocked": 12,
      "generated": 602,
-     "pending": 578
+     "pending": 570
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 14,
+     "admitted": 24,
      "blocked": 6,
      "generated": 610,
-     "pending": 590
-    },
-    "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V3": {
-     "admitted": 14,
-     "blocked": 0,
-     "generated": 608,
-     "pending": 594
-    },
-    "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V4": {
-     "admitted": 6,
-     "blocked": 12,
-     "generated": 598,
      "pending": 580
     },
-    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V1": {
-     "admitted": 8,
-     "blocked": 0,
-     "generated": 602,
-     "pending": 594
-    },
-    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V2": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 610,
-     "pending": 608
-    },
-    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V3": {
-     "admitted": 2,
+    "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V3": {
+     "admitted": 20,
      "blocked": 0,
      "generated": 608,
+     "pending": 588
+    },
+    "C1.12.0/S1.10.2 server_upgrade[1.10.2^1.12.0] V4": {
+     "admitted": 20,
+     "blocked": 12,
+     "generated": 598,
+     "pending": 566
+    },
+    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V1": {
+     "admitted": 10,
+     "blocked": 0,
+     "generated": 602,
+     "pending": 592
+    },
+    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V2": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 610,
      "pending": 606
+    },
+    "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V3": {
+     "admitted": 6,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 602
     },
     "C1.12.0/S1.10.2 server_upgrade[1.10.2^main-3c9c63e64aea] V4": {
      "admitted": 4,
@@ -4267,16 +4267,16 @@
      "pending": 303
     },
     "C1.12.0/S1.11.0 client_rollback[1.12.0v1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "C1.12.0/S1.11.0 client_upgrade[1.12.0^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.12.0/S1.11.0 client_upgrade[1.12.0^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -4303,10 +4303,10 @@
      "pending": 594
     },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.1] V3": {
      "admitted": 2,
@@ -4315,22 +4315,22 @@
      "pending": 606
     },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.1] V4": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
-    },
-    "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.2] V1": {
-     "admitted": 8,
-     "blocked": 0,
-     "generated": 602,
      "pending": 594
     },
+    "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.2] V1": {
+     "admitted": 10,
+     "blocked": 0,
+     "generated": 602,
+     "pending": 592
+    },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.2] V3": {
      "admitted": 2,
@@ -4339,52 +4339,52 @@
      "pending": 606
     },
     "C1.12.0/S1.11.0 server_rollback[1.11.0v1.10.2] V4": {
-     "admitted": 2,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 596
+     "pending": 592
     },
     "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 12,
+     "admitted": 20,
      "blocked": 12,
      "generated": 602,
-     "pending": 578
+     "pending": 570
     },
     "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 14,
+     "admitted": 24,
      "blocked": 6,
      "generated": 610,
-     "pending": 590
-    },
-    "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V3": {
-     "admitted": 14,
-     "blocked": 0,
-     "generated": 608,
-     "pending": 594
-    },
-    "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V4": {
-     "admitted": 6,
-     "blocked": 12,
-     "generated": 598,
      "pending": 580
     },
-    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V1": {
-     "admitted": 8,
-     "blocked": 0,
-     "generated": 602,
-     "pending": 594
-    },
-    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V2": {
-     "admitted": 2,
-     "blocked": 0,
-     "generated": 610,
-     "pending": 608
-    },
-    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V3": {
-     "admitted": 2,
+    "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V3": {
+     "admitted": 18,
      "blocked": 0,
      "generated": 608,
+     "pending": 590
+    },
+    "C1.12.0/S1.11.0 server_upgrade[1.11.0^1.12.0] V4": {
+     "admitted": 12,
+     "blocked": 12,
+     "generated": 598,
+     "pending": 574
+    },
+    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V1": {
+     "admitted": 10,
+     "blocked": 0,
+     "generated": 602,
+     "pending": 592
+    },
+    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V2": {
+     "admitted": 4,
+     "blocked": 0,
+     "generated": 610,
      "pending": 606
+    },
+    "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V3": {
+     "admitted": 6,
+     "blocked": 0,
+     "generated": 608,
+     "pending": 602
     },
     "C1.12.0/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V4": {
      "admitted": 4,
@@ -4393,16 +4393,16 @@
      "pending": 594
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 7,
      "generated": 301,
-     "pending": 290
+     "pending": 289
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.1] V2": {
-     "admitted": 4,
+     "admitted": 12,
      "blocked": 3,
      "generated": 305,
-     "pending": 298
+     "pending": 290
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.1] V3": {
      "admitted": 2,
@@ -4411,16 +4411,16 @@
      "pending": 301
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.1] V4": {
-     "admitted": 5,
+     "admitted": 6,
      "blocked": 7,
      "generated": 299,
-     "pending": 287
+     "pending": 286
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 290
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.2] V2": {
      "admitted": 3,
@@ -4435,16 +4435,16 @@
      "pending": 302
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.10.2] V4": {
-     "admitted": 2,
-     "blocked": 6,
-     "generated": 299,
-     "pending": 291
-    },
-    "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V1": {
      "admitted": 4,
      "blocked": 6,
+     "generated": 299,
+     "pending": 289
+    },
+    "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V1": {
+     "admitted": 7,
+     "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 288
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V2": {
      "admitted": 2,
@@ -4453,52 +4453,52 @@
      "pending": 301
     },
     "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V3": {
-     "admitted": 2,
+     "admitted": 3,
      "blocked": 0,
-     "generated": 304,
-     "pending": 302
-    },
-    "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V4": {
-     "admitted": 2,
-     "blocked": 6,
-     "generated": 299,
-     "pending": 291
-    },
-    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V1": {
-     "admitted": 4,
-     "blocked": 7,
-     "generated": 301,
-     "pending": 290
-    },
-    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V2": {
-     "admitted": 2,
-     "blocked": 3,
-     "generated": 305,
-     "pending": 300
-    },
-    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V3": {
-     "admitted": 2,
-     "blocked": 1,
      "generated": 304,
      "pending": 301
     },
+    "C1.12.0/S1.12.0 client_rollback[1.12.0v1.11.0] V4": {
+     "admitted": 7,
+     "blocked": 6,
+     "generated": 299,
+     "pending": 286
+    },
+    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V1": {
+     "admitted": 16,
+     "blocked": 7,
+     "generated": 301,
+     "pending": 278
+    },
+    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V2": {
+     "admitted": 3,
+     "blocked": 3,
+     "generated": 305,
+     "pending": 299
+    },
+    "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V3": {
+     "admitted": 3,
+     "blocked": 1,
+     "generated": 304,
+     "pending": 300
+    },
     "C1.12.0/S1.12.0 client_upgrade[1.12.0^main-3c9c63e64aea] V4": {
-     "admitted": 2,
+     "admitted": 3,
      "blocked": 7,
      "generated": 299,
-     "pending": 290
+     "pending": 289
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.1] V2": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 4,
      "generated": 610,
-     "pending": 602
+     "pending": 600
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.1] V3": {
      "admitted": 4,
@@ -4507,22 +4507,22 @@
      "pending": 604
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.1] V4": {
-     "admitted": 4,
+     "admitted": 10,
      "blocked": 0,
      "generated": 598,
-     "pending": 594
+     "pending": 588
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 590
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.2] V2": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 4,
      "generated": 610,
-     "pending": 602
+     "pending": 600
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.2] V3": {
      "admitted": 4,
@@ -4531,16 +4531,16 @@
      "pending": 604
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.10.2] V4": {
-     "admitted": 4,
+     "admitted": 10,
      "blocked": 0,
      "generated": 598,
-     "pending": 594
+     "pending": 588
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.11.0] V2": {
      "admitted": 4,
@@ -4549,46 +4549,46 @@
      "pending": 602
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.11.0] V3": {
-     "admitted": 6,
+     "admitted": 12,
      "blocked": 0,
      "generated": 608,
-     "pending": 602
+     "pending": 596
     },
     "C1.12.0/S1.12.0 server_rollback[1.12.0v1.11.0] V4": {
-     "admitted": 4,
+     "admitted": 12,
      "blocked": 0,
      "generated": 598,
-     "pending": 594
+     "pending": 586
     },
     "C1.12.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V1": {
-     "admitted": 8,
+     "admitted": 20,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 582
     },
     "C1.12.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V2": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 4,
      "generated": 610,
-     "pending": 602
+     "pending": 600
     },
     "C1.12.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V3": {
-     "admitted": 4,
-     "blocked": 0,
-     "generated": 608,
-     "pending": 604
-    },
-    "C1.12.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V4": {
      "admitted": 10,
      "blocked": 0,
+     "generated": 608,
+     "pending": 598
+    },
+    "C1.12.0/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V4": {
+     "admitted": 12,
+     "blocked": 0,
      "generated": 598,
-     "pending": 588
+     "pending": 586
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.10.1] V2": {
      "admitted": 1,
@@ -4609,10 +4609,10 @@
      "pending": 296
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.10.2] V2": {
      "admitted": 1,
@@ -4633,10 +4633,10 @@
      "pending": 297
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.11.0] V2": {
      "admitted": 1,
@@ -4651,16 +4651,16 @@
      "pending": 303
     },
     "C1.12.0/Smain-3c9c63e64aea client_rollback[1.12.0v1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 297
+     "pending": 296
     },
     "C1.12.0/Smain-3c9c63e64aea client_upgrade[1.12.0^main-3c9c63e64aea] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "C1.12.0/Smain-3c9c63e64aea client_upgrade[1.12.0^main-3c9c63e64aea] V2": {
      "admitted": 1,
@@ -4681,16 +4681,16 @@
      "pending": 293
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V3": {
      "admitted": 2,
@@ -4699,22 +4699,22 @@
      "pending": 606
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.1] V4": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 0,
      "generated": 598,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 590
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 610,
-     "pending": 608
+     "pending": 606
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V3": {
      "admitted": 2,
@@ -4723,16 +4723,16 @@
      "pending": 606
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V4": {
-     "admitted": 4,
-     "blocked": 0,
-     "generated": 598,
-     "pending": 594
-    },
-    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V1": {
      "admitted": 8,
      "blocked": 0,
+     "generated": 598,
+     "pending": 590
+    },
+    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V1": {
+     "admitted": 10,
+     "blocked": 0,
      "generated": 602,
-     "pending": 594
+     "pending": 592
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V2": {
      "admitted": 2,
@@ -4741,46 +4741,46 @@
      "pending": 608
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 0,
      "generated": 608,
-     "pending": 606
+     "pending": 604
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V4": {
-     "admitted": 4,
+     "admitted": 8,
      "blocked": 0,
      "generated": 598,
-     "pending": 594
-    },
-    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 12,
-     "blocked": 12,
-     "generated": 602,
-     "pending": 578
-    },
-    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 14,
-     "blocked": 6,
-     "generated": 610,
      "pending": 590
     },
+    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V1": {
+     "admitted": 28,
+     "blocked": 12,
+     "generated": 602,
+     "pending": 562
+    },
+    "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V2": {
+     "admitted": 32,
+     "blocked": 6,
+     "generated": 610,
+     "pending": 572
+    },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V3": {
-     "admitted": 14,
+     "admitted": 18,
      "blocked": 0,
      "generated": 608,
-     "pending": 594
+     "pending": 590
     },
     "C1.12.0/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 10,
+     "admitted": 16,
      "blocked": 12,
      "generated": 598,
-     "pending": 576
+     "pending": 570
     },
     "Cmain-3c9c63e64aea/S1.10.1 client_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "Cmain-3c9c63e64aea/S1.10.1 client_rollback[main-3c9c63e64aeav1.10.1] V2": {
      "admitted": 1,
@@ -4855,10 +4855,10 @@
      "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.10.1 client_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.10.1 client_rollback[main-3c9c63e64aeav1.12.0] V3": {
      "admitted": 1,
@@ -4867,10 +4867,10 @@
      "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.10.1 client_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.10.2] V1": {
      "admitted": 8,
@@ -4885,10 +4885,10 @@
      "pending": 606
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.10.2] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 608,
-     "pending": 604
+     "pending": 602
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.10.2] V4": {
      "admitted": 2,
@@ -4897,10 +4897,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.11.0] V2": {
      "admitted": 2,
@@ -4921,16 +4921,16 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 14,
      "generated": 602,
-     "pending": 580
+     "pending": 576
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.12.0] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 610,
-     "pending": 606
+     "pending": 604
     },
     "Cmain-3c9c63e64aea/S1.10.1 server_upgrade[1.10.1^1.12.0] V3": {
      "admitted": 2,
@@ -4969,10 +4969,10 @@
      "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 6,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 294
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.1] V2": {
      "admitted": 1,
@@ -4993,28 +4993,28 @@
      "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.2] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
-    },
-    "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.2] V3": {
-     "admitted": 1,
-     "blocked": 0,
-     "generated": 304,
      "pending": 303
     },
+    "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.2] V3": {
+     "admitted": 2,
+     "blocked": 0,
+     "generated": 304,
+     "pending": 302
+    },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.10.2] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.11.0] V1": {
      "admitted": 4,
@@ -5041,16 +5041,16 @@
      "pending": 298
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.12.0] V3": {
      "admitted": 1,
@@ -5059,10 +5059,10 @@
      "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.10.2 client_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_rollback[1.10.2v1.10.1] V1": {
      "admitted": 8,
@@ -5089,10 +5089,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_upgrade[1.10.2^1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_upgrade[1.10.2^1.11.0] V2": {
      "admitted": 2,
@@ -5113,16 +5113,16 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_upgrade[1.10.2^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 14,
      "generated": 602,
-     "pending": 580
+     "pending": 576
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_upgrade[1.10.2^1.12.0] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 610,
-     "pending": 606
+     "pending": 604
     },
     "Cmain-3c9c63e64aea/S1.10.2 server_upgrade[1.10.2^1.12.0] V3": {
      "admitted": 2,
@@ -5161,10 +5161,10 @@
      "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 1,
      "generated": 301,
-     "pending": 296
+     "pending": 295
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.10.1] V2": {
      "admitted": 1,
@@ -5185,10 +5185,10 @@
      "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.10.2] V2": {
      "admitted": 1,
@@ -5209,10 +5209,10 @@
      "pending": 298
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.11.0] V2": {
      "admitted": 1,
@@ -5227,16 +5227,16 @@
      "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.12.0] V2": {
      "admitted": 1,
@@ -5245,22 +5245,22 @@
      "pending": 304
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 302
     },
     "Cmain-3c9c63e64aea/S1.11.0 client_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 299,
-     "pending": 298
+     "pending": 297
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.1] V2": {
      "admitted": 2,
@@ -5281,10 +5281,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.2] V2": {
      "admitted": 2,
@@ -5293,10 +5293,10 @@
      "pending": 606
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.2] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 608,
-     "pending": 604
+     "pending": 602
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_rollback[1.11.0v1.10.2] V4": {
      "admitted": 2,
@@ -5305,16 +5305,16 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_upgrade[1.11.0^1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 22,
      "blocked": 14,
      "generated": 602,
-     "pending": 580
+     "pending": 566
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_upgrade[1.11.0^1.12.0] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 610,
-     "pending": 606
+     "pending": 604
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_upgrade[1.11.0^1.12.0] V3": {
      "admitted": 2,
@@ -5329,10 +5329,10 @@
      "pending": 582
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.11.0 server_upgrade[1.11.0^main-3c9c63e64aea] V2": {
      "admitted": 2,
@@ -5353,16 +5353,16 @@
      "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.10.1] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 7,
      "generated": 301,
-     "pending": 290
+     "pending": 289
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.10.1] V2": {
-     "admitted": 2,
+     "admitted": 8,
      "blocked": 1,
      "generated": 305,
-     "pending": 302
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.10.1] V3": {
      "admitted": 1,
@@ -5377,10 +5377,10 @@
      "pending": 290
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.10.2] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 290
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.10.2] V2": {
      "admitted": 2,
@@ -5401,10 +5401,10 @@
      "pending": 292
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.11.0] V1": {
-     "admitted": 4,
+     "admitted": 7,
      "blocked": 6,
      "generated": 301,
-     "pending": 291
+     "pending": 288
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.11.0] V2": {
      "admitted": 1,
@@ -5419,40 +5419,40 @@
      "pending": 303
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.11.0] V4": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 6,
      "generated": 299,
-     "pending": 292
+     "pending": 291
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 6,
+     "admitted": 19,
      "blocked": 6,
      "generated": 301,
-     "pending": 289
+     "pending": 276
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 7,
+     "admitted": 17,
      "blocked": 3,
      "generated": 305,
-     "pending": 295
+     "pending": 285
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.12.0] V3": {
-     "admitted": 7,
+     "admitted": 9,
      "blocked": 0,
      "generated": 304,
-     "pending": 297
+     "pending": 295
     },
     "Cmain-3c9c63e64aea/S1.12.0 client_rollback[main-3c9c63e64aeav1.12.0] V4": {
-     "admitted": 3,
+     "admitted": 6,
      "blocked": 6,
      "generated": 299,
-     "pending": 290
+     "pending": 287
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.1] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.1] V2": {
      "admitted": 2,
@@ -5473,10 +5473,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.2] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.2] V2": {
      "admitted": 2,
@@ -5485,10 +5485,10 @@
      "pending": 606
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.2] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 608,
-     "pending": 604
+     "pending": 602
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.10.2] V4": {
      "admitted": 2,
@@ -5497,10 +5497,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 20,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 580
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_rollback[1.12.0v1.11.0] V2": {
      "admitted": 2,
@@ -5521,10 +5521,10 @@
      "pending": 594
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/S1.12.0 server_upgrade[1.12.0^main-3c9c63e64aea] V2": {
      "admitted": 2,
@@ -5599,10 +5599,10 @@
      "pending": 297
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.11.0] V2": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 302
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.11.0] V3": {
      "admitted": 1,
@@ -5611,28 +5611,28 @@
      "pending": 303
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.11.0] V4": {
-     "admitted": 2,
+     "admitted": 3,
      "blocked": 0,
      "generated": 299,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 4,
+     "admitted": 5,
      "blocked": 0,
      "generated": 301,
-     "pending": 297
+     "pending": 296
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 1,
+     "admitted": 2,
      "blocked": 0,
      "generated": 305,
-     "pending": 304
+     "pending": 303
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.12.0] V3": {
-     "admitted": 1,
+     "admitted": 3,
      "blocked": 0,
      "generated": 304,
-     "pending": 303
+     "pending": 301
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea client_rollback[main-3c9c63e64aeav1.12.0] V4": {
      "admitted": 5,
@@ -5677,10 +5677,10 @@
      "pending": 606
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V3": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 608,
-     "pending": 604
+     "pending": 602
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.10.2] V4": {
      "admitted": 4,
@@ -5689,10 +5689,10 @@
      "pending": 592
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V1": {
-     "admitted": 8,
+     "admitted": 10,
      "blocked": 2,
      "generated": 602,
-     "pending": 592
+     "pending": 590
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.11.0] V2": {
      "admitted": 2,
@@ -5713,16 +5713,16 @@
      "pending": 592
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V1": {
-     "admitted": 8,
+     "admitted": 12,
      "blocked": 14,
      "generated": 602,
-     "pending": 580
+     "pending": 576
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V2": {
-     "admitted": 2,
+     "admitted": 4,
      "blocked": 2,
      "generated": 610,
-     "pending": 606
+     "pending": 604
     },
     "Cmain-3c9c63e64aea/Smain-3c9c63e64aea server_rollback[main-3c9c63e64aeav1.12.0] V3": {
      "admitted": 2,
@@ -5739,42 +5739,42 @@
    },
    "tier": {
     "T1": {
-     "admitted": 2452,
+     "admitted": 3223,
      "blocked": 1260,
      "generated": 362700,
-     "pending": 358988
+     "pending": 358217
     },
     "T2": {
-     "admitted": 9203,
+     "admitted": 11581,
      "blocked": 1760,
      "generated": 658700,
-     "pending": 647737
+     "pending": 645359
     },
     "T4": {
-     "admitted": 0,
+     "admitted": 60,
      "blocked": 0,
      "generated": 123120,
-     "pending": 123120
+     "pending": 123060
     },
     "control": {
-     "admitted": 430,
+     "admitted": 732,
      "blocked": 210,
      "generated": 60450,
-     "pending": 59810
+     "pending": 59508
     },
     "multi_actor": {
-     "admitted": 820,
+     "admitted": 981,
      "blocked": 160,
      "generated": 19700,
-     "pending": 18720
+     "pending": 18559
     }
    }
   },
   "by_status": {
-   "ADMITTED": 1683,
-   "ADMITTED_WITH_EXPECTED_NEGATIVE": 11222,
+   "ADMITTED": 4768,
+   "ADMITTED_WITH_EXPECTED_NEGATIVE": 11809,
    "BLOCKED": 3390,
-   "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1208375
+   "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1204703
   },
   "coverage_kinds": {
    "admitted": "generated plans admitted under D11 with current measured evidence (this summary)",
@@ -5782,14 +5782,14 @@
    "generated": "plans registered with a candidate id (this summary)",
    "selected": "Phase 4.5 deterministic cost-aware selection; not made here"
   },
-  "distinct_evidence_keys_pending": 18455,
+  "distinct_evidence_keys_pending": 18095,
   "flags": {
    "rollback_after_format_change": 62362,
    "round_trip_with_intervening_operations": 66300,
    "same_boundary": 216700
   },
   "generated": 1224670,
-  "pending_atomic_evidence": 1208375
+  "pending_atomic_evidence": 1204703
  },
  "workloads": {
   "file": "workloads.jsonl",
