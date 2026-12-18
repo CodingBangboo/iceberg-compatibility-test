@@ -280,6 +280,19 @@ class MorDeleteAfterFormat(EvolutionAdapter):
         table = set_property(table, "write.delete.mode", "merge-on-read")
         return Effect(state.with_table(table))
 
+    def rejection_baseline(self, state, args, failing_index: int):
+        """What the statements before the rejected one left (Phase 4.5, RL-0133): each
+        of ALTER / INSERT / DELETE is its own transaction. Index 1 (the INSERT
+        rejected): the property was set. Index 2 (the DELETE rejected, e.g. main's V4
+        'Cannot add new delete files in v4'): the property and the two rows."""
+        if failing_index <= 0:
+            return state
+        table = set_property(state.table, "write.delete.mode", "merge-on-read")
+        if failing_index >= 2:
+            table = replace(table, rows=table.rows.append(self._rows(state, args)))
+            table = table.with_snapshot("append", len(table.snapshot_history) + 1)
+        return state.with_table(table)
+
     def compile(self, state, args, actor) -> list[str]:
         fq = _fq(state)
         names = state.table.schema.names()

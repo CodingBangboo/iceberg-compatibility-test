@@ -2922,6 +2922,45 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_phase45_pool_render.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0132",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1b CASE.AT.553b03968130ff481a8a (FORMAT.v3_dv main x main V4)"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "A pooled application's stderr carries what the harness reads from spark-sql's.",
+      "current_evidence_or_decision": "spark-sql logs 'ERROR SparkSQLDriver: Failed in [<statement>]' before a failed statement's error; reconciliation.failing_statement_index (RL-0101) reads it to tell which statement of a multi-statement step failed. The pooled session_server did not emit it, so with the pool every rejected multi-statement step lost per-statement reconciliation. Scan of all pooled results: 11 such steps; in 10 nothing moved, so the verdict is the same with or without the index; 1 (this case) was affected. The 24-case differential had no rejected multi-statement step with earlier commits.",
+      "resolution": "session_server emits the same 'Failed in [<statement>]' line before the error text; regression test against spark-sql's measured form.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0133",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1b CASE.AT.553b03968130ff481a8a",
+        "p45-repro-dv-fresh, p45-repro-dv-pooled (both FAIL_UNSAFE_REJECTION)",
+        "p45-repro-dv-fixed (BLOCKED_CAPABILITY_UNKNOWN)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/format.py"
+      ],
+      "prior_claim": "A rejected step must leave the rows the adapter's expected_rejection effect predicts (the pre-step state).",
+      "current_evidence_or_decision": "FORMAT.v3_dv compiles ALTER; INSERT (2 rows); DELETE. Each is its own transaction. At V4 (main x main) the DELETE is rejected ('Cannot add new delete files in v4') after the ALTER and INSERT committed. The per-statement reconciliation correctly found the DELETE added no snapshot (ABORTED). But the row check compared against the pre-step rows, so the INSERT's two legitimate rows read as a forbidden mutation: FAIL_UNSAFE_REJECTION, reproduced with fresh JVMs and with the pool. Not a pool defect. Scan of the Phase 4 execution artifacts in the main checkout: 4 FAIL_UNSAFE_REJECTION results, all single-statement steps; none can be affected.",
+      "resolution": "When the reconciliation shows the step's earlier statements committed, the unchanged state is what they left. An adapter states it with the optional rejection_baseline(state, args, failing_index) hook (FORMAT v2_delete_after_upgrade/v3_dv implement it). Without the hook, no row comparison is made and the per-statement ABORTED evidence stands (recorded as rows_not_compared). MEASURED after the fix: BLOCKED_CAPABILITY_UNKNOWN, 6 expected rows = 6 actual, no mutation.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

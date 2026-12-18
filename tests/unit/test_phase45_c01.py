@@ -120,3 +120,23 @@ def test_pooled_statement_split_keeps_optimizer_hints():
         "ALTER TABLE wg.t SET TBLPROPERTIES ('a'='b')",
         "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (1) AS v(id)",
         "DELETE FROM wg.t WHERE id = 2"]
+
+
+def test_rl0133_rejection_baseline_counts_the_earlier_statements():
+    """RL-0133 (found in p45-b1000-stage1b, reproduced fresh and pooled): FORMAT.v3_dv
+    at V4 (main x main) runs ALTER; INSERT 504,505; DELETE 504 and the DELETE is
+    rejected ('Cannot add new delete files in v4'). The ALTER and INSERT are their own
+    committed transactions, so the unchanged state is the pre-DELETE state; graded
+    against the pre-step rows, the two inserted rows read as a forbidden mutation."""
+    from iceberg_compat.adapters.families import format as fam
+    from iceberg_compat.planner.workloads import initial_state
+
+    adapter = next(a for a in fam.ADAPTERS if a.operation_id == "FORMAT.v3_dv") \
+        if hasattr(fam, "ADAPTERS") else fam.MorDeleteAfterFormat("FORMAT.v3_dv", 3, False)
+    state = initial_state(3, seeded=True)
+    args = {"start_id": 504}
+    ids = lambda s: sorted(r["id"] for r in s.table.rows.as_dicts())  # noqa: E731
+    before = ids(state)
+    assert ids(adapter.rejection_baseline(state, args, 0)) == before
+    assert ids(adapter.rejection_baseline(state, args, 1)) == before
+    assert ids(adapter.rejection_baseline(state, args, 2)) == sorted(before + [504, 505])

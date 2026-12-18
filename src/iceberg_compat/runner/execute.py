@@ -728,7 +728,25 @@ def execute_plan(
         # rejection effect, which for an adapter that built a validated fixture
         # includes that fixture. For every other adapter it IS ``state``.
         baseline = adapter.expected_effect(state, args, "expected_rejection").state or state
-        if baseline.table.exists:
+        # Phase 4.5 (RL-0133): in a multi-statement step whose EARLIER statements
+        # committed (each statement is its own transaction), "unchanged" means the state
+        # those statements left, not the state before the step. Only the adapter knows
+        # it (`rejection_baseline`); without the hook the pre-step rows cannot be the
+        # baseline, so no row comparison is made and the per-statement reconciliation
+        # (the failing statement added no snapshot) is the no-mutation evidence.
+        level = reconciled.get("statement_level") or {}
+        rows_not_compared = None
+        if level.get("earlier_statements_moved_pointer") or \
+                level.get("earlier_snapshots_expected"):
+            hook = getattr(adapter, "rejection_baseline", None)
+            hooked = hook(state, args, level["failing_index"]) if hook else None
+            if hooked is not None:
+                baseline = hooked
+            else:
+                rows_not_compared = (
+                    "earlier statements of this step committed; the adapter states no "
+                    "baseline for them, so the pre-step rows are not the unchanged state")
+        if baseline.table.exists and rows_not_compared is None:
             with timing.phase("oracle"):
                 read = spark.run_sql(
                     ctx.spark_container,
@@ -741,7 +759,12 @@ def execute_plan(
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
-        if baseline.table.exists and rows_changed is None:
+        if rows_not_compared is not None:
+            mutation = dict(mutation, rows_not_compared=rows_not_compared)
+            if reconciled.get("outcome") != reconciliation.ABORTED and \
+                    mutation.get("mutated") is False:
+                mutation["mutated"] = None
+        elif baseline.table.exists and rows_changed is None:
             # RL-0101 (F-06) as corrected by RL-0119: the read-back failed. When the
             # authoritative evidence says ABORTED (pointer, snapshot set and objects
             # unchanged) the rows cannot have changed -- they are a function of that

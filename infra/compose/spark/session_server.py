@@ -74,6 +74,15 @@ def _cli_lines(spark, frame) -> list[str]:
     return out
 
 
+def failed_in_line(statement: str) -> str:
+    """The line spark-sql's SparkSQLDriver logs before a failed statement's error
+    (``ERROR SparkSQLDriver: Failed in [<statement>]``). Phase 4.5 (RL-0132): the
+    harness reads it to tell WHICH statement of a multi-statement step failed
+    (reconciliation.failing_statement_index, RL-0101); without it, the earlier
+    statements' legitimate commits were attributed to the rejected one."""
+    return f"ERROR SparkSQLDriver: Failed in [{statement}]"
+
+
 def _error_text(spark, exc: BaseException) -> str:
     """What ``spark-sql -e`` prints for a failed statement: the message line (for a
     SparkThrowable, ``[ERROR_CLASS] message``) and the Java stack with its ``Caused
@@ -165,7 +174,7 @@ def main() -> int:
                     stdout.extend(_cli_lines(spark, spark.sql(statement)))
                 except Exception as exc:  # noqa: BLE001 - classified by the harness
                     returncode = 1
-                    stderr = _error_text(spark, exc)
+                    stderr = failed_in_line(statement) + "\n" + _error_text(spark, exc)
                     break
             if command.get("reset"):
                 try:

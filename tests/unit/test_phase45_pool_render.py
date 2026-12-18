@@ -112,3 +112,21 @@ def test_reset_that_does_not_reach_the_start_state_is_a_failure():
     spark, _ = _session(after_reset=("ic", "wg"))
     with pytest.raises(RuntimeError, match="not back at its start state"):
         _server()._reset(spark, "ic", "")
+
+
+# --- RL-0132: a pooled failure names the failing statement as spark-sql does -----------
+
+def test_pooled_failure_names_the_failing_statement_like_spark_sql():
+    from iceberg_compat.runner import reconciliation
+
+    statements = [
+        "ALTER TABLE wg.t SET TBLPROPERTIES ('write.delete.mode'='merge-on-read')",
+        "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (504, 'd', 504, 'd504')",
+        "DELETE FROM wg.t WHERE id = 504"]
+    stderr = (_server().failed_in_line(statements[2]) + "\n"
+              "java.lang.UnsupportedOperationException: Cannot add new delete files in v4")
+    assert reconciliation.failing_statement_index(statements, stderr) == 2
+    # the exact form spark-sql logs (MEASURED in p45-b1000-stage1 evidence)
+    spark_sql = ("26/12/18 05:47:12 ERROR SparkSQLDriver: Failed in [DELETE FROM wg.t "
+                 "WHERE id = 504]")
+    assert reconciliation.failing_statement_index(statements, spark_sql) == 2
