@@ -632,3 +632,51 @@ def test_injected_fault_results_are_a_control_population(tmp_path):
               injected_fault="stop-rest-before-operation")
     cases, _ = matrix.collect(tmp_path)
     assert [c.lane for c in cases] == ["control_fault"]
+
+
+# ----------------------------------------------------------------------------------
+# RL-0106: failing results lacked client output, pins and replay instructions
+# ----------------------------------------------------------------------------------
+
+def test_client_output_keeps_the_end_of_a_long_trace_and_is_redacted():
+    trace = "x" * (execute.OUTPUT_CAP * 2) + "\nCaused by: the root cause"
+    out = execute._client_output(SqlResult(1, "", trace, []))
+    assert out["returncode"] == 1 and out["stderr"].endswith("the root cause")
+    assert out["stderr"].startswith("[...truncated...]")
+    from iceberg_compat.services import redact
+    raw = "fs.s3a.secret.key=password AWS_SECRET_ACCESS_KEY=password"
+    assert execute._client_output(SqlResult(1, "", raw, []))["stderr"] == \
+        redact.redact_text(raw)
+
+
+def test_case_provenance_names_every_client_of_a_dynamic_path(monkeypatch):
+    monkeypatch.setattr(compose, "running_image", lambda c: "img:1.12.0")
+    record = {"client": "1.12.0", "server": "1.12.0", "candidate_id": "DY.x",
+              "case_id": None, "path": ["client_rollback[1.12.0v1.10.1]",
+                                        "server_upgrade[1.12.0^main-3c9c63e64aea]"]}
+    prov = execute.case_provenance(suite="dynamic", record=record, repo=REPO,
+                                   jars_dir=REPO / "infra" / "jars", project="p",
+                                   rest_url="http://x", manifest=None,
+                                   ctx=StackContext(project="p"))
+    assert set(prov["pins"]["client_jars"]) == {"1.10.1", "1.12.0"}
+    assert prov["pins"]["server_image_running"] == "img:1.12.0"
+    assert "dynamic-suite run" in prov["replay"]["command"]
+    assert "--candidate-id DY.x" in prov["replay"]["command"]
+    assert prov["replay"]["git_head"]
+
+
+def test_a_failing_step_keeps_its_client_output_and_commit_state(monkeypatch):
+    from tests.unit import test_execute_grading as g  # reuse the fake world
+
+    world, root = g.seeded_world()
+    world.behaviour = {"INSERT INTO": g.ok_insert}
+    result = g.run(monkeypatch, world, root,
+                   [g.bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == "PASS_SUPPORTED"
+    assert "client_output" not in result.steps[0].as_dict()
+    world2, root2 = g.seeded_world()
+    world2.behaviour = {"INSERT INTO": g.rejected("java.lang.RuntimeException: boom\n")}
+    failed = g.run(monkeypatch, world2, root2,
+                   [g.bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    step = failed.steps[0].as_dict()
+    assert step["client_output"]["stderr"].strip().endswith("boom")

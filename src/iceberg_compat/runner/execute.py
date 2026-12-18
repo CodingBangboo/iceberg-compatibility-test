@@ -66,9 +66,14 @@ class StepResult:
     #: Evidence from an adapter's `observe_success` oracle (Batch A). Omitted from
     #: the record when absent, so records without the hook are unchanged.
     oracle: dict | None = None
+    #: RL-0106 (auditor F-10): the client's own output (redacted, capped) for every
+    #: step that is not a pass, so a failure can be investigated without a rerun.
+    client_output: dict | None = None
 
     def as_dict(self) -> dict:
         out = dict(self.__dict__)
+        if out.get("client_output") is None:
+            out.pop("client_output", None)
         if out.get("oracle") is None:
             out.pop("oracle", None)
         return redact.redact_value(out)  # type: ignore[return-value]
@@ -618,6 +623,15 @@ def execute_plan(
             verdict = graded["verdict"]
             if metadata_check is not None:
                 graded["metadata_oracle"] = metadata_check
+            if verdict != PASS_SUPPORTED:
+                # RL-0106: commit-state evidence on the success path too (pointer,
+                # snapshots, objects before and after), from the client-independent
+                # sources.
+                after_state = reconciliation.capture_commit_state(
+                    ctx, state.table_name, state.namespace)
+                graded["commit_state"] = {
+                    "before": before, "after": after_state,
+                    "reconciliation": reconciliation.reconcile(before, after_state)}
             result.steps.append(
                 StepResult(
                     index, "operation", action.describe(), verdict, sql=statements,
@@ -625,6 +639,8 @@ def execute_plan(
                     actual_rows=actual, comparison=comparison,
                     request_evidence=request_evidence, grading=graded,
                     oracle=(observed or {}).get("evidence"),
+                    client_output=(None if verdict == PASS_SUPPORTED
+                                   else _client_output(run)),
                 )
             )
             if verdict == PASS_SUPPORTED:
@@ -719,6 +735,7 @@ def execute_plan(
                 if baseline.table.exists else None,
                 actual_rows=after_rows, comparison=rows_comparison,
                 request_evidence=request_evidence, grading=graded,
+                client_output=_client_output(run),
             )
         )
         if verdict != PASS_EXPECTED_REJECTION:
@@ -929,6 +946,75 @@ def _injected_fault() -> str | None:
     if fault is not None and fault not in FAULTS:
         raise ValueError(f"unknown injected fault {fault!r}; known {FAULTS}")
     return fault
+
+
+#: RL-0106: how much of a failing step's client output a result keeps.
+OUTPUT_CAP = 64 * 1024
+
+
+def _client_output(run) -> dict:
+    """The failing client's own stdout/stderr (full stack trace included), redacted
+    and capped from the END (the cause and the trace are at the end of a long log)."""
+    def tail(text: str | None, cap: int) -> str:
+        text = text or ""
+        return text if len(text) <= cap else "[...truncated...]\n" + text[-cap:]
+    return {"returncode": getattr(run, "returncode", None),
+            "stderr": redact.redact_text(tail(getattr(run, "stderr", ""), OUTPUT_CAP)),
+            "stdout": redact.redact_text(tail(getattr(run, "stdout", ""), OUTPUT_CAP // 4))}
+
+
+_JAR_DIGESTS: dict = {}
+
+
+def _jar_digests(jars_dir, release: str) -> dict:
+    """sha256 of every jar the client classpath for ``release`` loads (cached)."""
+    import hashlib
+    from pathlib import Path as _P
+
+    key = (str(jars_dir), release)
+    if key not in _JAR_DIGESTS:
+        folder = _P(jars_dir) / release
+        _JAR_DIGESTS[key] = {
+            jar.name: hashlib.sha256(jar.read_bytes()).hexdigest()
+            for jar in sorted(folder.glob("*.jar"))} if folder.is_dir() else {}
+    return _JAR_DIGESTS[key]
+
+
+def case_provenance(*, suite: str, record: dict, repo, jars_dir, project: str,
+                    rest_url: str, manifest: str | None, ctx: StackContext) -> dict:
+    """RL-0106: what a later reader needs to replay one result: pins as they were,
+    the code revision, and the exact command."""
+    import subprocess as _sp
+
+    head = _sp.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
+                   text=True).stdout.strip() or None
+    dirty = bool(_sp.run(["git", "-C", str(repo), "status", "--porcelain", "--",
+                          "src", "spec"], capture_output=True, text=True).stdout.strip())
+    import re as _re
+
+    clients = {record.get("client")}
+    for label in record.get("path") or []:  # dynamic: every client the path runs
+        if str(label).startswith(("client", "actor")):
+            clients.update(_re.findall(r"main-[0-9a-f]+|\d+\.\d+\.\d+", str(label)))
+    clients = sorted(clients - {None})
+    pins = {
+        "client_jars": {c: _jar_digests(jars_dir, c) for c in clients},
+        "server_release": record.get("server"),
+        "server_image_running": compose.running_image(ctx.rest_container),
+    }
+    selector = ("--case-id " + record["case_id"]) if record.get("case_id") \
+        else ("--candidate-id " + record["candidate_id"])
+    sub = {"atomic": "atomic-suite", "stateful": "stateful-suite",
+           "dynamic": "dynamic-suite"}[suite]
+    command = (f"PYTHONPATH=src iceberg-compat {sub} run "
+               + (f"--manifest {manifest} " if manifest else "")
+               + f"{selector} --server {record.get('server')} --project <isolated project> "
+               "--rest-url <its REST url>")
+    return {"pins": pins, "replay": {
+        "git_head": head, "worktree_dirty_src_or_spec": dirty, "command": command,
+        "note": "render-env --project <P> --output infra/compose/.env.<P>, start the "
+                "stack with the record's server, then run the command; the exported "
+                "plan (export --candidate-id) carries the same steps"}}
 
 
 def _returns_json_rows(statements) -> bool:

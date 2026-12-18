@@ -2398,6 +2398,27 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0105), tests/unit/test_execute_grading.py::test_missing_fixture_table_is_blocked_fixture_not_an_operation_verdict",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0106",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor F-10",
+        "instruction 5"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/atomic_run.py",
+        "src/iceberg_compat/runner/stateful_run.py",
+        "src/iceberg_compat/runner/dynamic_run.py"
+      ],
+      "prior_claim": "Each failed test preserves sufficient evidence for independent investigation and replay.",
+      "current_evidence_or_decision": "MEASURED by inspection of every FAIL_*/INCONCLUSIVE_* result (auditor F): candidate/case ids, plan, fixture and step SQL, expected vs observed rows and the request boundary were present; missing were the full client output / stack trace (only <=12 message lines), per-case artifact pins (jar digests, running server image) for atomic and stateful results, commit-state evidence on the success path (FAIL_CORRECTNESS had no pointer/snapshots), and any replay instruction or code revision.",
+      "resolution": "Fixed: every non-pass operation step keeps client_output (returncode, stderr up to 64 KiB and stdout up to 16 KiB from the end, redacted); a non-pass success-path step records commit_state (before, after, reconciliation); every result records pins (sha256 of every client jar of every client the case runs, the server image Docker reports) and replay (git head, dirty flag for src/spec, the exact run command). Baseline-control results are linked by the audit's evidence file rather than per payload (remaining limitation).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0106)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

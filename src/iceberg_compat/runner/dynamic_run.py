@@ -123,6 +123,9 @@ def run_records(repo: Path, ctx: dynamic_suite.Context, records: list[dict],
 
         pool = _spark.current_pool()
         payload["injected_fault"] = executor._injected_fault()  # Step 9 controls
+        payload.update(executor.case_provenance(
+            suite="dynamic", record=record, repo=repo, jars_dir=jars_dir,
+            project=project, rest_url=rest_url, manifest=None, ctx=stack))  # RL-0106
         payload.update(kind="dynamic", suite="dynamic", mutation_test=bool(mutate),
                        execution_mode=("pooled applications (D22)" if pool is not None
                                        else "a new spark-sql process per call"),

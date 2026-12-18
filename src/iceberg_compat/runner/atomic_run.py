@@ -129,6 +129,9 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                 reason=f"a client call did not finish within {exc.timeout}s; case not graded")
         payload = result.as_dict()
         payload["injected_fault"] = executor._injected_fault()  # Step 9 controls
+        payload.update(executor.case_provenance(
+            suite="atomic", record=record, repo=repo, jars_dir=jars_dir,
+            project=project, rest_url=rest_url, manifest=None, ctx=stack))  # RL-0106
         payload.update(
             kind="atomic", suite="atomic", mutation_test=bool(mutate),
             root_preparation=prepared, workload=plan["workload"].describe(),
