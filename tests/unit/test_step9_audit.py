@@ -1044,3 +1044,35 @@ def test_fold_refuses_unknown_verdicts_and_never_passes_a_not_applicable_step():
     assert _v.fold(["PASS_SUPPORTED", "NOT_APPLICABLE"]) == _v.NOT_RUN
     with pytest.raises(ValueError):
         _v.fold(["PASS_SUPPORTED", "FAIL_CORECTNESS"])
+
+
+# ----------------------------------------------------------------------------------
+# RL-0118: retention after a server transition proven by the retained application
+# ----------------------------------------------------------------------------------
+
+def test_retention_needs_the_retained_application_to_answer():
+    from iceberg_compat.runner import sessions
+
+    class S:
+        def __init__(self, answers):
+            self.answers, self.application_id = answers, "app-1"
+
+        def identity(self):
+            return {"application_id": self.application_id}
+
+        def alive(self):
+            return True
+
+        def run_sql(self, statements):
+            if not self.answers:
+                raise sessions.SessionError("a different application answered")
+            return SqlResult(0, "ns\n", "", [])
+
+    driver = sessions.SessionDriver.__new__(sessions.SessionDriver)
+    driver.events = []
+    driver.actors = {"A": S(True)}
+    ok = driver.after_server_transition()
+    assert ok["client_application_retained"] is True
+    assert ok["post_transition_probe"]["A"]["answered"] is True
+    driver.actors = {"A": S(False)}
+    assert driver.after_server_transition()["client_application_retained"] is False

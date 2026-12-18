@@ -2651,6 +2651,23 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0117)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0118",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor E-05"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sessions.py"
+      ],
+      "prior_claim": "The retained lane proves one client application spans the server replacement.",
+      "current_evidence_or_decision": "STATIC (auditor E): after a server transition retention was 'proven' by process liveness and the application id cached at start; 192 of 331 adapters run in their own process even in the retained lane, so 40,400 retained plans (108 admitted) never send a statement through the live application after the transition.",
+      "resolution": "Partly fixed: after every server transition each retained actor must itself answer a catalog round trip (SHOW NAMESPACES) through the new server, and Session.run_sql refuses an answer from another application; the probe and its application id are recorded. Not changed: adapter runners still use their own process in the retained lane (documented lane limitation for Phase 4.5).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py::test_retention_needs_the_retained_application_to_answer",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
