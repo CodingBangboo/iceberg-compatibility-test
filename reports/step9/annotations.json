@@ -74,5 +74,21 @@
  "AT.b4ec11273a69a2909f77@s9-bl-rewritepos-1120": {
   "attribution": "harness_implementation",
   "mechanism": "RL-0120: rewrite_position_delete_files does not rewrite V3 deletion vectors; the adapter expected them replaced. Same-version baselines 1.10.1 and 1.12.0 fail identically (not version skew). Fixed; excluded from counted results."
+ },
+ "AT.d197088493018bc538ba@s9-bl-rewritepos-1101-fixed": {
+  "attribution": "fixture_preparation",
+  "mechanism": "RL-0120 fix verified: at V3 the position_deleted fixture yields deletion vectors, so there is no position-delete file to rewrite; the case is BLOCKED_FIXTURE before the operation (precondition unproducible natively at V3)."
+ },
+ "AT.fcbb4a3793e8a0267485@s9-r1d-atomic-1101": {
+  "attribution": "expected_unsupported_behaviour",
+  "mechanism": "TABLE.register_conflict (expected negative): safely rejected with AlreadyExistsException 'Table already exists: wg.ba_other', no mutation; no expectation is registered, so by rule (D9) BLOCKED_CAPABILITY_UNKNOWN, never retroactively expected (same class as TABLE.rename_conflict)."
+ },
+ "AT.1b53ae433103a59c738b@s9-r1d-atomic-1120": {
+  "attribution": "expected_unsupported_behaviour",
+  "mechanism": "NS.drop_missing (expected negative): safely rejected with [SCHEMA_NOT_FOUND], no mutation; unregistered, so BLOCKED by rule (D9). One of the expected-negative operations without a registry entry."
+ },
+ "AT.2949cd7c504e2a64967a@s9-r1d-atomic-1101": {
+  "attribution": "expected_unsupported_behaviour",
+  "mechanism": "NS.drop_missing at 1.10.1 (expected negative): safely rejected (namespace not found), no mutation; unregistered, so BLOCKED by rule (D9)."
  }
 }

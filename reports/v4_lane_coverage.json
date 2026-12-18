@@ -2,7 +2,7 @@
  "atomic": {
   "experimental_main_adopted_formats": {
    "by_operation": {
-    "blocked_or_no_test_only": 11,
+    "blocked_or_no_test_only": 14,
     "by_batch": {
      "A": {
       "blocked_or_no_test_only": 2,
@@ -19,8 +19,8 @@
       "with_admitted_test": 30
      },
      "E": {
-      "blocked_or_no_test_only": 4,
-      "with_admitted_test": 41
+      "blocked_or_no_test_only": 7,
+      "with_admitted_test": 38
      }
     },
     "by_family": {
@@ -49,8 +49,8 @@
       "with_admitted_test": 16
      },
      "MIG": {
-      "blocked_or_no_test_only": 2,
-      "with_admitted_test": 8
+      "blocked_or_no_test_only": 5,
+      "with_admitted_test": 5
      },
      "NS": {
       "with_admitted_test": 14
@@ -94,7 +94,7 @@
      }
     },
     "operations": 343,
-    "with_admitted_test": 332,
+    "with_admitted_test": 329,
     "with_pending_test": 0
    },
    "by_release_configuration": {
@@ -103,11 +103,12 @@
     "stable/main": 4176
    },
    "by_status": {
-    "ADMITTED": 7530,
+    "ADMITTED": 7427,
     "ADMITTED_AS_PROBE": 126,
-    "ADMITTED_EXPECTED_NEGATIVE": 1008,
+    "ADMITTED_EXPECTED_NEGATIVE": 998,
+    "BLOCKED_ARTIFACT": 81,
     "BLOCKED_CAPABILITY_UNKNOWN": 9,
-    "BLOCKED_FIXTURE": 39,
+    "BLOCKED_FIXTURE": 71,
     "KNOWN_UNSUPPORTED": 27,
     "NOT_APPLICABLE": 657
    },
@@ -118,7 +119,7 @@
   },
   "experimental_main_v4": {
    "by_operation": {
-    "blocked_or_no_test_only": 23,
+    "blocked_or_no_test_only": 26,
     "by_batch": {
      "A": {
       "blocked_or_no_test_only": 2,
@@ -136,8 +137,8 @@
       "with_admitted_test": 30
      },
      "E": {
-      "blocked_or_no_test_only": 4,
-      "with_admitted_test": 27
+      "blocked_or_no_test_only": 7,
+      "with_admitted_test": 24
      }
     },
     "by_family": {
@@ -167,8 +168,8 @@
       "with_admitted_test": 15
      },
      "MIG": {
-      "blocked_or_no_test_only": 2,
-      "with_admitted_test": 8
+      "blocked_or_no_test_only": 5,
+      "with_admitted_test": 5
      },
      "PART": {
       "with_admitted_test": 16
@@ -209,7 +210,7 @@
      }
     },
     "operations": 323,
-    "with_admitted_test": 300,
+    "with_admitted_test": 297,
     "with_pending_test": 0
    },
    "by_release_configuration": {
@@ -219,10 +220,11 @@
    },
    "by_status": {
     "ADMITTED": 17,
-    "ADMITTED_AS_PROBE": 2577,
-    "ADMITTED_EXPECTED_NEGATIVE": 333,
+    "ADMITTED_AS_PROBE": 2542,
+    "ADMITTED_EXPECTED_NEGATIVE": 329,
+    "BLOCKED_ARTIFACT": 27,
     "BLOCKED_CAPABILITY_UNKNOWN": 9,
-    "BLOCKED_FIXTURE": 37,
+    "BLOCKED_FIXTURE": 49,
     "KNOWN_UNSUPPORTED": 54,
     "NOT_APPLICABLE": 114
    },
@@ -244,7 +246,7 @@
   },
   "experimental_v4": {
    "by_operation": {
-    "blocked_or_no_test_only": 23,
+    "blocked_or_no_test_only": 26,
     "by_batch": {
      "A": {
       "blocked_or_no_test_only": 2,
@@ -262,8 +264,8 @@
       "with_admitted_test": 30
      },
      "E": {
-      "blocked_or_no_test_only": 4,
-      "with_admitted_test": 27
+      "blocked_or_no_test_only": 7,
+      "with_admitted_test": 24
      }
     },
     "by_family": {
@@ -293,8 +295,8 @@
       "with_admitted_test": 15
      },
      "MIG": {
-      "blocked_or_no_test_only": 2,
-      "with_admitted_test": 8
+      "blocked_or_no_test_only": 5,
+      "with_admitted_test": 5
      },
      "PART": {
       "with_admitted_test": 16
@@ -335,7 +337,7 @@
      }
     },
     "operations": 324,
-    "with_admitted_test": 301,
+    "with_admitted_test": 298,
     "with_pending_test": 0
    },
    "by_release_configuration": {
@@ -343,10 +345,11 @@
    },
    "by_status": {
     "ADMITTED": 24,
-    "ADMITTED_AS_PROBE": 4608,
-    "ADMITTED_EXPECTED_NEGATIVE": 592,
+    "ADMITTED_AS_PROBE": 4528,
+    "ADMITTED_EXPECTED_NEGATIVE": 576,
+    "BLOCKED_ARTIFACT": 48,
     "BLOCKED_CAPABILITY_UNKNOWN": 16,
-    "BLOCKED_FIXTURE": 68,
+    "BLOCKED_FIXTURE": 116,
     "KNOWN_UNSUPPORTED": 96,
     "NOT_APPLICABLE": 196
    },
@@ -377,308 +380,309 @@
  "dynamic": {
   "experimental_main_adopted_formats": {
    "binary_transitions": {
-    "0": 23646,
-    "1": 142740,
-    "2": 264984,
-    "4": 28500
+    "0": 24232,
+    "1": 141960,
+    "2": 318468,
+    "4": 40500
    },
    "direction": {
-    "client_rollback": 150964,
-    "client_upgrade": 150964,
-    "server_rollback": 216080,
-    "server_upgrade": 216080
+    "client_rollback": 180048,
+    "client_upgrade": 180048,
+    "server_rollback": 255240,
+    "server_upgrade": 255240
    },
    "direction_admitted": {
-    "client_rollback": 2234,
-    "client_upgrade": 2153,
-    "server_rollback": 2747,
-    "server_upgrade": 2684
+    "client_rollback": 2194,
+    "client_upgrade": 2129,
+    "server_rollback": 2690,
+    "server_upgrade": 2630
    },
    "direction_pending": {
-    "client_rollback": 148172,
-    "client_upgrade": 148007,
-    "server_rollback": 212313,
-    "server_upgrade": 212404
+    "client_rollback": 175630,
+    "client_upgrade": 175807,
+    "server_rollback": 248574,
+    "server_upgrade": 248658
    },
    "end_configuration": {
-    "main/main": 31374,
-    "main/stable": 129106,
-    "stable/main": 128156,
-    "stable/stable": 171234
+    "main/main": 35208,
+    "main/stable": 145962,
+    "stable/main": 144612,
+    "stable/stable": 199378
    },
    "flags": {
-    "rollback_after_format_change": 35135
+    "rollback_after_format_change": 24902
    },
    "kind": {
-    "multi_actor": 7176,
-    "restart_control": 16470,
-    "transition": 436224
+    "multi_actor": 7852,
+    "restart_control": 16380,
+    "transition": 500928
    },
    "ordering": {
-    "closed_4_CCCC": 4180,
-    "closed_4_CCSS": 2660,
-    "closed_4_CSCS": 2660,
-    "closed_4_CSSC": 2660,
-    "closed_4_SCCS": 2660,
-    "closed_4_SCSC": 2660,
-    "closed_4_SSCC": 2660,
-    "closed_4_SSSS": 8360,
-    "loop": 42588,
-    "mixed_client_first": 69888,
-    "mixed_server_first": 69888,
-    "multi_actor": 7176,
-    "partial_reverse": 55080,
-    "repeated": 27540,
-    "restart_control": 16470,
-    "single": 142740
+    "closed_4_CCCC": 5940,
+    "closed_4_CCSS": 3780,
+    "closed_4_CSCS": 3780,
+    "closed_4_CSSC": 3780,
+    "closed_4_SCCS": 3780,
+    "closed_4_SCSC": 3780,
+    "closed_4_SSCC": 3780,
+    "closed_4_SSSS": 11880,
+    "loop": 50076,
+    "mixed_client_first": 82176,
+    "mixed_server_first": 82176,
+    "multi_actor": 7852,
+    "partial_reverse": 69360,
+    "repeated": 34680,
+    "restart_control": 16380,
+    "single": 141960
    },
    "pattern": {
-    "data_evolution": 91194,
-    "format_evolution": 63096,
-    "historical_state": 76898,
-    "maintenance": 198716,
-    "partition_evolution": 93282,
-    "schema_evolution": 91368
+    "data_evolution": 77942,
+    "format_evolution": 92238,
+    "historical_state": 66604,
+    "maintenance": 143052,
+    "partition_evolution": 117126,
+    "schema_evolution": 87192
    },
    "placement": {
-    "after_fixture": 48908,
-    "after_last": 7176,
-    "after_root": 118674,
-    "before_last": 139136,
-    "interior": 296672
+    "after_fixture": 48734,
+    "after_last": 7852,
+    "after_root": 155204,
+    "before_last": 162456,
+    "interior": 353566
    },
    "session": {
-    "fresh": 359198,
-    "multi_actor": 7176,
-    "retained": 93496
+    "fresh": 412676,
+    "multi_actor": 7852,
+    "retained": 104632
    },
    "start_configuration": {
-    "main/main": 31374,
-    "main/stable": 129106,
-    "stable/main": 128156,
-    "stable/stable": 171234
+    "main/main": 35208,
+    "main/stable": 145962,
+    "stable/main": 144612,
+    "stable/stable": 199378
    },
    "status": {
-    "ADMITTED": 436,
-    "ADMITTED_WITH_EXPECTED_NEGATIVE": 5415,
-    "BLOCKED": 2618,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 451401
+    "ADMITTED": 350,
+    "ADMITTED_WITH_EXPECTED_NEGATIVE": 5406,
+    "BLOCKED": 12478,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 506926
    },
    "tier": {
-    "T1": 142740,
-    "T2": 264984,
-    "T4": 28500,
-    "control": 16470,
-    "multi_actor": 7176
+    "T1": 141960,
+    "T2": 318468,
+    "T4": 40500,
+    "control": 16380,
+    "multi_actor": 7852
    },
-   "total": 459870
+   "total": 525160
   },
   "experimental_main_v4": {
    "binary_transitions": {
-    "0": 7902,
-    "1": 48204,
-    "2": 88940,
-    "4": 10500
+    "0": 7774,
+    "1": 46644,
+    "2": 96008,
+    "4": 13500
    },
    "direction": {
-    "client_rollback": 51302,
-    "client_upgrade": 51302,
-    "server_rollback": 73428,
-    "server_upgrade": 73428
+    "client_rollback": 55860,
+    "client_upgrade": 55860,
+    "server_rollback": 79328,
+    "server_upgrade": 79328
    },
    "direction_admitted": {
-    "client_rollback": 535,
-    "client_upgrade": 566,
-    "server_rollback": 667,
-    "server_upgrade": 736
+    "client_rollback": 527,
+    "client_upgrade": 557,
+    "server_rollback": 655,
+    "server_upgrade": 714
    },
    "direction_pending": {
-    "client_rollback": 50643,
-    "client_upgrade": 50528,
-    "server_rollback": 72553,
-    "server_upgrade": 72484
+    "client_rollback": 54778,
+    "client_upgrade": 54762,
+    "server_rollback": 77689,
+    "server_upgrade": 77654
    },
    "end_configuration": {
-    "main/main": 10586,
-    "main/stable": 43674,
-    "stable/main": 43324,
-    "stable/stable": 57962
+    "main/main": 11014,
+    "main/stable": 45766,
+    "stable/main": 45316,
+    "stable/stable": 61830
    },
    "flags": {
-    "rollback_after_format_change": 10587
+    "rollback_after_format_change": 10268
    },
    "kind": {
-    "multi_actor": 2340,
-    "restart_control": 5562,
-    "transition": 147644
+    "multi_actor": 2392,
+    "restart_control": 5382,
+    "transition": 156152
    },
    "ordering": {
-    "closed_4_CCCC": 1540,
-    "closed_4_CCSS": 980,
-    "closed_4_CSCS": 980,
-    "closed_4_CSSC": 980,
-    "closed_4_SCCS": 980,
-    "closed_4_SCSC": 980,
-    "closed_4_SSCC": 980,
-    "closed_4_SSSS": 3080,
-    "loop": 14196,
-    "mixed_client_first": 23296,
-    "mixed_server_first": 23296,
-    "multi_actor": 2340,
-    "partial_reverse": 18768,
-    "repeated": 9384,
-    "restart_control": 5562,
-    "single": 48204
-   },
-   "pattern": {
-    "data_evolution": 31152,
-    "format_evolution": 20684,
-    "historical_state": 29064,
-    "maintenance": 72222,
-    "partition_evolution": 31152,
-    "schema_evolution": 31152
-   },
-   "placement": {
-    "after_fixture": 15164,
-    "after_last": 2340,
-    "after_root": 40390,
-    "before_last": 45956,
-    "interior": 103076
-   },
-   "session": {
-    "fresh": 121482,
-    "multi_actor": 2340,
-    "retained": 31724
-   },
-   "start_configuration": {
-    "main/main": 10586,
-    "main/stable": 43674,
-    "stable/main": 43324,
-    "stable/stable": 57962
-   },
-   "status": {
-    "ADMITTED": 457,
-    "ADMITTED_WITH_EXPECTED_NEGATIVE": 1060,
-    "BLOCKED": 456,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 153573
-   },
-   "tier": {
-    "T1": 48204,
-    "T2": 88940,
-    "T4": 10500,
-    "control": 5562,
-    "multi_actor": 2340
-   },
-   "total": 155546
-  },
-  "experimental_v4": {
-   "binary_transitions": {
-    "0": 12048,
-    "1": 44496,
-    "2": 52560,
-    "4": 13440
-   },
-   "direction": {
-    "client_rollback": 38088,
-    "client_upgrade": 38088,
-    "server_rollback": 55512,
-    "server_upgrade": 55512
-   },
-   "direction_admitted": {
-    "client_rollback": 327,
-    "client_upgrade": 345,
-    "server_rollback": 432,
-    "server_upgrade": 471
-   },
-   "direction_pending": {
-    "client_rollback": 37665,
-    "client_upgrade": 37731,
-    "server_rollback": 55008,
-    "server_upgrade": 54969
-   },
-   "end_configuration": {
-    "stable/stable": 122544
-   },
-   "flags": {
-    "rollback_after_format_change": 7356
-   },
-   "kind": {
-    "multi_actor": 2160,
-    "restart_control": 9888,
-    "transition": 110496
-   },
-   "ordering": {
-    "closed_4_CCCC": 1960,
+    "closed_4_CCCC": 1980,
     "closed_4_CCSS": 1260,
     "closed_4_CSCS": 1260,
     "closed_4_CSSC": 1260,
     "closed_4_SCCS": 1260,
     "closed_4_SCSC": 1260,
     "closed_4_SSCC": 1260,
-    "closed_4_SSSS": 3920,
-    "loop": 13104,
-    "mixed_client_first": 13104,
-    "mixed_server_first": 13104,
-    "multi_actor": 2160,
-    "partial_reverse": 8832,
-    "repeated": 4416,
-    "restart_control": 9888,
-    "single": 44496
+    "closed_4_SSSS": 3960,
+    "loop": 15132,
+    "mixed_client_first": 24832,
+    "mixed_server_first": 24832,
+    "multi_actor": 2392,
+    "partial_reverse": 20808,
+    "repeated": 10404,
+    "restart_control": 5382,
+    "single": 46644
    },
    "pattern": {
-    "data_evolution": 22608,
-    "format_evolution": 14336,
-    "historical_state": 20496,
-    "maintenance": 55248,
-    "partition_evolution": 22608,
-    "schema_evolution": 22608
+    "data_evolution": 29064,
+    "format_evolution": 30108,
+    "historical_state": 29064,
+    "maintenance": 39330,
+    "partition_evolution": 29064,
+    "schema_evolution": 29064
    },
    "placement": {
-    "after_fixture": 11376,
-    "after_last": 2160,
-    "after_root": 31600,
-    "before_last": 35760,
-    "interior": 80864
+    "after_fixture": 15338,
+    "after_last": 2392,
+    "after_root": 49640,
+    "before_last": 49036,
+    "interior": 110152
    },
    "session": {
-    "fresh": 94808,
-    "multi_actor": 2160,
-    "retained": 25576
+    "fresh": 128558,
+    "multi_actor": 2392,
+    "retained": 32976
    },
    "start_configuration": {
-    "stable/stable": 122544
+    "main/main": 11014,
+    "main/stable": 45766,
+    "stable/main": 45316,
+    "stable/stable": 61830
    },
    "status": {
-    "ADMITTED": 293,
-    "ADMITTED_WITH_EXPECTED_NEGATIVE": 738,
-    "BLOCKED": 164,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 121349
+    "ADMITTED": 409,
+    "ADMITTED_WITH_EXPECTED_NEGATIVE": 1060,
+    "BLOCKED": 2994,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 159463
    },
    "tier": {
-    "T1": 44496,
-    "T2": 52560,
-    "T4": 13440,
-    "control": 9888,
-    "multi_actor": 2160
+    "T1": 46644,
+    "T2": 96008,
+    "T4": 13500,
+    "control": 5382,
+    "multi_actor": 2392
    },
-   "total": 122544
+   "total": 163926
+  },
+  "experimental_v4": {
+   "binary_transitions": {
+    "0": 11776,
+    "1": 43056,
+    "2": 56592,
+    "4": 17280
+   },
+   "direction": {
+    "client_rollback": 42120,
+    "client_upgrade": 42120,
+    "server_rollback": 60552,
+    "server_upgrade": 60552
+   },
+   "direction_admitted": {
+    "client_rollback": 309,
+    "client_upgrade": 326,
+    "server_rollback": 402,
+    "server_upgrade": 435
+   },
+   "direction_pending": {
+    "client_rollback": 41251,
+    "client_upgrade": 41430,
+    "server_rollback": 59334,
+    "server_upgrade": 59157
+   },
+   "end_configuration": {
+    "stable/stable": 128704
+   },
+   "flags": {
+    "rollback_after_format_change": 7968
+   },
+   "kind": {
+    "multi_actor": 2208,
+    "restart_control": 9568,
+    "transition": 116928
+   },
+   "ordering": {
+    "closed_4_CCCC": 2520,
+    "closed_4_CCSS": 1620,
+    "closed_4_CSCS": 1620,
+    "closed_4_CSSC": 1620,
+    "closed_4_SCCS": 1620,
+    "closed_4_SCSC": 1620,
+    "closed_4_SSCC": 1620,
+    "closed_4_SSSS": 5040,
+    "loop": 13968,
+    "mixed_client_first": 13968,
+    "mixed_server_first": 13968,
+    "multi_actor": 2208,
+    "partial_reverse": 9792,
+    "repeated": 4896,
+    "restart_control": 9568,
+    "single": 43056
+   },
+   "pattern": {
+    "data_evolution": 20496,
+    "format_evolution": 21552,
+    "historical_state": 20496,
+    "maintenance": 30880,
+    "partition_evolution": 20496,
+    "schema_evolution": 20496
+   },
+   "placement": {
+    "after_fixture": 11552,
+    "after_last": 2208,
+    "after_root": 38640,
+    "before_last": 38784,
+    "interior": 86528
+   },
+   "session": {
+    "fresh": 100072,
+    "multi_actor": 2208,
+    "retained": 26424
+   },
+   "start_configuration": {
+    "stable/stable": 128704
+   },
+   "status": {
+    "ADMITTED": 214,
+    "ADMITTED_WITH_EXPECTED_NEGATIVE": 738,
+    "BLOCKED": 3156,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 124596
+   },
+   "tier": {
+    "T1": 43056,
+    "T2": 56592,
+    "T4": 17280,
+    "control": 9568,
+    "multi_actor": 2208
+   },
+   "total": 128704
   }
  },
  "generator": "scripts/v4_coverage.py (offline; executes nothing)",
  "inputs": {
-  "atomic": "d218b77e5af4c4017fb29181205671d1f93bb4e0c4be608990e9063b984c9866",
-  "dynamic": "888d2c89c3b1f95c98e91e0db706270bfc8bedcb7858143a8e57031ed360dafb",
-  "stateful": "80bd0a64739da44bf55793dd7c2cf459bf279ba12f3e5797064abd55bad5d671"
+  "atomic": "d2985df4d07ecd1497fea6682f39a3586ea2b59860b6dcefc32b9a77aad0230d",
+  "dynamic": "8a7a80ff407020fe1d82b5ccd001aaa02c80c963d66c4737a03dce139fcedfd9",
+  "stateful": "0f50234fac9effe74ca512d9315f372e11b0ebce7ce8cfaabb0055849eff9471"
  },
  "kind": "generated coverage (admitted / pending / blocked); never executed coverage",
  "stateful": {
   "experimental_main_adopted_formats": {
    "by_operation": {
-    "blocked_or_no_test_only": 0,
+    "blocked_or_no_test_only": 6,
     "by_batch": {
      "A": {
+      "blocked_or_no_test_only": 2,
       "with_admitted_test": 5,
-      "with_pending_test": 113
+      "with_pending_test": 108
      },
      "B": {
       "with_admitted_test": 1,
@@ -686,15 +690,16 @@
      },
      "C": {
       "with_admitted_test": 2,
-      "with_pending_test": 20
+      "with_pending_test": 22
      },
      "D": {
       "with_admitted_test": 7,
       "with_pending_test": 22
      },
      "E": {
+      "blocked_or_no_test_only": 4,
       "with_admitted_test": 3,
-      "with_pending_test": 30
+      "with_pending_test": 27
      }
     },
     "by_family": {
@@ -725,26 +730,27 @@
       "with_pending_test": 4
      },
      "MIG": {
-      "with_pending_test": 8
+      "blocked_or_no_test_only": 3,
+      "with_pending_test": 5
      },
      "NS": {
-      "with_pending_test": 13
+      "with_pending_test": 12
      },
      "PART": {
       "with_pending_test": 14
      },
      "READ": {
-      "with_pending_test": 25
+      "with_pending_test": 22
      },
      "REF": {
-      "with_pending_test": 11
+      "with_pending_test": 12
      },
      "SCHEMA": {
-      "with_pending_test": 27
+      "with_pending_test": 28
      },
      "SNAP": {
       "with_admitted_test": 2,
-      "with_pending_test": 5
+      "with_pending_test": 6
      },
      "SORT": {
       "with_pending_test": 7
@@ -754,34 +760,37 @@
       "with_pending_test": 8
      },
      "TABLE": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 1,
-      "with_pending_test": 13
+      "with_pending_test": 14
      },
      "TYPE": {
-      "with_pending_test": 8
+      "with_pending_test": 7
      },
      "UPDATE": {
       "with_pending_test": 7
      },
      "VIEW": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 1,
       "with_pending_test": 6
      },
      "WRITE": {
-      "with_pending_test": 27
+      "blocked_or_no_test_only": 1,
+      "with_pending_test": 25
      }
     },
     "operations": 271,
     "with_admitted_test": 18,
-    "with_pending_test": 253
+    "with_pending_test": 247
    },
    "by_pattern": {
-    "data_evolution": 63,
-    "format_evolution": 90,
+    "data_evolution": 36,
+    "format_evolution": 72,
     "historical_state": 27,
-    "maintenance": 360,
-    "partition_evolution": 81,
-    "schema_evolution": 63
+    "maintenance": 270,
+    "partition_evolution": 45,
+    "schema_evolution": 27
    },
    "by_release_configuration": {
     "main/main": 282,
@@ -795,51 +804,54 @@
    "by_status": {
     "ADMITTED": 378,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 54,
-    "BLOCKED": 28,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1502,
+    "BLOCKED": 116,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1414,
     "NO_TEST": 576
    },
    "total": 2538
   },
   "experimental_main_v4": {
    "by_operation": {
-    "blocked_or_no_test_only": 0,
+    "blocked_or_no_test_only": 7,
     "by_batch": {
      "A": {
+      "blocked_or_no_test_only": 3,
       "with_admitted_test": 8,
-      "with_pending_test": 87
+      "with_pending_test": 83
      },
      "B": {
-      "with_admitted_test": 3,
-      "with_pending_test": 57
+      "blocked_or_no_test_only": 1,
+      "with_admitted_test": 1,
+      "with_pending_test": 52
      },
      "C": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 2,
-      "with_pending_test": 12
+      "with_pending_test": 16
      },
      "D": {
       "with_admitted_test": 7,
-      "with_pending_test": 22
+      "with_pending_test": 21
      },
      "E": {
+      "blocked_or_no_test_only": 2,
       "with_admitted_test": 3,
-      "with_pending_test": 17
+      "with_pending_test": 16
      }
     },
     "by_family": {
      "CAT": {
-      "with_pending_test": 5
+      "with_pending_test": 2
      },
      "CDC": {
       "with_admitted_test": 1,
-      "with_pending_test": 4
+      "with_pending_test": 3
      },
      "DELETE": {
       "with_admitted_test": 1,
       "with_pending_test": 12
      },
      "FORMAT": {
-      "with_admitted_test": 1,
       "with_pending_test": 11
      },
      "MAINT": {
@@ -847,32 +859,34 @@
       "with_pending_test": 18
      },
      "MERGE": {
+      "blocked_or_no_test_only": 2,
       "with_admitted_test": 3,
-      "with_pending_test": 15
+      "with_pending_test": 13
      },
      "META": {
-      "with_pending_test": 2
+      "blocked_or_no_test_only": 1,
+      "with_pending_test": 1
      },
      "MIG": {
-      "with_pending_test": 5
+      "blocked_or_no_test_only": 2,
+      "with_pending_test": 4
      },
      "NS": {
-      "with_pending_test": 6
+      "with_pending_test": 7
      },
      "PART": {
-      "with_admitted_test": 1,
-      "with_pending_test": 11
+      "with_pending_test": 10
      },
      "READ": {
       "with_admitted_test": 1,
-      "with_pending_test": 17
+      "with_pending_test": 14
      },
      "REF": {
-      "with_pending_test": 6
+      "with_pending_test": 11
      },
      "SCHEMA": {
       "with_admitted_test": 1,
-      "with_pending_test": 24
+      "with_pending_test": 19
      },
      "SNAP": {
       "with_admitted_test": 2,
@@ -883,38 +897,40 @@
      },
      "STREAM": {
       "with_admitted_test": 2,
-      "with_pending_test": 3
+      "with_pending_test": 6
      },
      "TABLE": {
       "with_admitted_test": 2,
-      "with_pending_test": 7
+      "with_pending_test": 9
      },
      "TYPE": {
-      "with_pending_test": 4
+      "blocked_or_no_test_only": 1,
+      "with_pending_test": 5
      },
      "UPDATE": {
-      "with_pending_test": 7
+      "with_pending_test": 6
      },
      "VIEW": {
       "with_admitted_test": 1,
       "with_pending_test": 4
      },
      "WRITE": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 1,
-      "with_pending_test": 23
+      "with_pending_test": 22
      }
     },
-    "operations": 218,
-    "with_admitted_test": 23,
-    "with_pending_test": 195
+    "operations": 216,
+    "with_admitted_test": 21,
+    "with_pending_test": 188
    },
    "by_pattern": {
-    "data_evolution": 27,
-    "format_evolution": 27,
+    "data_evolution": 9,
+    "format_evolution": 18,
     "historical_state": 9,
-    "maintenance": 144,
-    "partition_evolution": 27,
-    "schema_evolution": 27
+    "maintenance": 99,
+    "partition_evolution": 9,
+    "schema_evolution": 9
    },
    "by_release_configuration": {
     "main/main": 94,
@@ -926,87 +942,92 @@
     "search": 450
    },
    "by_status": {
-    "ADMITTED": 142,
+    "ADMITTED": 141,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 11,
-    "BLOCKED": 6,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 489,
+    "BLOCKED": 29,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 467,
     "NO_TEST": 198
    },
    "total": 846
   },
   "experimental_v4": {
    "by_operation": {
-    "blocked_or_no_test_only": 0,
+    "blocked_or_no_test_only": 7,
     "by_batch": {
      "A": {
-      "with_admitted_test": 10,
-      "with_pending_test": 85
+      "blocked_or_no_test_only": 3,
+      "with_admitted_test": 9,
+      "with_pending_test": 82
      },
      "B": {
-      "with_admitted_test": 9,
+      "blocked_or_no_test_only": 1,
+      "with_admitted_test": 2,
       "with_pending_test": 51
      },
      "C": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 2,
-      "with_pending_test": 12
+      "with_pending_test": 16
      },
      "D": {
       "with_admitted_test": 7,
-      "with_pending_test": 22
+      "with_pending_test": 21
      },
      "E": {
+      "blocked_or_no_test_only": 2,
       "with_admitted_test": 3,
-      "with_pending_test": 17
+      "with_pending_test": 16
      }
     },
     "by_family": {
      "CAT": {
-      "with_pending_test": 5
+      "with_pending_test": 2
      },
      "CDC": {
       "with_admitted_test": 1,
-      "with_pending_test": 4
+      "with_pending_test": 3
      },
      "DELETE": {
       "with_admitted_test": 1,
       "with_pending_test": 12
      },
      "FORMAT": {
-      "with_admitted_test": 3,
-      "with_pending_test": 9
+      "with_pending_test": 11
      },
      "MAINT": {
       "with_admitted_test": 6,
       "with_pending_test": 18
      },
      "MERGE": {
+      "blocked_or_no_test_only": 2,
       "with_admitted_test": 4,
-      "with_pending_test": 14
+      "with_pending_test": 12
      },
      "META": {
-      "with_pending_test": 2
+      "blocked_or_no_test_only": 1,
+      "with_pending_test": 1
      },
      "MIG": {
-      "with_pending_test": 5
+      "blocked_or_no_test_only": 2,
+      "with_pending_test": 4
      },
      "NS": {
-      "with_admitted_test": 1,
-      "with_pending_test": 5
+      "with_pending_test": 7
      },
      "PART": {
-      "with_admitted_test": 5,
-      "with_pending_test": 7
+      "with_admitted_test": 1,
+      "with_pending_test": 9
      },
      "READ": {
       "with_admitted_test": 1,
-      "with_pending_test": 17
+      "with_pending_test": 14
      },
      "REF": {
-      "with_pending_test": 6
+      "with_pending_test": 11
      },
      "SCHEMA": {
       "with_admitted_test": 1,
-      "with_pending_test": 24
+      "with_pending_test": 19
      },
      "SNAP": {
       "with_admitted_test": 2,
@@ -1017,38 +1038,40 @@
      },
      "STREAM": {
       "with_admitted_test": 2,
-      "with_pending_test": 3
+      "with_pending_test": 6
      },
      "TABLE": {
       "with_admitted_test": 2,
-      "with_pending_test": 7
+      "with_pending_test": 9
      },
      "TYPE": {
-      "with_pending_test": 4
+      "blocked_or_no_test_only": 1,
+      "with_pending_test": 5
      },
      "UPDATE": {
-      "with_pending_test": 7
+      "with_pending_test": 6
      },
      "VIEW": {
       "with_admitted_test": 1,
       "with_pending_test": 4
      },
      "WRITE": {
+      "blocked_or_no_test_only": 1,
       "with_admitted_test": 1,
-      "with_pending_test": 23
+      "with_pending_test": 22
      }
     },
-    "operations": 218,
-    "with_admitted_test": 31,
-    "with_pending_test": 187
+    "operations": 216,
+    "with_admitted_test": 23,
+    "with_pending_test": 186
    },
    "by_pattern": {
-    "data_evolution": 48,
-    "format_evolution": 48,
+    "data_evolution": 16,
+    "format_evolution": 32,
     "historical_state": 16,
-    "maintenance": 256,
-    "partition_evolution": 48,
-    "schema_evolution": 48
+    "maintenance": 176,
+    "partition_evolution": 16,
+    "schema_evolution": 16
    },
    "by_release_configuration": {
     "stable/stable": 1504
@@ -1058,10 +1081,10 @@
     "search": 800
    },
    "by_status": {
-    "ADMITTED": 258,
+    "ADMITTED": 256,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 18,
-    "BLOCKED": 4,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 872,
+    "BLOCKED": 56,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 822,
     "NO_TEST": 352
    },
    "total": 1504

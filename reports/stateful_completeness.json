@@ -1,38 +1,39 @@
 {
   "by_category": {
     "implementation_gap": 900,
-    "inapplicable": 415,
+    "inapplicable": 390,
     "other_lane": 800,
-    "specified_blocked": 6,
-    "specified_executable": 1662,
-    "specified_pending": 5517,
+    "specified_blocked": 385,
+    "specified_executable": 1651,
+    "specified_pending": 5174,
     "technically_blocked": 100
   },
   "by_lane": {
     "adopted": {
       "implementation_gap": 432,
-      "inapplicable": 188,
+      "inapplicable": 172,
       "other_lane": 384,
-      "specified_blocked": 5,
-      "specified_executable": 801,
-      "specified_pending": 2654,
+      "specified_blocked": 212,
+      "specified_executable": 793,
+      "specified_pending": 2471,
       "technically_blocked": 48
     },
     "experimental_main": {
       "implementation_gap": 324,
-      "inapplicable": 159,
+      "inapplicable": 150,
       "other_lane": 288,
-      "specified_blocked": 1,
-      "specified_executable": 585,
-      "specified_pending": 1991,
+      "specified_blocked": 121,
+      "specified_executable": 584,
+      "specified_pending": 1881,
       "technically_blocked": 36
     },
     "experimental_v4": {
       "implementation_gap": 144,
       "inapplicable": 68,
       "other_lane": 128,
-      "specified_executable": 276,
-      "specified_pending": 872,
+      "specified_blocked": 52,
+      "specified_executable": 274,
+      "specified_pending": 822,
       "technically_blocked": 16
     }
   },
@@ -61,7 +62,7 @@
       "problem": "curated not compiled: MODEL_CONTRACT"
     }
   ],
-  "materializable_tests": 7185,
+  "materializable_tests": 7210,
   "no_test": {
     "implementation_gap": [
       {
@@ -169,156 +170,6 @@
         "interactions": [
           "INT.checkpoint_client"
         ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.1 server=1.10.1 format=V1",
-        "interactions": [
-          "ST.41c0c48135716ff0741e"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.1 server=1.10.2 format=V1",
-        "interactions": [
-          "ST.3a3972eee13ed03a00f4"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.1 server=1.11.0 format=V1",
-        "interactions": [
-          "ST.9833c7dfa5450dff3d8d"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.1 server=1.12.0 format=V1",
-        "interactions": [
-          "ST.2f20f77f91bce046b7d2"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.1 server=main-3c9c63e64aea format=V1",
-        "interactions": [
-          "ST.84a16ae4ed45acf070c4"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.2 server=1.10.1 format=V1",
-        "interactions": [
-          "ST.dc04101ab5db9964f4f2"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.2 server=1.10.2 format=V1",
-        "interactions": [
-          "ST.fa4408f8bf37f9873168"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.2 server=1.11.0 format=V1",
-        "interactions": [
-          "ST.4d23352f643f274b6098"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.2 server=1.12.0 format=V1",
-        "interactions": [
-          "ST.45ef3560085a67c37eb5"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.10.2 server=main-3c9c63e64aea format=V1",
-        "interactions": [
-          "ST.a60b496777313de59bb1"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.11.0 server=1.10.1 format=V1",
-        "interactions": [
-          "ST.6524fd39058f2d3248a3"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.11.0 server=1.10.2 format=V1",
-        "interactions": [
-          "ST.3b8681bbb0f46ecfa603"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.11.0 server=1.11.0 format=V1",
-        "interactions": [
-          "ST.39ef371f2ac67fa6673a"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.11.0 server=1.12.0 format=V1",
-        "interactions": [
-          "ST.4b1fc6891d66e77f11bb"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.11.0 server=main-3c9c63e64aea format=V1",
-        "interactions": [
-          "ST.cd36c182154da7d38cdb"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.12.0 server=1.10.1 format=V1",
-        "interactions": [
-          "ST.6043727ceafc210e4079"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.12.0 server=1.10.2 format=V1",
-        "interactions": [
-          "ST.2150b37f004bc96c6ed9"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.12.0 server=1.11.0 format=V1",
-        "interactions": [
-          "ST.0f7967a10e86eccd6c18"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=1.12.0 server=main-3c9c63e64aea format=V1",
-        "interactions": [
-          "ST.8e9daaede9cbb1003159"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=main-3c9c63e64aea server=1.10.1 format=V1",
-        "interactions": [
-          "ST.c566c46318d170952b4e"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=main-3c9c63e64aea server=1.10.2 format=V1",
-        "interactions": [
-          "ST.33ac8bcaeb7d3b77d40b"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=main-3c9c63e64aea server=1.11.0 format=V1",
-        "interactions": [
-          "ST.491941fbdc18a5e6700d"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=main-3c9c63e64aea server=1.12.0 format=V1",
-        "interactions": [
-          "ST.213c5890fcd8e4e2fe18"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for MAINT.rewrite_binpack at client=main-3c9c63e64aea server=main-3c9c63e64aea format=V1",
-        "interactions": [
-          "ST.daadc2fdbe0bed2ac346"
-        ]
-      },
-      {
-        "blocker": "step NOT_APPLICABLE for the pair: step 3: the last commit was a rewrite: nothing small left to compact",
-        "interactions": [
-          "ST.c00012035361f6357829"
-        ]
       }
     ],
     "other_lane": [
@@ -363,10 +214,12 @@
   },
   "obligations": 9400,
   "record": "reports/stateful_completeness.json",
-  "runtime_computed_sql": {},
-  "specified_blocked_by_status": {
-    "BLOCKED": 6
+  "runtime_computed_sql": {
+    "SNAP.rollback_time": 50
   },
-  "steps_in_tests": 33610,
-  "suite_sha256": "80bd0a64739da44bf55793dd7c2cf459bf279ba12f3e5797064abd55bad5d671"
+  "specified_blocked_by_status": {
+    "BLOCKED": 385
+  },
+  "steps_in_tests": 33635,
+  "suite_sha256": "0f50234fac9effe74ca512d9315f372e11b0ebce7ce8cfaabb0055849eff9471"
 }
