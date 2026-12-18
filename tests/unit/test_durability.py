@@ -284,3 +284,11 @@ class TestAbsentTable:
         after = self._gone()
         after.errors = after.errors + ["catalog REST: unreachable"]
         assert "capture.no_errors" in compare(self._gone(), after)["failed_checks"]
+
+    def test_the_absence_is_recorded_for_the_transition_gate(self):
+        """execute.py drops the table's 404 from the capture errors only when this
+        check passed (RL-0139, the transition gate)."""
+        checks = compare(self._gone(), self._gone())["checks"]
+        assert any(c["check"] == "table.absent_before_and_after" and c["passed"] for c in checks)
+        assert not any(c["check"] == "table.absent_before_and_after"
+                       for c in compare(_observation(), self._gone())["checks"])

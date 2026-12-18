@@ -325,6 +325,13 @@ def execute_plan(
             runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
             capture_errors = list(getattr(captured_before, "errors", None) or []) + list(
                 getattr(after, "errors", None) or [])
+            if any(c.get("check") == "table.absent_before_and_after" and c.get("passed")
+                   for c in durability.get("checks") or []):
+                # RL-0139: the table is absent on both sides (dropped or purged before
+                # the transition); its 404 is that consistent absence, not a failure to
+                # observe. Any other capture error still makes the observation unmade.
+                capture_errors = [e for e in capture_errors if not (
+                    str(e).startswith("table load:") and "HTTP 404" in str(e))]
             # RL-0090: a pin that did not take effect (or a lane that lost its retained
             # application) is a harness/stack failure; only lost or altered table state
             # across a verified replacement is a correctness failure.
