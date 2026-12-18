@@ -1616,3 +1616,19 @@ capability-record; P04 pooled-session validation and P11 differential.
 - Stage 2: 358 admitted Stateful/Dynamic picks (T1 734/734 coverable, T2 1,146/1,734);
   started 03:13 on 2 workers, pooled with 1 app per worker (A-45-16). Rerun-2 (4 cases)
   runs first on worker 1.
+- Stage 2 stopped at 71 for RL-0135/RL-0136 and continued as `p45-b1000-stage2b` on
+  fixed code with 3 workers (A-45-19). More defects came out of it, each reproduced,
+  fixed, tested and verified live: RL-0138, RL-0139, RL-0140, RL-0141. RL-0137 and
+  RL-0142 are recorded open for review. Reruns 3 and 4 used fixed code.
+- **1,000 tier closed 07:46:** 925 attempts spent; 887 cases with a valid verdict:
+
+  | Suite | Valid verdicts | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | Other |
+  |---|---|---|---|---|
+  | Atomic | 527 | 451 | 23 | 39 BCU, 13 BF, 1 FAIL_CORRECTNESS (RL-0124) |
+  | Stateful | 38 | 28 | 3 | 4 BCU, 2 BF, 1 FAIL_COMPATIBILITY (RL-0137) |
+  | Dynamic | 322 | 166 | 75 | 29 BCU, 38 BF, 7 FAIL_COMPATIBILITY (RL-0137), 7 INCONCLUSIVE_INFRA (RL-0142) |
+
+  BCU is BLOCKED_CAPABILITY_UNKNOWN; BF is BLOCKED_FIXTURE.
+- **3,000 continuation started 07:49** (`bench plan-continue`): 1,625 new within the
+  cap, 1,061 new stage-1 atomic probes on 3 workers. Report for the user:
+  `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
