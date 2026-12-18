@@ -247,7 +247,8 @@ def build(frozen: B.FrozenSuite) -> Universe:
 
 def select(U: Universe, budget: int, *, measured: frozenset = frozenset(),
            covered: frozenset = frozenset(), suites: set | None = None,
-           cap: int | None = None, admitted_only: bool = False) -> dict:
+           cap: int | None = None, admitted_only: bool = False,
+           exclude: frozenset = frozenset()) -> dict:
     """Greedy budgeted cover. ``measured``: prerequisite cells already run (cost 0);
     ``covered``: goals already achieved; ``suites``: restrict candidates; ``cap``:
     an explicit count cap (stage 2: what stage 1 left); ``admitted_only``: only tests
@@ -255,7 +256,7 @@ def select(U: Universe, budget: int, *, measured: frozenset = frozenset(),
     reserve = int(round(budget * (RESERVE_INVESTIGATION + RESERVE_REPLACEMENT)))
     cap = budget - reserve if cap is None else cap
     items = [it for it in U.items if (suites is None or it[2][3] in suites)
-             and (not admitted_only or not it[1])]
+             and (not admitted_only or not it[1]) and it[2][1] not in exclude]
     measured, covered = set(measured), set(covered)
     chosen: list[dict] = []
     used = 0
@@ -367,19 +368,29 @@ def bench_cases(frozen: B.FrozenSuite, chosen: list[dict]) -> list[dict]:
     return out
 
 
-def stage2(frozen: B.FrozenSuite, stage1_cells: set, stage1_executed: int, budget: int) -> dict:
+def stage2(frozen: B.FrozenSuite, stage1_cells: set, stage1_executed: int, budget: int,
+           executed_candidates: set | frozenset = frozenset(), *,
+           universe: Universe | None = None) -> dict:
     """Re-select Stateful/Dynamic from tests admitted after stage 1 was recorded. The cap
     is what the budget leaves after stage 1 and the failure-investigation reserve (the
-    replacement reserve is spent here); goals stage 1's atomic cases covered count."""
-    U = build(frozen)
+    replacement reserve is spent here); goals stage 1's atomic cases covered count.
+
+    ``executed_candidates``: Stateful/Dynamic candidates already executed in an earlier
+    tier (Phase 4.5: 1,000 -> 3,000). Their goals count as covered and they are never
+    picked again, so raising the budget never repeats work."""
+    U = universe or build(frozen)
     covered = set()
     for cell in stage1_cells:
         if cell in U.atomic_of_cell:
             covered |= U.atomic_of_cell[cell][1]
+    for goals, _cells, meta in U.items:
+        if meta[1] in executed_candidates:
+            covered |= goals
     investigation = int(round(budget * RESERVE_INVESTIGATION))
     cap = budget - stage1_executed - investigation
     sel = select(U, budget, measured=frozenset(stage1_cells), covered=frozenset(covered),
-                 suites={"stateful", "dynamic"}, cap=cap, admitted_only=True)
+                 suites={"stateful", "dynamic"}, cap=cap, admitted_only=True,
+                 exclude=frozenset(executed_candidates))
     sel["stage1_executed"] = stage1_executed
     sel["investigation_reserve"] = investigation
     return sel

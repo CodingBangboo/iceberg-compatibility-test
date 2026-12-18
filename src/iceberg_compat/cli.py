@@ -1725,10 +1725,19 @@ def cmd_bench(args: argparse.Namespace) -> int:
             terminal |= {r["case_id"] for r in store.terminal_records()}
             executed += len(store.attempts())
             store.close()
-        s1 = json.loads((PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json").read_text())
-        cells = {(c["operation_id"], c["client"], c["server"], c["initial_format"])
-                 for c in s1["cases"] if c["case_id"] in terminal}
-        plan = BS.stage2(frozen, cells, executed, args.budget)
+        # Every executed atomic cell is measured and every executed Stateful/Dynamic
+        # candidate is covered and never re-picked, whichever tier ran it (1,000 -> 3,000).
+        cells, candidates = set(), set()
+        for r in B._jsonl(frozen.atomic):
+            if r.get("case_id") in terminal:
+                cells.add((r["operation_id"], r["client"], r["server"], r["initial_format"]))
+        for r in B._jsonl(frozen.stateful):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        for r in B.iter_dynamic(frozen.dynamic_dir):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        plan = BS.stage2(frozen, cells, executed, args.budget, candidates)
         picks = [c for c in plan["chosen"] if c["role"] == "pick"]
         cases = BS.bench_cases_multi(frozen, picks)
         inputs = B.fingerprints(frozen)

@@ -149,3 +149,19 @@ def test_raising_the_budget_never_repeats_executed_work(frozen):
     again = {c["candidate_id"] for c in more["chosen"]}
     assert not (again & done), "an executed test or probe is never selected twice"
     assert not ({tuple(c["cell"]) for c in more["chosen"] if c["suite"] == "atomic"} & cells)
+
+
+def test_stage2_never_repicks_an_executed_candidate():
+    """Phase 4.5: raising the budget (1,000 -> 3,000) must not repeat Stateful/Dynamic
+    tests an earlier tier executed; their goals count as covered."""
+    from iceberg_compat.planner import budget_selection as BS
+
+    U = BS.Universe()
+    g1, g2 = U.g(2, "a"), U.g(2, "b")
+    U.items = [({g1, g2}, frozenset(), (1.0, "ST.done", "CASE.ST.done.x", "stateful", 2)),
+               ({g1, g2}, frozenset(), (1.0, "ST.other", "CASE.ST.other.x", "stateful", 2))]
+    picked = BS.stage2(None, set(), 0, 1000, {"ST.done"}, universe=U)
+    ids = [c.get("candidate_id") for c in picked["chosen"]]
+    assert "ST.done" not in ids
+    # its goals already count: the other candidate adds nothing new, so nothing is picked
+    assert ids == []
