@@ -446,3 +446,95 @@ def test_gate9_cases_in_a_cell_use_the_cell_format():
     harness.table_format = 4
     harness.fixture("t")
     assert any("'format-version'='4'" in s for s in issued)
+
+
+# ----------------------------------------------------------------------------------
+# RL-0100: an S3 error body read as an empty listing
+# ----------------------------------------------------------------------------------
+
+def test_object_listing_refuses_an_s3_error_body(monkeypatch):
+    import subprocess as sp
+
+    from iceberg_compat.oracles import storage
+
+    error = ('<?xml version="1.0"?><Error><Code>SlowDown</Code><Message>Please reduce '
+             'your request rate</Message></Error>')
+    seen = {}
+
+    def run(cmd, **kw):
+        seen["cmd"] = cmd
+        return sp.CompletedProcess(cmd, 0, error, "")
+    monkeypatch.setattr(storage.subprocess, "run", run)
+    with pytest.raises(storage.StorageError):
+        storage.list_objects("c", "warehouse", "wg/t/", access_key="a", secret_key="b")
+    assert "--fail" in seen["cmd"]
+
+
+def test_maint_listing_refuses_an_s3_error_body(monkeypatch):
+    import subprocess as sp
+
+    from iceberg_compat.adapters.families import _maint_physical as mp
+    from iceberg_compat.oracles import storage
+
+    monkeypatch.setattr(mp.subprocess, "run", lambda cmd, **kw: sp.CompletedProcess(
+        cmd, 0, b"<Error><Code>AccessDenied</Code></Error>", b""))
+    with pytest.raises(storage.StorageError):
+        mp.list_with_mtime(StackContext(project="p"), "wg/t/")
+
+
+# ----------------------------------------------------------------------------------
+# RL-0101: per-statement reconciliation (S8-F7) and metadata-only commits
+# ----------------------------------------------------------------------------------
+
+from iceberg_compat.runner import reconciliation as _rec  # noqa: E402
+
+_S8F7 = ["CREATE TABLE wg.t (id INT) USING iceberg PARTITIONED BY (p)",
+         "INSERT INTO wg.t VALUES (1, 'a', -1, 'x')"]
+_S8F7_STDERR = ("26/12/17 ERROR SparkSQLDriver: Failed in [INSERT INTO wg.t VALUES (1, "
+                "'a', -1, 'x')]\norg.apache.iceberg.exceptions.CommitStateUnknownException: "
+                "Service failed: 500")
+
+
+def _obs(pointer=None, snaps=(), objects=()):
+    return {"catalog_db_pointer": pointer, "rest_pointer": pointer,
+            "table_exists": pointer is not None, "snapshot_ids": list(snaps),
+            "objects": list(objects), "errors": []}
+
+
+def test_s8_f7_two_commit_step_reconciles_the_failing_insert_as_aborted():
+    # The recorded S8-F7 evidence: no table before; after, metadata 00000 and no snapshot.
+    index = _rec.failing_statement_index(_S8F7, _S8F7_STDERR)
+    assert index == 1
+    out = _rec.reconcile(_obs(), _obs("m0.json", (), ("wg/t/data/x.parquet",)),
+                         statements=_S8F7, failing_index=index)
+    assert out["outcome"] == _rec.ABORTED
+    assert out["statement_level"]["earlier_statements_moved_pointer"] is True
+
+
+def test_failing_insert_after_an_insert_committed_is_counted_per_statement():
+    statements = ["INSERT INTO wg.t VALUES (1)", "INSERT INTO wg.t VALUES (2)"]
+    stderr = "Failed in [INSERT INTO wg.t VALUES (2)]"
+    idx = _rec.failing_statement_index(statements, stderr)
+    assert idx == 1
+    one = _rec.reconcile(_obs("m1", (1,)), _obs("m2", (1, 2)), statements=statements,
+                         failing_index=idx)
+    two = _rec.reconcile(_obs("m1", (1,)), _obs("m3", (1, 2, 3)), statements=statements,
+                         failing_index=idx)
+    assert one["outcome"] == _rec.ABORTED and two["outcome"] == _rec.COMMITTED
+
+
+def test_unseparable_earlier_commits_stay_unknown():
+    statements = ["DELETE FROM wg.t WHERE id = 1", "INSERT INTO wg.t VALUES (2)"]
+    out = _rec.reconcile(_obs("m1", (1,)), _obs("m2", (1, 2)), statements=statements,
+                         failing_index=1)
+    assert out["outcome"] == _rec.UNKNOWN
+
+
+def test_reconcile_is_pure_so_it_can_never_retry_or_delete(monkeypatch):
+    """Instruction 5: unknown commits are reconciled from evidence, never by retrying
+    or deleting. reconcile() decides from captured observations alone."""
+    def boom(*a, **k):
+        raise AssertionError("reconcile must not run anything")
+    monkeypatch.setattr(_rec.subprocess, "run", boom, raising=False)
+    out = _rec.reconcile(_obs(), _obs("m0.json"), statements=_S8F7, failing_index=1)
+    assert out["outcome"] == _rec.ABORTED

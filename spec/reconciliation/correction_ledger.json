@@ -2276,6 +2276,46 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0099)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0100",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor C-07"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/oracles/storage.py",
+        "src/iceberg_compat/adapters/families/_maint_physical.py"
+      ],
+      "prior_claim": "Object listings are complete ('a short listing would silently weaken every reachability assertion').",
+      "current_evidence_or_decision": "STATIC, reproduced (auditor C): curl -sS exits 0 on HTTP 403/404/503, and an S3 <Error> body has no <Key>, so list_objects returned [] and list_with_mtime {} without error. Reconciliation's removed-objects check, transition durability's no_objects_lost, data-plane object diffs and MAINT removed-file checks then passed without evidence (e.g. a MinIO 503 SlowDown under load).",
+      "resolution": "Fixed: GETs use curl --fail (a non-2xx answer raises StorageError) and a listing that is not a ListBucketResult raises; the existing callers turn StorageError into an unreadable source (UNKNOWN / INCONCLUSIVE).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0100)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0101",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "S8-F7",
+        "auditors F-04, F-05, F-06, C-12",
+        "run-s8-atomic-s1120-c CASE.AT.db48e139f364f8e72f32"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/reconciliation.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "reconcile() decides one commit per step: COMMITTED needs a moved pointer AND a new snapshot; anything else is UNKNOWN.",
+      "current_evidence_or_decision": "MEASURED (S8-F7): PART.create_identity at V4 (main client, 1.12.0 server) runs CREATE then INSERT; the INSERT failed with CommitStateUnknownException after a non-JSON 500; the CREATE had committed metadata-only (pointer None -> 00000, no snapshot) so reconciliation said UNKNOWN and the step stayed INCONCLUSIVE_COMMIT, hiding that the INSERT did not commit and that a 500 answered a bad request (REST.BAD_REQUEST_IS_400). Also (auditor F-04) a single-statement metadata-only commit after a rejection was UNKNOWN (INCONCLUSIVE_COMMIT) instead of a forbidden mutation; (F-06) an unreadable no-mutation row read-back counted as 'no mutation'; (C-12) a REST load error on a table the database holds was ignored.",
+      "resolution": "Decision: per-statement reconciliation IS needed. Implemented read-only: the failing statement comes from spark-sql's 'Failed in [...]' line; each earlier INSERT ... VALUES accounts for exactly one snapshot, DDL for none; the failing data write is COMMITTED iff exactly one more snapshot exists, ABORTED iff none, else UNKNOWN. A single statement that moves the pointer without a snapshot is a metadata-only COMMITTED. A REST load error on a table the database holds is UNKNOWN. An unreadable no-mutation read-back leaves 'no mutation' unestablished. Nothing is retried or deleted (reconcile is pure). S8-F7 now reconciles ABORTED for the INSERT; its grading then reaches the REST.BAD_REQUEST_IS_400 contract check (FAIL_COMPATIBILITY in the experimental lane, consistent with S8-F1).",
+      "affected_artifacts": [
+        "v4/V4-R05-experimental-ledger.json (S8-F7 re-graded when rerun)"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0101), tests/unit/test_v4_verdicts.py::test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

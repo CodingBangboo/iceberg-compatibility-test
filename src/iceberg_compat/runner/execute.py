@@ -623,7 +623,10 @@ def execute_plan(
                 kind=request_evidence["kind"] + "; server HTTP response in the client error",
             )
         after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
-        reconciled = reconciliation.reconcile(before, after)
+        reconciled = reconciliation.reconcile(
+            before, after, statements=list(statements),
+            failing_index=reconciliation.failing_statement_index(
+                list(statements), (run.stderr or "") + "\n" + (run.stdout or "")))
         after_rows = None
         rows_comparison = None
         rows_changed: bool | None = None
@@ -643,6 +646,12 @@ def execute_plan(
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
+        if (baseline.table.exists and rows_changed is None
+                and mutation.get("mutated") is False):
+            # RL-0101 (F-06): the rows a safe rejection must leave could not be read,
+            # so "no mutation" is not established.
+            mutation = dict(mutation, mutated=None,
+                            rows_unreadable="the no-mutation row read-back failed")
         # Optional adapter hook (Phase 4 Batch E, RL-E-001), the rejection-side twin of
         # verify_runtime: the check above covers the base table, but an operation whose
         # target is something else (a view, an import target, a stream source) adds its

@@ -258,13 +258,21 @@ def test_reconcile_moved_pointer_with_new_snapshot_is_committed():
 @pytest.mark.parametrize("after", [
     _state(errors=["catalog database unreadable"]),
     _state(rest_pointer="other.json"),
-    _state(pointer="m2.json", snaps=(1,)),          # moved, no new snapshot
     _state(pointer="m2.json", snaps=(2,)),          # history lost
+    _state(rest_pointer=None, rest_error="503"),    # C-12: REST cannot confirm
 ])
 def test_reconcile_never_guesses(after):
     out = v4_slice.reconcile(_state(), after)
     assert out["outcome"] == v.UNKNOWN
     assert v4_slice.mutation_from(out)["mutated"] is None
+
+
+def test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit():
+    """RL-0101 (auditor F-04): before Step 9 this was UNKNOWN, so a rejected DDL that
+    changed the table anyway graded INCONCLUSIVE_COMMIT, not FAIL_UNSAFE_REJECTION."""
+    out = v4_slice.reconcile(_state(), _state(pointer="m2.json", snaps=(1,)))
+    assert out["outcome"] == v.COMMITTED and out["commit_kind"] == "metadata"
+    assert v4_slice.mutation_from(out)["mutated"] is True
 
 
 def test_removed_preexisting_object_is_a_forbidden_mutation():
