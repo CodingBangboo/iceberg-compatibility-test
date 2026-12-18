@@ -590,8 +590,8 @@ def test_orphan_put_sends_a_content_length(monkeypatch):
     orphan fixture never planted and MAINT.orphan_delete was BLOCKED_FIXTURE."""
     seen = {}
 
-    def fake(ctx, *args, binary=False, stdin=None):
-        seen["args"], seen["stdin"] = args, stdin
+    def fake(ctx, *args, binary=False, stdin=None, fail=True):
+        seen["args"], seen["stdin"], seen["fail"] = args, stdin, fail
         return "200"
 
     monkeypatch.setattr(mp, "_curl", fake)

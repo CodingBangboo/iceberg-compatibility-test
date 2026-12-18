@@ -122,6 +122,12 @@ def _build_pools(ctx: Context, formats: tuple[int, ...]) -> None:
         ctx.measurement[f"pool_V{fmt}_s"] = round(time.perf_counter() - t0, 1)
     ctx.measurement["generation_s"] = round(time.perf_counter() - started, 1)
     ctx.measurement["hard_timeout_hit"] = deadline.hit_at is not None
+    if deadline.hit_at is not None:
+        # RL-0107 (auditor D-08): a wall-clock stop truncates the search, so the
+        # suite would depend on machine load. Refuse it rather than emit it.
+        raise RuntimeError(
+            f"stateful generation hit its hard timeout ({ctx.policy.hard_timeout_s}s): "
+            "the suite would be truncated by machine load; rerun on an idle machine")
 
 
 def lane_of(pair_kind: str, fmt: int) -> str:

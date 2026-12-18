@@ -117,6 +117,9 @@ def run_sql(
     """
     if _POOL is not None and not extra_conf:
         return _POOL.run(container, statements, jars, timeout)
+    import uuid as _uuid
+
+    marker = f"icompat-{_uuid.uuid4().hex[:12]}"
     command = [
         "/opt/spark/bin/spark-sql",
         "--master",
@@ -124,16 +127,28 @@ def run_sql(
         "--jars",
         jars,
         *catalog_conf(),
+        # RL-0107 (auditor B-07): a unique name so a timed-out client can be found.
+        "--conf", f"spark.app.name={marker}",
         *(extra_conf or []),
         "-e",
         statements,
     ]
-    completed = subprocess.run(
-        ["docker", "exec", container, *command],
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-    )
+    try:
+        completed = subprocess.run(
+            ["docker", "exec", container, *command],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        # Only the docker exec client was killed; the in-container JVM may still be
+        # running and could commit later, while the next case rebuilds the table.
+        subprocess.run(["docker", "exec", container, "pkill", "-9", "-f", marker],
+                       capture_output=True, timeout=60)
+        left = subprocess.run(["docker", "exec", container, "pgrep", "-f", marker],
+                              capture_output=True, text=True, timeout=60)
+        exc.in_container_process_killed = left.returncode != 0  # type: ignore[attr-defined]
+        raise
     return SqlResult(
         returncode=completed.returncode,
         stdout=completed.stdout,

@@ -162,4 +162,8 @@ def test_successor_limits_are_declared_where_the_model_stops():
     limited = {op for op, a in ADAPTERS.items() if a.successor_limitation(root, {})}
     assert limited == {"TABLE.rename", "TABLE.rename_cross_namespace", "TABLE.location",
                        "TABLE.rtas", "TABLE.create_or_replace_existing",
-                       "WRITE.df_replace", "WRITE.df_create_or_replace"}
+                       "WRITE.df_replace", "WRITE.df_create_or_replace",
+                       # Step 9, RL-0097: a branch write moves a ref the model does
+                       # not track (BRANCH_HEAD_UNTRACKED).
+                       "WRITE.branch_insert", "WRITE.branch_df", "WRITE.branch_wap",
+                       "DELETE.branch", "MERGE.branch", "UPDATE.branch"}

@@ -190,13 +190,21 @@ def _coverage_pool(
         except _roots.RecipeError as exc:
             ledger.notes.append(f"search root {root_fixture} at V{table_format}: {exc}")
             continue
+        # RL-0096: a root without a table is NOT format-independent: the create step
+        # binds the format, and it must bind this history's format. Such a root is
+        # searched per format with creates constrained to it (no cross-format memo).
+        search_policy = policy
         key = (root_fixture, root)
+        if not root.table.exists:
+            from dataclasses import replace as _replace_policy
+            search_policy = _replace_policy(policy, create_format=table_format)
+            key = (root_fixture, root, table_format)
         if memo is not None and key in memo:
             kept, stats, goals = memo[key]
             reused = True
         else:
             kept, stats, goals = coverage_search.search(
-                root, registry, policy, root_fixture=root_fixture,
+                root, registry, search_policy, root_fixture=root_fixture,
                 max_histories=max_histories, max_evaluations=policy.max_evaluations,
                 deadline=deadline)
             reused = False

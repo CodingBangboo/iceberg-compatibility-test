@@ -112,6 +112,8 @@ def capture_commit_state(ctx: StackContext, table: str, namespace: str) -> dict:
                 access_key=ctx.access_key, secret_key=ctx.secret_key,
             )
             snapshots = raw.get("snapshots") or []
+            # RL-0109: the format the table is really at (A-03).
+            state["format_version"] = raw.get("format-version")
             state["snapshot_ids"] = [s.get("snapshot-id") for s in snapshots]
             state["current_snapshot_id"] = raw.get("current-snapshot-id")
             state["latest_snapshot_summary"] = (snapshots[-1].get("summary") if snapshots
@@ -139,7 +141,34 @@ def _by_kind(keys) -> dict[str, list[str]]:
     return out
 
 
-def reconcile(before: dict, after: dict) -> dict:
+_DATA_WRITES = ("INSERT", "MERGE", "UPDATE", "DELETE")
+
+
+def _kind(statement: str) -> str:
+    head = statement.lstrip().upper()
+    if head.startswith("INSERT INTO") and " VALUES " in head:
+        return "insert_values"  # always exactly one snapshot when it commits
+    return "data_write" if head.startswith(_DATA_WRITES) else "other"
+
+
+def failing_statement_index(statements: list[str], stderr: str) -> int | None:
+    """Which statement of a multi-statement step failed (RL-0101), from spark-sql's own
+    ``Failed in [<statement>]`` line; None when it cannot be told."""
+    import re as _re
+
+    failed = [m.group(1) for m in _re.finditer(r"Failed in \[(.*?)\]", stderr or "",
+                                               _re.S)]
+    if not failed:
+        return None
+    norm = lambda t: " ".join(t.split())  # noqa: E731
+    target = norm(failed[-1])
+    hits = [i for i, st in enumerate(statements) if norm(st).startswith(target[:120])
+            or target.startswith(norm(st)[:120])]
+    return hits[-1] if len(hits) == 1 else None
+
+
+def reconcile(before: dict, after: dict, *, statements: list[str] | None = None,
+              failing_index: int | None = None) -> dict:
     """Decide COMMITTED / ABORTED / UNKNOWN for one attempted operation.
 
     Same rule as gate 9's ``failures.Harness.reconcile_commit`` -- never consult the
@@ -151,8 +180,20 @@ def reconcile(before: dict, after: dict) -> dict:
 
     * ABORTED   authoritative pointer unchanged AND snapshot set unchanged AND REST
                 agrees with the database. New objects are listed as orphans.
-    * COMMITTED pointer moved AND a new snapshot exists AND no prior snapshot lost.
-    * UNKNOWN   anything else, or any source unreadable. Reported, never guessed.
+    * COMMITTED pointer moved AND no prior snapshot lost: a data commit when a new
+                snapshot exists, a metadata-only commit otherwise (RL-0101: before
+                Step 9 a metadata-only commit was "inconsistent", so a rejected DDL
+                that nevertheless changed the table was INCONCLUSIVE_COMMIT instead of
+                a forbidden mutation).
+    * UNKNOWN   anything else, any source unreadable, or the REST server unable to
+                confirm a table the database holds. Reported, never guessed.
+
+    Per statement (RL-0101, S8-F7): Spark runs a step's statements one by one, each its
+    own commit, and stops at the first failure. When the failing statement is known
+    (``failing_index``) and is a data write, the earlier statements' commits are
+    accounted for: each earlier ``INSERT ... VALUES`` adds exactly one snapshot, DDL
+    adds none (but may move the pointer). The failing write COMMITTED iff exactly one
+    snapshot beyond those exists, ABORTED iff none; anything else stays UNKNOWN.
     """
     result: dict = {
         "method": (
@@ -189,6 +230,43 @@ def reconcile(before: dict, after: dict) -> dict:
         result.update(outcome=UNKNOWN, reason=(
             "the REST server and the catalog database disagree about the pointer"))
         return result
+    if after.get("rest_error") and after.get("catalog_db_pointer"):
+        # C-12: the database holds the table but the REST server could not load it.
+        result.update(outcome=UNKNOWN, reason=(
+            "the REST server could not confirm the table the catalog database holds: "
+            + str(after.get("rest_error"))[:200]))
+        return result
+    if statements and failing_index is not None and len(statements) > 1:
+        earlier = statements[:failing_index]
+        failing = statements[failing_index]
+        result["statement_level"] = {
+            "failing_index": failing_index, "failing_statement": failing[:300],
+            "earlier_statements": [e[:200] for e in earlier],
+        }
+        if _kind(failing) != "other" and not lost_snapshots and all(
+                _kind(e) in ("insert_values", "other") for e in earlier):
+            expected_earlier = sum(_kind(e) == "insert_values" for e in earlier)
+            extra = len(new_snapshots) - expected_earlier
+            result["statement_level"].update(
+                earlier_snapshots_expected=expected_earlier,
+                earlier_statements_moved_pointer=moved and bool(earlier))
+            if extra == 0:
+                result.update(outcome=ABORTED, reason=(
+                    "per statement: the failing data write added no snapshot beyond "
+                    f"the {expected_earlier} its earlier statements account for; "
+                    "pointer movement, if any, is the earlier statements' commits"))
+                result["orphans_by_kind"] = _by_kind(new_objects)
+                result["orphan_count"] = len(new_objects)
+                return result
+            if extra == 1:
+                result.update(outcome=COMMITTED, commit_kind="data", reason=(
+                    "per statement: exactly one snapshot beyond the earlier "
+                    "statements' commits: the failing data write committed"))
+                return result
+        result.update(outcome=UNKNOWN, reason=(
+            "per statement: the earlier statements' commits cannot be separated from "
+            "the failing one's"))
+        return result
     if not moved and not new_snapshots and not lost_snapshots:
         result.update(outcome=ABORTED, reason=(
             "authoritative pointer and snapshot set unchanged: nothing committed"))
@@ -197,8 +275,15 @@ def reconcile(before: dict, after: dict) -> dict:
         result["orphan_count"] = len(new_objects)
         return result
     if moved and new_snapshots and not lost_snapshots:
-        result.update(outcome=COMMITTED, reason=(
+        result.update(outcome=COMMITTED, commit_kind="data", reason=(
             "pointer moved to metadata containing a snapshot absent before the attempt"))
+        return result
+    if moved and not new_snapshots and not lost_snapshots and not (
+            statements and len(statements) > 1):
+        # A single statement moved the pointer without a snapshot: metadata-only.
+        result.update(outcome=COMMITTED, commit_kind="metadata", reason=(
+            "pointer moved to new metadata without a new snapshot: a metadata-only "
+            "commit"))
         return result
     result.update(outcome=UNKNOWN, reason=(
         f"inconsistent evidence: pointer_moved={moved}, new={new_snapshots}, "

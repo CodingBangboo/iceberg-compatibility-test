@@ -407,7 +407,8 @@ SPECS = (
     ),
     OpSpec(
         "TABLE.ctas_failure",
-        lambda s, a: [f"CREATE TABLE {s.namespace}.ba_ctasf USING iceberg AS SELECT id, "
+        lambda s, a: [f"CREATE TABLE {s.namespace}.ba_ctasf USING iceberg TBLPROPERTIES "
+                      f"({_fmt(s)}) AS SELECT id, "
                       f"CAST(raise_error('batch-a ctas failure') AS STRING) AS note FROM {fq(s)}"],
         None, (), fixture=_absent("ba_ctasf"), outcome="reject", minimum_format=1,
         reject_checks=(_absent_in_db("ba_ctasf"),),

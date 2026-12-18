@@ -291,6 +291,12 @@ class EvolutionAdapter(BaseAdapter):
         after_facts.update(self.extra_after_facts(before, after, args))
         if before is not None and before.table.exists:
             after_facts.setdefault("table_uuid_unchanged", True)
+            if (after is not None and after.table.exists and len(
+                    after.table.snapshot_history) == len(before.table.snapshot_history)):
+                # RL-0112 (auditor C-05): a step the model says commits no snapshot
+                # (pure DDL) must not commit one, nor advance V3+ row lineage.
+                # (next-row-id is not asserted: not validated against every release.)
+                after_facts.setdefault("snapshot_count_delta", 0)
         return {"before": facts_from_state(before), "after": after_facts}
 
 

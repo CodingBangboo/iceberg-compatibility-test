@@ -18,7 +18,7 @@
       "description": "DROP NAMESPACE (no CASCADE) of a namespace holding one table.",
       "scope": {
         "client": "any",
-        "server": "any",
+        "server": "1.*",
         "table_format": "any",
         "operations": [
           "NS.drop_nonempty"
@@ -40,7 +40,8 @@
         "origin": "post_observation",
         "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): NamespaceNotEmptyException 'Namespace rpfull is not empty. Contains 1 table(s).'",
         "note": "Type and message come from the cited source; earlier results are never relabelled."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     }
   ]
 }

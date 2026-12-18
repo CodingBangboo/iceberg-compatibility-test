@@ -29,7 +29,7 @@ from ..planner.operations import Registry
 from ..services import jars as jars_service
 from ..services.state import StackContext
 from . import execute as executor
-from . import expected_rejections
+from . import expected_rejections, transitions
 
 
 def prepare_fixture(ctx: StackContext, template, jars_dir) -> dict:
@@ -58,6 +58,10 @@ def prepare_fixture(ctx: StackContext, template, jars_dir) -> dict:
                 stderr_tail=run.stderr.splitlines()[-8:] if not run.ok else [])
 
 
+class _NotRun(Exception):
+    """The case's preconditions on the stack do not hold; its result is already set."""
+
+
 def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                 jars_dir: Path, out_dir: Path, capability_policy: str,
                 mutate: bool = False, echo=print) -> list[dict]:
@@ -83,7 +87,17 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
         stack = StackContext(project=project, rest_url=rest_url,
                              client_release=record["client"],
                              server_release=record["server"])
+        server_attestation = transitions.attest_server(stack, record["server"], repo)
         try:
+            prepared = {"prepared": None}
+            if not server_attestation["matches_pin"]:
+                result = executor.ExecutionResult(
+                    case_id=record["case_id"], candidate_id=record["candidate_id"],
+                    mode="atomic", client=record["client"], server=record["server"],
+                    initial_format=t.fixture_format, verdict=executor.INCONCLUSIVE_INFRA,
+                    reason=f"the stack does not run server {record['server']} "
+                           f"({server_attestation}); case not run (RL-0094)")
+                raise _NotRun
             prepared = prepare_fixture(stack, t, jars_dir)
             if not prepared.get("prepared"):
                 result = executor.ExecutionResult(
@@ -103,6 +117,8 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                     capability_provenance=capability_files.run_provenance(
                         repo, ctx_plan.evidence_record),
                 )
+        except _NotRun:
+            pass
         except subprocess.TimeoutExpired as exc:
             # RL-0029: a client timeout is this case's INCONCLUSIVE_INFRA, not the run's.
             prepared = {"prepared": None, "timeout_s": exc.timeout}
@@ -112,9 +128,14 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                 initial_format=t.fixture_format, verdict=executor.INCONCLUSIVE_INFRA,
                 reason=f"a client call did not finish within {exc.timeout}s; case not graded")
         payload = result.as_dict()
+        payload["injected_fault"] = executor._injected_fault()  # Step 9 controls
+        payload.update(executor.case_provenance(
+            suite="atomic", record=record, repo=repo, jars_dir=jars_dir,
+            project=project, rest_url=rest_url, manifest=None, ctx=stack))  # RL-0106
         payload.update(
             kind="atomic", suite="atomic", mutation_test=bool(mutate),
             root_preparation=prepared, workload=plan["workload"].describe(),
+            server_attestation=server_attestation,
             provenance=["atomic"], manifest_record=record,
         )
         name = f"atomic_{record['candidate_id']}.json"

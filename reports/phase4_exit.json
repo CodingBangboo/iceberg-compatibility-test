@@ -2,29 +2,29 @@
   "all_met": true,
   "coverage_kinds": {
     "atomic": {
-      "admitted": 32214,
+      "admitted": 31695,
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 13465,
+      "admitted": 12905,
       "executed": 17,
-      "generated": 1098920,
-      "materializable": 1098920,
-      "pending_atomic_evidence": 1080291,
+      "generated": 1224670,
+      "materializable": 1224670,
+      "pending_atomic_evidence": 1179885,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1662,
+      "admitted": 1651,
       "generated": 9400,
-      "materializable": 7185,
-      "pending_atomic_evidence": 5517
+      "materializable": 7210,
+      "pending_atomic_evidence": 5174
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
   "record": "reports/phase4_exit.json",
   "remaining_blockers": {
-    "dynamic_blocked_other": 5164,
+    "dynamic_blocked_other": 31880,
     "open_ledger_entries": [
       {
         "classification": "factual correction",
@@ -113,7 +113,7 @@
     ],
     "stateful_no_test": {
       "implementation_gap": 900,
-      "inapplicable": 415,
+      "inapplicable": 390,
       "other_lane": 800,
       "technically_blocked": 100
     }
@@ -195,8 +195,8 @@
       "evidence": {
         "by_category": {
           "inapplicable": 2075,
-          "specified_blocked": 61,
-          "specified_executable": 32214,
+          "specified_blocked": 580,
+          "specified_executable": 31695,
           "technically_blocked": 250,
           "unsupported_by_client": 225
         },
@@ -240,14 +240,14 @@
       "evidence": {
         "by_category": {
           "implementation_gap": 900,
-          "inapplicable": 415,
+          "inapplicable": 390,
           "other_lane": 800,
-          "specified_blocked": 6,
-          "specified_executable": 1662,
-          "specified_pending": 5517,
+          "specified_blocked": 385,
+          "specified_executable": 1651,
+          "specified_pending": 5174,
           "technically_blocked": 100
         },
-        "materializable_tests": 7185,
+        "materializable_tests": 7210,
         "obligations": 9400
       },
       "id": "S3",
@@ -269,28 +269,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 4644,
-          "blocked": 1246,
-          "generated": 351370,
-          "pending": 345480
+          "admitted": 4473,
+          "blocked": 5575,
+          "generated": 411820,
+          "pending": 401772
         },
         "client_upgrade": {
-          "admitted": 4809,
-          "blocked": 1258,
-          "generated": 351370,
-          "pending": 345303
+          "admitted": 4679,
+          "blocked": 4585,
+          "generated": 411820,
+          "pending": 402556
         },
         "server_rollback": {
-          "admitted": 5903,
-          "blocked": 1852,
-          "generated": 507220,
-          "pending": 499465
+          "admitted": 5660,
+          "blocked": 9400,
+          "generated": 587320,
+          "pending": 572260
         },
         "server_upgrade": {
-          "admitted": 6303,
-          "blocked": 1956,
-          "generated": 507220,
-          "pending": 498961
+          "admitted": 6026,
+          "blocked": 9640,
+          "generated": 587320,
+          "pending": 571654
         }
       },
       "id": "D2",
@@ -300,22 +300,22 @@
     },
     {
       "evidence": {
-        "closed_4_CCCC": 13000,
-        "closed_4_CCSS": 8320,
-        "closed_4_CSCS": 8320,
-        "closed_4_CSSC": 8320,
-        "closed_4_SCCS": 8320,
-        "closed_4_SCSC": 8320,
-        "closed_4_SSCC": 8320,
-        "closed_4_SSSS": 26000,
-        "loop": 109200,
-        "mixed_client_first": 145600,
-        "mixed_server_first": 145600,
-        "multi_actor": 18300,
-        "partial_reverse": 108600,
-        "repeated": 54300,
-        "restart_control": 61200,
-        "single": 367200
+        "closed_4_CCCC": 18000,
+        "closed_4_CCSS": 11520,
+        "closed_4_CSCS": 11520,
+        "closed_4_CSSC": 11520,
+        "closed_4_SCCS": 11520,
+        "closed_4_SCSC": 11520,
+        "closed_4_SSCC": 11520,
+        "closed_4_SSSS": 36000,
+        "loop": 125400,
+        "mixed_client_first": 167200,
+        "mixed_server_first": 167200,
+        "multi_actor": 19700,
+        "partial_reverse": 132600,
+        "repeated": 66300,
+        "restart_control": 60450,
+        "single": 362700
       },
       "id": "D3",
       "met": true,
@@ -325,10 +325,10 @@
     {
       "evidence": {
         "after_fixture": 111960,
-        "after_last": 18300,
-        "after_root": 282456,
-        "before_last": 327860,
-        "interior": 712820
+        "after_last": 19700,
+        "after_root": 363052,
+        "before_last": 376148,
+        "interior": 823670
       },
       "id": "D4",
       "met": true,
@@ -338,14 +338,14 @@
     {
       "evidence": {
         "kind": {
-          "multi_actor": 18300,
-          "restart_control": 61200,
-          "transition": 1019420
+          "multi_actor": 19700,
+          "restart_control": 60450,
+          "transition": 1144520
         },
         "session_mode": {
-          "fresh": 854520,
-          "multi_actor": 18300,
-          "retained": 226100
+          "fresh": 957970,
+          "multi_actor": 19700,
+          "retained": 247000
         }
       },
       "id": "D5",
@@ -356,9 +356,9 @@
     {
       "evidence": {
         "lanes": {
-          "adopted": 360960,
-          "experimental_main": 615416,
-          "experimental_v4": 122544
+          "adopted": 406880,
+          "experimental_main": 689086,
+          "experimental_v4": 128704
         },
         "release_pairs": 25
       },
@@ -385,12 +385,12 @@
     {
       "evidence": {
         "by_category": {
-          "specified_blocked": 5164,
-          "specified_executable": 13465,
-          "specified_pending": 1080291
+          "specified_blocked": 31880,
+          "specified_executable": 12905,
+          "specified_pending": 1179885
         },
-        "materializable_tests": 1098920,
-        "obligations": 1098920
+        "materializable_tests": 1224670,
+        "obligations": 1224670
       },
       "id": "D8",
       "met": true,
@@ -399,8 +399,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 18179,
-        "pending_atomic_evidence": 1080291
+        "distinct_evidence_keys": 18076,
+        "pending_atomic_evidence": 1179885
       },
       "id": "D9",
       "met": true,

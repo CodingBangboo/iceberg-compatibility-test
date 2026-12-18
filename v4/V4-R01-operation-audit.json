@@ -104,10 +104,10 @@
    }
   },
   "static_claims_before_step8": {
-   "adopted_format_claim_carried_into_v4": 144,
+   "adopted_format_claim_carried_into_v4": 141,
    "expected_negative_contract": 22,
    "no_case": 23,
-   "no_claim": 3,
+   "no_claim": 6,
    "no_standing": 132
   },
   "operations_with_measured_v4_evidence": 20,
@@ -5784,12 +5784,6 @@
     ],
     "stable/main": [
      "ER-MAINT-001"
-    ],
-    "main/stable": [
-     "ER-MAINT-001"
-    ],
-    "main/main": [
-     "ER-MAINT-001"
     ]
    }
   },
@@ -7207,12 +7201,6 @@
      "ER-MAINT-002"
     ],
     "stable/main": [
-     "ER-MAINT-002"
-    ],
-    "main/stable": [
-     "ER-MAINT-002"
-    ],
-    "main/main": [
      "ER-MAINT-002"
     ]
    }
@@ -12304,12 +12292,6 @@
     ],
     "stable/main": [
      "ER-MIG-001"
-    ],
-    "main/stable": [
-     "ER-MIG-001"
-    ],
-    "main/main": [
-     "ER-MIG-001"
     ]
    }
   },
@@ -12319,8 +12301,14 @@
    "batch": "E",
    "scope": "table",
    "static_claim": {
-    "before_step8": "adopted_format_claim_carried_into_v4",
-    "detail": "claimed SUPPORTED at V4 from documentation: documented surface (Iceberg Spark procedures docs (snapshot, add_files, register_table, rewrite_table_path)); a documentation claim admits only in the observe t"
+    "before_step8": "no_claim",
+    "detail": "add_files writes import manifests through the Hadoop FileSystem API to the table's s3:// location and the pinned Spark image ships no s3 Hadoop filesystem (RL-0116): technically blocked in every cell,",
+    "evidenced_formats": [
+     1,
+     2,
+     3,
+     4
+    ]
    },
    "v4_path": {
     "class": "read_only",
@@ -12396,8 +12384,14 @@
    "batch": "E",
    "scope": "table",
    "static_claim": {
-    "before_step8": "adopted_format_claim_carried_into_v4",
-    "detail": "claimed SUPPORTED at V4 from documentation: documented surface (Iceberg Spark procedures docs (snapshot, add_files, register_table, rewrite_table_path)); a documentation claim admits only in the observe t"
+    "before_step8": "no_claim",
+    "detail": "add_files writes import manifests through the Hadoop FileSystem API to the table's s3:// location and the pinned Spark image ships no s3 Hadoop filesystem (RL-0116): technically blocked in every cell,",
+    "evidenced_formats": [
+     1,
+     2,
+     3,
+     4
+    ]
    },
    "v4_path": {
     "class": "read_only",
@@ -12473,8 +12467,14 @@
    "batch": "E",
    "scope": "table",
    "static_claim": {
-    "before_step8": "adopted_format_claim_carried_into_v4",
-    "detail": "claimed SUPPORTED at V4 from documentation: documented surface (Iceberg Spark procedures docs (snapshot, add_files, register_table, rewrite_table_path)); a documentation claim admits only in the observe t"
+    "before_step8": "no_claim",
+    "detail": "add_files writes import manifests through the Hadoop FileSystem API to the table's s3:// location and the pinned Spark image ships no s3 Hadoop filesystem (RL-0116): technically blocked in every cell,",
+    "evidenced_formats": [
+     1,
+     2,
+     3,
+     4
+    ]
    },
    "v4_path": {
     "class": "read_only",
@@ -13929,12 +13929,6 @@
     ],
     "stable/main": [
      "ER-PART-001"
-    ],
-    "main/stable": [
-     "ER-PART-001"
-    ],
-    "main/main": [
-     "ER-PART-001"
     ]
    }
   },
@@ -14750,12 +14744,6 @@
      "ER-READ-002"
     ],
     "stable/main": [
-     "ER-READ-002"
-    ],
-    "main/stable": [
-     "ER-READ-002"
-    ],
-    "main/main": [
      "ER-READ-002"
     ]
    }
@@ -17273,12 +17261,6 @@
      "ER-READ-001"
     ],
     "stable/main": [
-     "ER-READ-001"
-    ],
-    "main/stable": [
-     "ER-READ-001"
-    ],
-    "main/main": [
      "ER-READ-001"
     ]
    }
@@ -20001,12 +19983,6 @@
     ],
     "stable/main": [
      "ER-SCHEMA-007"
-    ],
-    "main/stable": [
-     "ER-SCHEMA-007"
-    ],
-    "main/main": [
-     "ER-SCHEMA-007"
     ]
    }
   },
@@ -20081,12 +20057,6 @@
      "ER-SCHEMA-005"
     ],
     "stable/main": [
-     "ER-SCHEMA-005"
-    ],
-    "main/stable": [
-     "ER-SCHEMA-005"
-    ],
-    "main/main": [
      "ER-SCHEMA-005"
     ]
    }
@@ -23163,12 +23133,6 @@
      "ER-STREAM-001"
     ],
     "stable/main": [
-     "ER-STREAM-001"
-    ],
-    "main/stable": [
-     "ER-STREAM-001"
-    ],
-    "main/main": [
      "ER-STREAM-001"
     ]
    }

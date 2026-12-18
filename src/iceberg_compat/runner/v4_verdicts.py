@@ -165,9 +165,17 @@ class Expectation:
         )
 
     def matches(self, messages: list[str]) -> bool:
-        """Precisely the expected type AND message, as the spec requires."""
-        text = "\n".join(messages)
-        return self.exception in text and self.message in text
+        """Precisely the expected type AND message, as the spec requires -- of ONE
+        exception (RL-0103, auditor A-05): the message must be on the line that names
+        the type or continue it on the next two lines. Before Step 9 the two were
+        independent substrings of all lines, so a generic type from one exception and
+        the registered message from another matched."""
+        for index, line in enumerate(messages):
+            if self.exception not in line:
+                continue
+            if self.message in line or self.message in " ".join(messages[index:index + 3]):
+                return True
+        return False
 
 
 @dataclass
@@ -288,6 +296,11 @@ _SPARK_ERROR_CLASS = re.compile(r"^\[[A-Z][A-Z0-9_]*(\.[A-Z][A-Z0-9_]*)*\] ")
 _MAX_ERROR_CLASS_LINES = 4
 
 
+_EXECUTOR_LINE = re.compile(
+    r"\b(Executor|TaskSetManager|DataWritingSparkTask|TaskContextImpl|Utils|"
+    r"SparkHadoopUtil|TaskSchedulerImpl):\s")
+
+
 def exception_summary(stderr: str) -> list[str]:
     """The exception MESSAGE lines, not the last N characters.
 
@@ -304,6 +317,10 @@ def exception_summary(stderr: str) -> list[str]:
     lines = [line.strip() for line in stderr.splitlines()
              if line.strip() and not line.lstrip().startswith("at ")]
     keep = [line for line in lines if any(marker in line for marker in _MARKERS)]
+    # RL-0103: executor-thread log lines (one per parallel task) used to fill the cap
+    # before the driver's own exception; the driver's lines come first now.
+    keep = ([line for line in keep if not _EXECUTOR_LINE.search(line)]
+            + [line for line in keep if _EXECUTOR_LINE.search(line)])
     # Deduplicate while preserving order; Spark repeats the same cause several times.
     seen, out = set(), []
     for line in keep:
@@ -326,6 +343,56 @@ def classify_rejection(messages: list[str]) -> str:
     if any(marker in text for marker in _EXPLICIT_UNSUPPORTED_MARKERS):
         return REJECTION_EXPLICIT_UNSUPPORTED
     return REJECTION_OTHER
+
+
+#: Step 9 (RL-0092): failures of the execution environment, not of Iceberg. Each is
+#: a message the JVM, the AWS SDK or Docker itself produces; none is an Iceberg or
+#: catalog error message. A rejection carrying one is never graded as an Iceberg
+#: outcome (an unexplained exception must not become FAIL_COMPATIBILITY).
+_INFRA_MARKERS: tuple[tuple[str, str], ...] = (
+    ("Error response from daemon", "docker daemon error"),
+    ("No such container", "container missing"),
+    ("OCI runtime exec failed", "docker exec failed"),
+    ("java.lang.OutOfMemoryError", "JVM out of memory"),
+    ("ClassNotFoundException: org.apache.iceberg", "client classpath broken"),
+    ("NoClassDefFoundError: org/apache/iceberg", "client classpath broken"),
+    ("java.net.ConnectException", "connection refused"),
+    ("Connection refused", "connection refused"),
+    ("java.net.UnknownHostException", "host not resolvable"),
+    ("java.net.SocketTimeoutException", "socket timeout"),
+    ("Unable to execute HTTP request", "object store / HTTP transport failure"),
+    ("No space left on device", "disk full"),
+)
+#: docker exec / shell exit codes that mean the client process did not run to an
+#: answer of its own: 125 docker failed, 126/127 not executable / not found,
+#: 137 SIGKILL (OOM killer), 143 SIGTERM.
+INFRA_EXIT_CODES = frozenset({125, 126, 127, 137, 143})
+
+
+def infrastructure_failure(messages: list[str] | None,
+                           returncode: int | None = None) -> str | None:
+    """The environment failure the captured output shows, or None."""
+    if returncode in INFRA_EXIT_CODES:
+        return f"client process exit code {returncode}"
+    text = "\n".join(messages or [])
+    for marker, label in _INFRA_MARKERS:
+        if marker in text:
+            return f"{label} ({marker})"
+    return None
+
+
+def read_failure_is_iceberg(stderr: str, returncode: int | None = None) -> bool:
+    """RL-0093: did an oracle's read fail with an answer from Iceberg itself?
+
+    True only when the client ran to an Iceberg exception and no environment
+    signature is present: then "the table this operation produced cannot be read" is
+    an observation about Iceberg. Anything else (no output, Spark-side failure,
+    transport, Docker) means the oracle's source was unreadable: not established.
+    """
+    messages = exception_summary(stderr or "")
+    if infrastructure_failure(messages + (stderr or "").splitlines()[-200:], returncode):
+        return False
+    return any("org.apache.iceberg" in line for line in messages)
 
 
 def _first_cause(messages: list[str]) -> str:
@@ -556,8 +623,15 @@ def classify_step(
     table_format: int | None = None,
     claimed: str | None = None,
     args: dict | None = None,
+    infra: dict | None = None,
+    claim_basis: str | None = None,
 ) -> dict:
     """Classify one graded operation.
+
+    ``infra`` (RL-0092) is the executor's check of the environment after a rejected
+    step: ``{"signature": str | None, "alive": bool | None, ...}``. A rejection with an
+    environment signature, or after which the stack is not alive, is
+    INCONCLUSIVE_INFRA whatever the claim: it says nothing about Iceberg.
 
     ``mutation`` is the forbidden-mutation check for a rejected step:
     ``{"mutated": bool | None, ...}`` where ``None`` means it could not be
@@ -661,6 +735,16 @@ def classify_step(
             "mutated": False, "source": "reconciliation", "detail": reconciliation,
         }
 
+    if infra is not None and (infra.get("signature") or infra.get("alive") is False):
+        out.update(verdict=INCONCLUSIVE_INFRA, infra=infra, mutation=mutation, reason=(
+            "the step failed in the execution environment, not with an Iceberg answer: "
+            + (infra.get("signature") or "the stack was not alive after the step")
+            + ("; committed state CHANGED, so the operation may have applied before "
+               "the failure" if (mutation or {}).get("mutated") else "")
+            + ". Not graded; evidence preserved (if the request itself brought the "
+            "server down, that is found by replay, not assumed)"))
+        return out
+
     if mutation is None or mutation.get("mutated") is None:
         out.update(verdict=INCONCLUSIVE_COMMIT, mutation=mutation, reason=(
             "the operation was rejected but the no-forbidden-mutation check could not "
@@ -694,7 +778,33 @@ def classify_step(
         return out
 
     if claimed == CLAIM_SUPPORTED:
+        if claim_basis is not None:
+            out["claim_basis"] = claim_basis or "adapter documentation claim"
+        if claim_basis == "measured" and any("[PARSE_SYNTAX_ERROR]" in m
+                                             or "ParseException" in m for m in messages):
+            # RL-0105: this client parsed this cell's statement when it was measured;
+            # its own parser rejecting it now means the statement is not the one the
+            # baseline ran -- a malformed test, not an Iceberg outcome.
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       observed="HARNESS_STATEMENT_REJECTED_BY_PARSER", reason=(
+                           "the client's SQL parser rejected the statement in a cell "
+                           "whose measured baseline it parsed: the harness's statement "
+                           "is malformed (harness defect), not an Iceberg result"))
+            return out
+        if claim_basis is not None and claim_basis != "measured":
+            # RL-0104 (auditor F-01): a documentation claim is no baseline. Without a
+            # measured PASS of this exact cell nothing shows the harness's own
+            # statement is sound, so the rejection is not attributed to Iceberg.
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       observed="REJECTED_UNDER_UNMEASURED_CLAIM", reason=(
+                           "rejected although the adapter's documentation claim said "
+                           "SUPPORTED; with no measured baseline for this cell the "
+                           "rejection is not attributed (needs a baseline control)"))
+            return out
         out.update(verdict=FAIL_COMPATIBILITY, reason=(
+            "rejected although measured capability evidence (a PASS of this exact "
+            "client, server and format) said SUPPORTED; no forbidden mutation"
+            if claim_basis == "measured" else
             "rejected although recorded capability evidence said SUPPORTED for this "
             "client, server and format; no forbidden mutation"))
         return out
@@ -728,6 +838,12 @@ def fold(verdicts: list[str]) -> str:
     O1) gate-level `execute.py` folds with this function too; before that it folded a
     mix of PASS_SUPPORTED and PASS_EXPECTED_REJECTION into PASS_SUPPORTED.
     """
+    # RL-0117 (auditor F-11): an unknown verdict string (a typo) used to be dropped,
+    # so the case could fold to a pass. NOT_APPLICABLE means the step did not run.
+    unknown = [v for v in verdicts if v not in _SEVERITY and v != "NOT_APPLICABLE"]
+    if unknown:
+        raise ValueError(f"unknown step verdict(s) {unknown}; not a canonical verdict")
+    verdicts = [NOT_RUN if v == "NOT_APPLICABLE" else v for v in verdicts]
     graded = [v for v in verdicts if v in _SEVERITY]
     if not graded:
         return NOT_RUN if verdicts else INCONCLUSIVE_INFRA

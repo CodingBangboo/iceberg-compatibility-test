@@ -74,6 +74,18 @@ def rest_get(ctx, path: str, headers: dict | None = None) -> dict:
         return {"status": None, "error": str(exc)[:300]}
 
 
+
+def _cell_format(state) -> int:
+    """RL-0098: the table format of the cell this operation is graded in."""
+    return state.table.format_version or 2
+
+
+def _fmt(state) -> str:
+    """TBLPROPERTIES binding an operation's own table to the cell format (RL-0098).
+    Before Step 9 these tables took the release default (V2) in every cell, and the
+    results were filed (and recorded as measured capability) under V1/V3/V4."""
+    return f" TBLPROPERTIES ('format-version'='{_cell_format(state)}')"
+
 class CatOp(SurfaceAdapter):
     doc_evidence = ("Iceberg REST catalog spec (open-api/rest-catalog-open-api.yaml: "
                     "config, endpoints, pagination, access delegation, commit "
@@ -117,7 +129,7 @@ class ConfigDefaults(CatOp):
         return [f"CREATE NAMESPACE IF NOT EXISTS {self.NS}",
                 f"CREATE NAMESPACE IF NOT EXISTS {self.nested()}",
                 f"DROP TABLE IF EXISTS {fq}",
-                f"CREATE TABLE {fq} ({SCHEMA_SQL}) USING iceberg",
+                f"CREATE TABLE {fq} ({SCHEMA_SQL}) USING iceberg{_fmt(state)}",
                 f"INSERT INTO {fq} VALUES {_values(ROWS)}"]
 
     def prepare_surface(self, ctx, state, args, jars) -> dict:
@@ -183,7 +195,8 @@ class EndpointDiscovery(CatOp):
         produced = sp.run_sql(ctx, jars, [
             f"DROP TABLE IF EXISTS {self.table(state, '_a')}",
             f"DROP TABLE IF EXISTS {self.table(state, '_b')}",
-            f"CREATE TABLE {self.table(state, '_a')} ({SCHEMA_SQL}) USING iceberg",
+            f"CREATE TABLE {self.table(state, '_a')} ({SCHEMA_SQL}) USING iceberg"
+            f"{_fmt(state)}",
             f"INSERT INTO {self.table(state, '_a')} VALUES {_values(ROWS)}"])
         entry = sp.catalog_entry(ctx, state.namespace, self.name("_a"))
         config = rest_get(ctx, "config")
@@ -300,7 +313,8 @@ class CachedReload(CatOp):
     def prepare_surface(self, ctx, state, args, jars) -> dict:
         t = self.table(state)
         produced = sp.run_sql(ctx, jars, [f"DROP TABLE IF EXISTS {t}",
-                                          f"CREATE TABLE {t} ({SCHEMA_SQL}) USING iceberg",
+                                          f"CREATE TABLE {t} ({SCHEMA_SQL}) USING iceberg"
+                                          f"{_fmt(state)}",
                                           f"INSERT INTO {t} VALUES {_values(ROWS)}"])
         entry = sp.catalog_entry(ctx, state.namespace, self.name())
         if not produced.ok or not entry.get("exists"):
@@ -368,7 +382,7 @@ class Credentials(CatOp):
         """Prove the fixture vends credentials before relying on it. It does not."""
         produced = sp.run_sql(ctx, jars, [f"DROP TABLE IF EXISTS {self.table(state)}",
                                           f"CREATE TABLE {self.table(state)} ({SCHEMA_SQL}) "
-                                          "USING iceberg"])
+                                          f"USING iceberg{_fmt(state)}"])
         config = rest_get(ctx, "config")
         loaded = rest_get(ctx, f"namespaces/{state.namespace}/tables/{self.name()}",
                           headers=self.HEADER)
@@ -429,6 +443,7 @@ class _Gate9(CatOp):
         # the classpath for this client, so the harness is given that classpath.
         harness = gate9.Harness.__new__(gate9.Harness)
         harness.ctx, harness.jars_dir, harness.jars = ctx, None, jars
+        harness.table_format = _cell_format(state)  # RL-0098
         gate9._clear_stale_derby(ctx)
         results = [case(harness).as_dict() for case in self.cases]
         unresolved = [c for c in results if c.get("verdict") == "INCONCLUSIVE_COMMIT"]
@@ -486,7 +501,7 @@ class PurgeOwner(CatOp):
         statements = []
         for t in (target, neighbour):
             statements += [f"DROP TABLE IF EXISTS {t}",
-                           f"CREATE TABLE {t} ({SCHEMA_SQL}) USING iceberg",
+                           f"CREATE TABLE {t} ({SCHEMA_SQL}) USING iceberg{_fmt(state)}",
                            f"INSERT INTO {t} VALUES {_values(ROWS[:1])}",
                            f"INSERT INTO {t} VALUES {_values(ROWS[1:])}"]
         produced = sp.run_sql(ctx, jars, statements)

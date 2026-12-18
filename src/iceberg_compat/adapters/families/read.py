@@ -441,7 +441,7 @@ SPECS = (
            lambda s, a: with_rows(s, rows_of(s) + [dict(APPENDED)], "append"),
            (own_rows(lambda op: rows_of(op.after)),), minimum_format=1,
            claim="an explicitly refreshed client observes another client's commit",
-           evidence=SPARK_DOCS["config"] + "#catalog-configuration"),
+           evidence=SPARK_DOCS["config"] + "#catalog-configuration", own_process=True),
     _read_spec("READ.format_parquet", lambda s, a: [f"SELECT {jrow(*COLS)} FROM {fq(s)}"],
                lambda op: rows_of(op.after),
                Fixture("parquet files", lambda fr: fx_format_files(fr, "parquet"),

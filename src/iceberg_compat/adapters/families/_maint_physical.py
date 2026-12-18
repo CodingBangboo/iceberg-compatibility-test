@@ -200,11 +200,14 @@ def read_puffin_footer(data: bytes) -> dict:
 ENDPOINT = "http://localhost:9000"
 
 
-def _curl(ctx, *args: str, binary: bool = False, stdin: bytes | None = None):
+def _curl(ctx, *args: str, binary: bool = False, stdin: bytes | None = None,
+          fail: bool = True):
     command = [
         "docker", "exec", "-i", ctx.object_store_container, "curl", "-sS",
         "--max-time", "60", "--aws-sigv4", f"aws:amz:{ctx.region}:s3",
-        "--user", f"{ctx.access_key}:{ctx.secret_key}", *args,
+        "--user", f"{ctx.access_key}:{ctx.secret_key}",
+        # RL-0100: an S3 error body must not read as an empty listing or an object.
+        *(["--fail"] if fail else []), *args,
     ]
     completed = subprocess.run(command, capture_output=True, input=stdin, timeout=120)
     if completed.returncode != 0:
@@ -223,6 +226,9 @@ def list_with_mtime(ctx, prefix: str) -> dict[str, dict]:
             from urllib.parse import quote
             query += f"&continuation-token={quote(token, safe='')}"
         body = _curl(ctx, f"{ENDPOINT}/{ctx.bucket}/?{query}")
+        if "<ListBucketResult" not in body:
+            raise storage_oracle.StorageError(
+                f"not a bucket listing for {prefix!r}: {body[:200]}")
         for block in re.findall(r"<Contents>(.*?)</Contents>", body, re.S):
             key = re.search(r"<Key>(.*?)</Key>", block)
             modified = re.search(r"<LastModified>(.*?)</LastModified>", block)
@@ -259,7 +265,7 @@ def put_object(ctx, key: str, data: bytes, *, backdate_to: str | None = None) ->
     if backdate_to:
         args = ["-H", "X-Minio-Source-Replication-Request: true",
                 "-H", f"X-Minio-Source-Mtime: {backdate_to}", *args]
-    code = _curl(ctx, *args, f"{ENDPOINT}/{ctx.bucket}/{key}", stdin=data)
+    code = _curl(ctx, *args, f"{ENDPOINT}/{ctx.bucket}/{key}", stdin=data, fail=False)
     return int(code.strip() or 0)
 
 

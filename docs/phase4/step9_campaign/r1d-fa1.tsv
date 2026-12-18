@@ -1,0 +1,13 @@
+CASE.AT.a654e35753a09257b17b.fa15b7438243	adopted	VIEW	view	ADMITTED_EXPECTED_NEGATIVE	VNone	VIEW.invalid_replace	{}
+CASE.AT.8e7697ebecc69909e3ae.fa15b7438243	adopted	SNAP	cherrypicked	ADMITTED_EXPECTED_NEGATIVE	V3	SNAP.cherry_duplicate	{"fixture": "cherrypicked", "snapshot": "x4_fx_audit"}
+CASE.AT.246d6735ecec88165f4d.fa15b7438243	adopted	SNAP	diverged	ADMITTED_EXPECTED_NEGATIVE	V3	SNAP.fast_forward_diverged	{"branch": "main", "fixture": "diverged", "to": "fx_audit"}
+CASE.AT.1b53ae433103a59c738b.fa15b7438243	adopted	NS	empty	ADMITTED_EXPECTED_NEGATIVE	VNone	NS.drop_missing	{}
+CASE.AT.de131224ae8ca40ffbee.fa15b7438243	adopted	TABLE	namespace	ADMITTED_EXPECTED_NEGATIVE	V3	TABLE.ctas_failure	{}
+CASE.AT.97d808a3c22d537ec94b.fa15b7438243	adopted	WRITE	history	ADMITTED	V3	WRITE.df_replace	{}
+CASE.AT.44799be52779fa145be9.fa15b7438243	adopted	TABLE	base	ADMITTED_EXPECTED_NEGATIVE	V3	TABLE.rtas_failure	{}
+CASE.AT.3e985cdf1bfda61e4dbf.fa15b7438243	adopted	READ	avro	ADMITTED	V3	READ.format_avro	{}
+CASE.AT.57218238d94702d66afc.fa15b7438243	adopted	META	history	ADMITTED	V3	META.snapshots	{"fixture": "history"}
+CASE.AT.8f8215da45ecf6567303.fa15b7438243	adopted	VIEW	view	ADMITTED	VNone	VIEW.show_create	{}
+CASE.AT.b3d3d5246e8bbfa4497e.fa15b7438243	adopted	STREAM	overwrite_history	ADMITTED	V3	STREAM.read_skip_overwrite	{}
+CASE.AT.900b385e91769ba9057a.fa15b7438243	adopted	STREAM	append_history	ADMITTED	V3	STREAM.read_rate	{}
+CASE.AT.9a9e709efee1a2f05dd1.fa15b7438243	adopted	REF	history	ADMITTED	V3	REF.branch_retention	{"fixture": "history", "min_snapshots": 2, "name": "b_ret", "retain_days": 7, "snapshot_days": 3}

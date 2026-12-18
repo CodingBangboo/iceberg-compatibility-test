@@ -10,6 +10,7 @@ evidence is ``spec/capability/update.json``; expected rejections are
 from __future__ import annotations
 
 from ._dataplane import (
+    BRANCH_HEAD_LIMIT,
     AUX_NESTED,
     needs_row_change,
     BRANCH,
@@ -145,6 +146,7 @@ SPECS = (
         lambda s, a: s, (_branch_update,), minimum_format=1,
         fixture=Fixture("branched", fx_branched, model_branched),
         claim="UPDATE on a branch identifier", evidence=SPARK_DOCS["branching"],
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
 )
 

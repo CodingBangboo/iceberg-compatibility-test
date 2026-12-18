@@ -20,12 +20,36 @@ class ComposeError(Exception):
     pass
 
 
+def env_file(project: str) -> Path:
+    """The env file that describes ``project`` (Step 9, RL-0089).
+
+    ``render-env --project P`` may write ``infra/compose/.env.P``; that file wins, so
+    several stacks can run from one checkout without sharing pins, ports or the
+    server image a transition rewrites. Otherwise the shared ``.env`` is used, but only
+    if it was rendered for this project: before RL-0089 a transition on one stack
+    silently rewrote (and then recreated from) the file another stack was rendered
+    from.
+    """
+    own = ENV_FILE.parent / f".env.{project}"
+    path = own if own.exists() else ENV_FILE
+    owner = None
+    if path.exists():
+        for line in path.read_text().splitlines():
+            if line.startswith("COMPOSE_PROJECT_NAME="):
+                owner = line.split("=", 1)[1].strip()
+    if owner is not None and owner != project:
+        raise ComposeError(
+            f"{path} was rendered for project '{owner}', not '{project}': render "
+            f"`iceberg-compat render-env --project {project} --output {own}` first")
+    return path
+
+
 def _compose(project: str, *args: str, timeout: int = 600) -> subprocess.CompletedProcess:
     return subprocess.run(
         [
             "docker", "compose",
             "-f", str(COMPOSE_FILE),
-            "--env-file", str(ENV_FILE),
+            "--env-file", str(env_file(project)),
             "-p", project,
             *args,
         ],
@@ -66,6 +90,23 @@ def container_id(container: str) -> str | None:
         capture_output=True, text=True, timeout=30,
     )
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def running_image(container: str) -> str | None:
+    """The image reference the container was created from, asked of Docker itself."""
+    result = subprocess.run(
+        ["docker", "inspect", container, "--format", "{{.Config.Image}}"],
+        capture_output=True, text=True, timeout=30,
+    )
+    return result.stdout.strip() or None if result.returncode == 0 else None
+
+
+def is_running(container: str) -> bool:
+    result = subprocess.run(
+        ["docker", "inspect", container, "--format", "{{.State.Running}}"],
+        capture_output=True, text=True, timeout=30,
+    )
+    return result.returncode == 0 and result.stdout.strip() == "true"
 
 
 def wait_healthy(container: str, attempts: int = 60, delay: float = 2.0) -> bool:

@@ -161,7 +161,8 @@ class Session:
         if self.process is not None and self.process.poll() is None:
             self.process.kill()
         # The in-container JVM may outlive the docker exec client.
-        _exec(self.container, f"pkill -f '{SCRIPT} {self.work}' || true")
+        # RL-0107 (auditor B-09): anchored, so pool-1 does not also kill pool-10..19.
+        _exec(self.container, f"pkill -f '{SCRIPT} {self.work}( |$)' || true")
 
 
 @dataclass
@@ -194,11 +195,35 @@ class SessionDriver:
                         "release": session.release}
 
     def after_server_transition(self) -> dict:
-        """Retained lane: the same application must still be live after the replacement."""
+        """Retained lane: the same application must still be live after the replacement
+        AND must itself answer a catalog round trip through the new server.
+
+        RL-0118 (auditor E-05): retention used to be proven by process liveness and the
+        application id cached at start; most adapters then ran in their own process, so
+        a retained plan could reach its end without the retained application ever
+        talking to the new server. `Session.run_sql` refuses an answer from a different
+        application, so a returned result proves this application answered.
+        """
         ids = {name: s.identity() for name, s in self.actors.items()}
-        retained = all(s.alive() for s in self.actors.values())
-        self.events.append({"event": "server_replaced", "actors": ids})
-        return {"client_application_retained": retained, "actors": ids}
+        probes: dict = {}
+        retained = True
+        for name, session in self.actors.items():
+            if not session.alive():
+                retained = False
+                probes[name] = {"answered": False, "reason": "not alive"}
+                continue
+            try:
+                res = session.run_sql(["SHOW NAMESPACES"])
+                probes[name] = {"answered": True, "application_id": session.application_id,
+                                "returncode": res.returncode,
+                                "stderr_tail": (res.stderr or "")[-400:]
+                                if res.returncode else ""}
+            except SessionError as exc:
+                retained = False
+                probes[name] = {"answered": False, "reason": str(exc)[:300]}
+        self.events.append({"event": "server_replaced", "actors": ids, "probes": probes})
+        return {"client_application_retained": retained, "actors": ids,
+                "post_transition_probe": probes}
 
     def join(self, release: str) -> dict:
         """Multi-actor: actor B joins at ``release``; A stays live."""

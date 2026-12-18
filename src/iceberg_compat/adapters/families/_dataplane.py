@@ -393,8 +393,28 @@ def _drop_table(fr: FixtureRun, name: str) -> None:
     # PURGE first; a plain DROP is the fallback so a stale fixture is always removable
     # (MEASURED in gate 8: PURGE cannot enumerate files whose metadata is gone).
     if not fr.probe.sql([f"DROP TABLE IF EXISTS {name} PURGE"]).ok:
-        fr.probe.sql([f"DROP TABLE IF EXISTS {name}"])
+        if not fr.probe.sql([f"DROP TABLE IF EXISTS {name}"]).ok:
+            # RL-0111 (auditor B-03): the client under test could not drop it (e.g. a
+            # table another release wrote that it cannot load). The harness owns the
+            # catalog database: remove the row there, as RL-0087 does for the root
+            # table, and record it -- never a silent failure.
+            namespace, _, table = name.rpartition(".")
+            removed = _clear_catalog_row(fr.probe.ctx, namespace, table)
+            fr.sql.append(f"-- HARNESS: catalog row of {name} removed ({removed})")
     fr.sql.append(f"DROP TABLE IF EXISTS {name} PURGE")
+
+
+def _clear_catalog_row(ctx, namespace: str, table: str) -> str:
+    def lit(v: str) -> str:
+        return "'" + str(v).replace("'", "''") + "'"
+    done = subprocess.run(
+        ["docker", "exec", ctx.db_container, "psql", "-U", "iceberg", "-d",
+         "iceberg_catalog", "-At", "-c",
+         f"DELETE FROM iceberg_tables WHERE table_namespace = {lit(namespace)} "
+         f"AND table_name = {lit(table)} RETURNING metadata_location"],
+        capture_output=True, text=True, timeout=60)
+    return ("ok: " + ",".join(done.stdout.split())) if done.returncode == 0 \
+        else "FAILED: " + done.stderr.strip()[:200]
 
 
 def fx_absent_tables(fr: FixtureRun, names: Iterable[str]) -> bool:
@@ -573,6 +593,10 @@ def model_evolved_schema(state: PlanningState, args: dict) -> PlanningState:
 
 
 BRANCH = "ba_b1"
+#: RL-0097: every write to BRANCH ends a generated history (see contracts).
+BRANCH_HEAD_LIMIT = contracts.reason(
+    "BRANCH_HEAD_UNTRACKED", f"the write moved branch {BRANCH} to a snapshot the model "
+    "does not track")
 TAG = "ba_tag"
 TAGGED_EXTRA = row(5, "b", 50, "after-tag")
 
@@ -1121,6 +1145,10 @@ class OpSpec:
     #: D19. Why the state after this step is not modelled (``"<CLASS>: detail"``); the
     #: step may then only end a generated history. Empty: the successor is modelled.
     successor_limitation: str = ""
+    #: RL-0110 (auditor A-08): the operation tests client-side catalog caching, which
+    #: the D22 session pool disables; it always runs in its own process with the
+    #: catalog cache explicitly on.
+    own_process: bool = False
     #: D19. The statements and oracles name no column of the target table, so the
     #: base-column binding (SCHEMA_BINDING) does not apply. Set only after reading
     #: the statements and every oracle of the operation.
@@ -1351,7 +1379,10 @@ class DataPlaneAdapter(BaseAdapter):
             return run_helper_statement(ctx, statements)
         if self.spec.dataframe:
             return run_pyspark(ctx, statements, jars)
-        return spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        extra = (["--conf", "spark.sql.catalog.ic.cache-enabled=true"]
+                 if self.spec.own_process else None)
+        return spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars,
+                             extra_conf=extra)
 
     def observe_success(self, ctx, before, after, args, run, jars, fixture) -> dict:
         args = self._clean(args)
@@ -1458,6 +1489,15 @@ def fresh_reads(op: OpContext, obs: Observed, reads: list[tuple[str, str, Iterab
             f"SELECT to_json(named_struct('__q', '{tag}', '__r', struct({', '.join(cols)})), "
             f"map('ignoreNullFields', 'false')) FROM {source}")
     result = op.probe.sql(statements)
+    if not result.ok:
+        from ...runner import v4_verdicts
+        if not v4_verdicts.read_failure_is_iceberg(result.stderr, result.returncode):
+            # RL-0093: the verifying read failed without an Iceberg answer: the
+            # oracle is not established (INCONCLUSIVE_INFRA), not "wrong data".
+            obs.reads.append({"sql": statements, "ok": False,
+                              "stderr_causes": _causes(result.stderr)})
+            raise Unreadable(f"fresh read failed (exit {result.returncode}): "
+                             + "; ".join(_causes(result.stderr))[:300])
     got: dict[str, list[dict]] = {tag: [] for tag, *_ in reads}
     for parsed in result.rows:
         got.setdefault(parsed.get("__q"), []).append(parsed.get("__r") or {})

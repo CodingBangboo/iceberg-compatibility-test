@@ -2039,9 +2039,26 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _uses_stack(args: argparse.Namespace) -> bool:
+    """Commands that act on a running stack (RL-0091). Generation, selection, export
+    and revalidation are offline even when they accept --project."""
+    if not hasattr(args, "project") or args.func is cmd_render_env:
+        return False
+    return getattr(args, "action", "run") == "run"
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return int(args.func(args))
+    if not _uses_stack(args):
+        return int(args.func(args))
+    from .services import stacklock
+
+    try:
+        with stacklock.hold(args.project, " ".join(argv or sys.argv[1:])[:200]):
+            return int(args.func(args))
+    except stacklock.StackBusy as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return EXIT_BLOCKED
 
 
 if __name__ == "__main__":

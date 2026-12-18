@@ -75,6 +75,11 @@ SUCCESSOR_CLASSES: dict[str, str] = {
         "REPLACE TABLE / createOrReplace / replace() reset the schema (nullability, "
         "field ids), the partition spec and the sort order; the model tracks only "
         "the rows, so later steps would be predicted against the old metadata"),
+    "BRANCH_HEAD_UNTRACKED": (
+        "a write to a branch commits a new snapshot on that branch; the model keeps "
+        "only main's lineage, so the branch ref would still be predicted at main's "
+        "head and a later ref/snapshot oracle would fail correct Iceberg behaviour "
+        "(Step 9, RL-0097)"),
 }
 
 #: The base schema every data-plane adapter was written against: the `base` fixture

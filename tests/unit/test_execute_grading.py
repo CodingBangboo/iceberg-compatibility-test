@@ -260,14 +260,37 @@ def test_unestablished_mutation_is_inconclusive_not_pass(monkeypatch):
 
 # --- preserved: a rejected step that evidence called SUPPORTED ------------------------
 
+def _measured(monkeypatch):
+    """The capability decision carries measured evidence (a PASS of this exact cell)."""
+    from dataclasses import replace as dc_replace
+    original = execute.resolve_capability
+    monkeypatch.setattr(execute, "resolve_capability",
+                        lambda *a, **k: dc_replace(original(*a, **k), basis="measured"))
+
+
 def test_supported_step_rejected_is_still_compatibility_failure(monkeypatch):
     world, root = seeded_world()
     world.behaviour = {"INSERT INTO": rejected(
         "org.apache.iceberg.exceptions.BadRequestException: Malformed request\n")}
+    _measured(monkeypatch)
     result = run(monkeypatch, world, root,
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     assert result.steps[0].verdict == v.FAIL_COMPATIBILITY
     assert result.steps[0].grading["claimed"] == v.CLAIM_SUPPORTED
+    assert result.steps[0].grading["claim_basis"] == "measured"
+
+
+def test_rejection_under_a_documentation_claim_is_not_attributed(monkeypatch):
+    """RL-0104 (auditor F-01; run-p4e-dev-stream1 was a harness adapter bug graded
+    FAIL_COMPATIBILITY): without a measured baseline the rejection is BLOCKED."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.spark.sql.catalyst.parser.ParseException: [PARSE_SYNTAX_ERROR] "
+        "Syntax error at or near 'VALUES'\n")}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.BLOCKED_CAPABILITY_UNKNOWN
+    assert result.steps[0].grading["observed"] == "REJECTED_UNDER_UNMEASURED_CLAIM"
 
 
 def test_client_local_rejection_is_labelled_not_server_evidence(monkeypatch):
@@ -478,3 +501,114 @@ def test_a_genuinely_client_local_rejection_keeps_its_label(monkeypatch):
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     assert result.steps[0].request_evidence["request_observed_at_server"] is False
     assert "client-local" in result.steps[0].reason
+
+
+def test_supported_step_rejected_while_the_catalog_is_down_is_infra(monkeypatch):
+    """RL-0092: the same rejection as above, but the catalog no longer answers after
+    the step: an environment failure, never FAIL_COMPATIBILITY."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.iceberg.exceptions.BadRequestException: Malformed request\n")}
+    monkeypatch.setattr(execute, "_catalog_answers", lambda url: False)
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert result.steps[0].grading["infra"]["catalog_config_answered"] is False
+
+
+def test_supported_step_killed_by_the_oom_killer_is_infra(monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": lambda w: SqlResult(137, "", "Killed\n", [])}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert "137" in result.steps[0].grading["infra"]["signature"]
+
+
+# RL-0093: oracle reads that fail or come back empty -------------------------------
+
+def _patch_selects(monkeypatch, world, answer):
+    """After _install: every SELECT returns ``answer(world, text)``."""
+    def run_sql(container, statements, jars, **kw):
+        text = statements.strip()
+        if text.startswith("SELECT"):
+            return answer(world, text)
+        for prefix, act in world.behaviour.items():
+            if prefix in text:
+                world.server_lines += 1
+                return act(world)
+        raise AssertionError(f"unexpected SQL in test: {text[:120]}")
+    monkeypatch.setattr(execute.spark, "run_sql", run_sql)
+
+
+def test_a_read_step_answering_nothing_is_not_rescued_by_a_harness_reread(monkeypatch):
+    world, root = seeded_world()
+    _install(monkeypatch, world)
+    # The client under test answers the scan with no rows (the table has 2); a fresh
+    # re-read by the harness would see both. Before RL-0093 that re-read was graded.
+    calls = {"n": 0}
+
+    def answer(w, t):
+        calls["n"] += 1
+        return SqlResult(0, "", "", [] if calls["n"] == 1 else [dict(r) for r in w.rows])
+    _patch_selects(monkeypatch, world, answer)
+    result = run(monkeypatch, world, root, [bind("READ.scan", {})], install=False)
+    assert result.steps[0].verdict == v.FAIL_CORRECTNESS
+
+
+def test_failed_follow_up_read_without_an_iceberg_answer_is_infra(monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": ok_insert}
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "Exception in thread main java.lang.IllegalStateException: no driver\n", []))
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.INCONCLUSIVE_INFRA
+    assert result.steps[0].oracle["follow_up_read_failed"] is True
+
+
+def test_an_iceberg_error_reading_the_written_table_stays_a_correctness_failure(
+        monkeypatch):
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": ok_insert}
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "org.apache.iceberg.exceptions.NotFoundException: File does not exist: "
+               "s3://warehouse/wg/t/data/x.parquet\n", []))
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.FAIL_CORRECTNESS
+    assert result.steps[0].actual_rows[0]["__read_failed__"] is True
+
+
+def test_missing_fixture_table_is_blocked_fixture_not_an_operation_verdict(monkeypatch):
+    """RL-0105: the catalog database does not hold the table the model says exists."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.spark.sql.AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] wg.t\n")}
+    _install(monkeypatch, world)
+    real_capture = execute.reconciliation.capture_commit_state
+    monkeypatch.setattr(execute.reconciliation, "capture_commit_state",
+                        lambda ctx, t, ns: dict(real_capture(ctx, t, ns),
+                                                table_exists=False,
+                                                catalog_db_pointer=None))
+    _measured(monkeypatch)
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.BLOCKED_FIXTURE
+    assert world.server_lines == 0  # the operation never ran
+
+
+def test_a_read_the_client_cannot_perform_is_graded_when_nothing_changed(monkeypatch):
+    """RL-0119: the S8-F11 shape. The read-back fails like the read itself, but the
+    authoritative state is unchanged (ABORTED), so the rejection is graded."""
+    world, root = seeded_world()
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "java.lang.UnsupportedOperationException: Custom types are not yet "
+               "supported\n", []))
+    _measured(monkeypatch)
+    result = run(monkeypatch, world, root, [bind("READ.scan", {})], install=False)
+    assert result.steps[0].verdict == v.FAIL_COMPATIBILITY
+    assert result.steps[0].grading["mutation"]["rows_unreadable"]

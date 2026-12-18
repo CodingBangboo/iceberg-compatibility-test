@@ -12423,50 +12423,52 @@
   "suite_coverage": {
    "atomic": {
     "experimental_main": {
-     "admitted": 11591,
+     "admitted": 11439,
      "by_status": {
-      "ADMITTED": 7547,
-      "ADMITTED_AS_PROBE": 2703,
-      "ADMITTED_EXPECTED_NEGATIVE": 1341,
+      "ADMITTED": 7444,
+      "ADMITTED_AS_PROBE": 2668,
+      "ADMITTED_EXPECTED_NEGATIVE": 1327,
+      "BLOCKED_ARTIFACT": 108,
       "BLOCKED_CAPABILITY_UNKNOWN": 18,
-      "BLOCKED_FIXTURE": 76,
+      "BLOCKED_FIXTURE": 120,
       "KNOWN_UNSUPPORTED": 81,
       "NOT_APPLICABLE": 771
      },
      "total": 12537,
-     "with_case_id": 11591
+     "with_case_id": 11439
     },
     "experimental_v4": {
-     "admitted": 5224,
+     "admitted": 5128,
      "by_status": {
       "ADMITTED": 24,
-      "ADMITTED_AS_PROBE": 4608,
-      "ADMITTED_EXPECTED_NEGATIVE": 592,
+      "ADMITTED_AS_PROBE": 4528,
+      "ADMITTED_EXPECTED_NEGATIVE": 576,
+      "BLOCKED_ARTIFACT": 48,
       "BLOCKED_CAPABILITY_UNKNOWN": 16,
-      "BLOCKED_FIXTURE": 68,
+      "BLOCKED_FIXTURE": 116,
       "KNOWN_UNSUPPORTED": 96,
       "NOT_APPLICABLE": 196
      },
      "total": 5600,
-     "with_case_id": 5224
+     "with_case_id": 5128
     },
-    "suite_sha256": "d218b77e5af4c4017fb29181205671d1f93bb4e0c4be608990e9063b984c9866",
+    "suite_sha256": "d2985df4d07ecd1497fea6682f39a3586ea2b59860b6dcefc32b9a77aad0230d",
     "v4_variant_operations": 10
    },
    "dynamic": {
     "experimental_main": {
-     "admitted": 7368,
-     "blocked": 3074,
-     "generated": 615416,
-     "pending": 604974
+     "admitted": 7225,
+     "blocked": 15472,
+     "generated": 689086,
+     "pending": 666389
     },
     "experimental_v4": {
-     "admitted": 1031,
-     "blocked": 164,
-     "generated": 122544,
-     "pending": 121349
+     "admitted": 952,
+     "blocked": 3156,
+     "generated": 128704,
+     "pending": 124596
     },
-    "suite_sha256": "888d2c89c3b1f95c98e91e0db706270bfc8bedcb7858143a8e57031ed360dafb"
+    "suite_sha256": "8a7a80ff407020fe1d82b5ccd001aaa02c80c963d66c4737a03dce139fcedfd9"
    },
    "note": "Generated, admitted, pending and blocked coverage of the shared suites' V4 lanes. Planned coverage, never results: executed coverage is 'executed' below only (D21).",
    "operation_audit": {
@@ -12527,10 +12529,10 @@
      "stable/stable": 271
     },
     "static_claims_before_step8": {
-     "adopted_format_claim_carried_into_v4": 144,
+     "adopted_format_claim_carried_into_v4": 141,
      "expected_negative_contract": 22,
      "no_case": 23,
-     "no_claim": 3,
+     "no_claim": 6,
      "no_standing": 132
     },
     "table_operations": 324,
@@ -12546,10 +12548,10 @@
       "test": 2610
      },
      "by_status": {
-      "ADMITTED": 520,
+      "ADMITTED": 519,
       "ADMITTED_WITH_EXPECTED_NEGATIVE": 65,
-      "BLOCKED": 34,
-      "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1991,
+      "BLOCKED": 145,
+      "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1881,
       "NO_TEST": 774
      },
      "total": 3384
@@ -12563,15 +12565,15 @@
       "test": 1152
      },
      "by_status": {
-      "ADMITTED": 258,
+      "ADMITTED": 256,
       "ADMITTED_WITH_EXPECTED_NEGATIVE": 18,
-      "BLOCKED": 4,
-      "BLOCKED_PENDING_ATOMIC_EVIDENCE": 872,
+      "BLOCKED": 56,
+      "BLOCKED_PENDING_ATOMIC_EVIDENCE": 822,
       "NO_TEST": 352
      },
      "total": 1504
     },
-    "suite_sha256": "80bd0a64739da44bf55793dd7c2cf459bf279ba12f3e5797064abd55bad5d671"
+    "suite_sha256": "0f50234fac9effe74ca512d9315f372e11b0ebce7ce8cfaabb0055849eff9471"
    }
   }
  },

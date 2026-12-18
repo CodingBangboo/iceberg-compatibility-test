@@ -28,6 +28,7 @@ from typing import Iterable
 
 from ...planner.state import ArtifactExpectation
 from ._dataplane import (
+    BRANCH_HEAD_LIMIT,
     AUX_TYPED,
     BRANCH,
     COLS,
@@ -324,6 +325,7 @@ SPECS = (
         lambda s, a: [f"DELETE FROM {fq(s)}.branch_{BRANCH} WHERE p = 'b'"],
         lambda s, a: s, (_branch_delete,), fixture=BRANCHED, minimum_format=1,
         claim="DELETE on a branch identifier", evidence=SPARK_DOCS["branching"],
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
     read_spec("DELETE.position_read", POSITION_DELETED, 2,
               "readers apply position deletes (V2; inherited by a V2 -> V3 upgrade at V3)"),

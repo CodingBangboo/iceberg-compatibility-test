@@ -66,9 +66,14 @@ class StepResult:
     #: Evidence from an adapter's `observe_success` oracle (Batch A). Omitted from
     #: the record when absent, so records without the hook are unchanged.
     oracle: dict | None = None
+    #: RL-0106 (auditor F-10): the client's own output (redacted, capped) for every
+    #: step that is not a pass, so a failure can be investigated without a rerun.
+    client_output: dict | None = None
 
     def as_dict(self) -> dict:
         out = dict(self.__dict__)
+        if out.get("client_output") is None:
+            out.pop("client_output", None)
         if out.get("oracle") is None:
             out.pop("oracle", None)
         return redact.redact_value(out)  # type: ignore[return-value]
@@ -270,6 +275,20 @@ def execute_plan(
                     )
                     ctx = replace(ctx, server_release=transition.to_pin)
                     transition_evidence = evidence_obj.as_dict()
+                    if not evidence_obj.succeeded:
+                        # RL-0090: the replacement itself failed (compose error, not
+                        # ready, container not replaced or not the pinned image). That
+                        # is the stack, not Iceberg: no durability verdict, no suffix.
+                        result.steps.append(StepResult(
+                            index, "transition", transition.describe(), INCONCLUSIVE_INFRA,
+                            reason="server replacement not attested (replaced="
+                                   f"{evidence_obj.replaced}, ready={evidence_obj.readiness}, "
+                                   f"running={evidence_obj.image_running}, expected="
+                                   f"{evidence_obj.image_expected}, errors="
+                                   f"{evidence_obj.errors}); dependent suffix not run",
+                            transition_evidence=transition_evidence))
+                        suffix_blocked = True
+                        continue
                     if sessions is not None:
                         # Retained lane: the SAME client application must survive.
                         transition_evidence.update(sessions.after_server_transition())
@@ -294,19 +313,41 @@ def execute_plan(
                 continue
 
             after = state_service.capture(ctx, state.namespace, state.table_name)
+            if (inject_wrong_expectation and _mutation_target() == "transition"
+                    and not any(s.kind == "transition" for s in result.steps)):
+                # RL-0108: perturb what the durability oracle expects (one snapshot
+                # id) so the control proves the transition oracle detects it.
+                captured_before = _mutated_observation(captured_before)
             durability = state_service.compare(
                 captured_before, after, expect_new_snapshots=False
             )
             runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
-            verdict = (
-                PASS_SUPPORTED if (durability["passed"] and runtime_ok) else FAIL_CORRECTNESS
-            )
+            capture_errors = list(getattr(captured_before, "errors", None) or []) + list(
+                getattr(after, "errors", None) or [])
+            # RL-0090: a pin that did not take effect (or a lane that lost its retained
+            # application) is a harness/stack failure; only lost or altered table state
+            # across a verified replacement is a correctness failure.
+            if capture_errors and runtime_ok:
+                # RL-0117 (auditor E-04): an observation that could not be made is an
+                # unestablished durability oracle, not lost state.
+                verdict = INCONCLUSIVE_INFRA
+                reason = ("the durability observation could not be made: "
+                          + "; ".join(map(str, capture_errors))[:300])
+            elif not durability["passed"] and runtime_ok:
+                verdict, reason = FAIL_CORRECTNESS, "state changed across the transition"
+            elif not runtime_ok:
+                verdict = INCONCLUSIVE_INFRA
+                reason = ("transition not attested: the pinned runtime or the retained "
+                          "application was not observed after the replacement")
+            else:
+                verdict, reason = (PASS_SUPPORTED,
+                                   "state verified before any post-transition mutation")
             if verdict != PASS_SUPPORTED:
                 suffix_blocked = True
             result.steps.append(
                 StepResult(
                     index, "transition", transition.describe(), verdict,
-                    reason="state verified before any post-transition mutation",
+                    reason=reason,
                     transition_evidence=transition_evidence,
                     durability=durability,
                 )
@@ -334,6 +375,10 @@ def execute_plan(
             continue
 
         args = action.arg_dict
+        # RL-0108: which step a mutation control perturbs (first operation by default).
+        mutate_here = inject_wrong_expectation and _mutation_target() in (
+            "first" if not any(s.kind == "operation" for s in result.steps) else "",
+            "last" if not any(k == "operation" for k, _ in schedule[index:]) else "")
         structural = adapter.structural_precondition(state, args)
         from ..planner.admission import tier_for_step  # A-P4-11, same rule as admission
 
@@ -403,10 +448,47 @@ def execute_plan(
 
         statements = adapter.compile(state, args, action.actor)
         jars = jars_service.classpath(jars_dir, current_client)
+        fault = _injected_fault()
+        if fault == "corrupt-sql":
+            statements = list(statements[:-1]) + [statements[-1] + " )STEP9_INJECTED("]
+        elif fault == "drop-fixture":
+            clear_leftover_table(ctx, state.namespace, state.table_name)
         # Commit-state evidence BEFORE the attempt, from sources the client cannot
         # touch (catalog DB row, metadata.json, object listing). Needed to grade any
         # rejection: a rejection is never graded without a no-mutation check.
         before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
+        if (not before.get("errors") and state.table.exists
+                and before.get("table_exists") is False):
+            # RL-0105: the model says the table this step acts on exists; the catalog
+            # database says it does not. The fixture is invalid, so whatever the
+            # operation does next says nothing about Iceberg (it would otherwise be
+            # graded as a rejection of a SUPPORTED step).
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), BLOCKED_FIXTURE, sql=statements,
+                reason="fixture does not match the model: the table the step acts on "
+                       "is absent from the catalog database; the operation was not run",
+                grading={"fixture_check": {"model_table_exists": True,
+                                           "catalog_db_pointer": None}}))
+            suffix_blocked = True
+            continue
+        observed_format = before.get("format_version")
+        if (not before.get("errors") and state.table.exists and observed_format
+                and state.table.format_version
+                and observed_format != state.table.format_version):
+            # RL-0109 (auditor A-03): the step would be graded, and recorded as
+            # capability evidence, at the model's format while the table is at
+            # another one.
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), BLOCKED_FIXTURE, sql=statements,
+                reason=f"fixture is at format V{observed_format}, the cell is "
+                       f"V{state.table.format_version}; the operation was not run",
+                grading={"fixture_check": {"model_format": state.table.format_version,
+                                           "observed_format": observed_format}}))
+            suffix_blocked = True
+            continue
+        if fault == "stop-rest-before-operation":
+            subprocess.run(["docker", "stop", ctx.rest_container],
+                           capture_output=True, timeout=120)
         # Opt-in metadata oracle (Phase 4 Batch B): adapters that predict metadata
         # facts (field ids, spec ids, sort orders, format) declare
         # `metadata_expectation`; the pre-state is captured here so the fixture is
@@ -453,6 +535,9 @@ def execute_plan(
                         "graded; dependent suffix not run"),
                 request_evidence=_observe_request_boundary(ctx, log_before),
                 grading={"timeout_s": exc.timeout,
+                         # RL-0107: confirmed gone, or the stack is suspect.
+                         "in_container_process_killed": getattr(
+                             exc, "in_container_process_killed", None),
                          "state_at_timeout": reconciliation.reconcile(before, after)},
             ))
             suffix_blocked = True
@@ -472,13 +557,15 @@ def execute_plan(
                 observed = observe(ctx, state, success_state, args, run, jars,
                                    (prepared or {}).get("runtime"))
                 expected = observed["expected"]
-                if inject_wrong_expectation:
+                if mutate_here:
                     expected = _mutated_expectation(expected)
                 actual = observed["actual"]
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
-                if observed.get("established") is False and data_correct:
-                    # A source the oracle needs was unreadable: never a pass.
+                if observed.get("established") is False:
+                    # A source the oracle needs was unreadable: never a pass, and
+                    # (RL-0093) never a correctness failure either -- the comparison
+                    # it would rest on was not made.
                     result.steps.append(StepResult(
                         index, "operation", action.describe(), INCONCLUSIVE_INFRA,
                         sql=statements,
@@ -491,28 +578,52 @@ def execute_plan(
                     continue
             elif success_state is not None:
                 expected = success_state.table.rows.as_dicts()
-                if inject_wrong_expectation and expected:
+                if mutate_here and expected:
                     # Mutation test (WG-13): a deliberately wrong expectation must be
                     # caught.
                     expected = [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
                 # Verify against the independently predicted model, not a Spark
-                # read-back of itself. Only read steps return rows; others are
-                # verified by a follow-up read.
-                if run.rows:
+                # read-back of itself. A step whose own statement is a JSON-row
+                # query is graded on ITS answer, even an empty one (RL-0093: an empty
+                # answer from the live client used to be replaced by the harness's
+                # own fresh re-read, a false pass in the retained lanes). Others are
+                # verified by a follow-up read whose failure is never compared as [].
+                if _returns_json_rows(statements) or run.rows:
                     actual = run.rows
                 else:
-                    actual = spark.run_sql(
+                    reread = spark.run_sql(
                         ctx.spark_container,
                         f"SELECT {spark.json_row(*success_state.table.schema.names())} "
                         f"FROM {state.namespace}.{state.table_name};",
                         jars,
-                    ).rows
+                    )
+                    if not reread.ok and not verdicts.read_failure_is_iceberg(
+                            reread.stderr, reread.returncode):
+                        result.steps.append(StepResult(
+                            index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                            sql=statements, expected_rows=expected,
+                            reason="the follow-up read that verifies this step failed "
+                                   "without an Iceberg answer; not graded",
+                            request_evidence=request_evidence,
+                            oracle={"follow_up_read_failed": True,
+                                    "returncode": reread.returncode,
+                                    "causes": verdicts.exception_summary(
+                                        reread.stderr or "")[:8]}))
+                        suffix_blocked = True
+                        continue
+                    actual = reread.rows
+                    if not reread.ok:
+                        # An Iceberg exception reading the table this operation just
+                        # produced: an observation, kept with its cause.
+                        actual = [{"__read_failed__": True,
+                                   "causes": verdicts.exception_summary(
+                                       reread.stderr or "")[:4]}]
                 comparison = compare_rows(expected, actual)
                 data_correct = bool(comparison["match"])
             metadata_check = None
             if metadata_hook is not None and success_state is not None:
                 metadata_expected = metadata_hook(state, success_state, args)
-                if inject_wrong_expectation:
+                if mutate_here:
                     # The mutation test perturbs this oracle too; it must be caught.
                     metadata_expected = dict(
                         metadata_expected,
@@ -521,6 +632,17 @@ def execute_plan(
                     metadata_expected, metadata_before,
                     metadata_facts.capture(ctx, state.namespace, state.table_name))
                 metadata_check["expected"] = metadata_expected
+                if metadata_check.get("established") is False:
+                    # RL-0112: the metadata source was unreadable: not graded.
+                    result.steps.append(StepResult(
+                        index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                        sql=statements, reason="the metadata oracle's source was "
+                        "unreadable: " + metadata_check.get("reason", ""),
+                        request_evidence=request_evidence,
+                        grading={"metadata_oracle": metadata_check},
+                        client_output=_client_output(run)))
+                    suffix_blocked = True
+                    continue
                 if not metadata_check["passed"]:
                     data_correct = False
             # Optional adapter hook (RL-C-001): an independent state oracle (for the
@@ -547,6 +669,15 @@ def execute_plan(
             verdict = graded["verdict"]
             if metadata_check is not None:
                 graded["metadata_oracle"] = metadata_check
+            if verdict != PASS_SUPPORTED:
+                # RL-0106: commit-state evidence on the success path too (pointer,
+                # snapshots, objects before and after), from the client-independent
+                # sources.
+                after_state = reconciliation.capture_commit_state(
+                    ctx, state.table_name, state.namespace)
+                graded["commit_state"] = {
+                    "before": before, "after": after_state,
+                    "reconciliation": reconciliation.reconcile(before, after_state)}
             result.steps.append(
                 StepResult(
                     index, "operation", action.describe(), verdict, sql=statements,
@@ -554,6 +685,8 @@ def execute_plan(
                     actual_rows=actual, comparison=comparison,
                     request_evidence=request_evidence, grading=graded,
                     oracle=(observed or {}).get("evidence"),
+                    client_output=(None if verdict == PASS_SUPPORTED
+                                   else _client_output(run)),
                 )
             )
             if verdict == PASS_SUPPORTED:
@@ -573,8 +706,14 @@ def execute_plan(
                 server_response_in_client_error=answered,
                 kind=request_evidence["kind"] + "; server HTTP response in the client error",
             )
+        if fault == "stop-db-after-operation":
+            subprocess.run(["docker", "stop", ctx.db_container],
+                           capture_output=True, timeout=120)
         after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
-        reconciled = reconciliation.reconcile(before, after)
+        reconciled = reconciliation.reconcile(
+            before, after, statements=list(statements),
+            failing_index=reconciliation.failing_statement_index(
+                list(statements), (run.stderr or "") + "\n" + (run.stdout or "")))
         after_rows = None
         rows_comparison = None
         rows_changed: bool | None = None
@@ -594,6 +733,16 @@ def execute_plan(
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
+        if baseline.table.exists and rows_changed is None:
+            # RL-0101 (F-06) as corrected by RL-0119: the read-back failed. When the
+            # authoritative evidence says ABORTED (pointer, snapshot set and objects
+            # unchanged) the rows cannot have changed -- they are a function of that
+            # state -- so "no mutation" stands; this is what lets a READ the client
+            # cannot perform (S8-F11) be graded at all. Otherwise it is unestablished.
+            mutation = dict(mutation, rows_unreadable="the no-mutation row read-back failed")
+            if reconciled.get("outcome") != reconciliation.ABORTED and \
+                    mutation.get("mutated") is False:
+                mutation["mutated"] = None
         # Optional adapter hook (Phase 4 Batch E, RL-E-001), the rejection-side twin of
         # verify_runtime: the check above covers the base table, but an operation whose
         # target is something else (a view, an import target, a stream source) adds its
@@ -615,6 +764,8 @@ def execute_plan(
             registry=expectations, mutation=mutation, reconciliation=reconciled,
             table_format=table_format, claimed=claimed,
             args={k: v for k, v in args.items() if k != "_runtime"},
+            infra=_infra_check(ctx, run, messages),
+            claim_basis=capability.basis if claimed == verdicts.CLAIM_SUPPORTED else None,
         )
         verdict = graded["verdict"]
         reason = graded.get("reason", "")
@@ -634,6 +785,7 @@ def execute_plan(
                 if baseline.table.exists else None,
                 actual_rows=after_rows, comparison=rows_comparison,
                 request_evidence=request_evidence, grading=graded,
+                client_output=_client_output(run),
             )
         )
         if verdict != PASS_EXPECTED_REJECTION:
@@ -674,6 +826,12 @@ _FOLD_REASON = {
 }
 
 
+#: The empty root's only step (RL-0095), recorded in exported plans for replay.
+HARNESS_EMPTY_ROOT = ("-- HARNESS (catalog database, not the client under test): delete "
+                      "every catalog row of namespace {namespace} and its children, then "
+                      "verify the namespace is absent")
+
+
 def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     """The SQL that materialises a root fixture (pure; also used by the plan export).
 
@@ -686,7 +844,14 @@ def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     from ..planner.workloads import BASE_COMMIT_BATCHES
 
     if not root.table.exists:
-        # Empty-catalog root: only ensure nothing is left over from a prior case.
+        if not root.table.namespace_exists:
+            # Empty-catalog root (RL-0095): the namespace must NOT exist, as the model
+            # says. It is cleared harness-side (`clear_namespace`), not by the client;
+            # before Step 9 this root created it, so the NS.create that opens every
+            # empty-root history did nothing and passed vacuously. The exported plan
+            # names the harness action; no client statement is run.
+            return [HARNESS_EMPTY_ROOT.format(namespace=root.namespace)]
+        # Namespace root: the namespace exists, the table does not.
         return [f"CREATE NAMESPACE IF NOT EXISTS {root.namespace}",
                 f"DROP TABLE IF EXISTS {root.namespace}.{root.table_name}"]
     statements = [
@@ -746,6 +911,41 @@ def clear_leftover_table(ctx: StackContext, namespace: str, table: str) -> dict:
             "error": None if completed.returncode == 0 else completed.stderr.strip()[:300]}
 
 
+def _psql(ctx: StackContext, sql: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["docker", "exec", ctx.db_container, "psql", "-U", "iceberg", "-d",
+         "iceberg_catalog", "-At", "-c", sql],
+        capture_output=True, text=True, timeout=60)
+
+
+def clear_namespace_sql(namespace: str) -> str:
+    """Every catalog row of ``namespace`` and its children (JDBC catalog schema)."""
+    lit = "'" + namespace.replace("'", "''") + "'"
+    child = "'" + namespace.replace("'", "''").replace("%", r"\%").replace("_", r"\_") \
+        + ".%'"
+    return (f"DELETE FROM iceberg_tables WHERE table_namespace = {lit} OR "
+            f"table_namespace LIKE {child}; "
+            f"DELETE FROM iceberg_namespace_properties WHERE namespace = {lit} OR "
+            f"namespace LIKE {child};")
+
+
+def clear_namespace(ctx: StackContext, namespace: str) -> dict:
+    """Harness-side removal of a namespace and everything in it (RL-0095). Files stay
+    in object storage as orphans, as with the table cleanup of RL-0087."""
+    done = _psql(ctx, clear_namespace_sql(namespace))
+    return {"method": "catalog database row delete (harness-owned)",
+            "ok": done.returncode == 0,
+            "error": None if done.returncode == 0 else done.stderr.strip()[:300]}
+
+
+def namespace_absent(ctx: StackContext, namespace: str) -> bool:
+    lit = "'" + namespace.replace("'", "''") + "'"
+    done = _psql(ctx, f"SELECT (SELECT count(*) FROM iceberg_tables WHERE "
+                      f"table_namespace = {lit}) + (SELECT count(*) FROM "
+                      f"iceberg_namespace_properties WHERE namespace = {lit})")
+    return done.returncode == 0 and done.stdout.strip() == "0"
+
+
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
@@ -753,20 +953,179 @@ def prepare_root(
     jars = jars_service.classpath(jars_dir, ctx.client_release or "")
     statements = root_statements(root, table_format=table_format)
     cleared = clear_leftover_table(ctx, root.namespace, root.table_name)
+    if not root.table.exists and not root.table.namespace_exists:
+        # RL-0095: the empty root is the absence of the namespace, made and then
+        # verified from the catalog database (not through the client under test).
+        removed = clear_namespace(ctx, root.namespace)
+        absent = namespace_absent(ctx, root.namespace)
+        return {"root_fixture": "empty", "prepared": bool(cleared["ok"] and removed["ok"]
+                                                          and absent),
+                "leftover_cleared": cleared, "namespace_cleared": removed,
+                "namespace_absent_verified": absent, "sql": statements}
     if not root.table.exists:
-        spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
-        return {"root_fixture": "empty", "prepared": True, "leftover_cleared": cleared}
+        run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        # RL-0095: a namespace root whose SQL failed is not prepared.
+        return {"root_fixture": "namespace", "prepared": bool(run.ok and cleared["ok"]),
+                "leftover_cleared": cleared, "sql": statements,
+                "root_causes": _root_causes(run.stderr) if not run.ok else []}
 
     run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
     return {
         "root_fixture": "base",
         "leftover_cleared": cleared,
-        "prepared": run.ok,
+        "prepared": bool(run.ok and cleared["ok"]),
         "sql": statements,
         "stderr_tail": run.stderr.splitlines()[-8:] if not run.ok else [],
         # RL-0085: the tail is stack frames; the root causes are what attribute it.
         "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
+
+
+#: Step 9 attribution controls (instruction 7): faults injected on purpose so the
+#: framework can be shown to attribute them correctly. Set ONLY by the audit's control
+#: runs, never by a suite; every result records it (``injected_fault``).
+FAULT_ENV = "ICEBERG_COMPAT_INJECT_FAULT"
+FAULTS = ("corrupt-sql", "drop-fixture", "stop-rest-before-operation",
+          "stop-db-after-operation")
+
+
+def _injected_fault() -> str | None:
+    import os
+
+    fault = os.environ.get(FAULT_ENV) or None
+    if fault is not None and fault not in FAULTS:
+        raise ValueError(f"unknown injected fault {fault!r}; known {FAULTS}")
+    return fault
+
+
+#: RL-0106: how much of a failing step's client output a result keeps.
+OUTPUT_CAP = 64 * 1024
+
+
+def _client_output(run) -> dict:
+    """The failing client's own stdout/stderr (full stack trace included), redacted
+    and capped from the END (the cause and the trace are at the end of a long log)."""
+    def tail(text: str | None, cap: int) -> str:
+        text = text or ""
+        return text if len(text) <= cap else "[...truncated...]\n" + text[-cap:]
+    return {"returncode": getattr(run, "returncode", None),
+            "stderr": redact.redact_text(tail(getattr(run, "stderr", ""), OUTPUT_CAP)),
+            "stdout": redact.redact_text(tail(getattr(run, "stdout", ""), OUTPUT_CAP // 4))}
+
+
+_JAR_DIGESTS: dict = {}
+
+
+def _jar_digests(jars_dir, release: str) -> dict:
+    """sha256 of every jar the client classpath for ``release`` loads (cached)."""
+    import hashlib
+    from pathlib import Path as _P
+
+    key = (str(jars_dir), release)
+    if key not in _JAR_DIGESTS:
+        folder = _P(jars_dir) / release
+        _JAR_DIGESTS[key] = {
+            jar.name: hashlib.sha256(jar.read_bytes()).hexdigest()
+            for jar in sorted(folder.glob("*.jar"))} if folder.is_dir() else {}
+    return _JAR_DIGESTS[key]
+
+
+def case_provenance(*, suite: str, record: dict, repo, jars_dir, project: str,
+                    rest_url: str, manifest: str | None, ctx: StackContext) -> dict:
+    """RL-0106: what a later reader needs to replay one result: pins as they were,
+    the code revision, and the exact command."""
+    import subprocess as _sp
+
+    head = _sp.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True,
+                   text=True).stdout.strip() or None
+    dirty = bool(_sp.run(["git", "-C", str(repo), "status", "--porcelain", "--",
+                          "src", "spec"], capture_output=True, text=True).stdout.strip())
+    import re as _re
+
+    clients = {record.get("client")}
+    for label in record.get("path") or []:  # dynamic: every client the path runs
+        if str(label).startswith(("client", "actor")):
+            clients.update(_re.findall(r"main-[0-9a-f]+|\d+\.\d+\.\d+", str(label)))
+    clients = sorted(clients - {None})
+    pins = {
+        "client_jars": {c: _jar_digests(jars_dir, c) for c in clients},
+        "server_release": record.get("server"),
+        "server_image_running": compose.running_image(ctx.rest_container),
+    }
+    selector = ("--case-id " + record["case_id"]) if record.get("case_id") \
+        else ("--candidate-id " + record["candidate_id"])
+    sub = {"atomic": "atomic-suite", "stateful": "stateful-suite",
+           "dynamic": "dynamic-suite"}[suite]
+    command = (f"PYTHONPATH=src iceberg-compat {sub} run "
+               + (f"--manifest {manifest} " if manifest else "")
+               + f"{selector} --server {record.get('server')} --project <isolated project> "
+               "--rest-url <its REST url>")
+    return {"pins": pins, "replay": {
+        "git_head": head, "worktree_dirty_src_or_spec": dirty, "command": command,
+        "note": "render-env --project <P> --output infra/compose/.env.<P>, start the "
+                "stack with the record's server, then run the command; the exported "
+                "plan (export --candidate-id) carries the same steps"}}
+
+
+MUTATION_TARGET_ENV = "ICEBERG_COMPAT_MUTATE_AT"
+
+
+def _mutation_target() -> str:
+    """RL-0108 (auditors C-04, E-07): where --mutate perturbs an expectation:
+    ``first`` operation (the original behaviour), ``last`` operation, or the first
+    ``transition``'s durability oracle."""
+    import os
+
+    target = os.environ.get(MUTATION_TARGET_ENV, "first")
+    if target not in ("first", "last", "transition"):
+        raise ValueError(f"unknown mutation target {target!r}")
+    return target
+
+
+def _mutated_observation(observation):
+    """A copy of a durability observation whose first snapshot id is wrong: the
+    pre-transition fact `state_service.compare` checks (snapshot_ids)."""
+    from dataclasses import replace as _rep
+
+    table = dict(observation.table)
+    ids = list(table.get("snapshot_ids") or [])
+    table["snapshot_ids"] = ([-1] + ids[1:]) if ids else [-1]
+    return _rep(observation, table=table)
+
+
+def _returns_json_rows(statements) -> bool:
+    """The step's own last statement is a query emitting json_row() rows."""
+    last = (list(statements) or [""])[-1].strip()
+    return last.upper().startswith("SELECT TO_JSON(STRUCT(")
+
+
+def _infra_check(ctx: StackContext, run, messages: list[str]) -> dict:
+    """RL-0092: was the environment intact when this step was rejected?
+
+    The signature comes from the raw output (Docker, JVM, transport); liveness asks
+    Docker whether the client and server containers still run and the catalog whether
+    it still answers /v1/config. Recorded for every rejection, so a reviewer can see
+    the stack was up when a rejection was graded as an Iceberg outcome.
+    """
+    raw = [line for line in ((run.stderr or "") + "\n" + (run.stdout or "")).splitlines()
+           if line.strip()]
+    signature = verdicts.infrastructure_failure(messages + raw[-200:], run.returncode)
+    containers = {name: compose.is_running(name)
+                  for name in (ctx.spark_container, ctx.rest_container)}
+    catalog = _catalog_answers(ctx.rest_url)
+    alive = all(containers.values()) and catalog
+    return {"signature": signature, "alive": alive, "returncode": run.returncode,
+            "containers_running": containers, "catalog_config_answered": catalog}
+
+
+def _catalog_answers(rest_url: str) -> bool:
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(f"{rest_url.rstrip('/')}/v1/config", timeout=10) as r:
+            return r.status == 200
+    except Exception:  # noqa: BLE001 - any failure to answer is "not answering"
+        return False
 
 
 # ----------------------------------------------------------------- Step 7 lanes
@@ -781,6 +1140,8 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
     build = spark.effective_iceberg_build(
         ctx.spark_container, jars_service.classpath(jars_dir, release))
     expected = jars_service.expected_runtime(jars_dir, release)
+    # RL-0114 (auditor E-10): the jars the new process loads match their pins.
+    jar_problems = jars_service.verify(jars_dir, release)
     return {
         "component": "iceberg_client_release",
         "from_pin": transition.from_pin,
@@ -790,8 +1151,9 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
         "effective_runtime_reported": build.get("version"),
         "effective_runtime_commit": build.get("commit"),
         "effective_runtime_expected": expected,
-        "effective_runtime_matches_pin": jars_service.runtime_matches(
+        "effective_runtime_matches_pin": (not jar_problems) and jars_service.runtime_matches(
             expected, build.get("version"), build.get("commit")),
+        "jar_checksum_problems": jar_problems,
         "attestation_note": (
             "jar checksum is the authority; the version string or commit corroborates it "
             "(CAP-VERSION-REPORT: 1.9.0 could report 'unknown')"
@@ -803,10 +1165,11 @@ def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_clie
                      sessions) -> tuple[dict, bool]:
     """TPL.SERVER-RESTART / TPL.CLIENT-RESTART at the same pin: 0 binary transitions."""
     if transition.component == "server":
-        evidence = transitions.replace_server(
-            ctx, transition.to_pin, repo, from_release=transition.from_pin).as_dict()
+        evidence_obj = transitions.replace_server(
+            ctx, transition.to_pin, repo, from_release=transition.from_pin)
+        evidence = evidence_obj.as_dict()
         evidence["control"] = "same-pin server restart (not a binary transition)"
-        ok = bool(evidence.get("readiness")) and bool(evidence.get("container_actually_replaced"))
+        ok = evidence_obj.succeeded  # RL-0090: replaced, ready AND the pinned image
         if sessions is not None:
             evidence.update(sessions.after_server_transition())
             ok = ok and evidence["client_application_retained"]

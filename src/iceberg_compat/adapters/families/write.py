@@ -21,6 +21,7 @@ from typing import Iterable
 from .. import contracts
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq, _literal
 from ._dataplane import (
+    BRANCH_HEAD_LIMIT,
     BRANCH,
     COLS,
     EVOLVED_ROWS,
@@ -423,6 +424,7 @@ SPECS = (
         (_branch_rows("branch", lambda rows: rows + [dict(r) for r in NEW_ROWS]),),
         fixture=BRANCHED, minimum_format=1,
         **_claim("SQL INSERT into a branch identifier", SPARK_DOCS["branching"]),
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
     OpSpec(
         "WRITE.branch_df",
@@ -434,6 +436,7 @@ SPECS = (
         (_branch_rows("branch", lambda rows: rows + [dict(r) for r in NEW_ROWS]),),
         fixture=BRANCHED, minimum_format=1, dataframe=True,
         **_claim("DataFrame append to a branch identifier", SPARK_DOCS["branching"]),
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
     OpSpec(
         "WRITE.branch_wap",
@@ -443,6 +446,7 @@ SPECS = (
         (_branch_rows("branch", lambda rows: rows + [dict(r) for r in NEW_ROWS]),),
         fixture=WAP, minimum_format=1,
         **_claim("write-audit-publish to a branch (spark.wap.branch)", SPARK_DOCS["branching"]),
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
     OpSpec(
         "WRITE.file_parquet",

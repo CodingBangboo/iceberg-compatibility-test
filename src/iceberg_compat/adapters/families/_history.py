@@ -868,9 +868,23 @@ class HistoryAdapter(BaseAdapter):
             # Relations only: the model's snapshot count differs from the log (an
             # earlier step's model counts snapshots differently). Recorded, not hidden.
             ids_after, _ = map_tokens(after.table, meta_after)
-            checks = [Check("token alignment not checked: model and snapshot-log differ "
-                            "before this step", True, runtime["alignment_problems"])]
+            # RL-0107 (auditor C-11): the skip used to be a PASSING check. Now the
+            # relation-only checks that need no token alignment are asserted, and the
+            # skip is evidence, not an assertion.
+            lost = sorted({x.get("snapshot-id") for x in meta_before.get("snapshots") or []}
+                          - {x.get("snapshot-id") for x in meta_after.get("snapshots") or []})
+            new = new_snapshots(meta_before, meta_after)
+            checks = [
+                Check("no snapshot lost", not lost, lost),
+                Check("number of new snapshots", len(new) == self.new_snapshots,
+                      {"expected": self.new_snapshots,
+                       "actual": [x.get("snapshot-id") for x in new]}),
+                Check("table uuid unchanged",
+                      meta_before.get("table-uuid") == meta_after.get("table-uuid")),
+            ]
+            alignment_skipped = runtime["alignment_problems"]
         else:
+            alignment_skipped = None
             new_parents = self.new_parents(before.table, after.table)
             checks, ids_after = generic_checks(
                 before, after, meta_before, meta_after, ids_before,
@@ -878,10 +892,13 @@ class HistoryAdapter(BaseAdapter):
         obs = Obs(before, after, meta_before, meta_after, ids_before, ids_after, stdout,
                   dict(runtime.get("rows_at") or {}), objects, pointer)
         checks.extend(self.op_checks(obs, args, runtime))
-        return {"passed": all(c.passed for c in checks),
-                "source": "metadata.json read from object storage through the catalog "
-                          "DB pointer (not the client under test)",
-                "checks": [c.as_dict() for c in checks]}
+        out = {"passed": all(c.passed for c in checks),
+               "source": "metadata.json read from object storage through the catalog "
+                         "DB pointer (not the client under test)",
+               "checks": [c.as_dict() for c in checks]}
+        if alignment_skipped:
+            out["token_alignment_not_checked"] = alignment_skipped
+        return out
 
     def new_parents(self, before: TableState, after: TableState) -> dict[str, str]:
         """New main tokens and their model parents (branch-only ones: op_checks)."""

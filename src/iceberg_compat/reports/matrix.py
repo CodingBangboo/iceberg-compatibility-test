@@ -94,10 +94,20 @@ class ExecutedCase:
         }
 
 
-def _lane_for(table_format: int | None, release: str | None = None) -> str:
-    """Experimental lanes must never merge into adopted acceptance."""
-    if release and str(release).startswith("main-"):
+def _lane_for(table_format: int | None, release: str | None = None,
+              *other_releases: str | None, recorded: str | None = None) -> str:
+    """Experimental lanes must never merge into adopted acceptance.
+
+    RL-0102 (auditor F-08): every release of the case is consulted (a stable client
+    against the main server is the main lane too), and a lane the manifest recorded
+    (e.g. the V3 -> V4 upgrade variant, initial format 3) wins over the format.
+    """
+    if any(r and str(r).startswith("main-") for r in (release, *other_releases)):
         return "experimental_v4_main"
+    if recorded == "experimental_main":
+        return "experimental_v4_main"
+    if recorded and recorded != "adopted":
+        return recorded
     if table_format == 4:
         return "experimental_v4"
     if table_format is not None and table_format > 4:
@@ -115,7 +125,7 @@ def _from_gate3(doc: dict, source: str) -> list[ExecutedCase]:
         ExecutedCase(source, "gate3", g["name"],
                      "PASS_SUPPORTED" if g["passed"] else "FAIL_CORRECTNESS",
                      doc.get("client_release"), doc.get("server_release"), fmt,
-                     lane=_lane_for(fmt, doc.get("client_release")))
+                     lane=_lane_for(fmt, doc.get("client_release"), doc.get("server_release")))
         for g in doc.get("gates", [])
     ]
     negative = doc.get("negative_control") or {}
@@ -124,7 +134,7 @@ def _from_gate3(doc: dict, source: str) -> list[ExecutedCase]:
             source, "gate3", "negative_control_empty_db",
             "PASS_SUPPORTED" if negative.get("correctly_detected") else "FAIL_CORRECTNESS",
             doc.get("client_release"), doc.get("server_release"), fmt,
-            lane=_lane_for(fmt, doc.get("client_release"))))
+            lane=_lane_for(fmt, doc.get("client_release"), doc.get("server_release"))))
     return cases
 
 
@@ -137,16 +147,37 @@ def _from_lane_doc(doc: dict, gate: str, key: str, source: str) -> list[Executed
         cases.append(ExecutedCase(
             source, gate, entry.get("key") or entry.get("lane") or entry.get("name", "?"),
             entry.get("verdict", "NOT_RUN"), client, server, fmt,
-            entry.get("operation_id"), _lane_for(fmt, client), entry.get("lane")))
+            entry.get("operation_id"), _lane_for(fmt, client, server), entry.get("lane")))
     return cases
 
 
 def _from_execution(doc: dict, source: str) -> list[ExecutedCase]:
     fmt = doc.get("initial_format")
+    recorded = (doc.get("manifest_record") or {}).get("lane")
+    lane = _lane_for(fmt, doc.get("client"), doc.get("server"), recorded=recorded)
+    run_dir = source.split("/")[1] if source.count("/") >= 2 else ""
+    if doc.get("mutation_test") or "mutation" in run_dir or run_dir.endswith("-mutate"):
+        # (Phase 3 mutation runs predate the flag; their run directory names them.)
+        # RL-0102: a mutation control is meant to fail; it is a control population,
+        # never an adopted (or experimental) result.
+        lane = "control_mutation"
+    if doc.get("injected_fault"):
+        lane = "control_fault"  # Step 9 attribution controls: never evidence
     return [ExecutedCase(
         source, "execute", doc.get("kind") or doc.get("candidate_id", "?"),
         doc.get("verdict", "NOT_RUN"), doc.get("client"), doc.get("server"), fmt,
-        lane=_lane_for(fmt, doc.get("client")), mode=doc.get("mode"))]
+        lane=lane, mode=doc.get("mode"))]
+
+
+INVALIDATED = "spec/reconciliation/invalidated_results.json"
+
+
+def invalidated_paths(repo: Path) -> dict[str, str]:
+    """Result files that are never evidence (RL-0102), path -> reason."""
+    path = repo / INVALIDATED
+    if not path.exists():
+        return {}
+    return {e["path"]: e["reason"] for e in json.loads(path.read_text())["entries"]}
 
 
 def _from_attestation(doc: dict, source: str) -> list[ExecutedCase]:
@@ -155,7 +186,7 @@ def _from_attestation(doc: dict, source: str) -> list[ExecutedCase]:
         source, "gate2", "pin_attestation",
         "PASS_SUPPORTED" if doc.get("attested") else doc.get("status", "NOT_RUN"),
         doc.get("client_release"), doc.get("server_release"), fmt,
-        lane=_lane_for(fmt, doc.get("client_release")))]
+        lane=_lane_for(fmt, doc.get("client_release"), doc.get("server_release")))]
 
 
 #: The committed V4 experimental ledger (V4-R05). Read by `report` since Phase 4
@@ -251,8 +282,12 @@ def collect(repo: Path) -> tuple[list[ExecutedCase], dict]:
                 cases.extend(reader(doc, source))
                 break
 
+    invalid = invalidated_paths(repo)
     for path in sorted(artifacts.glob("*/execution/*.json")):
-        cases.extend(_from_execution(json.loads(path.read_text()), str(path.relative_to(repo))))
+        source = str(path.relative_to(repo))
+        if source in invalid:
+            continue  # RL-0102: never evidence
+        cases.extend(_from_execution(json.loads(path.read_text()), source))
     # Pin attestations are deliberately NOT executed cases: "a plan, compilation or
     # attestation is not a compatibility result". Until Phase 4 they were counted as
     # PASS_SUPPORTED cases in the adopted matrix (RL-0010); `collect_attestations`

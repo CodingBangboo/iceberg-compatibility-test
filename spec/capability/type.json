@@ -39,24 +39,6 @@
         "operation_id": "TYPE.decimal",
         "client": "1.12.0",
         "server": "1.12.0",
-        "table_format": 2
-      },
-      "capability": "SUPPORTED",
-      "reason": "PASS_SUPPORTED atomic probe TYPE.decimal(column=c_dec) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
-      "evidence": {
-        "basis": "measured",
-        "run": "artifacts/run-p4b-smoke2-c1120-s1120-v2/execution/atomic_TYPE-decimal_AT.5d22b609a9531702832b.json",
-        "result_sha256": "118b79fdfb507fd6d90e131043317f7d2a2d2c7c506f5fa1f1ec86318fb30cb7",
-        "candidate_id": "AT.5d22b609a9531702832b",
-        "case_id": "CASE.AT.5d22b609a9531702832b.fa15b7438243",
-        "verdict": "PASS_SUPPORTED"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "TYPE.decimal",
-        "client": "1.12.0",
-        "server": "1.12.0",
         "table_format": 3
       },
       "capability": "SUPPORTED",
@@ -67,42 +49,6 @@
         "result_sha256": "9fe4fa8f1d3eae65e2738af78bf245bcf2a2154f231537707d4f3a297d98fbfc",
         "candidate_id": "AT.a934abfd6baa509e2970",
         "case_id": "CASE.AT.a934abfd6baa509e2970.fa15b7438243",
-        "verdict": "PASS_SUPPORTED"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "TYPE.utc_timestamp",
-        "client": "1.10.1",
-        "server": "1.12.0",
-        "table_format": 2
-      },
-      "capability": "SUPPORTED",
-      "reason": "PASS_SUPPORTED atomic probe TYPE.utc_timestamp(column=c_tz) on client 1.10.1 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
-      "evidence": {
-        "basis": "measured",
-        "run": "artifacts/run-p4b-xver-c1101-s1120-v2/execution/atomic_TYPE-utc_timestamp_AT.a66b82e91d5aa65f6083.json",
-        "result_sha256": "9067958af73a8ea86b6efe5264508432fb509b82dfa7d9df6552006ba8c99bbb",
-        "candidate_id": "AT.a66b82e91d5aa65f6083",
-        "case_id": "CASE.AT.a66b82e91d5aa65f6083.fbe8231cee2c",
-        "verdict": "PASS_SUPPORTED"
-      }
-    },
-    {
-      "key": {
-        "operation_id": "TYPE.utc_timestamp",
-        "client": "1.12.0",
-        "server": "1.12.0",
-        "table_format": 2
-      },
-      "capability": "SUPPORTED",
-      "reason": "PASS_SUPPORTED atomic probe TYPE.utc_timestamp(column=c_tz) on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
-      "evidence": {
-        "basis": "measured",
-        "run": "artifacts/run-p4b-smoke-c1120-s1120-v2/execution/atomic_TYPE-utc_timestamp_AT.3bbc46f601969a52edae.json",
-        "result_sha256": "9c3704201c51d1e4fab2ef9c1429b28beaab304cb2b6767963571917d0ea888d",
-        "candidate_id": "AT.3bbc46f601969a52edae",
-        "case_id": "CASE.AT.3bbc46f601969a52edae.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
     },

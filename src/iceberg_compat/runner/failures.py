@@ -119,7 +119,12 @@ class Harness:
         process._log_handle = handle  # type: ignore[attr-defined]
         return process, log
 
-    def fixture(self, table: str, table_format: int = 2) -> bool:
+    #: RL-0098: the table format the caller's cell is at (gate 9 keeps V2). The atomic
+    #: CAT.commit_* adapters set it so a V1/V3/V4 cell really runs at that format.
+    table_format: int = 2
+
+    def fixture(self, table: str, table_format: int | None = None) -> bool:
+        table_format = table_format or self.table_format
         fq = f"{NAMESPACE}.{table}"
         return self.sql([
             f"CREATE NAMESPACE IF NOT EXISTS {NAMESPACE}",

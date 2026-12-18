@@ -46,6 +46,11 @@ def _curl(
     ]
     if head:
         command += ["-o", "/dev/null", "-w", "%{http_code}", "--head"]
+    else:
+        # RL-0100: without --fail an S3 error (403/404/503 SlowDown) exits 0 and its
+        # XML body was parsed as an EMPTY listing, so "nothing removed / nothing
+        # lost" checks passed without looking at anything.
+        command.append("--fail")
     command.append(url)
 
     completed = subprocess.run(
@@ -89,6 +94,8 @@ def list_objects(
             secret_key,
             region,
         )
+        if "<ListBucketResult" not in body:
+            raise StorageError(f"not a bucket listing for {prefix!r}: {body[:200]}")
         keys.extend(re.findall(r"<Key>(.*?)</Key>", body))
         truncated = "<IsTruncated>true</IsTruncated>" in body
         match = re.search(r"<NextContinuationToken>(.*?)</NextContinuationToken>", body)

@@ -45,7 +45,29 @@ class TransitionEvidence:
     readiness: bool = False
     preserved_volumes: dict[str, str | None] = field(default_factory=dict)
     client_process_unchanged: bool | None = None
+    #: RL-0090: the image Docker reports the new container runs, and the image the pin
+    #: resolves to. Without these a failed recreate left the old server running while
+    #: the transition was graded on durability alone.
+    image_expected: str | None = None
+    image_running: str | None = None
     errors: list[str] = field(default_factory=list)
+
+    @property
+    def replaced(self) -> bool:
+        return bool(self.container_before and self.container_after
+                    and self.container_before != self.container_after)
+
+    @property
+    def runtime_matches_pin(self) -> bool:
+        return bool(self.image_expected) and self.image_running == self.image_expected
+
+    @property
+    def succeeded(self) -> bool:
+        """The binary replacement provably happened: replaced, ready, pinned image."""
+        return (not self.errors and self.readiness and self.replaced
+                and self.runtime_matches_pin
+                # RL-0114: a recreated volume is a stack failure, never a pass.
+                and all(v == "preserved" for v in self.preserved_volumes.values()))
 
     def as_dict(self) -> dict:
         return {
@@ -54,39 +76,39 @@ class TransitionEvidence:
             "to_pin": self.to_pin,
             "container_before": (self.container_before or "")[:12],
             "container_after": (self.container_after or "")[:12],
-            "container_actually_replaced": bool(
-                self.container_before
-                and self.container_after
-                and self.container_before != self.container_after
-            ),
+            "container_actually_replaced": self.replaced,
             "readiness": self.readiness,
+            "image_expected": self.image_expected,
+            "image_running": self.image_running,
+            "effective_runtime_matches_pin": self.runtime_matches_pin,
             "preserved_volumes": self.preserved_volumes,
             "client_process_unchanged": self.client_process_unchanged,
             "errors": self.errors,
         }
 
 
-def _read_env() -> dict[str, str]:
+def _read_env(project: str = "icebergcompat") -> dict[str, str]:
     values: dict[str, str] = {}
-    for line in ENV_FILE.read_text().splitlines():
+    for line in compose.env_file(project).read_text().splitlines():
         if line.strip() and not line.startswith("#") and "=" in line:
             key, _, value = line.partition("=")
             values[key.strip()] = value.strip()
     return values
 
 
-def _set_env(key: str, value: str) -> None:
-    """Rewrite exactly one line of .env.
+def _set_env(key: str, value: str, project: str = "icebergcompat") -> None:
+    """Rewrite exactly one line of the project's env file.
 
     Deliberately surgical: a server-only transition must not be able to alter the
     client pin or any supporting image as a side effect.
     """
-    text = ENV_FILE.read_text()
+    path = compose.env_file(project)
+    text = path.read_text()
     if re.search(rf"^{re.escape(key)}=", text, re.MULTILINE):
         text = re.sub(rf"^{re.escape(key)}=.*$", f"{key}={value}", text, flags=re.MULTILINE)
     else:
         text = text.rstrip("\n") + f"\n{key}={value}\n"
-    ENV_FILE.write_text(text)
+    path.write_text(text)
 
 
 def server_image_for(release: str, repo: Path) -> str:
@@ -102,11 +124,29 @@ def server_image_for(release: str, repo: Path) -> str:
     raise compose.ComposeError(f"no resolved server image for release {release}")
 
 
+def attest_server(ctx: StackContext, release: str, repo: Path) -> dict:
+    """RL-0094: which server image the stack runs, asked of Docker, against the pin.
+
+    Atomic and Stateful runs never replace the server; before Step 9 they assumed the
+    stack ran the record's server release, although a Dynamic case (or a failed
+    transition) can leave it on another one.
+    """
+    try:
+        expected = server_image_for(release, repo)
+    except compose.ComposeError as exc:
+        expected, error = None, str(exc)
+    else:
+        error = None
+    running = compose.running_image(ctx.rest_container)
+    return {"release": release, "image_expected": expected, "image_running": running,
+            "matches_pin": bool(expected) and running == expected, "error": error}
+
+
 def replace_server(
     ctx: StackContext, to_release: str, repo: Path, *, from_release: str | None = None
 ) -> TransitionEvidence:
     """Replace only the catalog server, preserving all state and the client process."""
-    env = _read_env()
+    env = _read_env(ctx.project)
     evidence = TransitionEvidence(
         component="iceberg_catalog_server_release",
         from_pin=env.get("ICEBERG_SERVER_IMAGE", from_release or "unknown"),
@@ -123,7 +163,8 @@ def replace_server(
     }
 
     try:
-        _set_env("ICEBERG_SERVER_IMAGE", server_image_for(to_release, repo))
+        evidence.image_expected = server_image_for(to_release, repo)
+        _set_env("ICEBERG_SERVER_IMAGE", evidence.image_expected, ctx.project)
         # Only the rest service is named, so compose leaves spark, postgres and the
         # object store running untouched.
         compose.recreate(ctx.project, "rest")
@@ -133,7 +174,8 @@ def replace_server(
 
     evidence.readiness = compose.wait_healthy(ctx.rest_container)
     evidence.container_after = compose.container_id(ctx.rest_container)
-    evidence.to_pin = _read_env().get("ICEBERG_SERVER_IMAGE", to_release)
+    evidence.image_running = compose.running_image(ctx.rest_container)
+    evidence.to_pin = to_release
 
     volumes_after = {
         name: _volume_mountpoint(name)
@@ -150,8 +192,12 @@ def replace_server(
 
 
 def _volume_mountpoint(name: str) -> str | None:
+    """Volume identity: mountpoint AND creation time. RL-0114 (auditor E-09): a
+    volume deleted and recreated under the same name keeps its mountpoint, so the
+    mountpoint alone could not tell a recreated volume from a preserved one."""
     result = subprocess.run(
-        ["docker", "volume", "inspect", name, "--format", "{{.Mountpoint}}"],
+        ["docker", "volume", "inspect", name, "--format",
+         "{{.Mountpoint}}|{{.CreatedAt}}"],
         capture_output=True, text=True, timeout=30,
     )
     return result.stdout.strip() if result.returncode == 0 else None
