@@ -246,12 +246,16 @@ def build(frozen: B.FrozenSuite) -> Universe:
 
 
 def select(U: Universe, budget: int, *, measured: frozenset = frozenset(),
-           covered: frozenset = frozenset(), suites: set | None = None) -> dict:
+           covered: frozenset = frozenset(), suites: set | None = None,
+           cap: int | None = None, admitted_only: bool = False) -> dict:
     """Greedy budgeted cover. ``measured``: prerequisite cells already run (cost 0);
-    ``covered``: goals already achieved; ``suites``: restrict candidates (stage 2)."""
+    ``covered``: goals already achieved; ``suites``: restrict candidates; ``cap``:
+    an explicit count cap (stage 2: what stage 1 left); ``admitted_only``: only tests
+    with no outstanding prerequisite (stage 2 runs admitted tests only, D11)."""
     reserve = int(round(budget * (RESERVE_INVESTIGATION + RESERVE_REPLACEMENT)))
-    cap = budget - reserve
-    items = [it for it in U.items if suites is None or it[2][3] in suites]
+    cap = budget - reserve if cap is None else cap
+    items = [it for it in U.items if (suites is None or it[2][3] in suites)
+             and (not admitted_only or not it[1])]
     measured, covered = set(measured), set(covered)
     chosen: list[dict] = []
     used = 0
@@ -360,4 +364,54 @@ def bench_cases(frozen: B.FrozenSuite, chosen: list[dict]) -> list[dict]:
     missing = set(want) - {c["case_id"] for c in out}
     if missing:
         raise KeyError(f"selected atomic cases missing from the manifest: {sorted(missing)}")
+    return out
+
+
+def stage2(frozen: B.FrozenSuite, stage1_cells: set, stage1_executed: int, budget: int) -> dict:
+    """Re-select Stateful/Dynamic from tests admitted after stage 1 was recorded. The cap
+    is what the budget leaves after stage 1 and the failure-investigation reserve (the
+    replacement reserve is spent here); goals stage 1's atomic cases covered count."""
+    U = build(frozen)
+    covered = set()
+    for cell in stage1_cells:
+        if cell in U.atomic_of_cell:
+            covered |= U.atomic_of_cell[cell][1]
+    investigation = int(round(budget * RESERVE_INVESTIGATION))
+    cap = budget - stage1_executed - investigation
+    sel = select(U, budget, measured=frozenset(stage1_cells), covered=frozenset(covered),
+                 suites={"stateful", "dynamic"}, cap=cap, admitted_only=True)
+    sel["stage1_executed"] = stage1_executed
+    sel["investigation_reserve"] = investigation
+    return sel
+
+
+def bench_cases_multi(frozen: B.FrozenSuite, chosen: list[dict]) -> list[dict]:
+    """Stateful/Dynamic picks in the bench driver's selection format."""
+    want = {(c["suite"], c["candidate_id"]) for c in chosen if c["suite"] != "atomic"}
+    workloads = B.read_workloads(frozen.dynamic_dir)
+    out = []
+    sources = (("stateful", B._jsonl(frozen.stateful)),
+               ("dynamic", B.iter_dynamic(frozen.dynamic_dir)))
+    for suite, records in sources:
+        if not any(s == suite for s, _ in want):
+            continue
+        for r in records:
+            if (suite, r["candidate_id"]) not in want:
+                continue
+            if not B.is_admitted(r):
+                raise ValueError(f"{r['candidate_id']} is {r['status']}: stage 2 runs "
+                                 "admitted tests only (D11)")
+            f = B.features(suite, r, workloads)
+            out.append({"suite": suite, "case_id": r["case_id"],
+                        "candidate_id": r["candidate_id"], "stratum": "budget:pick",
+                        "lane": r["lane"], "client": r["client"], "server": r["server"],
+                        "initial_format": r["initial_format"], "status": r["status"],
+                        "mode": f["mode"], "kind": f["kind"],
+                        "session_mode": f["session_mode"], "transitions": f["transitions"],
+                        "path": list(r.get("path") or ()), "family": f["family"],
+                        "length": f["length"], "fixture_complexity": f["fixture_complexity"],
+                        "root": f["root"], "operation_id": None})
+    missing = want - {(c["suite"], c["candidate_id"]) for c in out}
+    if missing:
+        raise KeyError(f"stage-2 picks missing from the manifests: {sorted(missing)}")
     return out

@@ -121,3 +121,18 @@ def test_taxonomy_positions_follow_the_breakdown(frozen):
     assert BS.positions(r, w) == {("server_upgrade", "after_start")}
     assert BS.relation("1.10.1", "1.12.0") == "old_client_new_server"
     assert BS.relation("1.12.0", "main-3c9c63e64aea") == "with_main"
+
+
+def test_stage2_selects_admitted_tests_only_within_what_stage1_left(frozen):
+    s1 = BS.select(BS.build(frozen), 200)
+    cells = {tuple(c["cell"]) for c in s1["chosen"] if c["suite"] == "atomic"}
+    s2 = BS.stage2(frozen, cells, stage1_executed=len(cells), budget=40)
+    assert s2["cap"] == 40 - len(cells) - 4
+    picks = [c for c in s2["chosen"] if c["role"] == "pick"]
+    assert picks and all(not c["prerequisites"] for c in picks)  # admitted: none pending
+    assert {c["candidate_id"] for c in picks} <= {"DY.00004"}
+    assert not [c for c in s2["chosen"] if c["suite"] == "atomic"]  # no new probes
+    cases = BS.bench_cases_multi(frozen, picks)
+    assert [c["candidate_id"] for c in cases] == ["DY.00004"]
+    with pytest.raises(ValueError):  # a pending test is never run in stage 2 (D11)
+        BS.bench_cases_multi(frozen, [{"suite": "dynamic", "candidate_id": "DY.00001"}])

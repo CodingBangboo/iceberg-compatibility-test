@@ -1673,6 +1673,35 @@ def cmd_bench(args: argparse.Namespace) -> int:
         print(f"  uncovered T1 {len(plan['uncovered']['T1'])}: {plan['uncovered']['T1'][:20]}")
         print(f"  wrote {out} and {s1} ({len(stage1)} stage-1 atomic cases)")
         return EXIT_OK
+    if args.action == "plan-stage2":
+        from .planner import budget_selection as BS
+        from .runner import checkpoint
+
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        store = checkpoint.Store(artifacts / args.stage1_run / "run.db")
+        terminal = {r["case_id"] for r in store.terminal_records()}
+        executed = len(store.attempts())  # every attempt spent budget, interrupted too
+        store.close()
+        s1 = json.loads((PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json").read_text())
+        cells = {(c["operation_id"], c["client"], c["server"], c["initial_format"])
+                 for c in s1["cases"] if c["case_id"] in terminal}
+        plan = BS.stage2(frozen, cells, executed, args.budget)
+        picks = [c for c in plan["chosen"] if c["role"] == "pick"]
+        cases = BS.bench_cases_multi(frozen, picks)
+        inputs = B.fingerprints(frozen)
+        plan.pop("covered_goal_ids")
+        plan.update(version=BS.VERSION, inputs=inputs, stage1_run=args.stage1_run,
+                    stage1_terminal=len(terminal),
+                    eta=BS.eta(plan["chosen"], plan["investigation_reserve"]))
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage2_plan.json").write_text(
+            json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage2.json").write_text(json.dumps(
+            {"selection_version": BS.VERSION, "seed": f"budget-{args.budget}-stage2",
+             "inputs": inputs, "stage": 2, "cases": cases}, indent=1, sort_keys=True) + "\n")
+        print(f"stage 2: {len(cases)} admitted picks within cap {plan['cap']} "
+              f"(stage 1 executed {executed}, terminal {len(terminal)}); coverage "
+              f"{plan['coverage']}; uncovered T1 {len(plan['uncovered']['T1'])}")
+        return EXIT_OK
     from .runner import bench
 
     if args.action == "env":
@@ -2141,7 +2170,11 @@ def build_parser() -> argparse.ArgumentParser:
     rest.set_defaults(func=cmd_rest_contract)
 
     bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
-    bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget"])
+    bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget",
+                                          "plan-stage2"])
+    bench.add_argument("--stage1-run", default="p45-b1000-stage1")
+    bench.add_argument("--stage1-artifacts", default=None,
+                       help="artifacts directory holding the stage-1 run (default ./artifacts)")
     bench.add_argument("--budget", type=int, default=1000)
     bench.add_argument("--frozen", type=Path, default=PHASE45_FROZEN,
                        help="directory holding the frozen atomic/stateful manifests and "
