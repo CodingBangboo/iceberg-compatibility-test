@@ -3018,6 +3018,23 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0137",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.ST.e96ac676c9e034fab2bc (1.12.0 x 1.12.0 V1: SCHEMA.schema_merge_missing -> WRITE.static_overwrite_all)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "spec/capability/"
+      ],
+      "prior_claim": "A measured SUPPORTED capability for (operation, client, server, format) predicts the operation's outcome in any table state.",
+      "current_evidence_or_decision": "Same-version 1.12.0 x 1.12.0. The DataFrame mergeSchema append (step 3) leaves write.spark.accept-any-schema=true. With that property Spark skips output resolution (skipSchemaResolution), so a positional INSERT OVERWRITE ... VALUES is matched by name ('Field col1 not found in source schema'): deterministic Iceberg/Spark behaviour in that state, not a harness defect and not version skew. The verdict is FAIL_COMPATIBILITY because capability evidence is keyed without table state, and the atomic probe measured the operation on a table without the property.",
+      "resolution": "OPEN for review (grading policy, D9): keep as measured (not invalidated). Options: (a) a state-qualified expected-rejection entry (table property write.spark.accept-any-schema=true + positional VALUES write) with this basis; (b) adapters write by name when the property is set; (c) leave as a recorded stateful finding. No change made overnight.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {
