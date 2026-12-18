@@ -3055,6 +3055,24 @@
       ],
       "verification_test": "tests/unit/test_phase45_pool_render.py",
       "status": "RESOLVED (code); reruns pending"
+    },
+    {
+      "id": "RL-0139",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.4cfcd5181d07075431d6 (TABLE.purge -> server_rollback main^1.12.0)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/state.py"
+      ],
+      "prior_claim": "A durability observation with a table-load error was not made.",
+      "current_evidence_or_decision": "After TABLE.purge the table legitimately does not exist; across the next server transition the REST load answered 404 on both sides, every identity check compared None with None, and capture.no_errors / manifest_lists_reachable failed: INCONCLUSIVE_INFRA, the dynamic suffix unexecuted.",
+      "resolution": "A table absent (404, no table record) on BOTH sides is consistent: recorded as table.absent_before_and_after; its 404 is not a capture error and manifest-list reachability is vacuously satisfied. Present-before/absent-after still fails every identity check; any other capture error still fails (tests).",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_durability.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

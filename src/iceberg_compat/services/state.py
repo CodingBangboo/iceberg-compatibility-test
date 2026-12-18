@@ -259,6 +259,20 @@ def compare(
     """
     checks: list[dict[str, object]] = []
 
+    # Phase 4.5 (RL-0139): a table that does not exist on EITHER side (dropped or
+    # purged before the transition) is consistent, not an observation failure. The
+    # REST load answers 404 both times; the identity checks then compare None with
+    # None. A table present before and absent after still fails every identity check.
+    def _absent(o: StateObservation) -> bool:
+        return not o.table and any(
+            e.startswith("table load:") and "HTTP 404" in e for e in o.errors or [])
+
+    both_absent = _absent(before) and _absent(after)
+    if both_absent:
+        checks.append({"check": "table.absent_before_and_after", "kind": "identity",
+                       "expected": "absent (404) before and after",
+                       "actual": "absent (404) before and after", "passed": True})
+
     for name, accessor in _IDENTITY_CHECKS:
         want, got = accessor(before), accessor(after)
         checks.append(
@@ -343,7 +357,7 @@ def compare(
             "kind": "reachability",
             "expected": "all referenced snapshot files exist",
             "actual": missing_lists,
-            "passed": missing_lists == [],
+            "passed": missing_lists == [] or (both_absent and missing_lists is None),
         }
     )
 
@@ -391,9 +405,11 @@ def compare(
         {
             "check": "capture.no_errors",
             "kind": "evidence",
-            "expected": "no capture errors",
+            "expected": "no capture errors" + (" (the table's 404 is the absence checked "
+                                               "above)" if both_absent else ""),
             "actual": after.errors,
-            "passed": not after.errors,
+            "passed": not [e for e in after.errors or [] if not (
+                both_absent and e.startswith("table load:") and "HTTP 404" in e)],
         }
     )
 
