@@ -1,11 +1,99 @@
 {
   "purpose": "Result files that must never be counted as evidence: contaminated, produced by a harness defect that makes them unreliable, or superseded. Kept (never deleted) for investigation. Read by reports/matrix.py (Step 9, RL-0102) and by the Step 9 audit evidence.",
   "entries": [
-    {"path": "artifacts/run-s8-atomic-s1120-d/execution/atomic_AT.4a77a913800f508c8b5e.json",
-     "reason": "contaminated: ran concurrently with run-s8-s1120-d5-dynamic on the same stack and table (Step 8 operator error; RL-0091 now refuses a second runner)",
-     "ledger": "RL-0091"},
-    {"path": "artifacts/run-s8-s1120-d5-dynamic/execution/dynamic_DY.bd332d766a7a41124347.json",
-     "reason": "contaminated: ran concurrently with run-s8-atomic-s1120-d on the same stack and table",
-     "ledger": "RL-0091"}
+    {
+      "path": "artifacts/run-s8-atomic-s1120-d/execution/atomic_AT.4a77a913800f508c8b5e.json",
+      "reason": "contaminated: ran concurrently with run-s8-s1120-d5-dynamic on the same stack and table (Step 8 operator error; RL-0091 now refuses a second runner)",
+      "ledger": "RL-0091"
+    },
+    {
+      "path": "artifacts/run-s8-s1120-d5-dynamic/execution/dynamic_DY.bd332d766a7a41124347.json",
+      "reason": "contaminated: ran concurrently with run-s8-atomic-s1120-d on the same stack and table",
+      "ledger": "RL-0091"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.eb279fe974744b1e/atomic_AT.e3ca225ac94f52db1ecb.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.e3ca225ac94f52db1ecb.39247584c9d3",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.3a1bbd95ed2b431e/atomic_AT.0774573ee60b85cc223a.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.0774573ee60b85cc223a.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.5f28ac062f924f99/atomic_AT.36ab2356013159263060.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.36ab2356013159263060.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.cdd9c62a807e4486/atomic_AT.5591e0bdd9be1b2ed01e.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.5591e0bdd9be1b2ed01e.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.89ad09b8430a4f69/atomic_AT.eec4f5f32bb72d3af520.json",
+      "reason": "harness defect: rewrite_path_incremental used start_version metadata_files[1]; run code predates the fix",
+      "ledger": "RL-0126",
+      "case_id": "CASE.AT.eec4f5f32bb72d3af520.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.7cd721a0446c4226/atomic_AT.ca674687e97c57cb5dd1.json",
+      "reason": "harness defect: the streaming driver reported a query that timed out (JVM stall) as complete; run code predates the fix",
+      "ledger": "RL-0128",
+      "case_id": "CASE.AT.ca674687e97c57cb5dd1.dd27167ca0ea",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.f63ded0686884098/atomic_AT.293382f40ce747191130.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.293382f40ce747191130.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.0e5faeca62d14d30/atomic_AT.888fd5171b74cd2ca71a.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.888fd5171b74cd2ca71a.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.d67a67d93e164d0c/atomic_AT.bdcbc7f7f6e7830d6179.json",
+      "reason": "harness defect: rewrite_path_incremental used start_version metadata_files[1]; run code predates the fix",
+      "ledger": "RL-0126",
+      "case_id": "CASE.AT.bdcbc7f7f6e7830d6179.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.6f29372718054bb6/atomic_AT.6c63b99b98e9625e9c78.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.6c63b99b98e9625e9c78.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.d4e591f8d90e4794/atomic_AT.b1049cb7e97a552d3616.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.b1049cb7e97a552d3616.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-c01-rerun-1.12.0/execution/atomic_AT.02991804ebb47ee63dac.json",
+      "reason": "harness defect: the add_files_filter oracle expected every source row, not only the filtered partition (p=a); ran before the fix",
+      "ledger": "RL-0123",
+      "case_id": null,
+      "rerun": "required on fixed code"
+    }
   ]
 }

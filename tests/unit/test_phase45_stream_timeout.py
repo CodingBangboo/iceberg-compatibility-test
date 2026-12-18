@@ -59,3 +59,18 @@ def test_the_marker_is_an_environment_failure_not_an_iceberg_answer():
     driver = _driver()
     message = f"RuntimeError: {driver.STREAM_TIMEOUT_MARKER}: streaming query q did not"
     assert v4_verdicts.infrastructure_failure([message]) is not None
+
+
+# --- RL-0130: a catalog read that times out is an unreadable catalog, not a crash --------
+
+def test_catalog_read_timeout_is_a_catalog_error(monkeypatch):
+    import urllib.request
+
+    from iceberg_compat.oracles import catalog
+
+    def hang(*args, **kwargs):
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(urllib.request, "urlopen", hang)
+    with pytest.raises(catalog.CatalogError, match="no answer: TimeoutError"):
+        catalog.load_table("http://localhost:1", "wg", "t")

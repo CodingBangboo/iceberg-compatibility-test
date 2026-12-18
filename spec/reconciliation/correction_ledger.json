@@ -2792,6 +2792,119 @@
       "affected_artifacts": [],
       "verification_test": "",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0125",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 CDC.carryover 1.10.1 x 1.11.0 V2",
+        "p45-b1000-stage1 META.metadata_time_travel(at=s1,fixture=history) 1.10.1 x 1.11.0 V2",
+        "p45-b1000-stage1 FORMAT.v3_default_write (6 cells: 1.11.0/1.12.0 clients x 1.11.0/1.12.0 servers, V3/V4)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/reconciliation.py"
+      ],
+      "prior_claim": "Per-statement reconciliation of a failing multi-statement step returned UNKNOWN whenever the failing statement was not a data write, even with the table untouched.",
+      "current_evidence_or_decision": "8 stage-1 results INCONCLUSIVE_COMMIT ('no-forbidden-mutation check could not be established') with pointer unchanged, no new or lost snapshots, rows unchanged. The rejections themselves are client-side (e.g. 'Cannot add column c since setting default values in Spark is currently unsupported').",
+      "resolution": "Nothing moved, no new or lost snapshots: fall through to ABORTED whatever the failing statement's kind. The 8 results are invalidated (run code predates the fix) and rerun on fixed code from the investigation reserve.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0126",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 MIG.rewrite_path_incremental 1.10.1 x 1.11.0 V4",
+        "p45-b1000-stage1 MIG.rewrite_path_incremental 1.11.0 x 1.11.0 V1"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "rewrite_table_path incremental used start_version => metadata_files[1], assuming a 3-version metadata log.",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS incl. same-version 1.11.0 x 1.11.0: with a longer log, [1] is an earlier version than the oracle models, so more files are rewritten than predicted.",
+      "resolution": "start_version => metadata_files[-2] (the metadata before the last commit), as the oracle models. Affected results invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0127",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 7 pool-vs-fresh divergence",
+        "p45-pooldiff-fresh",
+        "p45-pooldiff-pooled"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sql_pool.py"
+      ],
+      "prior_claim": "Pooled sessions (sql_pool) execute the same statements as fresh spark-sql.",
+      "current_evidence_or_decision": "split_sql stripped /*+ ... */ optimizer hints with comments, so pooled fixtures using INSERT ... SELECT /*+ COALESCE(1) */ wrote a different number of data files (15 code paths use hints). Root cause of the unexplained Step 7 divergence that kept the pool off.",
+      "resolution": "Hints kept verbatim; regression test. Pool admission rests on the 24-case semantic differential (bench diff) recorded in PHASE45_AUTONOMOUS_DECISIONS.md.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0128",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 STREAM.write_complete 1.10.2 x 1.11.0 V2"
+      ],
+      "source_paths": [
+        "infra/compose/spark/stream_driver.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "The streaming driver reports a phase complete only when its query finished.",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS: epoch 1 of 2 missing. stderr: 'Removing executor driver with no recent heartbeats: 586661 ms' (a JVM stall of ~10 min), then awaitTermination(600) returned False; stream_write ignored the return value and query.exception(), the driver exited 0, and SparkContext shutdown aborted epoch 1 ('MicroBatchWrite[epoch: 1] aborted'). A harness/environment outcome, not an Iceberg answer.",
+      "resolution": "await_finished(): a timeout stops the query and raises HARNESS_STREAM_TIMEOUT; a failed query raises; both stream_write and stream_read use it. The marker is an infrastructure signature (INCONCLUSIVE_INFRA). Result invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_stream_timeout.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0129",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-fresh vs p45-pooldiff-pooled: CASE.AT.353fd9f8bf9e21a4adbd (META.position_deletes 1.11.0 x 1.10.2 V3)",
+        "p45-repro-pooled",
+        "run-s7-dynamic retained/multi_actor: DY.08c6aa408b4b562493d8, DY.568212eeda526fc5bb37, DY.790bbe5fd45e5d1fe5b3"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "A pooled or retained session_server application prints what spark-sql prints, so the harness parses its stdout identically.",
+      "current_evidence_or_decision": "session_server kept only result rows that were a single bare JSON object. It silently dropped 'BATCHC_ROW {json}' marker rows (META/SNAP/REF/READ/_dataplane adapters) and every tab-separated text row (parse_text_rows). MEASURED: META.position_deletes passed fresh and was FAIL_CORRECTNESS pooled, deterministically (empty client rows vs total-position-deletes 1). This is the second cause of pool divergence, after RL-0127.",
+      "resolution": "Rows are rendered with HiveResult.hiveResultString(executedPlan), the routine spark-sql's SparkSQLDriver prints with; a rendering failure raises HARNESS_POOL_RENDER_FAILED (INCONCLUSIVE_INFRA), never a lossy fallback. The 3 earlier retained/multi-actor dynamic results (all PASS_SUPPORTED) ran operations through session_server and are flagged for rerun on fixed code; no Phase 4.5 stage-1 result is affected (stage 1 ran fresh processes).",
+      "affected_artifacts": [
+        "reports/dynamic_validation.json (3 session-lane results, to rerun)"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED (code); session-lane reruns pending"
+    },
+    {
+      "id": "RL-0130",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-fresh, p45-pooldiff-pooled, p45-repro-*: CASE.DY.39300c4b1f63a6d96df5 (server_rollback main-3c9c63e64aea -> 1.12.0, V4, experimental_main)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/oracles/catalog.py"
+      ],
+      "prior_claim": "Every catalog read failure in an oracle is a CatalogError the observation records.",
+      "current_evidence_or_decision": "A read timeout is a bare TimeoutError (not URLError) and escaped state.capture, crashing the case with no evidence (RECOVERY_REQUIRED) in both fresh and pooled runs. Underlying behaviour (MEASURED, server log): after the rollback, the 1.12.0 REST server cannot parse main's V4 metadata ('Cannot parse missing list: manifests') and retries the read with backoff (Tasks retry, 5 s steps) instead of answering, so loadTable gets no answer within 30 s. The case is ADMITTED_WITH_EXPECTED_NEGATIVE; the server's retry-instead-of-error is recorded as a behavioural observation, not graded here.",
+      "resolution": "TimeoutError, ConnectionError and http.client.HTTPException become CatalogError('no answer: ...'), recorded as an unreadable catalog like any other; the case is graded from the incomplete observation.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_stream_timeout.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

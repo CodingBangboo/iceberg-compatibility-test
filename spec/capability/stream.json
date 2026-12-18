@@ -51,6 +51,40 @@
         "case_id": "CASE.AT.b1d1616ced691dba0fe6.fbe8231cee2c",
         "verdict": "PASS_SUPPORTED"
       }
+    },
+    {
+      "key": {
+        "operation_id": "STREAM.read_rate",
+        "client": "1.10.1",
+        "server": null,
+        "table_format": null
+      },
+      "capability": "KNOWN_UNSUPPORTED",
+      "reason": "Client 1.10.1's Iceberg streaming source (org.apache.iceberg.spark.source.SparkMicroBatchStream in iceberg-spark-runtime-3.5_2.12-1.10.1) does not implement SupportsTriggerAvailableNow, so under Trigger.AvailableNow Spark wraps it and runs all available data as one micro-batch, ignoring streaming-max-files-per-micro-batch. 1.11.0 and 1.12.0 implement it. A client-release capability gap, server-independent (RL-0124). Phase 4.5 autonomous decision A-45-3, pending user review.",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-c01-rerun-1.10.1/execution/atomic_AT.cc87ed98e6146e1bbfd2.json",
+        "result_sha256": "cdc701b065375fac692a2df1a29fc217dc3621f214610ac49ed50c36f6e26617",
+        "verdict": "FAIL_CORRECTNESS",
+        "reference": "javap on the pinned runtime jar: SparkMicroBatchStream interfaces lack SupportsTriggerAvailableNow / prepareForTriggerAvailableNow in 1.10.1 and 1.10.2, present in 1.11.0 and 1.12.0 (RL-0124)"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "STREAM.read_rate",
+        "client": "1.10.2",
+        "server": null,
+        "table_format": null
+      },
+      "capability": "KNOWN_UNSUPPORTED",
+      "reason": "Client 1.10.2's Iceberg streaming source (org.apache.iceberg.spark.source.SparkMicroBatchStream in iceberg-spark-runtime-3.5_2.12-1.10.2) does not implement SupportsTriggerAvailableNow, so under Trigger.AvailableNow Spark wraps it and runs all available data as one micro-batch, ignoring streaming-max-files-per-micro-batch. 1.11.0 and 1.12.0 implement it. A client-release capability gap, server-independent (RL-0124). Phase 4.5 autonomous decision A-45-3, pending user review.",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-c01-rerun-1.10.2/execution/atomic_AT.b5f4dc521e0fa99044bc.json",
+        "result_sha256": "e64caf64e15a74ac2f8695c6f3e7e055b5a90c3b5af466178623f48a461c77fe",
+        "verdict": "FAIL_CORRECTNESS",
+        "reference": "javap on the pinned runtime jar: SparkMicroBatchStream interfaces lack SupportsTriggerAvailableNow / prepareForTriggerAvailableNow in 1.10.1 and 1.10.2, present in 1.11.0 and 1.12.0 (RL-0124)"
+      }
     }
   ]
 }

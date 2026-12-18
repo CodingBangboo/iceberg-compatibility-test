@@ -14,9 +14,11 @@ Protocol (files in <work-dir>, so the harness never parses a console):
   ``{"stop": true}``; it is executed in order, statement by statement, stopping at the
   first error, like ``spark-sql -e``;
 * the result is ``res-<n>.json``: ``returncode`` (0 or 1), ``stdout`` (every result row
-  that is a single JSON-object string, one per line: what ``spark-sql`` prints for a
-  ``to_json`` projection, so the harness parses it exactly as it parses spark-sql),
-  ``stderr`` (the error, with its Java class), and timings.
+  rendered by ``HiveResult.hiveResultString``, the routine ``spark-sql``'s
+  SparkSQLDriver prints with, one per line, so the harness parses it exactly as it
+  parses spark-sql), ``stderr`` (the error, with its Java class), and timings.
+  Phase 4.5 (RL-0129): it used to keep only rows that were a bare JSON object, which
+  silently dropped ``BATCHC_ROW {json}`` marker rows and tab-separated text rows.
 
 Invoked as:
     spark-submit session_server.py <work-dir>
@@ -43,14 +45,32 @@ def _write(path: str, record: dict) -> None:
     os.replace(tmp, path)
 
 
-def _json_lines(frame) -> list[str]:
+#: Phase 4.5 (RL-0129): printed when a result could not be rendered as spark-sql
+#: would; the harness maps it to INCONCLUSIVE_INFRA (it says nothing about Iceberg).
+RENDER_FAILURE_MARKER = "HARNESS_POOL_RENDER_FAILED"
+
+
+def _cli_lines(spark, frame) -> list[str]:
+    """The lines ``spark-sql -e`` prints for this statement's result.
+
+    SparkSQLDriver.run renders with ``HiveResult.hiveResultString(executedPlan)``
+    (tab-separated columns, NULL for null, Hive formatting of every type) and the CLI
+    prints each string on its own line; this calls the same routine on the same plan.
+    The plan executes once, as ``collect()`` did before.
+    """
+    try:
+        plan = frame._jdf.queryExecution().executedPlan()
+        rendered = spark.sparkContext._jvm.org.apache.spark.sql.execution.HiveResult \
+            .hiveResultString(plan)
+        lines = list(spark.sparkContext._jvm.scala.collection.JavaConverters
+                     .seqAsJavaList(rendered))
+    except Exception as exc:  # noqa: BLE001 - never fall back to a lossy rendering
+        raise RuntimeError(f"{RENDER_FAILURE_MARKER}: {type(exc).__name__}: {exc}") from exc
     out = []
-    for row in frame.collect():
-        values = list(row)
-        if len(values) == 1 and isinstance(values[0], str):
-            text = values[0].strip()
-            if text.startswith("{") and text.endswith("}"):
-                out.append(text)
+    for line in lines:
+        # The CLI prints a row as one line; a value with an embedded newline spans
+        # several, exactly as here once joined.
+        out.extend(str(line).split("\n"))
     return out
 
 
@@ -134,7 +154,7 @@ def main() -> int:
             returncode = 0
             for statement in command.get("statements") or []:
                 try:
-                    stdout.extend(_json_lines(spark.sql(statement)))
+                    stdout.extend(_cli_lines(spark, spark.sql(statement)))
                 except Exception as exc:  # noqa: BLE001 - classified by the harness
                     returncode = 1
                     stderr = _error_text(spark, exc)

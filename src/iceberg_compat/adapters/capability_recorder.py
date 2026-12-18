@@ -184,7 +184,13 @@ def record_run(repo: Path, artifacts: Path, run_id: str, *, write: bool = True) 
 
     skipped: list[dict] = []
     candidates: list[tuple[str, dict]] = []
+    from ..reports.matrix import invalidated_paths  # RL-0102: never evidence
+
+    invalidated = invalidated_paths(repo)
     for path, run_path in sources:
+        if run_path in invalidated:
+            skipped.append(_skip(path.name, f"invalidated: {invalidated[run_path]}"))
+            continue
         raw = path.read_bytes()
         try:
             payload = json.loads(raw)

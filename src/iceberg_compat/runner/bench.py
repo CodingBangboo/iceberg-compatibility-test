@@ -531,6 +531,11 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                             payload = runner.run_case(case["suite"], record, attempt_dir)
                         except Exception as exc:  # noqa: BLE001 - recorded, run goes on
                             error = f"{type(exc).__name__}: {exc}"[:2000]
+                            # Diagnostics only: the attempt stays RECOVERY_REQUIRED.
+                            import traceback
+                            attempt_dir.mkdir(parents=True, exist_ok=True)
+                            (attempt_dir / "harness-exception.txt").write_text(
+                                traceback.format_exc())
                 wall = time.monotonic() - started
                 if killing and killing[0] == "after-evidence":
                     _die("after-evidence")

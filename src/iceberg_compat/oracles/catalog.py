@@ -11,6 +11,7 @@ reads what the durability and identity assertions need.
 
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -38,6 +39,13 @@ def _get(rest_url: str, path: str) -> dict:
         raise CatalogError(path, f"HTTP {exc.code}", exc.code) from exc
     except urllib.error.URLError as exc:
         raise CatalogError(path, f"unreachable: {exc.reason}") from exc
+    except (TimeoutError, ConnectionError, http.client.HTTPException) as exc:
+        # Phase 4.5 (RL-0130): a timeout while READING the response is a bare
+        # TimeoutError, not a URLError; it escaped every caller and crashed the case
+        # without evidence. MEASURED: a 1.12.0 server loading main's V4 metadata
+        # retries "Cannot parse missing list: manifests" with backoff and never answers
+        # within the timeout. Recorded as an unreadable catalog, like any other.
+        raise CatalogError(path, f"no answer: {type(exc).__name__}: {exc}") from exc
     except json.JSONDecodeError as exc:
         raise CatalogError(path, f"malformed JSON: {exc}") from exc
 
