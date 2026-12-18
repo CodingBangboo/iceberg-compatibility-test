@@ -2356,6 +2356,25 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0103)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0104",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor F-01",
+        "run-p4e-dev-stream1 (STREAM.write_complete/write_append FAIL_COMPATIBILITY, a harness adapter bug)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "A rejection of a step claimed SUPPORTED is FAIL_COMPATIBILITY ('recorded capability evidence said SUPPORTED').",
+      "current_evidence_or_decision": "MEASURED (auditor F): in the observe tier the SUPPORTED claim may be only the adapter's documentation claim; a harness SQL bug on a live stack (Batch E: 'Cannot write incompatible dataset', fixed with coalesce) was graded FAIL_COMPATIBILITY with a reason that cited 'recorded capability evidence'. Instruction 4 requires a baseline control before attributing a compatibility failure. In the measured tier (all Step 5-8 suites) a documentation claim already becomes a probe, so the defect is confined to observe-tier runs.",
+      "resolution": "Fixed: grading records claim_basis; FAIL_COMPATIBILITY for a SUPPORTED claim needs basis=measured (a PASS of this exact cell, i.e. a baseline proving the statement sound); under a documentation claim the rejection is BLOCKED_CAPABILITY_UNKNOWN, observed REJECTED_UNDER_UNMEASURED_CLAIM. Callers without a basis (V4 slice) keep the original rule.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_execute_grading.py::test_rejection_under_a_documentation_claim_is_not_attributed, ::test_supported_step_rejected_is_still_compatibility_failure",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

@@ -260,14 +260,37 @@ def test_unestablished_mutation_is_inconclusive_not_pass(monkeypatch):
 
 # --- preserved: a rejected step that evidence called SUPPORTED ------------------------
 
+def _measured(monkeypatch):
+    """The capability decision carries measured evidence (a PASS of this exact cell)."""
+    from dataclasses import replace as dc_replace
+    original = execute.resolve_capability
+    monkeypatch.setattr(execute, "resolve_capability",
+                        lambda *a, **k: dc_replace(original(*a, **k), basis="measured"))
+
+
 def test_supported_step_rejected_is_still_compatibility_failure(monkeypatch):
     world, root = seeded_world()
     world.behaviour = {"INSERT INTO": rejected(
         "org.apache.iceberg.exceptions.BadRequestException: Malformed request\n")}
+    _measured(monkeypatch)
     result = run(monkeypatch, world, root,
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     assert result.steps[0].verdict == v.FAIL_COMPATIBILITY
     assert result.steps[0].grading["claimed"] == v.CLAIM_SUPPORTED
+    assert result.steps[0].grading["claim_basis"] == "measured"
+
+
+def test_rejection_under_a_documentation_claim_is_not_attributed(monkeypatch):
+    """RL-0104 (auditor F-01; run-p4e-dev-stream1 was a harness adapter bug graded
+    FAIL_COMPATIBILITY): without a measured baseline the rejection is BLOCKED."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.spark.sql.catalyst.parser.ParseException: [PARSE_SYNTAX_ERROR] "
+        "Syntax error at or near 'VALUES'\n")}
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
+    assert result.steps[0].verdict == v.BLOCKED_CAPABILITY_UNKNOWN
+    assert result.steps[0].grading["observed"] == "REJECTED_UNDER_UNMEASURED_CLAIM"
 
 
 def test_client_local_rejection_is_labelled_not_server_evidence(monkeypatch):

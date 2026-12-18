@@ -624,6 +624,7 @@ def classify_step(
     claimed: str | None = None,
     args: dict | None = None,
     infra: dict | None = None,
+    claim_basis: str | None = None,
 ) -> dict:
     """Classify one graded operation.
 
@@ -777,7 +778,22 @@ def classify_step(
         return out
 
     if claimed == CLAIM_SUPPORTED:
+        if claim_basis is not None:
+            out["claim_basis"] = claim_basis or "adapter documentation claim"
+        if claim_basis is not None and claim_basis != "measured":
+            # RL-0104 (auditor F-01): a documentation claim is no baseline. Without a
+            # measured PASS of this exact cell nothing shows the harness's own
+            # statement is sound, so the rejection is not attributed to Iceberg.
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       observed="REJECTED_UNDER_UNMEASURED_CLAIM", reason=(
+                           "rejected although the adapter's documentation claim said "
+                           "SUPPORTED; with no measured baseline for this cell the "
+                           "rejection is not attributed (needs a baseline control)"))
+            return out
         out.update(verdict=FAIL_COMPATIBILITY, reason=(
+            "rejected although measured capability evidence (a PASS of this exact "
+            "client, server and format) said SUPPORTED; no forbidden mutation"
+            if claim_basis == "measured" else
             "rejected although recorded capability evidence said SUPPORTED for this "
             "client, server and format; no forbidden mutation"))
         return out

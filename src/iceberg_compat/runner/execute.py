@@ -674,6 +674,7 @@ def execute_plan(
             table_format=table_format, claimed=claimed,
             args={k: v for k, v in args.items() if k != "_runtime"},
             infra=_infra_check(ctx, run, messages),
+            claim_basis=capability.basis if claimed == verdicts.CLAIM_SUPPORTED else None,
         )
         verdict = graded["verdict"]
         reason = graded.get("reason", "")
