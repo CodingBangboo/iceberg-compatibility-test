@@ -780,6 +780,17 @@ def classify_step(
     if claimed == CLAIM_SUPPORTED:
         if claim_basis is not None:
             out["claim_basis"] = claim_basis or "adapter documentation claim"
+        if claim_basis == "measured" and any("[PARSE_SYNTAX_ERROR]" in m
+                                             or "ParseException" in m for m in messages):
+            # RL-0105: this client parsed this cell's statement when it was measured;
+            # its own parser rejecting it now means the statement is not the one the
+            # baseline ran -- a malformed test, not an Iceberg outcome.
+            out.update(verdict=BLOCKED_CAPABILITY_UNKNOWN,
+                       observed="HARNESS_STATEMENT_REJECTED_BY_PARSER", reason=(
+                           "the client's SQL parser rejected the statement in a cell "
+                           "whose measured baseline it parsed: the harness's statement "
+                           "is malformed (harness defect), not an Iceberg result"))
+            return out
         if claim_basis is not None and claim_basis != "measured":
             # RL-0104 (auditor F-01): a documentation claim is no baseline. Without a
             # measured PASS of this exact cell nothing shows the harness's own

@@ -2375,6 +2375,29 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_execute_grading.py::test_rejection_under_a_documentation_claim_is_not_attributed, ::test_supported_step_rejected_is_still_compatibility_failure",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0105",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "instruction 7 (attribution controls)",
+        "auditor B-02"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "src/iceberg_compat/runner/atomic_run.py",
+        "src/iceberg_compat/runner/stateful_run.py",
+        "src/iceberg_compat/runner/dynamic_run.py",
+        "src/iceberg_compat/reports/matrix.py"
+      ],
+      "prior_claim": "An operation step runs on the fixture the model describes; a rejection of a measured-SUPPORTED cell is an Iceberg outcome.",
+      "current_evidence_or_decision": "STATIC, found while designing the instruction-7 controls: (1) nothing checked, before the operation, that the table the model says exists is in the catalog database: an invalid or vanished fixture made the operation fail (TABLE_OR_VIEW_NOT_FOUND) and, under a measured claim, graded FAIL_COMPATIBILITY; (2) a malformed statement (the harness's SQL changed) rejected by the client's own parser in a cell whose baseline it parsed was likewise FAIL_COMPATIBILITY.",
+      "resolution": "Fixed: a step whose modelled table is absent from the catalog database is BLOCKED_FIXTURE and not run; a parser rejection in a measured cell is BLOCKED_CAPABILITY_UNKNOWN (observed HARNESS_STATEMENT_REJECTED_BY_PARSER). Added test-only fault injection (ICEBERG_COMPAT_INJECT_FAULT: corrupt-sql, drop-fixture, stop-rest-before-operation, stop-db-after-operation), recorded as injected_fault in every payload and reported as its own control_fault population, never evidence.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0105), tests/unit/test_execute_grading.py::test_missing_fixture_table_is_blocked_fixture_not_an_operation_verdict",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

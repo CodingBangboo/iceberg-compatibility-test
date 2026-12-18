@@ -426,10 +426,32 @@ def execute_plan(
 
         statements = adapter.compile(state, args, action.actor)
         jars = jars_service.classpath(jars_dir, current_client)
+        fault = _injected_fault()
+        if fault == "corrupt-sql":
+            statements = list(statements[:-1]) + [statements[-1] + " )STEP9_INJECTED("]
+        elif fault == "drop-fixture":
+            clear_leftover_table(ctx, state.namespace, state.table_name)
         # Commit-state evidence BEFORE the attempt, from sources the client cannot
         # touch (catalog DB row, metadata.json, object listing). Needed to grade any
         # rejection: a rejection is never graded without a no-mutation check.
         before = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
+        if (not before.get("errors") and state.table.exists
+                and before.get("table_exists") is False):
+            # RL-0105: the model says the table this step acts on exists; the catalog
+            # database says it does not. The fixture is invalid, so whatever the
+            # operation does next says nothing about Iceberg (it would otherwise be
+            # graded as a rejection of a SUPPORTED step).
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), BLOCKED_FIXTURE, sql=statements,
+                reason="fixture does not match the model: the table the step acts on "
+                       "is absent from the catalog database; the operation was not run",
+                grading={"fixture_check": {"model_table_exists": True,
+                                           "catalog_db_pointer": None}}))
+            suffix_blocked = True
+            continue
+        if fault == "stop-rest-before-operation":
+            subprocess.run(["docker", "stop", ctx.rest_container],
+                           capture_output=True, timeout=120)
         # Opt-in metadata oracle (Phase 4 Batch B): adapters that predict metadata
         # facts (field ids, spec ids, sort orders, format) declare
         # `metadata_expectation`; the pre-state is captured here so the fixture is
@@ -622,6 +644,9 @@ def execute_plan(
                 server_response_in_client_error=answered,
                 kind=request_evidence["kind"] + "; server HTTP response in the client error",
             )
+        if fault == "stop-db-after-operation":
+            subprocess.run(["docker", "stop", ctx.db_container],
+                           capture_output=True, timeout=120)
         after = reconciliation.capture_commit_state(ctx, state.table_name, state.namespace)
         reconciled = reconciliation.reconcile(
             before, after, statements=list(statements),
@@ -887,6 +912,23 @@ def prepare_root(
         # RL-0085: the tail is stack frames; the root causes are what attribute it.
         "root_causes": _root_causes(run.stderr) if not run.ok else [],
     }
+
+
+#: Step 9 attribution controls (instruction 7): faults injected on purpose so the
+#: framework can be shown to attribute them correctly. Set ONLY by the audit's control
+#: runs, never by a suite; every result records it (``injected_fault``).
+FAULT_ENV = "ICEBERG_COMPAT_INJECT_FAULT"
+FAULTS = ("corrupt-sql", "drop-fixture", "stop-rest-before-operation",
+          "stop-db-after-operation")
+
+
+def _injected_fault() -> str | None:
+    import os
+
+    fault = os.environ.get(FAULT_ENV) or None
+    if fault is not None and fault not in FAULTS:
+        raise ValueError(f"unknown injected fault {fault!r}; known {FAULTS}")
+    return fault
 
 
 def _returns_json_rows(statements) -> bool:

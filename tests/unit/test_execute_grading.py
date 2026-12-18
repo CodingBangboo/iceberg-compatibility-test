@@ -580,3 +580,21 @@ def test_an_iceberg_error_reading_the_written_table_stays_a_correctness_failure(
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
     assert result.steps[0].verdict == v.FAIL_CORRECTNESS
     assert result.steps[0].actual_rows[0]["__read_failed__"] is True
+
+
+def test_missing_fixture_table_is_blocked_fixture_not_an_operation_verdict(monkeypatch):
+    """RL-0105: the catalog database does not hold the table the model says exists."""
+    world, root = seeded_world()
+    world.behaviour = {"INSERT INTO": rejected(
+        "org.apache.spark.sql.AnalysisException: [TABLE_OR_VIEW_NOT_FOUND] wg.t\n")}
+    _install(monkeypatch, world)
+    real_capture = execute.reconciliation.capture_commit_state
+    monkeypatch.setattr(execute.reconciliation, "capture_commit_state",
+                        lambda ctx, t, ns: dict(real_capture(ctx, t, ns),
+                                                table_exists=False,
+                                                catalog_db_pointer=None))
+    _measured(monkeypatch)
+    result = run(monkeypatch, world, root,
+                 [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
+    assert result.steps[0].verdict == v.BLOCKED_FIXTURE
+    assert world.server_lines == 0  # the operation never ran

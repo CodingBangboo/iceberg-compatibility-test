@@ -128,6 +128,7 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                 initial_format=t.fixture_format, verdict=executor.INCONCLUSIVE_INFRA,
                 reason=f"a client call did not finish within {exc.timeout}s; case not graded")
         payload = result.as_dict()
+        payload["injected_fault"] = executor._injected_fault()  # Step 9 controls
         payload.update(
             kind="atomic", suite="atomic", mutation_test=bool(mutate),
             root_preparation=prepared, workload=plan["workload"].describe(),

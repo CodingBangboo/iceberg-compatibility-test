@@ -600,3 +600,35 @@ def test_driver_exception_survives_executor_noise():
               "org.apache.spark.SparkException: Job aborted due to stage failure")
     summary = _v.exception_summary(noise + "\n" + driver)
     assert any("Job aborted" in line for line in summary), summary
+
+
+# ----------------------------------------------------------------------------------
+# RL-0105: invalid fixture and malformed statement reached Iceberg verdicts
+# ----------------------------------------------------------------------------------
+
+def test_measured_cell_rejected_by_the_clients_parser_is_a_harness_statement():
+    graded = _v.classify_step(
+        operation="WRITE.insert_values", client="1.12.0", server="1.12.0",
+        succeeded=False, registry=_v.Registry(expectations=[], sha256=None),
+        messages=["org.apache.spark.sql.catalyst.parser.ParseException: "
+                  "[PARSE_SYNTAX_ERROR] Syntax error at or near ')'"],
+        mutation=_NO_MUTATION, table_format=2, claimed=_v.CLAIM_SUPPORTED,
+        infra={"signature": None, "alive": True}, claim_basis="measured")
+    assert graded["verdict"] == _v.BLOCKED_CAPABILITY_UNKNOWN
+    assert graded["observed"] == "HARNESS_STATEMENT_REJECTED_BY_PARSER"
+
+
+def test_unknown_injected_fault_is_refused(monkeypatch):
+    monkeypatch.setenv(execute.FAULT_ENV, "nonsense")
+    with pytest.raises(ValueError):
+        execute._injected_fault()
+
+
+def test_injected_fault_results_are_a_control_population(tmp_path):
+    from iceberg_compat.reports import matrix
+
+    _exec_doc(tmp_path, "r1", "a.json", client="1.12.0", server="1.12.0",
+              verdict="INCONCLUSIVE_INFRA", initial_format=2,
+              injected_fault="stop-rest-before-operation")
+    cases, _ = matrix.collect(tmp_path)
+    assert [c.lane for c in cases] == ["control_fault"]

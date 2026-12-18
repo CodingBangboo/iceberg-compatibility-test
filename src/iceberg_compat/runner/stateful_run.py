@@ -88,6 +88,7 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
                 initial_format=record["initial_format"], verdict=executor.INCONCLUSIVE_INFRA,
                 reason=f"a client call did not finish within {exc.timeout}s; not graded")
         payload = result.as_dict()
+        payload["injected_fault"] = executor._injected_fault()  # Step 9 controls
         payload.update(kind="stateful", suite="stateful", mutation_test=bool(mutate),
                        root_preparation=prepared, workload=workload.describe(),
                        server_attestation=server_attestation,

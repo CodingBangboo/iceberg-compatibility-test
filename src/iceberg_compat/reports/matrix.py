@@ -161,6 +161,8 @@ def _from_execution(doc: dict, source: str) -> list[ExecutedCase]:
         # RL-0102: a mutation control is meant to fail; it is a control population,
         # never an adopted (or experimental) result.
         lane = "control_mutation"
+    if doc.get("injected_fault"):
+        lane = "control_fault"  # Step 9 attribution controls: never evidence
     return [ExecutedCase(
         source, "execute", doc.get("kind") or doc.get("candidate_id", "?"),
         doc.get("verdict", "NOT_RUN"), doc.get("client"), doc.get("server"), fmt,
