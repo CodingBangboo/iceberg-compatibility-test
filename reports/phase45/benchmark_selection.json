@@ -148,8 +148,8 @@
    "transitions": 0
   },
   {
-   "candidate_id": "AT.6b70eee777378ccc38db",
-   "case_id": "CASE.AT.6b70eee777378ccc38db.08b298861c39",
+   "candidate_id": "AT.6bb6d10c3cdaa0b1f67d",
+   "case_id": "CASE.AT.6bb6d10c3cdaa0b1f67d.08b298861c39",
    "client": "1.12.0",
    "family": "MIG",
    "fixture_complexity": "prepared",
@@ -158,12 +158,12 @@
    "lane": "adopted",
    "length": 1,
    "mode": "atomic",
-   "operation_id": "MIG.add_files_duplicate",
+   "operation_id": "MIG.add_files_path",
    "path": [],
-   "root": "imported",
+   "root": "external",
    "server": "1.10.1",
    "session_mode": "fresh",
-   "status": "ADMITTED_EXPECTED_NEGATIVE",
+   "status": "ADMITTED",
    "stratum": "atomic:adopted:MIG",
    "suite": "atomic",
    "transitions": 0
@@ -316,8 +316,8 @@
    "transitions": 0
   },
   {
-   "candidate_id": "AT.0a586193a043ed131127",
-   "case_id": "CASE.AT.0a586193a043ed131127.d6283e73b031",
+   "candidate_id": "AT.9856f9cc0c67f7d8b4a6",
+   "case_id": "CASE.AT.9856f9cc0c67f7d8b4a6.d6283e73b031",
    "client": "1.10.1",
    "family": "STREAM",
    "fixture_complexity": "prepared",
@@ -326,12 +326,12 @@
    "lane": "adopted",
    "length": 1,
    "mode": "atomic",
-   "operation_id": "STREAM.write_partitioned",
+   "operation_id": "STREAM.read_overwrite_reject",
    "path": [],
-   "root": "partitioned",
+   "root": "overwrite_history",
    "server": "1.11.0",
    "session_mode": "fresh",
-   "status": "ADMITTED",
+   "status": "ADMITTED_EXPECTED_NEGATIVE",
    "stratum": "atomic:adopted:STREAM",
    "suite": "atomic",
    "transitions": 0
@@ -2185,10 +2185,10 @@
   "stateful": 20
  },
  "inputs": {
-  "atomic_manifest_sha256": "d2985df4d07ecd1497fea6682f39a3586ea2b59860b6dcefc32b9a77aad0230d",
-  "dynamic_index_sha256": "8a7a80ff407020fe1d82b5ccd001aaa02c80c963d66c4737a03dce139fcedfd9",
+  "atomic_manifest_sha256": "4896c421c78741df1cc60140fcf89ca26cb8d27a6ade0ebfdaf5d81fa0de4b10",
+  "dynamic_index_sha256": "de02addad5a89bfa95b72900e643d0a92342e8c48d417619e430db2f1e42fe8a",
   "dynamic_lines": 1224670,
-  "stateful_manifest_sha256": "0f50234fac9effe74ca512d9315f372e11b0ebce7ce8cfaabb0055849eff9471"
+  "stateful_manifest_sha256": "7c7456157d2ef64fc0a7c2e84bc666ac5e0f332e076845971620aa1c183903eb"
  },
  "missing_strata": [
   {
@@ -2271,7 +2271,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 240,
+   "admitted_in_stratum": 383,
    "quota": 1,
    "selected": 1,
    "state": "OK",
@@ -2335,7 +2335,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 404,
+   "admitted_in_stratum": 532,
    "quota": 1,
    "selected": 1,
    "state": "OK",
@@ -2383,7 +2383,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 1752,
+   "admitted_in_stratum": 1792,
    "quota": 4,
    "selected": 4,
    "state": "OK",
@@ -2399,7 +2399,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 8532,
+   "admitted_in_stratum": 8803,
    "quota": 1,
    "selected": 1,
    "state": "OK",
@@ -2407,7 +2407,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 11439,
+   "admitted_in_stratum": 11591,
    "quota": 6,
    "selected": 6,
    "state": "OK",
@@ -2415,7 +2415,7 @@
    "suite": "atomic"
   },
   {
-   "admitted_in_stratum": 5128,
+   "admitted_in_stratum": 5224,
    "quota": 6,
    "selected": 6,
    "state": "OK",

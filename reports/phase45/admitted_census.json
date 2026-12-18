@@ -1,15 +1,15 @@
 {
- "admitted_total": 46251,
+ "admitted_total": 46770,
  "inputs": {
-  "atomic_manifest_sha256": "d2985df4d07ecd1497fea6682f39a3586ea2b59860b6dcefc32b9a77aad0230d",
-  "dynamic_index_sha256": "8a7a80ff407020fe1d82b5ccd001aaa02c80c963d66c4737a03dce139fcedfd9",
+  "atomic_manifest_sha256": "4896c421c78741df1cc60140fcf89ca26cb8d27a6ade0ebfdaf5d81fa0de4b10",
+  "dynamic_index_sha256": "de02addad5a89bfa95b72900e643d0a92342e8c48d417619e430db2f1e42fe8a",
   "dynamic_lines": 1224670,
-  "stateful_manifest_sha256": "0f50234fac9effe74ca512d9315f372e11b0ebce7ce8cfaabb0055849eff9471"
+  "stateful_manifest_sha256": "7c7456157d2ef64fc0a7c2e84bc666ac5e0f332e076845971620aa1c183903eb"
  },
  "selection_version": "phase45-bench-1",
  "suites": {
   "atomic": {
-   "admitted": 31695,
+   "admitted": 32214,
    "admitted_by": {
     "family": {
      "CAT": 630,
@@ -19,7 +19,7 @@
      "MAINT": 2375,
      "MERGE": 1775,
      "META": 1450,
-     "MIG": 500,
+     "MIG": 799,
      "NS": 350,
      "PART": 3900,
      "READ": 2900,
@@ -27,7 +27,7 @@
      "SCHEMA": 3200,
      "SNAP": 1200,
      "SORT": 800,
-     "STREAM": 890,
+     "STREAM": 1110,
      "TABLE": 2500,
      "TYPE": 800,
      "UPDATE": 800,
@@ -35,59 +35,59 @@
      "WRITE": 3000
     },
     "fixture_complexity": {
-     "prepared": 17990,
+     "prepared": 18509,
      "simple": 13705
     },
     "format": {
      "N/A": 700,
-     "V1": 7345,
-     "V2": 7725,
-     "V3": 7925,
-     "V4": 8000
+     "V1": 7460,
+     "V2": 7859,
+     "V3": 8060,
+     "V4": 8135
     },
     "kind": {
-     "atomic": 31695
+     "atomic": 32214
     },
     "lane": {
-     "adopted": 15128,
-     "experimental_main": 11439,
-     "experimental_v4": 5128
+     "adopted": 15399,
+     "experimental_main": 11591,
+     "experimental_v4": 5224
     },
     "mode": {
-     "atomic": 31695
+     "atomic": 32214
     },
     "pair": {
-     "1.10.1 x 1.10.1": 1253,
-     "1.10.1 x 1.10.2": 1253,
-     "1.10.1 x 1.11.0": 1253,
-     "1.10.1 x 1.12.0": 1249,
-     "1.10.1 x main-3c9c63e64aea": 1253,
-     "1.10.2 x 1.10.1": 1257,
-     "1.10.2 x 1.10.2": 1257,
-     "1.10.2 x 1.11.0": 1257,
-     "1.10.2 x 1.12.0": 1253,
-     "1.10.2 x main-3c9c63e64aea": 1257,
-     "1.11.0 x 1.10.1": 1279,
-     "1.11.0 x 1.10.2": 1279,
-     "1.11.0 x 1.11.0": 1279,
-     "1.11.0 x 1.12.0": 1275,
-     "1.11.0 x main-3c9c63e64aea": 1279,
-     "1.12.0 x 1.10.1": 1279,
-     "1.12.0 x 1.10.2": 1279,
-     "1.12.0 x 1.11.0": 1279,
-     "1.12.0 x 1.12.0": 1275,
-     "1.12.0 x main-3c9c63e64aea": 1279,
-     "main-3c9c63e64aea x 1.10.1": 1275,
-     "main-3c9c63e64aea x 1.10.2": 1275,
-     "main-3c9c63e64aea x 1.11.0": 1275,
-     "main-3c9c63e64aea x 1.12.0": 1271,
-     "main-3c9c63e64aea x main-3c9c63e64aea": 1275
+     "1.10.1 x 1.10.1": 1287,
+     "1.10.1 x 1.10.2": 1287,
+     "1.10.1 x 1.11.0": 1287,
+     "1.10.1 x 1.12.0": 1283,
+     "1.10.1 x main-3c9c63e64aea": 1287,
+     "1.10.2 x 1.10.1": 1291,
+     "1.10.2 x 1.10.2": 1291,
+     "1.10.2 x 1.11.0": 1291,
+     "1.10.2 x 1.12.0": 1287,
+     "1.10.2 x main-3c9c63e64aea": 1291,
+     "1.11.0 x 1.10.1": 1291,
+     "1.11.0 x 1.10.2": 1291,
+     "1.11.0 x 1.11.0": 1291,
+     "1.11.0 x 1.12.0": 1287,
+     "1.11.0 x main-3c9c63e64aea": 1291,
+     "1.12.0 x 1.10.1": 1291,
+     "1.12.0 x 1.10.2": 1291,
+     "1.12.0 x 1.11.0": 1291,
+     "1.12.0 x 1.12.0": 1286,
+     "1.12.0 x main-3c9c63e64aea": 1291,
+     "main-3c9c63e64aea x 1.10.1": 1287,
+     "main-3c9c63e64aea x 1.10.2": 1287,
+     "main-3c9c63e64aea x 1.11.0": 1287,
+     "main-3c9c63e64aea x 1.12.0": 1283,
+     "main-3c9c63e64aea x main-3c9c63e64aea": 1287
     },
     "path": {
-     "": 31695
+     "": 32214
     },
     "root": {
-     "append_history": 320,
+     "append_history": 400,
      "avro": 100,
      "base": 9355,
      "branched": 1700,
@@ -100,7 +100,7 @@
      "evolved_partition": 600,
      "evolved_schema": 200,
      "expired": 100,
-     "external": 100,
+     "external": 399,
      "format_upgraded": 175,
      "history": 3700,
      "identifier": 200,
@@ -111,9 +111,9 @@
      "nested": 800,
      "orc": 100,
      "orphan": 400,
-     "overwrite_history": 620,
+     "overwrite_history": 700,
      "partitioned": 1800,
-     "position_deleted": 490,
+     "position_deleted": 550,
      "small_files": 500,
      "sorted": 300,
      "staged": 100,
@@ -126,15 +126,15 @@
      "view": 325
     },
     "session_mode": {
-     "fresh": 31695
+     "fresh": 32214
     },
     "status": {
-     "ADMITTED": 20639,
-     "ADMITTED_AS_PROBE": 7401,
-     "ADMITTED_EXPECTED_NEGATIVE": 3655
+     "ADMITTED": 20973,
+     "ADMITTED_AS_PROBE": 7516,
+     "ADMITTED_EXPECTED_NEGATIVE": 3725
     },
     "transitions": {
-     "0": 31695
+     "0": 32214
     }
    },
    "admitted_by_stratum": {
@@ -142,21 +142,21 @@
     "adopted|atomic|atomic|fresh|0|N/A|prepared|ADMITTED_EXPECTED_NEGATIVE": 16,
     "adopted|atomic|atomic|fresh|0|N/A|simple|ADMITTED": 176,
     "adopted|atomic|atomic|fresh|0|N/A|simple|ADMITTED_EXPECTED_NEGATIVE": 64,
-    "adopted|atomic|atomic|fresh|0|V1|prepared|ADMITTED": 2261,
+    "adopted|atomic|atomic|fresh|0|V1|prepared|ADMITTED": 2333,
     "adopted|atomic|atomic|fresh|0|V1|prepared|ADMITTED_AS_PROBE": 31,
-    "adopted|atomic|atomic|fresh|0|V1|prepared|ADMITTED_EXPECTED_NEGATIVE": 264,
+    "adopted|atomic|atomic|fresh|0|V1|prepared|ADMITTED_EXPECTED_NEGATIVE": 272,
     "adopted|atomic|atomic|fresh|0|V1|simple|ADMITTED": 1820,
     "adopted|atomic|atomic|fresh|0|V1|simple|ADMITTED_AS_PROBE": 16,
     "adopted|atomic|atomic|fresh|0|V1|simple|ADMITTED_EXPECTED_NEGATIVE": 304,
-    "adopted|atomic|atomic|fresh|0|V2|prepared|ADMITTED": 2509,
+    "adopted|atomic|atomic|fresh|0|V2|prepared|ADMITTED": 2588,
     "adopted|atomic|atomic|fresh|0|V2|prepared|ADMITTED_AS_PROBE": 31,
-    "adopted|atomic|atomic|fresh|0|V2|prepared|ADMITTED_EXPECTED_NEGATIVE": 288,
+    "adopted|atomic|atomic|fresh|0|V2|prepared|ADMITTED_EXPECTED_NEGATIVE": 304,
     "adopted|atomic|atomic|fresh|0|V2|simple|ADMITTED": 1836,
     "adopted|atomic|atomic|fresh|0|V2|simple|ADMITTED_AS_PROBE": 16,
     "adopted|atomic|atomic|fresh|0|V2|simple|ADMITTED_EXPECTED_NEGATIVE": 256,
-    "adopted|atomic|atomic|fresh|0|V3|prepared|ADMITTED": 2541,
+    "adopted|atomic|atomic|fresh|0|V3|prepared|ADMITTED": 2621,
     "adopted|atomic|atomic|fresh|0|V3|prepared|ADMITTED_AS_PROBE": 95,
-    "adopted|atomic|atomic|fresh|0|V3|prepared|ADMITTED_EXPECTED_NEGATIVE": 304,
+    "adopted|atomic|atomic|fresh|0|V3|prepared|ADMITTED_EXPECTED_NEGATIVE": 320,
     "adopted|atomic|atomic|fresh|0|V3|simple|ADMITTED": 1836,
     "adopted|atomic|atomic|fresh|0|V3|simple|ADMITTED_AS_PROBE": 16,
     "adopted|atomic|atomic|fresh|0|V3|simple|ADMITTED_EXPECTED_NEGATIVE": 256,
@@ -164,45 +164,45 @@
     "experimental_main|atomic|atomic|fresh|0|N/A|prepared|ADMITTED_EXPECTED_NEGATIVE": 9,
     "experimental_main|atomic|atomic|fresh|0|N/A|simple|ADMITTED": 99,
     "experimental_main|atomic|atomic|fresh|0|N/A|simple|ADMITTED_EXPECTED_NEGATIVE": 36,
-    "experimental_main|atomic|atomic|fresh|0|V1|prepared|ADMITTED": 1275,
+    "experimental_main|atomic|atomic|fresh|0|V1|prepared|ADMITTED": 1308,
     "experimental_main|atomic|atomic|fresh|0|V1|prepared|ADMITTED_AS_PROBE": 18,
-    "experimental_main|atomic|atomic|fresh|0|V1|prepared|ADMITTED_EXPECTED_NEGATIVE": 151,
+    "experimental_main|atomic|atomic|fresh|0|V1|prepared|ADMITTED_EXPECTED_NEGATIVE": 153,
     "experimental_main|atomic|atomic|fresh|0|V1|simple|ADMITTED": 1025,
     "experimental_main|atomic|atomic|fresh|0|V1|simple|ADMITTED_AS_PROBE": 9,
     "experimental_main|atomic|atomic|fresh|0|V1|simple|ADMITTED_EXPECTED_NEGATIVE": 171,
-    "experimental_main|atomic|atomic|fresh|0|V2|prepared|ADMITTED": 1417,
+    "experimental_main|atomic|atomic|fresh|0|V2|prepared|ADMITTED": 1452,
     "experimental_main|atomic|atomic|fresh|0|V2|prepared|ADMITTED_AS_PROBE": 18,
-    "experimental_main|atomic|atomic|fresh|0|V2|prepared|ADMITTED_EXPECTED_NEGATIVE": 167,
+    "experimental_main|atomic|atomic|fresh|0|V2|prepared|ADMITTED_EXPECTED_NEGATIVE": 171,
     "experimental_main|atomic|atomic|fresh|0|V2|simple|ADMITTED": 1034,
     "experimental_main|atomic|atomic|fresh|0|V2|simple|ADMITTED_AS_PROBE": 9,
     "experimental_main|atomic|atomic|fresh|0|V2|simple|ADMITTED_EXPECTED_NEGATIVE": 144,
-    "experimental_main|atomic|atomic|fresh|0|V3|prepared|ADMITTED": 1435,
+    "experimental_main|atomic|atomic|fresh|0|V3|prepared|ADMITTED": 1470,
     "experimental_main|atomic|atomic|fresh|0|V3|prepared|ADMITTED_AS_PROBE": 54,
-    "experimental_main|atomic|atomic|fresh|0|V3|prepared|ADMITTED_EXPECTED_NEGATIVE": 176,
+    "experimental_main|atomic|atomic|fresh|0|V3|prepared|ADMITTED_EXPECTED_NEGATIVE": 180,
     "experimental_main|atomic|atomic|fresh|0|V3|simple|ADMITTED": 1034,
     "experimental_main|atomic|atomic|fresh|0|V3|simple|ADMITTED_AS_PROBE": 18,
     "experimental_main|atomic|atomic|fresh|0|V3|simple|ADMITTED_EXPECTED_NEGATIVE": 144,
     "experimental_main|atomic|atomic|fresh|0|V4|prepared|ADMITTED": 1,
-    "experimental_main|atomic|atomic|fresh|0|V4|prepared|ADMITTED_AS_PROBE": 1488,
-    "experimental_main|atomic|atomic|fresh|0|V4|prepared|ADMITTED_EXPECTED_NEGATIVE": 185,
+    "experimental_main|atomic|atomic|fresh|0|V4|prepared|ADMITTED_AS_PROBE": 1523,
+    "experimental_main|atomic|atomic|fresh|0|V4|prepared|ADMITTED_EXPECTED_NEGATIVE": 189,
     "experimental_main|atomic|atomic|fresh|0|V4|simple|ADMITTED": 16,
     "experimental_main|atomic|atomic|fresh|0|V4|simple|ADMITTED_AS_PROBE": 1054,
     "experimental_main|atomic|atomic|fresh|0|V4|simple|ADMITTED_EXPECTED_NEGATIVE": 144,
     "experimental_v4|atomic|atomic|fresh|0|V3|simple|ADMITTED_AS_PROBE": 16,
     "experimental_v4|atomic|atomic|fresh|0|V4|prepared|ADMITTED": 5,
-    "experimental_v4|atomic|atomic|fresh|0|V4|prepared|ADMITTED_AS_PROBE": 2631,
-    "experimental_v4|atomic|atomic|fresh|0|V4|prepared|ADMITTED_EXPECTED_NEGATIVE": 320,
+    "experimental_v4|atomic|atomic|fresh|0|V4|prepared|ADMITTED_AS_PROBE": 2711,
+    "experimental_v4|atomic|atomic|fresh|0|V4|prepared|ADMITTED_EXPECTED_NEGATIVE": 336,
     "experimental_v4|atomic|atomic|fresh|0|V4|simple|ADMITTED": 19,
     "experimental_v4|atomic|atomic|fresh|0|V4|simple|ADMITTED_AS_PROBE": 1881,
     "experimental_v4|atomic|atomic|fresh|0|V4|simple|ADMITTED_EXPECTED_NEGATIVE": 256
    },
    "by_status_all": {
-    "ADMITTED": 20639,
-    "ADMITTED_AS_PROBE": 7401,
-    "ADMITTED_EXPECTED_NEGATIVE": 3655,
-    "BLOCKED_ARTIFACT": 300,
+    "ADMITTED": 20973,
+    "ADMITTED_AS_PROBE": 7516,
+    "ADMITTED_EXPECTED_NEGATIVE": 3725,
+    "BLOCKED_ARTIFACT": 1,
     "BLOCKED_CAPABILITY_UNKNOWN": 50,
-    "BLOCKED_FIXTURE": 440,
+    "BLOCKED_FIXTURE": 220,
     "KNOWN_UNSUPPORTED": 225,
     "NOT_APPLICABLE": 2115
    },
@@ -471,8 +471,8 @@
    "by_status_all": {
     "ADMITTED": 1683,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 11222,
-    "BLOCKED": 31880,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1179885
+    "BLOCKED": 3390,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 1208375
    },
    "obligations": 1224670,
    "stratum_key": [
@@ -605,8 +605,8 @@
    "by_status_all": {
     "ADMITTED": 1470,
     "ADMITTED_WITH_EXPECTED_NEGATIVE": 181,
-    "BLOCKED": 425,
-    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 5174,
+    "BLOCKED": 51,
+    "BLOCKED_PENDING_ATOMIC_EVIDENCE": 5548,
     "NO_TEST": 2150
    },
    "obligations": 9400,

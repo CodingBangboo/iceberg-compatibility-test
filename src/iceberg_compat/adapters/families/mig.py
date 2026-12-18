@@ -70,6 +70,17 @@ def _source_rows() -> list[dict]:
     return [dict(r) for batch in SOURCE_BATCHES for r in batch]
 
 
+#: MIG.add_files_filter imports only this partition of the source. One constant for the
+#: compiled ``partition_filter`` and the expected rows (Phase 4.5: before C01 lifted
+#: RL-0116 the expectation used every source row, a harness defect found live in
+#: p45-c01-rerun-1.12.0: the correct import of p=a was graded FAIL_CORRECTNESS).
+FILTER_COLUMN, FILTER_VALUE = "p", "a"
+
+
+def _filtered_rows() -> list[dict]:
+    return [r for r in _source_rows() if r[FILTER_COLUMN] == FILTER_VALUE]
+
+
 @dataclass(frozen=True)
 class MigSpec:
     kind: str           # snapshot | add_table | add_path | add_duplicate | register |
@@ -141,7 +152,7 @@ class MigOp(SurfaceAdapter):
                     "source_table => '`parquet`.`file:<fixture dir>`')"]
         if kind == "add_filter":
             return [f"CALL {spark.CATALOG}.system.add_files(table => '{target}', "
-                    f"source_table => '{session}', partition_filter => map('p', 'a'))"]
+                    f"source_table => '{session}', partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}'))"]
         if kind == "register":
             return [f"CALL {spark.CATALOG}.system.register_table(table => '{target}', "
                     "metadata_file => '<metadata.json of the unregistered fixture>')"]
@@ -167,7 +178,7 @@ class MigOp(SurfaceAdapter):
         if kind == "add_filter":
             return lead + [f"ALTER TABLE {session} RECOVER PARTITIONS",
                            f"CALL {spark.CATALOG}.system.add_files(table => '{target}', "
-                           f"source_table => '{session}', partition_filter => map('p', 'a'))"]
+                           f"source_table => '{session}', partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}'))"]
         if kind == "register":
             return [f"CALL {spark.CATALOG}.system.register_table(table => '{target}', "
                     f"metadata_file => '{prepared['fixture']['pointer']}')"]
@@ -351,7 +362,7 @@ class MigOp(SurfaceAdapter):
         checks: dict = {"target_in_catalog_db": check(
             entry.get("exists") is True and entry.get("iceberg_type") in ("TABLE", None),
             "a TABLE row", {k: entry.get(k) for k in ("exists", "iceberg_type")})}
-        expected_rows = _source_rows()
+        expected_rows = _filtered_rows() if kind == "add_filter" else _source_rows()
         if kind in ("snapshot", "add_table", "add_path"):
             want_files = "2" if not mutate else "3"
             checks["imported_two_data_files"] = check(

@@ -15,6 +15,7 @@ Exit codes (handover section 5 requires distinct, machine-readable codes):
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import subprocess
 import sys
@@ -1643,6 +1644,35 @@ def cmd_bench(args: argparse.Namespace) -> int:
             print(f"  {suite:8} obligations {s['obligations']:8}  admitted {s['admitted']:6}")
         print(f"  admitted total {out['admitted_total']} -> {path}")
         return EXIT_OK
+    if args.action == "plan-budget":
+        from .planner import budget_selection as BS
+
+        universe = BS.build(frozen)
+        plan = BS.select(universe, args.budget)
+        stage1 = BS.bench_cases(frozen, plan["chosen"])
+        inputs = B.fingerprints(frozen)
+        plan.update(version=BS.VERSION, inputs=inputs, eta=BS.eta(plan["chosen"], plan["reserve"]),
+                    candidates=dict(sorted(("/".join(k), v) for k, v in universe.counts.items())),
+                    composition=dict(collections.Counter(
+                        c["suite"] + ("" if c["suite"] == "atomic" else f"/{c['lane']}")
+                        for c in plan["chosen"])))
+        plan.pop("covered_goal_ids")
+        out = PHASE45_REPORTS / f"selection_b{args.budget}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        s1 = PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json"
+        s1.write_text(json.dumps({"selection_version": BS.VERSION, "seed": f"budget-{args.budget}",
+                                  "inputs": inputs, "stage": 1, "cases": stage1},
+                                 indent=1, sort_keys=True) + "\n")
+        print(f"budget {args.budget}: used {plan['used']} of cap {plan['cap']} "
+              f"(+{plan['reserve']} reserve); mandatory reached after "
+              f"{plan['mandatory_reached_after']}")
+        print(f"  composition {plan['composition']}")
+        print(f"  coverage {plan['coverage']}")
+        print(f"  ETA {plan['eta']}")
+        print(f"  uncovered T1 {len(plan['uncovered']['T1'])}: {plan['uncovered']['T1'][:20]}")
+        print(f"  wrote {out} and {s1} ({len(stage1)} stage-1 atomic cases)")
+        return EXIT_OK
     from .runner import bench
 
     if args.action == "env":
@@ -2111,7 +2141,8 @@ def build_parser() -> argparse.ArgumentParser:
     rest.set_defaults(func=cmd_rest_contract)
 
     bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
-    bench.add_argument("action", choices=["select", "census", "env", "run"])
+    bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget"])
+    bench.add_argument("--budget", type=int, default=1000)
     bench.add_argument("--frozen", type=Path, default=PHASE45_FROZEN,
                        help="directory holding the frozen atomic/stateful manifests and "
                             "the dynamic suite directory")

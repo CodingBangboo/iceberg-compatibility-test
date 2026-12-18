@@ -61,3 +61,17 @@ def test_support_jars_are_reconstructible_in_the_provenance_audit():
         item = arts[f"jar/_support/{j['file']}"]
         assert item["route"] == provenance.REDOWNLOADABLE
         assert j["sha256"] in item["reference"]
+
+
+def test_add_files_filter_expects_only_the_filtered_partition():
+    """Found live after C01 (p45-c01-rerun-1.12.0): the oracle expected every source row,
+    so a correct import of partition p=a was graded FAIL_CORRECTNESS."""
+    from iceberg_compat.adapters.families import mig
+
+    rows = mig._filtered_rows()
+    assert rows and all(r["p"] == "a" for r in rows)
+    assert len(rows) < len(mig._source_rows())  # the source really has other partitions
+    source = Path(mig.__file__).read_text()
+    # the compiled SQL and the expectation use the same constants (no drift)
+    assert "partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}')" in source
+    assert (mig.FILTER_COLUMN, mig.FILTER_VALUE) == ("p", "a")

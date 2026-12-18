@@ -996,3 +996,38 @@ The decision, quoted:
 - **Grading in the meantime.** Whenever a future run reproduces it, the verdict is still
   FAIL_UNSAFE_REJECTION by the strict rule. The finding's classification constrains how
   the result is *reported and attributed*, not the verdict.
+
+## D24 — Phase 4.5 executes a budget-constrained joint selection, starting at 1,000 tests
+
+| | |
+|---|---|
+| **State** | `DECIDED` |
+| **Decided by** | User, 2026-12-17 (replaces the full atomic sweep of the PLAN's "two benchmarks" note as the Phase 4.5 scale workload) |
+| **Changes** | What Phase 4.5 executes. Nothing in the generated suites, admission or grading |
+
+The user rejected sweeping every ready atomic case (~28,800) and then a coverage-maximal
+selection (8k–17k sweep cells, 33k+ Stateful/Dynamic tests) as far too large, and asked
+for "meaningful compatibility coverage under a strict combined execution budget": about
+5,000 tests in total for an initial Phase 5 evaluation, including atomic prerequisites,
+Stateful, Dynamic, V4, frozen main and failure investigation, jointly optimised, with
+`docs/generated_test_breakdown.md` as the coverage taxonomy. After the projections for
+1,000 / 3,000 / 5,000 the user chose **1,000 first**, to see whether it finishes in good
+time before going to 3,000; the selected tests are executed in Phase 4.5.
+
+**What it means:**
+- **Algorithm** (`planner/budget_selection.py`, `iceberg-compat bench plan-budget`):
+  deterministic lazy greedy budgeted weighted set cover over admitted tests and pending
+  tests whose prerequisite cells all have a ready atomic case. Goals per lane: T1
+  mandatory category values (no Cartesian product), T2 important crossings, T3
+  operation-level breadth (weights 1000/10/1). A test's count cost includes its
+  not-yet-selected prerequisite probes; estimated seconds are a secondary cost.
+- **Reserve:** 15% of the budget (10% failure investigation under the Step 9 policy, 5%
+  replacements for picks their probes do not admit).
+- **Staged execution, measured-only admission unchanged (D11):** stage 1 runs the
+  atomic probes and picks; `capability-record` records SUPPORTED results; the suites
+  are regenerated (IDs unchanged); stage 2 is re-selected from admitted tests only.
+  Coverage is reported as achieved; an unexecuted test is never reported as passed.
+- **Nothing is removed:** the complete generated suites stay the obligation ledger; the
+  selection is a separate artifact.
+- **Execution policy until P04/P11 validate session reuse:** the conservative one (a new
+  client JVM per call), server-grouped order, two isolated stacks.
