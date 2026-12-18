@@ -538,3 +538,39 @@ def test_reconcile_is_pure_so_it_can_never_retry_or_delete(monkeypatch):
     monkeypatch.setattr(_rec.subprocess, "run", boom, raising=False)
     out = _rec.reconcile(_obs(), _obs("m0.json"), statements=_S8F7, failing_index=1)
     assert out["outcome"] == _rec.ABORTED
+
+
+# ----------------------------------------------------------------------------------
+# RL-0102: adopted matrix took main-lane, mutation-control and invalid results
+# ----------------------------------------------------------------------------------
+
+def _exec_doc(tmp, run, name, **doc):
+    path = tmp / "artifacts" / run / "execution" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(doc))
+
+
+def test_adopted_matrix_excludes_main_server_mutation_and_invalid_results(tmp_path):
+    from iceberg_compat.reports import matrix
+
+    base = dict(verdict="PASS_SUPPORTED", initial_format=2, kind="atomic")
+    _exec_doc(tmp_path, "r1", "a.json", client="1.12.0", server="1.12.0", **base)
+    _exec_doc(tmp_path, "r1", "b.json", client="1.12.0", server="main-3c9c63e64aea",
+              **base)                                    # F-08: stable client, main server
+    _exec_doc(tmp_path, "r1", "c.json", client="1.12.0", server="1.12.0",
+              mutation_test=True, **dict(base, verdict="FAIL_CORRECTNESS"))
+    _exec_doc(tmp_path, "r1-mutation", "d.json", client="1.12.0", server="1.12.0",
+              **dict(base, verdict="FAIL_CORRECTNESS"))
+    _exec_doc(tmp_path, "r1", "e.json", client="1.12.0", server="1.12.0",
+              manifest_record={"lane": "experimental_v4"},
+              **dict(base, initial_format=3))            # V3 -> V4 upgrade variant
+    _exec_doc(tmp_path, "r1", "f.json", client="1.12.0", server="1.12.0",
+              **dict(base, verdict="FAIL_CORRECTNESS"))
+    (tmp_path / "spec/reconciliation").mkdir(parents=True)
+    (tmp_path / matrix.INVALIDATED).write_text(json.dumps({"entries": [
+        {"path": "artifacts/r1/execution/f.json", "reason": "contaminated"}]}))
+    cases, _ = matrix.collect(tmp_path)
+    lanes = {c.source.rsplit("/", 1)[-1]: c.lane for c in cases}
+    assert lanes == {"a.json": "adopted", "b.json": "experimental_v4_main",
+                     "c.json": "control_mutation", "d.json": "control_mutation",
+                     "e.json": "experimental_v4"}

@@ -2316,6 +2316,28 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0101), tests/unit/test_v4_verdicts.py::test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0102",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor F-08",
+        "reports/report.json compatibility_matrix_adopted[1.12.0][main-3c9c63e64aea]"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/reports/matrix.py",
+        "spec/reconciliation/invalidated_results.json"
+      ],
+      "prior_claim": "Experimental lanes never merge into adopted acceptance (reports/matrix._lane_for).",
+      "current_evidence_or_decision": "MEASURED (auditor F): _lane_for looked only at the client release and the format: a stable client against the main server, and the V3 -> V4 upgrade variant (initial format 3), were counted in the adopted matrix (compatibility_matrix_adopted[1.12.0][main-3c9c63e64aea] = PASS 1). Mutation controls (meant to fail) and the two contaminated Step 8 results were counted as adopted results too.",
+      "resolution": "Fixed: the lane considers every release of the case and the lane the manifest recorded; mutation controls (flag or a '-mutation' run directory) form their own control_mutation population; result files listed in spec/reconciliation/invalidated_results.json are never collected. Verified on the main checkout's artifacts: 0 adopted cases name the main build, 0 mutation controls are adopted.",
+      "affected_artifacts": [
+        "reports/report.json",
+        "reports/report.md (regenerated in Step 10)"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py::test_adopted_matrix_excludes_main_server_mutation_and_invalid_results",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

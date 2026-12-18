@@ -1,0 +1,11 @@
+{
+  "purpose": "Result files that must never be counted as evidence: contaminated, produced by a harness defect that makes them unreliable, or superseded. Kept (never deleted) for investigation. Read by reports/matrix.py (Step 9, RL-0102) and by the Step 9 audit evidence.",
+  "entries": [
+    {"path": "artifacts/run-s8-atomic-s1120-d/execution/atomic_AT.4a77a913800f508c8b5e.json",
+     "reason": "contaminated: ran concurrently with run-s8-s1120-d5-dynamic on the same stack and table (Step 8 operator error; RL-0091 now refuses a second runner)",
+     "ledger": "RL-0091"},
+    {"path": "artifacts/run-s8-s1120-d5-dynamic/execution/dynamic_DY.bd332d766a7a41124347.json",
+     "reason": "contaminated: ran concurrently with run-s8-atomic-s1120-d on the same stack and table",
+     "ledger": "RL-0091"}
+  ]
+}
