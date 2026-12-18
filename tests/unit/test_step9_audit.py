@@ -991,3 +991,23 @@ def test_a_read_of_another_table_does_not_fill_a_read_role():
             return ["SELECT * FROM wg.ba_typed"]
     assert patterns.classify_step(OtherTable(), state, state, negative=False,
                                   args={}) == frozenset()
+
+
+# ----------------------------------------------------------------------------------
+# RL-0116: add_files cannot write its import manifests in this environment
+# ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("op,blocked", [
+    ("MIG.add_files_path", True), ("MIG.add_files_table", True),
+    ("MIG.add_files_filter", True), ("MIG.add_files_duplicate", False),
+])
+def test_add_files_needing_staging_manifests_is_technically_blocked(op, blocked):
+    from dataclasses import replace as dc_replace
+
+    from iceberg_compat.adapters.base import Capability
+
+    adapter = _adapters()[op]
+    state = dc_replace(initial_state(2, seeded=True), client_pin="1.12.0",
+                       server_pin="1.12.0")
+    decision = adapter.capability(state, {}, CapabilityEvidence())
+    assert (decision.capability is Capability.BLOCKED_ARTIFACT) is blocked

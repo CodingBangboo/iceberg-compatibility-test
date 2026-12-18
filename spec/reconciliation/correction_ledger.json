@@ -2607,6 +2607,29 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0115)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0116",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "Step 9",
+        "s9-r1c-atomic-1101 CASE.AT.c9d6eb715eeb89ba3a1c (MIG.add_files_path, 1.10.1, V3)",
+        "RL-E-005",
+        "RL-E-014"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "MIG.add_files_path and add_files_table are runnable; only MIG.add_files_filter at 1.12.0 x 1.12.0 V2 is BLOCKED_ARTIFACT (exact-keyed capability entry, Batch E).",
+      "current_evidence_or_decision": "MEASURED: MIG.add_files_path at 1.10.1 x 1.10.1 V3 graded FAIL_UNSAFE_REJECTION: the import failed with 'RuntimeIOException: Failed to get file system for path: s3://warehouse/wg/p4e_add_files_path/metadata/stage-7-task-401-manifest-....avro' after AddFilesProcedure had committed schema.name-mapping.default (pointer 00000 -> 00001, no snapshot). Source: SparkTableUtil writes import manifests with new HadoopFileIO(conf) in 1.10.1 and 1.12.0 alike; the pinned Spark image has no s3 Hadoop filesystem. So the environment gap Batch E measured for add_files_filter blocks every add_files that writes manifests, in every cell; the exact-keyed entry left all other cells admitted, to produce the same environment-caused FAIL_UNSAFE_REJECTION in Phase 5. Attribution of this result: infrastructure/environment (trigger) plus the known non-atomic name-mapping commit (RL-E-014, still open for review); NOT a compatibility finding.",
+      "resolution": "MIG.add_files_path, add_files_table and add_files_filter are BLOCKED_ARTIFACT at adapter level with the measured reason (add_files_duplicate, refused before the manifest write, still runs). Lifting it needs hadoop-aws in the Spark image (remaining blocker, shared with RL-0113). RL-E-014's question (is an additive property commit before a failed import a forbidden mutation?) remains open for the user.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json (regenerated)"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py::test_add_files_needing_staging_manifests_is_technically_blocked",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
