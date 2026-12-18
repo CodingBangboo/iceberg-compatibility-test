@@ -2668,6 +2668,26 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py::test_retention_needs_the_retained_application_to_answer",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0119",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "s9-r2-dynamic DY.5a5d37a861d6fb93eb15 (S8-F11 replay)",
+        "RL-0101"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "RL-0101 (F-06): an unreadable no-mutation row read-back leaves 'no mutation' unestablished.",
+      "current_evidence_or_decision": "MEASURED (introduced by this audit, caught by the campaign): the S8-F11 replay (client rollback 1.12.0 -> 1.10.1 at V4, READ.scan 'Custom types are not yet supported') graded INCONCLUSIVE_COMMIT: the read-back fails exactly like the read under test, although reconciliation established ABORTED (pointer, snapshot set, objects unchanged), which already fixes the rows.",
+      "resolution": "Fixed: the read-back failure is recorded (rows_unreadable) and unestablishes 'no mutation' only when reconciliation is not ABORTED. The replay was rerun (s9-r2-dynamic-replay).",
+      "affected_artifacts": [
+        "artifacts/s9-r2-dynamic/execution/dynamic_DY.5a5d37a861d6fb93eb15.json (superseded)"
+      ],
+      "verification_test": "tests/unit/test_execute_grading.py::test_a_read_the_client_cannot_perform_is_graded_when_nothing_changed",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

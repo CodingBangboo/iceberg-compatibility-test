@@ -733,12 +733,16 @@ def execute_plan(
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
-        if (baseline.table.exists and rows_changed is None
-                and mutation.get("mutated") is False):
-            # RL-0101 (F-06): the rows a safe rejection must leave could not be read,
-            # so "no mutation" is not established.
-            mutation = dict(mutation, mutated=None,
-                            rows_unreadable="the no-mutation row read-back failed")
+        if baseline.table.exists and rows_changed is None:
+            # RL-0101 (F-06) as corrected by RL-0119: the read-back failed. When the
+            # authoritative evidence says ABORTED (pointer, snapshot set and objects
+            # unchanged) the rows cannot have changed -- they are a function of that
+            # state -- so "no mutation" stands; this is what lets a READ the client
+            # cannot perform (S8-F11) be graded at all. Otherwise it is unestablished.
+            mutation = dict(mutation, rows_unreadable="the no-mutation row read-back failed")
+            if reconciled.get("outcome") != reconciliation.ABORTED and \
+                    mutation.get("mutated") is False:
+                mutation["mutated"] = None
         # Optional adapter hook (Phase 4 Batch E, RL-E-001), the rejection-side twin of
         # verify_runtime: the check above covers the base table, but an operation whose
         # target is something else (a view, an import target, a stream source) adds its

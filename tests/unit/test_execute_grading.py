@@ -598,3 +598,17 @@ def test_missing_fixture_table_is_blocked_fixture_not_an_operation_verdict(monke
                  [bind("WRITE.insert_values", {"batch": 1, "start_id": 3})], install=False)
     assert result.steps[0].verdict == v.BLOCKED_FIXTURE
     assert world.server_lines == 0  # the operation never ran
+
+
+def test_a_read_the_client_cannot_perform_is_graded_when_nothing_changed(monkeypatch):
+    """RL-0119: the S8-F11 shape. The read-back fails like the read itself, but the
+    authoritative state is unchanged (ABORTED), so the rejection is graded."""
+    world, root = seeded_world()
+    _install(monkeypatch, world)
+    _patch_selects(monkeypatch, world, lambda w, t: SqlResult(
+        1, "", "java.lang.UnsupportedOperationException: Custom types are not yet "
+               "supported\n", []))
+    _measured(monkeypatch)
+    result = run(monkeypatch, world, root, [bind("READ.scan", {})], install=False)
+    assert result.steps[0].verdict == v.FAIL_COMPATIBILITY
+    assert result.steps[0].grading["mutation"]["rows_unreadable"]
