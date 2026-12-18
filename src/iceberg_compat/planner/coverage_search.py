@@ -177,7 +177,8 @@ class _Evaluator:
                                     f"a history labelled V{self.policy.create_format}")
                             continue
                         leaf = adapter.successor_limitation(state, args)
-                        classes = pat.classify_step(adapter, state, after, negative=False)
+                        classes = pat.classify_step(adapter, state, after, negative=False,
+                                                    args=args)
                 except Exception as exc:
                     self._model_error(op, "model", exc)
                     continue

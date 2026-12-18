@@ -946,3 +946,48 @@ def test_client_transition_requires_verified_jars(monkeypatch):
                                            "1.12.0")
     assert out["effective_runtime_matches_pin"] is False
     assert out["jar_checksum_problems"]
+
+
+# ----------------------------------------------------------------------------------
+# RL-0115: pattern classifier counted column DDL as row changes, other tables as reads
+# ----------------------------------------------------------------------------------
+
+def _adapters():
+    from iceberg_compat.adapters import registry as adapter_registry
+    return {a.operation_id: a for a in adapter_registry.discover()}
+
+
+def test_column_ddl_is_a_schema_change_not_a_row_change():
+    from iceberg_compat.planner import patterns
+
+    a = _adapters()
+    before = initial_state(2, seeded=True)
+    for op, args in (("SCHEMA.add_optional", {"name": "c_x", "type": "int"}),
+                     ("SCHEMA.rename_top", {"column": "note", "to": "note2"})):
+        try:
+            after = a[op].expected_effect(before, args, "success").state
+        except Exception:  # noqa: BLE001 - binding differs; use the domain
+            args = list(a[op].parameter_domain(before, __import__(
+                "iceberg_compat.planner.workloads", fromlist=["Policy"]).Policy()))[0]
+            after = a[op].expected_effect(before, args, "success").state
+        classes = patterns.classify_step(a[op], before, after, negative=False, args=args)
+        assert "schema_change" in classes and "row_change" not in classes, (op, classes)
+
+
+def test_a_read_of_another_table_does_not_fill_a_read_role():
+    from iceberg_compat.planner import patterns
+    from iceberg_compat.planner.workloads import Policy
+
+    a = _adapters()
+    state = initial_state(2, seeded=True)
+    scan = a["READ.scan"]
+    assert "read" in patterns.classify_step(scan, state, state, negative=False, args={})
+
+    class OtherTable:
+        operation_id = "READ.other"
+        tags = ()
+
+        def compile(self, s, args, actor):
+            return ["SELECT * FROM wg.ba_typed"]
+    assert patterns.classify_step(OtherTable(), state, state, negative=False,
+                                  args={}) == frozenset()

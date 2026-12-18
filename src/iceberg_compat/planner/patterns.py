@@ -91,8 +91,32 @@ PATTERNS: tuple[Pattern, ...] = (
 PATTERN_IDS = tuple(p.pattern_id for p in PATTERNS)
 
 
+def _by_field_id(table, common: set[int]):
+    """Rows projected onto field ids (RL-0115): column DDL is not a row change, and a
+    rename keeps its rows."""
+    from collections import Counter
+
+    ids = {f.name: f.field_id for f in table.schema.fields}
+    return Counter(tuple(sorted((ids[k], repr(v)) for k, v in row
+                                if k in ids and ids[k] in common))
+                   for row in table.rows.rows)
+
+
+def _reads_history_table(adapter, before: PlanningState, args: dict | None) -> bool:
+    """RL-0115 (auditor D-03): a step fills a read role only when its own statements
+    read the history table, not a fixture table of its own (wg.ba_typed, ...)."""
+    if args is None:
+        return True
+    try:
+        statements = adapter.compile(before, dict(args), "A")
+    except Exception:  # noqa: BLE001 - a model that cannot compile keeps the old rule
+        return True
+    table = f"{before.namespace}.{before.table_name}"
+    return any(table in str(s) for s in statements)
+
+
 def classify_step(adapter, before: PlanningState, after: PlanningState | None,
-                  *, negative: bool) -> frozenset[str]:
+                  *, negative: bool, args: dict | None = None) -> frozenset[str]:
     """What the model predicts this step does, as step classes."""
     if negative:
         return frozenset({"negative"})
@@ -106,7 +130,9 @@ def classify_step(adapter, before: PlanningState, after: PlanningState | None,
     tb, ta = before.table, after.table
     family = adapter.operation_id.split(".", 1)[0]
     if ta.exists and tb.exists:
-        b_rows, a_rows = Counter(tb.rows.rows), Counter(ta.rows.rows)
+        common = ({f.field_id for f in tb.schema.fields}
+                  & {f.field_id for f in ta.schema.fields})
+        b_rows, a_rows = _by_field_id(tb, common), _by_field_id(ta, common)
         removed = b_rows - a_rows
         added = a_rows - b_rows
         if removed:
@@ -135,7 +161,7 @@ def classify_step(adapter, before: PlanningState, after: PlanningState | None,
         out.add("other_change")
     if not out and tb == ta:
         reads = family in ("READ", "META") or getattr(adapter, "read_only", False) is True
-        if reads:
+        if reads and _reads_history_table(adapter, before, args):
             historical = "historical_state" in (adapter.tags or ())
             out.add("time_travel_read" if historical else "read")
     return frozenset(out)

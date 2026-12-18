@@ -2584,6 +2584,29 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0114)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0115",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor D-03",
+        "ST.6de5abb2ba0ccaf029a8"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/patterns.py",
+        "src/iceberg_compat/planner/coverage_search.py"
+      ],
+      "prior_claim": "Every selected Stateful history meets the workload patterns it is credited with; all six patterns appear per format (STEP6_STATEFUL.md).",
+      "current_evidence_or_decision": "STATIC, replayed by auditor D over the 200 selected search histories: rows were compared keyed by column name, so ADD/RENAME/DROP COLUMN classified as row_change; READ/META adapters that read their own fixture tables (wg.ba_typed, wg.ba_nested) filled the read role. 46 of 105 pattern claims were hollow; correctly classified, V1 lacked data_evolution, V2 data_evolution and historical_state, V3/V4 historical_state.",
+      "resolution": "Fixed: rows are compared projected onto the field ids common to both schemas (DDL is schema_change only; renames keep rows); a step fills read/time_travel_read only when its own statements reference the history table. Search steering and the coverage record are regenerated; the per-format pattern coverage reported in the audit is the corrected one (any pattern still missing is reported, not claimed).",
+      "affected_artifacts": [
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json",
+        "reports/*_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0115)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
