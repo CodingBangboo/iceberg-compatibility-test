@@ -183,3 +183,19 @@ def test_rl0140_schema_merge_add_row_has_every_table_column():
     new = [r for r in after.table.rows.as_dicts() if r["id"] == fam.MERGE_ADD_ROW["id"]][0]
     assert new["c_dec"] is None and new["extra"] == fam.MERGE_ADD_ROW["extra"]
     assert set(new) == set(after.table.schema.names())
+
+
+def test_rl0141_the_sorted_fixture_is_modelled():
+    """RL-0141 (p45-b1000-stage2b, same-version 1.12.0 V4): WRITE.distribution_range's
+    fixture 'sorted' set WRITE ORDERED BY v, but its model changed nothing, so the next
+    step (SORT.global) saw an unmodelled sort order and failed its metadata oracle."""
+    from iceberg_compat.adapters.families import write as fam
+    from iceberg_compat.adapters.families._evolution import evo
+    from iceberg_compat.planner.workloads import initial_state
+
+    state = initial_state(2, seeded=True)
+    after = fam.SORTED.model(state, {})
+    table = evo(after.table)
+    assert table.default_sort_order_id == 1
+    order = dict(table.sort_orders)[1]
+    assert [(f[1], f[2], f[3]) for f in order] == [("identity", "asc", "nulls-first")]

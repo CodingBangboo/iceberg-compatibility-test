@@ -122,7 +122,16 @@ PARTITIONED = Fixture("partitioned", fx_partitioned, model_partitioned)
 EVOLVED_PARTITION = Fixture("evolved_partition", fx_evolved_partition, model_evolved_partition)
 BRANCHED = Fixture("branched", fx_branched, model_branched)
 WAP = Fixture("branched+wap", lambda fr: fx_branched(fr, wap=True), model_branched)
-SORTED = Fixture("sorted", fx_sorted)
+def model_sorted(state, args):
+    """Phase 4.5 (RL-0141): fx_sorted runs ``WRITE ORDERED BY v`` (default order v ASC,
+    nulls first; metadata only, no snapshot). Without this model the planner's state
+    kept no sort order, and the next step's metadata oracle saw an unmodelled one."""
+    from ._evolution import set_sort_order
+    from .sort import _parse, _sort_fields
+    return state.with_table(set_sort_order(state.table, _sort_fields(state, _parse("v"))))
+
+
+SORTED = Fixture("sorted", fx_sorted, model_sorted)
 
 
 def _set_props(props: dict) -> Fixture:

@@ -3023,7 +3023,8 @@
       "id": "RL-0137",
       "classification": "unresolved capability",
       "record_ids": [
-        "p45-b1000-stage2b CASE.ST.e96ac676c9e034fab2bc (1.12.0 x 1.12.0 V1: SCHEMA.schema_merge_missing -> WRITE.static_overwrite_all)"
+        "p45-b1000-stage2b CASE.ST.e96ac676c9e034fab2bc (1.12.0 x 1.12.0 V1: SCHEMA.schema_merge_missing -> WRITE.static_overwrite_all)",
+        "p45-b1000-stage2b CASE.DY.3ba877c33c38a81a628b (same workload, dynamic)"
       ],
       "source_paths": [
         "src/iceberg_compat/runner/v4_verdicts.py",
@@ -3086,6 +3087,24 @@
       "prior_claim": "SCHEMA.schema_merge_add's expected new row is the fixed base row plus 'extra'.",
       "current_evidence_or_decision": "Same-version FAIL_CORRECTNESS: the table carried six optional columns added by earlier steps; the client correctly wrote the new row with NULL in them, but the model's row had no such keys, so the exact-rows comparison reported the row missing/unexpected.",
       "resolution": "The model row is projected onto the merged schema (as the 'missing' variant already did): absent columns are NULL. Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0141",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.67d3f7bcdc17dc56e119 (1.12.0 x 1.12.0 V4: REF.branch_create -> WRITE.distribution_range -> SORT.global)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "prior_claim": "Every fixture's model reproduces what its SQL changes.",
+      "current_evidence_or_decision": "Fixture 'sorted' (WRITE.distribution_range) runs WRITE ORDERED BY v but had no model, so the planner state carried no sort order. The next step, SORT.global, failed its metadata oracle on the BEFORE facts (default_sort_order_id 1 vs 0, an unexpected sort order on v): model drift before the operation ran, graded FAIL_CORRECTNESS (same-version).",
+      "resolution": "model_sorted applies set_sort_order(v ASC, nulls-first) as the fixture does (metadata only, no snapshot). Regression test.",
       "affected_artifacts": [
         "artifacts/p45-b1000-stage2b"
       ],
