@@ -99,13 +99,21 @@ def _reset(spark, catalog: str, namespace: str) -> None:
     SQL conf (static conf, e.g. the catalog, survives RESET), temporary views, cached
     data, and the current catalog and namespace."""
     spark.sql("RESET")
-    for table in spark.catalog.listTables():
-        if table.isTemporary:
-            spark.catalog.dropTempView(table.name)
+    session_state = spark._jsparkSession.sessionState()
+    # Phase 4.5 (RL-0131): this used spark.catalog.listTables(), which parses the
+    # current namespace; under the REST catalog it is "" and the parse failed on EVERY
+    # reset, so every application was discarded after one call (a pool of one-shot
+    # JVMs: correct, but slower than spark-sql). The session's own catalog APIs
+    # need no namespace:
+    session_state.catalog().clearTempTables()  # local and global temporary views
     spark.catalog.clearCache()
-    if (spark.catalog.currentCatalog(), spark.catalog.currentDatabase()) != (catalog,
-                                                                              namespace):
-        spark.catalog.setCurrentCatalog(catalog)
+    # Back to the configured default catalog AND its default namespace
+    # (setCurrentCatalog to the current catalog left a USE'd namespace in place).
+    session_state.catalogManager().reset()
+    now = (spark.catalog.currentCatalog(), spark.catalog.currentDatabase())
+    if now != (catalog, namespace):
+        raise RuntimeError(f"session not back at its start state: {now} != "
+                           f"{(catalog, namespace)}")
 
 
 def main() -> int:

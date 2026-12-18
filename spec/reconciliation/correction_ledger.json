@@ -2905,6 +2905,23 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_phase45_stream_timeout.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0131",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-pooled (24 cases: client JVM starts == client calls in every case)",
+        "run-s7-pooled"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "A pooled application serves many calls; it is reset to its start state between calls (D22).",
+      "current_evidence_or_decision": "The reset called spark.catalog.listTables(), which parses the current namespace. Under the REST catalog default it is '' and the parse fails ([PARSE_SYNTAX_ERROR] at end of input) on EVERY reset, so every application was discarded after one call. Results were still per-call fresh applications, so no result was wrong. But the pool was slower than spark-sql: 2508 s against 2122 s for 24 cases, with 1562 s of application starts. The underlying work fell from 1932 s to 845 s (-56%). setCurrentCatalog also left a USE'd namespace in place when the catalog was unchanged.",
+      "resolution": "SessionCatalog.clearTempTables() and CatalogManager.reset() (default catalog and namespace), then a check that the session is back at its start state, else the application is discarded. MEASURED live on p45c: 1 application for 7 calls, with temp view, cached table, USE and SET cleared between calls, and rows printed as spark-sql prints them.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

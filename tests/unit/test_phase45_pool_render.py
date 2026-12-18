@@ -69,3 +69,46 @@ def test_marker_rows_reach_the_history_parser():
     spark, frame, _ = _fake([h.MARKER + '{"pos": 1}'])
     stdout = "\n".join(_server()._cli_lines(spark, frame))
     assert h.marker_rows(stdout) == [{"pos": 1}]
+
+
+# --- RL-0131: the per-call reset must not depend on a parseable current namespace -----
+
+def _session(start=("ic", ""), after_reset=None):
+    calls = []
+    state = {"now": ("ic", "wg")}
+
+    class Catalog:
+        def clearCache(self):
+            calls.append("clearCache")
+
+        def currentCatalog(self):
+            return state["now"][0]
+
+        def currentDatabase(self):
+            return state["now"][1]
+
+        def listTables(self):  # what the old reset called: fails with namespace ""
+            raise AssertionError("listTables parses the current namespace (RL-0131)")
+
+    def manager_reset():
+        calls.append("catalogManager.reset")
+        state["now"] = after_reset or start
+
+    session_state = _Obj(
+        catalog=lambda: _Obj(clearTempTables=lambda: calls.append("clearTempTables")),
+        catalogManager=lambda: _Obj(reset=manager_reset))
+    spark = _Obj(sql=lambda q: calls.append(q), catalog=Catalog(),
+                 _jsparkSession=_Obj(sessionState=lambda: session_state))
+    return spark, calls
+
+
+def test_reset_restores_the_start_state_without_listing_tables():
+    spark, calls = _session()
+    _server()._reset(spark, "ic", "")
+    assert calls == ["RESET", "clearTempTables", "clearCache", "catalogManager.reset"]
+
+
+def test_reset_that_does_not_reach_the_start_state_is_a_failure():
+    spark, _ = _session(after_reset=("ic", "wg"))
+    with pytest.raises(RuntimeError, match="not back at its start state"):
+        _server()._reset(spark, "ic", "")
