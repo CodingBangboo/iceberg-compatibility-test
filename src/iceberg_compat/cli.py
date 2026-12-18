@@ -1652,18 +1652,22 @@ def cmd_bench(args: argparse.Namespace) -> int:
     out_dir = REPO / "artifacts" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     env = bench.environment(REPO, args.project)
+    # A resumed run keeps the first invocation's environment record beside the new one.
+    if (out_dir / "environment.json").exists():
+        n = len(list(out_dir.glob("environment*.json")))
+        (out_dir / "environment.json").rename(out_dir / f"environment.{n}.json")
     if args.calibrate:
         env["jvm_start_calibration"] = bench.calibrate_jvm_start(
             f"{args.project}-spark", args.jars_dir, sorted({c["client"] for c in
                                                              selection["cases"]}))
-    policy = bench.Policy(name=args.policy, session_pool=args.session_pool)
+    policy = bench.Policy(name=args.policy, session_pool=args.session_pool, order=args.order)
     (out_dir / "environment.json").write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
     summary = bench.run_selection(
         REPO, selection, records, policy=policy, project=args.project,
         rest_url=args.rest_url, jars_dir=args.jars_dir, out_dir=out_dir,
         dynamic_dir=frozen.dynamic_dir, label=args.label, repeat=args.repeat,
         limit=args.limit, only_suites=set(args.suite) if args.suite else None,
-        echo=lambda *a: print(*a, flush=True))
+        recover=args.recover, echo=lambda *a: print(*a, flush=True))
     summary.update(run_id=run_id, selection=str(args.selection),
                    selection_seed=selection["seed"], inputs=inputs)
     (out_dir / "batch.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
@@ -2107,9 +2111,14 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--repeat", type=int, default=1)
     bench.add_argument("--policy", default="isolation-first")
     bench.add_argument("--session-pool", action="store_true")
+    bench.add_argument("--order", choices=["canonical", "scheduled"], default="canonical")
     bench.add_argument("--calibrate", action="store_true",
                        help="measure a trivial spark-sql call per client release first")
     bench.add_argument("--limit", type=int, default=None)
+    bench.add_argument("--recover", action="store_true",
+                       help="quarantine RECOVERY_REQUIRED attempts (kill and verify no "
+                            "client is left, capture the state they left) and re-queue "
+                            "them as fresh whole-case attempts")
     bench.add_argument("--suite", action="append", default=None,
                        choices=["atomic", "stateful", "dynamic"])
     bench.add_argument("--run-id", default=None)

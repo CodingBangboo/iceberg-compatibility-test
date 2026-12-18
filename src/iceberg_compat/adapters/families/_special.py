@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 
 from ...oracles import storage as storage_oracle
 from ...services.attest import compare_rows
+from ...runner import timing
 from .. import contracts, spark
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect
 
@@ -236,8 +237,9 @@ def run_stream_driver(ctx, jars: str, phases: list[dict], *, label: str,
     command = ["/opt/spark/bin/spark-submit", "--master", "local[2]",
                "--conf", "spark.sql.shuffle.partitions=2",
                "--jars", jars, *spark.catalog_conf(), STREAM_DRIVER, plan_path, out_path]
-    completed = subprocess.run(["docker", "exec", ctx.spark_container, *command],
-                               capture_output=True, text=True, timeout=timeout)
+    with timing.client_call(pooled=False):  # its own spark-submit JVM (Phase 4.5)
+        completed = subprocess.run(["docker", "exec", ctx.spark_container, *command],
+                                   capture_output=True, text=True, timeout=timeout)
     events: list[dict] = []
     out = exec_in_client(ctx, f"cat {shlex.quote(out_path)} 2>/dev/null")
     for line in out.stdout.splitlines():

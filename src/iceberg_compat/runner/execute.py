@@ -407,8 +407,9 @@ def execute_plan(
         prepared = None
         prepare = getattr(adapter, "prepare_runtime", None)
         if prepare is not None:
-            prepared = prepare(ctx, state, args,
-                               jars_service.classpath(jars_dir, current_client))
+            with timing.phase("fixture"):
+                prepared = prepare(ctx, state, args,
+                                   jars_service.classpath(jars_dir, current_client))
             if not prepared.get("ok"):
                 result.steps.append(
                     StepResult(index, "operation", action.describe(), BLOCKED_FIXTURE,
@@ -557,8 +558,9 @@ def execute_plan(
             observe = getattr(adapter, "observe_success", None)
             if success_state is not None and observe is not None:
                 # Batch A: the adapter's own oracle replaces the default read-back.
-                observed = observe(ctx, state, success_state, args, run, jars,
-                                   (prepared or {}).get("runtime"))
+                with timing.phase("oracle"):
+                    observed = observe(ctx, state, success_state, args, run, jars,
+                                       (prepared or {}).get("runtime"))
                 expected = observed["expected"]
                 if mutate_here:
                     expected = _mutated_expectation(expected)
@@ -756,8 +758,9 @@ def execute_plan(
         # "no mutation" unestablished; it never clears a mutation found above. An
         # adapter without the hook, or one returning None, changes nothing.
         verify_rejection = getattr(adapter, "verify_rejection", None)
-        extra = (verify_rejection(ctx, state, args, run, prepared)
-                 if verify_rejection is not None else None)
+        with timing.phase("oracle"):
+            extra = (verify_rejection(ctx, state, args, run, prepared)
+                     if verify_rejection is not None else None)
         if extra is not None:
             mutation = dict(mutation, family_oracle=extra)
             if extra.get("mutated") is True:

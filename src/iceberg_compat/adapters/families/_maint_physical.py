@@ -44,6 +44,7 @@ import uuid
 import zlib
 from datetime import datetime, timezone
 
+from ...runner import timing
 from ...oracles import storage as storage_oracle
 from ...runner import reconciliation
 
@@ -605,10 +606,11 @@ def read_parquet_rows(ctx, files: dict[str, bytes]) -> dict[str, list[dict]]:
     query = (f"SELECT regexp_extract(input_file_name(), '(m[0-9]+\\\\.parquet)', 1), "
              f"to_json(struct(*), map('timestampFormat', "
              f"\"yyyy-MM-dd'T'HH:mm:ss.SSSSSSXXX\")) FROM parquet.`{staging}`")
-    run = subprocess.run(
-        ["docker", "exec", ctx.spark_container, "/opt/spark/bin/spark-sql", "--master",
-         "local[1]", "--conf", "spark.sql.session.timeZone=UTC", "-S", "-e", query],
-        capture_output=True, text=True, timeout=900)
+    with timing.client_call(pooled=False):  # own client JVM (Phase 4.5)
+        run = subprocess.run(
+            ["docker", "exec", ctx.spark_container, "/opt/spark/bin/spark-sql", "--master",
+             "local[1]", "--conf", "spark.sql.session.timeZone=UTC", "-S", "-e", query],
+            capture_output=True, text=True, timeout=900)
     subprocess.run(["docker", "exec", ctx.spark_container, "rm", "-rf", staging],
                    capture_output=True, text=True, timeout=60)
     if run.returncode != 0:

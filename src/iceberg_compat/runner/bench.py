@@ -36,7 +36,7 @@ from ..adapters import spark
 from ..services import compose
 from ..services import jars as jars_service
 from ..services.state import StackContext
-from . import timing
+from . import scheduling, timing
 
 POLICY_VERSION = "phase45-policy-1"
 
@@ -99,15 +99,18 @@ class ResourceSampler:
         if done.returncode != 0:
             return
         cpu_total, mem_total = 0.0, 0.0
+        other_cpu, others = 0.0, 0
         per = {}
         for line in done.stdout.splitlines():
             try:
                 row = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            if not row.get("Name", "").startswith(self.project + "-"):
-                continue
             cpu = float(row.get("CPUPerc", "0%").rstrip("%") or 0)
+            if not row.get("Name", "").startswith(self.project + "-"):
+                others += 1  # contention: anything else running on the Docker VM
+                other_cpu += cpu
+                continue
             mem = self._mem_bytes(row.get("MemUsage", "0B").split("/")[0])
             per[row["Name"]] = (cpu, mem)
             cpu_total += cpu
@@ -119,6 +122,8 @@ class ResourceSampler:
             w["peak_cpu_pct"] = max(w.get("peak_cpu_pct", 0.0), cpu_total)
             w["peak_mem_bytes"] = max(w.get("peak_mem_bytes", 0.0), mem_total)
             w["cpu_pct_sum"] = w.get("cpu_pct_sum", 0.0) + cpu_total
+            w["other_containers_max"] = max(w.get("other_containers_max", 0), others)
+            w["other_cpu_pct_max"] = max(w.get("other_cpu_pct_max", 0.0), other_cpu)
             peaks = w.setdefault("peak_mem_by_container", {})
             for name, (_, mem) in per.items():
                 peaks[name] = max(peaks.get(name, 0.0), mem)
@@ -145,6 +150,8 @@ class ResourceSampler:
                 "peak_cpu_pct": round(w.get("peak_cpu_pct", 0.0), 1),
                 "mean_cpu_pct": round(w["cpu_pct_sum"] / n, 1) if n else None,
                 "peak_mem_mib": round(w.get("peak_mem_bytes", 0.0) / 2 ** 20, 1),
+                "other_containers_max": w.get("other_containers_max", 0),
+                "other_cpu_pct_max": round(w.get("other_cpu_pct_max", 0.0), 1),
                 "peak_mem_mib_by_container": {
                     k: round(v / 2 ** 20, 1)
                     for k, v in sorted((w.get("peak_mem_by_container") or {}).items())}}
@@ -293,12 +300,12 @@ class Runner:
         return StackContext(project=self.project, rest_url=self.rest_url,
                             client_release=record["client"], server_release=record["server"])
 
-    def run_case(self, suite: str, record: dict) -> dict:
-        """Run one manifest record; returns the runner's payload."""
+    def run_case(self, suite: str, record: dict, out: Path) -> dict:
+        """Run one manifest record, writing its evidence under ``out``; returns the
+        runner's payload."""
         from ..planner import dynamic_suite, stateful_suite
         from . import atomic_run, dynamic_run, stateful_run
 
-        out = self.out_dir / "execution"
         if suite == "dynamic":
             with timing.phase("plan"):
                 spec = dynamic_suite.revalidate_record(self._dynamic_ctx, record,
@@ -322,58 +329,195 @@ class Runner:
             rest_url=self.rest_url, jars_dir=self.jars_dir, out_dir=out, echo=self.echo)[0]
 
 
+def evidence_name(suite: str, record: dict) -> str:
+    """The file each runner writes for one record."""
+    return f"{suite}_{record['candidate_id']}.json"
+
+
 def _server_swaps(summary: dict) -> int:
     return sum(1 for e in summary["events"] if e["event"] == "server_setup" and e["swapped"])
+
+
+# --------------------------------------------------------------------------- P07 hooks
+
+#: Kill tests (P07): ``ICEBERG_COMPAT_BENCH_KILL=<point>@<case position>`` ends the
+#: process with SIGKILL semantics (``os._exit``) at that point of that case. Points:
+#: ``before-execution`` (claimed, nothing run), ``during-write`` (seconds into the
+#: operation phase, while the client may be committing), ``after-evidence`` (evidence
+#: written, terminal commit not made) and ``after-commit``.
+KILL_ENV = "ICEBERG_COMPAT_BENCH_KILL"
+KILL_POINTS = ("before-execution", "during-write", "after-evidence", "after-commit")
+
+
+def _kill_spec() -> tuple[str, int] | None:
+    raw = os.environ.get(KILL_ENV)
+    if not raw:
+        return None
+    point, _, pos = raw.partition("@")
+    if point not in KILL_POINTS:
+        raise ValueError(f"{KILL_ENV}: unknown point {point!r}")
+    return point, int(pos or 1)
+
+
+def _die(point: str) -> None:
+    print(f"[bench] KILL TEST: process ends at {point}", flush=True)
+    os._exit(137)
+
+
+class _KillDuringWrite(timing.Recorder):
+    """Ends the process a few seconds after the case's first operation phase starts."""
+
+    delay_s: float = 3.0
+
+    def enter(self, name: str) -> None:
+        super().enter(name)
+        if name == "operation" and not getattr(self, "_armed", False):
+            self._armed = True
+            threading.Timer(self.delay_s, _die, args=("during-write",)).start()
+
+
+def quarantine_worker_clients(project: str) -> dict:
+    """Make sure no client process of an interrupted attempt can still commit: kill
+    every Spark JVM in the worker's client container, then verify none is left. Safe
+    only because one runner holds the stack (RL-0091 lock)."""
+    container = f"{project}-spark"
+    before = _cmd("docker", "exec", container, "pgrep", "-af", "org.apache.spark")
+    subprocess.run(["docker", "exec", container, "pkill", "-9", "-f", "org.apache.spark"],
+                   capture_output=True, timeout=60)
+    time.sleep(2)
+    left = subprocess.run(["docker", "exec", container, "pgrep", "-f", "org.apache.spark"],
+                          capture_output=True, text=True, timeout=60)
+    return {"container": container, "processes_before": before[:4000],
+            "no_client_process_left": left.returncode == 1,
+            "pgrep_after": left.stdout.strip()[:2000]}
+
+
+def capture_left_state(project: str, rest_url: str) -> dict:
+    """What an interrupted attempt left in the fixed case table (wg.t), from sources
+    the client cannot touch (catalog DB row, metadata, object listing)."""
+    from . import reconciliation
+
+    ctx = StackContext(project=project, rest_url=rest_url)
+    try:
+        return reconciliation.capture_commit_state(ctx, "t", "wg")
+    except Exception as exc:  # noqa: BLE001 - recorded as evidence of the attempt
+        return {"errors": [f"{type(exc).__name__}: {exc}"]}
 
 
 def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                   policy: Policy, project: str, rest_url: str, jars_dir: Path,
                   out_dir: Path, dynamic_dir: Path, label: str, repeat: int = 1,
                   echo=print, limit: int | None = None,
-                  only_suites: set[str] | None = None) -> dict:
-    """Run every selected case once (in ``policy.order``); append one metrics line per
-    case to ``out_dir/metrics.jsonl``; return the batch summary."""
-    from . import sql_pool
+                  only_suites: set[str] | None = None, recover: bool = False,
+                  worker: str = "w0") -> dict:
+    """Run the selected cases (in ``policy.order``) through a durable checkpoint store
+    (``out_dir/run.db``): claim, run, write evidence under the attempt's own
+    directory, commit TERMINAL. Re-invoking with the same ``out_dir`` resumes. Each
+    finished attempt appends one metrics line to ``out_dir/metrics.jsonl``."""
+    from . import checkpoint, sql_pool
 
     if policy.workers != 1:
-        raise NotImplementedError("parallel workers are P06; the baseline is 1 worker")
-    if policy.order != "canonical":
-        raise NotImplementedError(f"order {policy.order!r} is not implemented yet")
-    cases = canonical_order(selection["cases"])
+        raise NotImplementedError("parallel workers run one driver per worker (P06)")
+    cases = selection["cases"]
     if only_suites:
         cases = [c for c in cases if c["suite"] in only_suites]
+    if policy.order == "canonical":
+        cases = canonical_order(cases)
+    elif policy.order == "scheduled":
+        cases = scheduling.schedule(cases)
+    else:
+        raise ValueError(f"unknown order {policy.order!r}")
     if limit is not None:
         cases = cases[:limit]
+    by_id = {c["case_id"]: c for c in cases}
+    position = {c["case_id"]: i for i, c in enumerate(cases, start=1)}
     out_dir.mkdir(parents=True, exist_ok=True)
+
+    store = checkpoint.Store(out_dir / "run.db")
+    manifest = {
+        "label": label, "repeat": repeat, "policy": policy.describe(),
+        "selection_version": selection.get("selection_version"),
+        "selection_seed": selection.get("seed"),
+        "fingerprints": checkpoint.run_fingerprints(
+            repo, inputs=selection["inputs"], case_ids=list(by_id),
+            policy=policy.describe()),
+    }
+    mode = store.initialise(manifest, cases)
+    resume: dict = {"mode": mode}
+    if mode == "resumed":
+        resume["terminal_evidence_changed"] = store.verify_terminal()
+        if resume["terminal_evidence_changed"]:
+            raise checkpoint.ResumeRefused(
+                f"terminal evidence missing or changed: {resume['terminal_evidence_changed']}")
+        resume["abandoned"] = store.recover_abandoned()
+        echo(f"[bench] resume: {resume['abandoned']}")
+    if recover:
+        resume["recovered"] = []
+        for case_id in [r[0] for r in store.db.execute(
+                "SELECT case_id FROM cases WHERE state=? ORDER BY position",
+                (checkpoint.RECOVERY_REQUIRED,))]:
+            q = quarantine_worker_clients(project)
+            q["left_state"] = capture_left_state(project, rest_url)
+            store.requeue_after_quarantine(case_id, q)
+            resume["recovered"].append({"case_id": case_id, "quarantine": q})
+            echo(f"[bench] recovered {case_id}: no client left="
+                 f"{q['no_client_process_left']}; re-queued as a fresh whole-case attempt")
+
+    kill = _kill_spec()
     runner = Runner(repo=repo, project=project, rest_url=rest_url, jars_dir=jars_dir,
                     out_dir=out_dir, dynamic_dir=dynamic_dir, echo=echo)
-    runner.prepare({c["suite"] for c in cases})
+    pending = store.pending()
+    runner.prepare({by_id[c]["suite"] for c in pending} or {"atomic"})
     sampler = ResourceSampler(project).start()
     metrics_path = out_dir / "metrics.jsonl"
     run_start_wall = datetime.now(timezone.utc).isoformat(timespec="seconds")
     t_run = time.monotonic()
     done: list[dict] = []
+    pool_stats = None
     try:
         with sql_pool.pooled(policy.session_pool) as pool:
-            for i, case in enumerate(cases, start=1):
-                record = records[case["case_id"]]
+            for case_id in pending:
+                case = by_id[case_id]
+                i = position[case_id]
+                record = records[case_id]
+                attempt = store.claim(case_id, worker)
+                if attempt is None:
+                    continue
+                attempt_dir = out_dir / "attempts" / attempt
+                evidence = attempt_dir / evidence_name(case["suite"], record)
+                store.set_evidence_path(attempt, evidence)
+                killing = kill if kill and kill[1] == i else None
+                if killing and killing[0] == "before-execution":
+                    _die("before-execution")
                 queue_wait = time.monotonic() - t_run
                 sampler.window()  # discard what happened between cases
-                rec = timing.Recorder()
+                rec = (_KillDuringWrite() if killing and killing[0] == "during-write"
+                       else timing.Recorder())
                 started = time.monotonic()
                 error = None
                 payload: dict = {}
                 with timing.recording(rec):
                     with timing.phase("case"):
                         try:
-                            payload = runner.run_case(case["suite"], record)
+                            payload = runner.run_case(case["suite"], record, attempt_dir)
                         except Exception as exc:  # noqa: BLE001 - recorded, run goes on
                             error = f"{type(exc).__name__}: {exc}"[:2000]
                 wall = time.monotonic() - started
+                if killing and killing[0] == "after-evidence":
+                    _die("after-evidence")
+                if checkpoint.evidence_complete(evidence) is not None:
+                    store.commit_terminal(case_id, attempt, evidence)
+                    state = checkpoint.TERMINAL
+                else:
+                    store.fail_attempt(case_id, attempt, error or "no complete evidence")
+                    state = checkpoint.RECOVERY_REQUIRED
+                if killing and killing[0] == "after-commit":
+                    _die("after-commit")
                 summary = rec.summary()
                 line = {
                     "run_label": label, "repeat": repeat, "policy": policy.name,
-                    "index": i, "suite": case["suite"], "case_id": case["case_id"],
+                    "index": i, "attempt_id": attempt, "state": state,
+                    "suite": case["suite"], "case_id": case_id,
                     "candidate_id": case["candidate_id"], "stratum": case["stratum"],
                     "client": case["client"], "server": case["server"],
                     "initial_format": case["initial_format"], "lane": case["lane"],
@@ -384,6 +528,7 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                     "driver_error": error,
                     "queue_wait_s": round(queue_wait, 3), "wall_s": round(wall, 3),
                     "server_swaps": _server_swaps(summary),
+                    "scheduling_key": scheduling.requirements(case).as_dict(),
                     "timing": summary, "resources": sampler.window(),
                 }
                 with open(metrics_path, "a") as fh:
@@ -392,15 +537,23 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                     os.fsync(fh.fileno())
                 done.append(line)
                 echo(f"[bench {i}/{len(cases)}] {case['suite']:8} {wall:7.1f}s "
-                     f"{line['verdict'] or error}  {case['case_id']}")
-            pool_stats = pool.close() if pool is not None else None
+                     f"{line['verdict'] or error}  {case_id}")
+            if pool is not None:
+                pool_stats = {"applications_started": pool.started, "calls": pool.calls}
     finally:
         sampler.stop()
     total = time.monotonic() - t_run
+    counts = store.counts()
+    store.close()
     return {
         "label": label, "repeat": repeat, "policy": policy.describe(),
         "started_at": run_start_wall, "wall_s": round(total, 1),
-        "cases": len(done), "driver_errors": sum(1 for d in done if d["driver_error"]),
+        "cases_attempted_this_invocation": len(done),
+        "driver_errors": sum(1 for d in done if d["driver_error"]),
+        "store_counts": counts, "resume": resume,
         "setup_s": runner.setup_s, "pool": pool_stats,
+        "planned_server_changes": scheduling.server_changes(cases),
+        "planned_client_changes": scheduling.client_changes(cases),
+        "case_ids": list(by_id),
         "throughput_cases_per_hour": round(len(done) / total * 3600, 2) if total else None,
     }
