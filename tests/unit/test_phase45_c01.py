@@ -199,3 +199,23 @@ def test_rl0141_the_sorted_fixture_is_modelled():
     assert table.default_sort_order_id == 1
     order = dict(table.sort_orders)[1]
     assert [(f[1], f[2], f[3]) for f in order] == [("identity", "asc", "nulls-first")]
+
+
+def test_rl0143_unprunable_delete_files_are_in_the_filtered_rewrite():
+    """RL-0143 (p45-b3000-stage2, 1.10.1 x 1.10.2): a position delete written before the
+    table was partitioned (no p in its partition) cannot be pruned by where p = 'm' and
+    is rewritten; the oracle had counted it among the files outside the filter."""
+    from iceberg_compat.adapters.families import maint as fam
+
+    adapter = fam.RewritePositionDeletesFiltered()
+    deletes = {"d/old-deletes.parquet": {"content": 1, "partition": {}},
+               "d/p=m/x-deletes.parquet": {"content": 1, "partition": {"p": "m"}},
+               "d/p=n/y-deletes.parquet": {"content": 1, "partition": {"p": "n"}}}
+    import iceberg_compat.adapters.families._maint_physical as mp
+    original = mp.live_deletes
+    mp.live_deletes = lambda obs: deletes
+    try:
+        targeted = set(adapter.targeted({}))
+    finally:
+        mp.live_deletes = original
+    assert targeted == {"d/old-deletes.parquet", "d/p=m/x-deletes.parquet"}

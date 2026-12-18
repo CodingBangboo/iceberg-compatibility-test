@@ -3127,6 +3127,24 @@
       "affected_artifacts": [],
       "verification_test": "",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0143",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b3000-stage2 CASE.ST.2e04fd772ec99d2ed416 (1.10.1 x 1.10.2 V2: DELETE.row_mor -> MAINT.rewrite_position_filter)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "rewrite_position_delete_files(where p = 'm') touches only delete files in partition p=m.",
+      "current_evidence_or_decision": "A position delete written by the step-1 DELETE before the fixture partitioned the table has no p in its partition (unpartitioned spec). 'p = m' projects to always-true on that spec, so Iceberg cannot prune it and the action rewrote it. The oracle counted it among the files outside the filter that must stay untouched: FAIL_CORRECTNESS for documented pruning behaviour.",
+      "resolution": "The filter's target set includes delete files whose partition lacks p (they cannot be pruned); files of other p values must still be untouched. Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b3000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

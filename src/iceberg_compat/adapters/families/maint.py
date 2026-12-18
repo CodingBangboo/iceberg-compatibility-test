@@ -796,9 +796,15 @@ class RewritePositionDeletesFiltered(RewritePositionDeletes):
 
     def targeted(self, obs: dict) -> dict:
         m = "m".encode().hex()
+        # Phase 4.5 (RL-0143): a delete file written under a spec WITHOUT the p
+        # partition field (e.g. before the fixture partitioned the table) cannot be
+        # pruned by "p = 'm'": the filter projects to always-true on that spec, so the
+        # action includes it. MEASURED (p45-b3000-stage2, 1.10.1 x 1.10.2): such a file
+        # was rewritten and the oracle had expected it untouched.
         return {k: v for k, v in mp.live_deletes(obs).items()
                 if v.get("content") == 1 and not k.endswith(".puffin")  # RL-0120
-                and (v.get("partition") or {}).get("p") in ("m", m)}
+                and ((v.get("partition") or {}).get("p") in ("m", m)
+                     or "p" not in (v.get("partition") or {}))}
 
     def validate(self, state, args, obs, prepared) -> dict:
         out = super().validate(state, args, obs, prepared)
