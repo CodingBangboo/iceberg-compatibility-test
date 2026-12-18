@@ -1076,3 +1076,23 @@ def test_retention_needs_the_retained_application_to_answer():
     assert ok["post_transition_probe"]["A"]["answered"] is True
     driver.actors = {"A": S(False)}
     assert driver.after_server_transition()["client_application_retained"] is False
+
+
+# ----------------------------------------------------------------------------------
+# RL-0120: V3 deletion vectors are not position-delete files to rewrite
+# ----------------------------------------------------------------------------------
+
+def test_deletion_vectors_are_not_rewrite_targets(monkeypatch):
+    from iceberg_compat.adapters.families import maint
+
+    obs = {"x": 1}
+    deletes = {"wg/t/data/a-deletes.parquet": {"content": 1, "partition": {"p": "m"}},
+               "wg/t/data/b-deletes.puffin": {"content": 1, "partition": {"p": "m"}}}
+    monkeypatch.setattr(maint.mp, "live_deletes", lambda o: deletes)
+    for op in ("MAINT.rewrite_position_deletes", "MAINT.rewrite_position_filter"):
+        adapter = _adapters()[op]
+        assert list(adapter.targeted(obs)) == ["wg/t/data/a-deletes.parquet"]
+    only_dv = {"wg/t/data/b-deletes.puffin": {"content": 1, "partition": {"p": "m"}}}
+    monkeypatch.setattr(maint.mp, "live_deletes", lambda o: only_dv)
+    check = _adapters()["MAINT.rewrite_position_deletes"].validate(None, {}, obs, {})
+    assert check["position_delete_files_to_rewrite"]["passed"] is False

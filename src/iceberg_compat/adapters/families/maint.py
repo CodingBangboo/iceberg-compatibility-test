@@ -745,7 +745,11 @@ class RewritePositionDeletes(_Maint):
         return state.with_table(table)
 
     def targeted(self, obs: dict) -> dict:
-        return {k: v for k, v in mp.live_deletes(obs).items() if v.get("content") == 1}
+        # RL-0120: a V3 deletion vector (.puffin) is not a position-delete FILE the
+        # action rewrites (MEASURED: 1.10.1 and 1.12.0 leave it live, same-version
+        # baselines s9-bl-rewritepos-*); at V3 the precondition is unproducible natively.
+        return {k: v for k, v in mp.live_deletes(obs).items()
+                if v.get("content") == 1 and not k.endswith(".puffin")}
 
     def validate(self, state, args, obs, prepared) -> dict:
         count = len(self.targeted(obs))
@@ -792,7 +796,8 @@ class RewritePositionDeletesFiltered(RewritePositionDeletes):
     def targeted(self, obs: dict) -> dict:
         m = "m".encode().hex()
         return {k: v for k, v in mp.live_deletes(obs).items()
-                if v.get("content") == 1 and (v.get("partition") or {}).get("p") in ("m", m)}
+                if v.get("content") == 1 and not k.endswith(".puffin")  # RL-0120
+                and (v.get("partition") or {}).get("p") in ("m", m)}
 
     def validate(self, state, args, obs, prepared) -> dict:
         out = super().validate(state, args, obs, prepared)

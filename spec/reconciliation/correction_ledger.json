@@ -2688,6 +2688,25 @@
       ],
       "verification_test": "tests/unit/test_execute_grading.py::test_a_read_the_client_cannot_perform_is_graded_when_nothing_changed",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0120",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "s9-r3-atomic-cross CASE.AT.1e3b74235f28748c25d5",
+        "s9-bl-rewritepos-1101",
+        "s9-bl-rewritepos-1120"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "At V3 MAINT.rewrite_position_deletes/_filter replace the targeted delete files (content 1).",
+      "current_evidence_or_decision": "MEASURED (found live, cross-version 1.10.1 x 1.12.0 V3 FAIL_CORRECTNESS): the targeted deletion vector stayed live and nothing new was written; rows correct. Same-version baselines 1.10.1 x 1.10.1 and 1.12.0 x 1.12.0 fail identically, so it is not version skew: the action does not rewrite V3 deletion vectors (Puffin), and the adapter counted them as position-delete files. Attribution: incorrect expectation (harness).",
+      "resolution": "Fixed: deletion vectors are not rewrite targets; at V3 the fixture has no position-delete file to rewrite, so the case is BLOCKED_FIXTURE (precondition unproducible natively) instead of a false FAIL_CORRECTNESS.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py::test_deletion_vectors_are_not_rewrite_targets",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
