@@ -732,3 +732,55 @@ def test_a_timed_out_client_is_killed_inside_the_container(monkeypatch):
     marker = next(a.split("=", 1)[1] for a in calls[0] if a.startswith("spark.app.name="))
     assert any(c[:4] == ["docker", "exec", "c", "pkill"] and marker in c for c in calls)
     assert info.value.in_container_process_killed is True
+
+
+# ----------------------------------------------------------------------------------
+# RL-0108: mutation controls only ever perturbed the first operation step
+# ----------------------------------------------------------------------------------
+
+def test_transition_mutation_is_detected_by_the_durability_oracle(monkeypatch):
+    real = state_service.StateObservation(table={"snapshot_ids": [11, 12],
+                                                 "snapshot_parents": {}})
+    monkeypatch.setattr(state_service, "capture", lambda *a: real)
+    monkeypatch.setattr(transitions, "replace_server", lambda *a, **k: _evidence())
+    monkeypatch.setenv(execute.MUTATION_TARGET_ENV, "transition")
+    inventory = [o["operation_id"] for o in json.loads(
+        (REPO / "spec/phase1/operations.json").read_text())]
+    result = execute.execute_plan(
+        StackContext(project="t", rest_url="http://x", client_release="1.12.0",
+                     server_release="1.10.1"),
+        candidate_id="c", case_id=None, mode="dynamic",
+        schedule=(("transition", _server_transition()),),
+        root=initial_state(2, seeded=True), registry=Registry(inventory, []),
+        evidence=CapabilityEvidence(), jars_dir=Path("/nonexistent"), repo=REPO,
+        initial_format=2, inject_wrong_expectation=True)
+    assert result.steps[0].verdict == execute.FAIL_CORRECTNESS
+
+
+def test_last_operation_mutation_target(monkeypatch):
+    from tests.unit import test_execute_grading as g
+
+    monkeypatch.setenv(execute.MUTATION_TARGET_ENV, "last")
+    world, root = g.seeded_world()
+    world.behaviour = {"INSERT INTO": g.ok_insert}
+    g._install(monkeypatch, world)
+    inventory = [o["operation_id"] for o in json.loads(
+        (REPO / "spec/phase1/operations.json").read_text())]
+    from iceberg_compat.planner.operations import PHASE3_ADAPTERS, bind
+    actions = [bind("WRITE.insert_values", {"batch": 1, "start_id": 3}),
+               bind("WRITE.insert_values", {"batch": 2, "start_id": 4})]
+    result = execute.execute_plan(
+        StackContext(project="t", rest_url="http://x", client_release="1.12.0",
+                     server_release="1.12.0"),
+        candidate_id="c", case_id=None, mode="stateful",
+        schedule=tuple(("operation", a) for a in actions), root=root,
+        registry=Registry(inventory, list(PHASE3_ADAPTERS)),
+        evidence=CapabilityEvidence(), jars_dir=Path("/nonexistent"), repo=REPO,
+        initial_format=2, inject_wrong_expectation=True)
+    assert [s.verdict for s in result.steps] == ["PASS_SUPPORTED", "FAIL_CORRECTNESS"]
+
+
+def test_unknown_mutation_target_is_refused(monkeypatch):
+    monkeypatch.setenv(execute.MUTATION_TARGET_ENV, "middle")
+    with pytest.raises(ValueError):
+        execute._mutation_target()

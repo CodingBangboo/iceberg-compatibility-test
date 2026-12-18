@@ -2440,6 +2440,24 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0107)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0108",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors C-04, E-07",
+        "run-s7 / run-s8 dynamic mutation controls"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "Mutation controls show the oracles detect wrong expectations (STEP7 section 5: transitions included).",
+      "current_evidence_or_decision": "MEASURED from artifacts (auditor E): every dynamic mutation control (2 in Step 7, 1 in Step 8) failed at the FIRST operation, so the transition durability oracle and every later step were never mutation-tested; --mutate perturbs only the first operation's expected rows/metadata.",
+      "resolution": "Fixed: ICEBERG_COMPAT_MUTATE_AT selects the perturbed expectation: first operation (default, unchanged), last operation, or the first transition's durability observation (one snapshot id). Regression tests show each is detected (FAIL_CORRECTNESS at the mutated step); live controls run in the Step 9 campaign.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0108)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

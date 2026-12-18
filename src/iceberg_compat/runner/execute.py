@@ -313,6 +313,11 @@ def execute_plan(
                 continue
 
             after = state_service.capture(ctx, state.namespace, state.table_name)
+            if (inject_wrong_expectation and _mutation_target() == "transition"
+                    and not any(s.kind == "transition" for s in result.steps)):
+                # RL-0108: perturb what the durability oracle expects (one snapshot
+                # id) so the control proves the transition oracle detects it.
+                captured_before = _mutated_observation(captured_before)
             durability = state_service.compare(
                 captured_before, after, expect_new_snapshots=False
             )
@@ -362,6 +367,10 @@ def execute_plan(
             continue
 
         args = action.arg_dict
+        # RL-0108: which step a mutation control perturbs (first operation by default).
+        mutate_here = inject_wrong_expectation and _mutation_target() in (
+            "first" if not any(s.kind == "operation" for s in result.steps) else "",
+            "last" if not any(k == "operation" for k, _ in schedule[index:]) else "")
         structural = adapter.structural_precondition(state, args)
         from ..planner.admission import tier_for_step  # A-P4-11, same rule as admission
 
@@ -525,7 +534,7 @@ def execute_plan(
                 observed = observe(ctx, state, success_state, args, run, jars,
                                    (prepared or {}).get("runtime"))
                 expected = observed["expected"]
-                if inject_wrong_expectation:
+                if mutate_here:
                     expected = _mutated_expectation(expected)
                 actual = observed["actual"]
                 comparison = compare_rows(expected, actual)
@@ -546,7 +555,7 @@ def execute_plan(
                     continue
             elif success_state is not None:
                 expected = success_state.table.rows.as_dicts()
-                if inject_wrong_expectation and expected:
+                if mutate_here and expected:
                     # Mutation test (WG-13): a deliberately wrong expectation must be
                     # caught.
                     expected = [dict(expected[0], v=(expected[0].get("v") or 0) + 1)] + expected[1:]
@@ -591,7 +600,7 @@ def execute_plan(
             metadata_check = None
             if metadata_hook is not None and success_state is not None:
                 metadata_expected = metadata_hook(state, success_state, args)
-                if inject_wrong_expectation:
+                if mutate_here:
                     # The mutation test perturbs this oracle too; it must be caught.
                     metadata_expected = dict(
                         metadata_expected,
@@ -1018,6 +1027,32 @@ def case_provenance(*, suite: str, record: dict, repo, jars_dir, project: str,
         "note": "render-env --project <P> --output infra/compose/.env.<P>, start the "
                 "stack with the record's server, then run the command; the exported "
                 "plan (export --candidate-id) carries the same steps"}}
+
+
+MUTATION_TARGET_ENV = "ICEBERG_COMPAT_MUTATE_AT"
+
+
+def _mutation_target() -> str:
+    """RL-0108 (auditors C-04, E-07): where --mutate perturbs an expectation:
+    ``first`` operation (the original behaviour), ``last`` operation, or the first
+    ``transition``'s durability oracle."""
+    import os
+
+    target = os.environ.get(MUTATION_TARGET_ENV, "first")
+    if target not in ("first", "last", "transition"):
+        raise ValueError(f"unknown mutation target {target!r}")
+    return target
+
+
+def _mutated_observation(observation):
+    """A copy of a durability observation whose first snapshot id is wrong: the
+    pre-transition fact `state_service.compare` checks (snapshot_ids)."""
+    from dataclasses import replace as _rep
+
+    table = dict(observation.table)
+    ids = list(table.get("snapshot_ids") or [])
+    table["snapshot_ids"] = ([-1] + ids[1:]) if ids else [-1]
+    return _rep(observation, table=table)
 
 
 def _returns_json_rows(statements) -> bool:
