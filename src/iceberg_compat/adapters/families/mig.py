@@ -99,29 +99,15 @@ class MigOp(SurfaceAdapter):
         self.negative = operation_id == "MIG.add_files_duplicate"
 
     # -- names -------------------------------------------------------------------
-    #: RL-0116: add_files writes its import manifests through new HadoopFileIO(conf)
-    #: into the table's s3:// metadata location (SparkTableUtil, 1.10.1 line 372 and
-    #: 1.12.0 line 370), and the pinned Spark image has no s3 Hadoop filesystem.
-    #: MEASURED: MIG.add_files_filter 1.12.0 (run-p4e-smoke-blocked2, 'No FileSystem
-    #: for scheme "s3"') and MIG.add_files_path 1.10.1 (s9-r1c-atomic-1101, 'Failed
-    #: to get file system for path: s3://.../stage-...-manifest.avro'). Duplicate
-    #: detection runs before that write, so add_files_duplicate is unaffected.
+    #: RL-0116 (Step 9) blocked these in every cell: add_files writes its import
+    #: manifests through new HadoopFileIO(conf) into the table's s3:// metadata location
+    #: (SparkTableUtil, 1.10.1:372 / 1.12.0:370) and the pinned Spark image had no s3
+    #: Hadoop filesystem. Lifted by Phase 4.5 C01 (D23): the client now carries the
+    #: pinned hadoop-aws + AWS SDK and maps s3/s3a to S3A (`spark.hadoop_s3_conf`), so
+    #: these run and are graded like every other operation, under the strict
+    #: no-commit-on-rejection rule (behavioural finding B-01).
     STAGING_MANIFEST_OPS = ("MIG.add_files_path", "MIG.add_files_table",
                             "MIG.add_files_filter")
-
-    def declare_capability(self, state, args, evidence):
-        from ..base import Capability, CapabilityDecision
-        if self.operation_id in self.STAGING_MANIFEST_OPS:
-            return CapabilityDecision(
-                Capability.BLOCKED_ARTIFACT,
-                "add_files writes import manifests through the Hadoop FileSystem API to "
-                "the table's s3:// location and the pinned Spark image ships no s3 Hadoop "
-                "filesystem (RL-0116): technically blocked in every cell, not a "
-                "compatibility result",
-                evidence="SparkTableUtil (1.10.1:372, 1.12.0:370); run-p4e-smoke-blocked2; "
-                         "s9-r1c-atomic-1101",
-                basis="measured")
-        return super().declare_capability(state, args, evidence)
 
     def target(self, state) -> str:
         return f"{state.namespace}.{self.name()}"

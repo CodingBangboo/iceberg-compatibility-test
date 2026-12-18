@@ -127,7 +127,12 @@ class Store:
         return json.loads(row[0]) if row else None
 
     def initialise(self, manifest: dict, cases: list[dict]) -> str:
-        """Create the run (``new``) or validate a resume (``resumed``)."""
+        """Create the run (``new``) or validate a resume (``resumed``). One transaction,
+        so several workers starting together cannot both create the run."""
+        with self.tx():
+            return self._initialise(manifest, cases)
+
+    def _initialise(self, manifest: dict, cases: list[dict]) -> str:
         existing = self.manifest()
         if existing is not None:
             if existing["fingerprints"] != manifest["fingerprints"]:
@@ -141,13 +146,12 @@ class Store:
                 raise ResumeRefused("the case list or its order differs from the run's")
             return "resumed"
         now = time.time()
-        with self.tx() as db:
-            db.execute("INSERT INTO run VALUES ('manifest', ?)",
-                       (json.dumps(manifest, sort_keys=True),))
-            db.executemany(
-                "INSERT INTO cases (case_id, position, suite, state, updated_at) "
-                "VALUES (?, ?, ?, ?, ?)",
-                [(c["case_id"], i, c["suite"], PENDING, now) for i, c in enumerate(cases)])
+        self.db.execute("INSERT INTO run VALUES ('manifest', ?)",
+                        (json.dumps(manifest, sort_keys=True),))
+        self.db.executemany(
+            "INSERT INTO cases (case_id, position, suite, state, updated_at) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [(c["case_id"], i, c["suite"], PENDING, now) for i, c in enumerate(cases)])
         return "new"
 
     # ------------------------------------------------------------------ claims

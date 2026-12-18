@@ -187,6 +187,14 @@ def cmd_fetch_jars(args: argparse.Namespace) -> int:
             f"ok  {release}: {len(manifest['jars'])} jars, {total / 1e6:.1f} MB, "
             f"verified via {manifest['jars'][0]['verified_with']}"
         )
+    try:
+        support = jars_service.fetch_support(args.jars_dir)
+    except maven.ArtifactUnavailable as exc:
+        print(f"BLOCKED_ARTIFACT  support jars: {exc.detail}", file=sys.stderr)
+        return EXIT_BLOCKED
+    for j in support:
+        print(f"ok  {jars_service.SUPPORT_DIR}: {j['file']} {j['bytes'] / 1e6:.1f} MB, "
+              "sha256 verified")
     return EXIT_BLOCKED if failed else EXIT_OK
 
 
@@ -1652,25 +1660,29 @@ def cmd_bench(args: argparse.Namespace) -> int:
     out_dir = REPO / "artifacts" / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
     env = bench.environment(REPO, args.project)
+    env_name = f"environment.w{args.worker_index}.json"
     # A resumed run keeps the first invocation's environment record beside the new one.
-    if (out_dir / "environment.json").exists():
-        n = len(list(out_dir.glob("environment*.json")))
-        (out_dir / "environment.json").rename(out_dir / f"environment.{n}.json")
+    if (out_dir / env_name).exists():
+        n = len(list(out_dir.glob(f"environment.w{args.worker_index}*.json")))
+        (out_dir / env_name).rename(out_dir / f"environment.w{args.worker_index}.{n}.json")
     if args.calibrate:
         env["jvm_start_calibration"] = bench.calibrate_jvm_start(
             f"{args.project}-spark", args.jars_dir, sorted({c["client"] for c in
                                                              selection["cases"]}))
-    policy = bench.Policy(name=args.policy, session_pool=args.session_pool, order=args.order)
-    (out_dir / "environment.json").write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
+    policy = bench.Policy(name=args.policy, session_pool=args.session_pool, order=args.order,
+                          workers=args.workers)
+    (out_dir / env_name).write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
     summary = bench.run_selection(
         REPO, selection, records, policy=policy, project=args.project,
         rest_url=args.rest_url, jars_dir=args.jars_dir, out_dir=out_dir,
         dynamic_dir=frozen.dynamic_dir, label=args.label, repeat=args.repeat,
         limit=args.limit, only_suites=set(args.suite) if args.suite else None,
-        recover=args.recover, echo=lambda *a: print(*a, flush=True))
+        recover=args.recover, worker_index=args.worker_index, workers=args.workers,
+        echo=lambda *a: print(*a, flush=True))
     summary.update(run_id=run_id, selection=str(args.selection),
                    selection_seed=selection["seed"], inputs=inputs)
-    (out_dir / "batch.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    (out_dir / f"batch.w{args.worker_index}.json").write_text(
+        json.dumps(summary, indent=1, sort_keys=True) + "\n")
     print(json.dumps(summary, indent=1, sort_keys=True))
     return EXIT_OK if not summary["driver_errors"] else EXIT_VALIDATION
 
@@ -2115,6 +2127,9 @@ def build_parser() -> argparse.ArgumentParser:
     bench.add_argument("--calibrate", action="store_true",
                        help="measure a trivial spark-sql call per client release first")
     bench.add_argument("--limit", type=int, default=None)
+    bench.add_argument("--workers", type=int, default=1,
+                       help="total workers sharing this run (one process and stack each)")
+    bench.add_argument("--worker-index", type=int, default=0)
     bench.add_argument("--recover", action="store_true",
                        help="quarantine RECOVERY_REQUIRED attempts (kill and verify no "
                             "client is left, capture the state they left) and re-queue "

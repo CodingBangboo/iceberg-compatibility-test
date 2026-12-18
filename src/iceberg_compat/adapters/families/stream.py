@@ -45,6 +45,9 @@ DOC = ("Iceberg Spark Structured Streaming docs (spark-structured-streaming: str
 SCHEMA = "id INT, p STRING, v INT, note STRING"
 QUERY_ID = "spark.sql.streaming.queryId"
 EPOCH_ID = "spark.sql.streaming.epochId"
+#: Phase 4.5 C01: streaming-read checkpoints (object storage, outside table locations).
+READ_CHECKPOINT_ROOT = "s3://warehouse/_harness/stream"
+
 #: The floor client of the census; STREAM.upgrade_checkpoint resumes from it.
 UPGRADE_FROM = "1.10.1"
 
@@ -130,26 +133,15 @@ class StreamOp(SurfaceAdapter):
         # ``stream_checkpoint`` itself (curated INT.checkpoint_* compile as one step).
         self.produces_fixtures = ("stream_checkpoint",) if self.spec.restart else ()
 
-    #: RL-0113: clients whose micro-batch source writes its initial offset through the
-    #: TABLE's FileIO (javap of SparkMicroBatchStream$InitialOffsetStore: 1.10.1 and
-    #: 1.10.2; 1.11.0, 1.12.0 and the frozen main use HadoopFileIO). Under this harness's
-    #: S3FileIO catalog that write to the local checkpoint fails ("Invalid S3 URI,
-    #: cannot determine scheme: file:..."), MEASURED in s9-r1c-atomic-1101; the pinned
-    #: Spark image has no hadoop-aws, so an S3 checkpoint is not available either.
+    #: RL-0113 (Step 9) blocked streaming reads on 1.10.1/1.10.2: their micro-batch
+    #: source writes its initial offset through the TABLE's FileIO (javap of
+    #: SparkMicroBatchStream$InitialOffsetStore; 1.11.0+ use HadoopFileIO), and with
+    #: this harness's S3FileIO catalog a local checkpoint is not writable ("Invalid S3
+    #: URI, cannot determine scheme: file:..."). Lifted by Phase 4.5 C01 (D23): read
+    #: checkpoints now live in object storage (`_paths`), writable by S3FileIO and by
+    #: Spark's own checkpoint log through S3A, the same for every client so no client
+    #: is tested under a different harness.
     TABLE_IO_OFFSET_STORE = ("1.10.1", "1.10.2")
-
-    def declare_capability(self, state, args, evidence) -> CapabilityDecision:
-        if self.spec.kind == "read" and state.client_pin in self.TABLE_IO_OFFSET_STORE:
-            return CapabilityDecision(
-                Capability.BLOCKED_FIXTURE,
-                f"client {state.client_pin} writes the streaming initial offset through "
-                "the table FileIO (S3FileIO), which cannot write the harness's local "
-                "checkpoint; no S3-capable Hadoop filesystem in the pinned Spark image "
-                "(RL-0113): technically blocked, not a compatibility result",
-                evidence="javap SparkMicroBatchStream$InitialOffsetStore; "
-                         "artifacts/s9-r1c-atomic-1101 STREAM.read_delete_reject",
-                basis="measured")
-        return super().declare_capability(state, args, evidence)
 
     def structural_precondition(self, state, args) -> Decision:
         if self.spec.upgrade:
@@ -295,8 +287,13 @@ class StreamOp(SurfaceAdapter):
     def _paths(self, prepared) -> tuple[str, str]:
         run = (prepared or {}).get("run", "x")
         short = self.operation_id.split(".", 1)[1]
-        return (f"{sp.SCRATCH}/stream/{short}-{run}/input",
-                f"{sp.SCRATCH}/stream/{short}-{run}/checkpoint")
+        # C01: a read's checkpoint is in object storage (see TABLE_IO_OFFSET_STORE),
+        # outside every table location the storage oracles list. Writes keep the
+        # local checkpoint they were measured with (restart/upgrade resume from it).
+        checkpoint = (f"{READ_CHECKPOINT_ROOT}/{short}-{run}/checkpoint"
+                      if self.spec.kind == "read"
+                      else f"{sp.SCRATCH}/stream/{short}-{run}/checkpoint")
+        return (f"{sp.SCRATCH}/stream/{short}-{run}/input", checkpoint)
 
     def _inputs(self, source: str, batches) -> list[dict]:
         return [{"action": "write_input", "dir": source, "file": f"f{i:02d}.json", "rows": rows}

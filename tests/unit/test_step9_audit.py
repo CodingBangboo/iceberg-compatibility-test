@@ -896,12 +896,13 @@ def test_unreadable_metadata_source_is_unestablished_not_wrong():
 # RL-0113: 1.10.x streaming reads cannot use the harness's local checkpoint
 # ----------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("client,op,blocked", [
-    ("1.10.1", "STREAM.read_start", True), ("1.10.2", "STREAM.read_delete_reject", True),
-    ("1.11.0", "STREAM.read_start", False), ("1.12.0", "STREAM.read_rate", False),
-    ("1.10.1", "STREAM.write_append", False),
+@pytest.mark.parametrize("client,op", [
+    ("1.10.1", "STREAM.read_start"), ("1.10.2", "STREAM.read_delete_reject"),
+    ("1.11.0", "STREAM.read_start"), ("1.12.0", "STREAM.read_rate"),
+    ("1.10.1", "STREAM.write_append"),
 ])
-def test_table_io_offset_store_clients_block_streaming_reads(client, op, blocked):
+def test_streaming_reads_are_no_longer_blocked_after_c01(client, op):
+    """RL-0113 lifted by Phase 4.5 C01: no client is technically blocked any more."""
     from dataclasses import replace as dc_replace
 
     from iceberg_compat.adapters import registry as adapter_registry
@@ -910,7 +911,19 @@ def test_table_io_offset_store_clients_block_streaming_reads(client, op, blocked
     adapter = {a.operation_id: a for a in adapter_registry.discover()}[op]
     state = dc_replace(initial_state(2, seeded=True), client_pin=client, server_pin="1.12.0")
     decision = adapter.capability(state, {}, CapabilityEvidence())
-    assert (decision.capability is Capability.BLOCKED_FIXTURE) is blocked
+    assert decision.capability is not Capability.BLOCKED_FIXTURE
+
+
+def test_stream_read_checkpoints_are_in_object_storage_for_every_client():
+    from iceberg_compat.adapters import registry as adapter_registry
+    from iceberg_compat.adapters.families.stream import READ_CHECKPOINT_ROOT
+
+    adapters = {a.operation_id: a for a in adapter_registry.discover()}
+    _, read_cp = adapters["STREAM.read_start"]._paths({"run": "r1"})
+    _, write_cp = adapters["STREAM.write_append"]._paths({"run": "r1"})
+    assert read_cp.startswith(READ_CHECKPOINT_ROOT + "/") and read_cp.startswith("s3://")
+    assert not write_cp.startswith("s3://")
+    assert "/wg/" not in read_cp  # outside every table location the oracles list
 
 
 # ----------------------------------------------------------------------------------
@@ -997,11 +1010,10 @@ def test_a_read_of_another_table_does_not_fill_a_read_role():
 # RL-0116: add_files cannot write its import manifests in this environment
 # ----------------------------------------------------------------------------------
 
-@pytest.mark.parametrize("op,blocked", [
-    ("MIG.add_files_path", True), ("MIG.add_files_table", True),
-    ("MIG.add_files_filter", True), ("MIG.add_files_duplicate", False),
-])
-def test_add_files_needing_staging_manifests_is_technically_blocked(op, blocked):
+@pytest.mark.parametrize("op", ["MIG.add_files_path", "MIG.add_files_table",
+                                "MIG.add_files_filter", "MIG.add_files_duplicate"])
+def test_add_files_is_no_longer_technically_blocked_after_c01(op):
+    """RL-0116 lifted by Phase 4.5 C01 (D23)."""
     from dataclasses import replace as dc_replace
 
     from iceberg_compat.adapters.base import Capability
@@ -1010,7 +1022,7 @@ def test_add_files_needing_staging_manifests_is_technically_blocked(op, blocked)
     state = dc_replace(initial_state(2, seeded=True), client_pin="1.12.0",
                        server_pin="1.12.0")
     decision = adapter.capability(state, {}, CapabilityEvidence())
-    assert (decision.capability is Capability.BLOCKED_ARTIFACT) is blocked
+    assert decision.capability is not Capability.BLOCKED_ARTIFACT
 
 
 # ----------------------------------------------------------------------------------

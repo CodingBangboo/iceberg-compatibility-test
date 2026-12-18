@@ -1,0 +1,63 @@
+"""Phase 4.5 C01 (D23): an S3-capable Hadoop filesystem on every client, pinned."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from iceberg_compat.adapters import spark
+from iceberg_compat.services import jars
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def test_support_jars_are_pinned_and_version_matched():
+    support = {j["coordinate"]: j for j in jars.client_support_jars()}
+    assert set(support) == {"org.apache.hadoop:hadoop-aws:3.3.4",
+                            "com.amazonaws:aws-java-sdk-bundle:1.12.262"}
+    for j in support.values():
+        assert len(j["sha256"]) == 64 and len(j["sha1"]) == 40
+        assert j["url"].startswith("https://repo1.maven.org/maven2/")
+        assert j["url"].endswith("/" + j["file"])
+
+
+def test_every_client_invocation_carries_the_classpath_and_s3a_conf():
+    conf = spark.catalog_conf()
+    pairs = dict(zip(conf[0::2], conf[1::2])).values()
+    flat = list(conf)
+    assert "spark.hadoop.fs.s3.impl=org.apache.hadoop.fs.s3a.S3AFileSystem" in flat
+    assert "spark.hadoop.fs.s3a.path.style.access=true" in flat
+    cp = next(v for v in flat if v.startswith("spark.driver.extraClassPath="))
+    for j in jars.client_support_jars():
+        assert f"/opt/iceberg-jars/_support/{j['file']}" in cp
+    # credentials come from the container environment, never from the command line
+    assert not any("secret" in v.lower() or "access.key" in v.lower() for v in flat)
+    assert pairs
+
+
+def test_tampered_or_missing_support_jars_fail_verification(tmp_path):
+    pins = tmp_path / "pins.json"
+    data = b"jar bytes"
+    pins.write_text(json.dumps({"jars": {"x": {
+        "coordinate": "g:a:1", "url": "https://repo1.maven.org/maven2/g/a/1/a-1.jar",
+        "file": "a-1.jar", "sha256": hashlib.sha256(data).hexdigest(), "sha1": "0" * 40,
+        "client_classpath": True}, "server_only": {"coordinate": "g:b:1"}}}))
+    assert jars.verify_support(tmp_path, pins) == ["_support: a-1.jar missing; run fetch-jars"]
+    (tmp_path / "_support").mkdir()
+    (tmp_path / "_support" / "a-1.jar").write_bytes(data)
+    assert jars.verify_support(tmp_path, pins) == []
+    (tmp_path / "_support" / "a-1.jar").write_bytes(b"tampered")
+    assert jars.verify_support(tmp_path, pins) == ["_support: a-1.jar sha256 mismatch"]
+    assert jars.support_classpath(pins_file=pins) == "/opt/iceberg-jars/_support/a-1.jar"
+
+
+def test_support_jars_are_reconstructible_in_the_provenance_audit():
+    from iceberg_compat.reports import provenance
+
+    report = provenance.audit(REPO)
+    arts = {i["artifact"]: i for i in report["items"]}
+    for j in jars.client_support_jars():
+        item = arts[f"jar/_support/{j['file']}"]
+        assert item["route"] == provenance.REDOWNLOADABLE
+        assert j["sha256"] in item["reference"]

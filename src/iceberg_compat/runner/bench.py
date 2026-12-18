@@ -334,6 +334,32 @@ def evidence_name(suite: str, record: dict) -> str:
     return f"{suite}_{record['candidate_id']}.json"
 
 
+def home_servers(cases: list[dict], workers: int) -> list[set[str]]:
+    """Start servers split across workers, heaviest first (LPT on case count weighted by
+    transitions), deterministic."""
+    load: dict[str, float] = {}
+    for c in cases:
+        load[c["server"]] = load.get(c["server"], 0.0) + 1.0 + c.get("transitions", 0)
+    bins: list[tuple[float, int, set]] = [(0.0, i, set()) for i in range(workers)]
+    for server in sorted(load, key=lambda s: (-load[s], s)):
+        bins.sort(key=lambda b: (b[0], b[1]))
+        total, i, members = bins[0]
+        members.add(server)
+        bins[0] = (total + load[server], i, members)
+    return [b[2] for b in sorted(bins, key=lambda b: b[1])]
+
+
+def worker_order(pending: list[str], by_id: dict, index: int, workers: int) -> list[str]:
+    """This worker's own servers in schedule order, then the others' cases from the far
+    end (work stealing). Every worker sees every case; the store's claim decides."""
+    if workers <= 1:
+        return pending
+    homes = home_servers([by_id[c] for c in pending], workers)
+    mine = [c for c in pending if by_id[c]["server"] in homes[index]]
+    rest = [c for c in pending if by_id[c]["server"] not in homes[index]]
+    return mine + rest[::-1]
+
+
 def _server_swaps(summary: dict) -> int:
     return sum(1 for e in summary["events"] if e["event"] == "server_setup" and e["swapped"])
 
@@ -409,15 +435,16 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                   out_dir: Path, dynamic_dir: Path, label: str, repeat: int = 1,
                   echo=print, limit: int | None = None,
                   only_suites: set[str] | None = None, recover: bool = False,
-                  worker: str = "w0") -> dict:
+                  worker_index: int = 0, workers: int = 1) -> dict:
     """Run the selected cases (in ``policy.order``) through a durable checkpoint store
     (``out_dir/run.db``): claim, run, write evidence under the attempt's own
     directory, commit TERMINAL. Re-invoking with the same ``out_dir`` resumes. Each
     finished attempt appends one metrics line to ``out_dir/metrics.jsonl``."""
     from . import checkpoint, sql_pool
 
-    if policy.workers != 1:
-        raise NotImplementedError("parallel workers run one driver per worker (P06)")
+    # P06: N workers = N driver processes, each on its own stack (one runner per stack,
+    # RL-0091), sharing this run's store; claims are atomic, so a case runs once.
+    worker = f"w{worker_index}"
     cases = selection["cases"]
     if only_suites:
         cases = [c for c in cases if c["suite"] in only_suites]
@@ -466,10 +493,11 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
     kill = _kill_spec()
     runner = Runner(repo=repo, project=project, rest_url=rest_url, jars_dir=jars_dir,
                     out_dir=out_dir, dynamic_dir=dynamic_dir, echo=echo)
-    pending = store.pending()
+    pending = worker_order(store.pending(), by_id, worker_index, workers)
     runner.prepare({by_id[c]["suite"] for c in pending} or {"atomic"})
     sampler = ResourceSampler(project).start()
-    metrics_path = out_dir / "metrics.jsonl"
+    # one file per worker: concurrent appends of multi-KB lines could interleave
+    metrics_path = out_dir / ("metrics.jsonl" if workers <= 1 else f"metrics.{worker}.jsonl")
     run_start_wall = datetime.now(timezone.utc).isoformat(timespec="seconds")
     t_run = time.monotonic()
     done: list[dict] = []
@@ -516,7 +544,8 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                 summary = rec.summary()
                 line = {
                     "run_label": label, "repeat": repeat, "policy": policy.name,
-                    "index": i, "attempt_id": attempt, "state": state,
+                    "index": i, "attempt_id": attempt, "state": state, "worker": worker,
+                    "project": project,
                     "suite": case["suite"], "case_id": case_id,
                     "candidate_id": case["candidate_id"], "stratum": case["stratum"],
                     "client": case["client"], "server": case["server"],

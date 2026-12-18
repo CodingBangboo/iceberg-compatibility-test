@@ -123,15 +123,8 @@ def test_every_adapter_is_admitted_somewhere_in_the_adopted_lane(ctx, records):
     admitted = {r["operation_id"] for r in records
                 if r["lane"] == A.LANE_ADOPTED and r["status"] in A.ADMITTED_STATUSES}
     # The V4 operation variants (Step 8, V4-R03) have no adopted-lane cells by design.
-    # Step 9 (RL-0116): add_files that must write import manifests is technically
-    # blocked by the environment in EVERY cell -- still an obligation in each, with
-    # the measured reason, never silently removed.
-    from iceberg_compat.adapters.families.mig import MigOp
-    blocked = set(MigOp.STAGING_MANIFEST_OPS)
-    assert admitted == set(ctx.registry.adapters) - set(ctx.v4_variant_ids) - blocked
-    for r in records:
-        if r["lane"] == A.LANE_ADOPTED and r["operation_id"] in blocked:
-            assert r["status"] not in A.ADMITTED_STATUSES and r["reason"]
+    # RL-0116's technical block on add_files was lifted by Phase 4.5 C01 (D23).
+    assert admitted == set(ctx.registry.adapters) - set(ctx.v4_variant_ids)
 
 
 def test_not_applicable_cells_carry_a_reason(records):

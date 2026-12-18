@@ -58,7 +58,8 @@ def _skip(name: str, reason: str) -> dict:
     return {"file": name, "reason": reason}
 
 
-def candidate_entry(payload: dict, name: str, run_id: str, digest: str) -> dict | str:
+def candidate_entry(payload: dict, name: str, run_id: str, digest: str,
+                    run_path: str | None = None) -> dict | str:
     """The entry one result file supports, or the reason it supports none."""
     if payload.get("mode") != "atomic":
         return f"not an atomic case (mode={payload.get('mode')!r}); only atomic probes record"
@@ -97,7 +98,7 @@ def candidate_entry(payload: dict, name: str, run_id: str, digest: str) -> dict 
     table_format = graded_format if isinstance(graded_format, int) else payload.get("initial_format")
     if not operation or not client or not server or not isinstance(table_format, int):
         return "operation, client, server or format missing from the result"
-    run_path = f"artifacts/{run_id}/execution/{name}"
+    run_path = run_path or f"artifacts/{run_id}/execution/{name}"
     # RL-0069: a format-independent operation (namespaces, views, catalog config) is
     # not reached by the table format; its atomic cell is N/A and runs on a V2 fixture
     # only because a table must exist. Record it for any format.
@@ -123,6 +124,34 @@ def candidate_entry(payload: dict, name: str, run_id: str, digest: str) -> dict 
     }
 
 
+def _result_files(artifacts: Path, run_id: str) -> list[tuple[Path, str]] | None:
+    """The result files of a run: ``execution/*.json`` of an ``execute``-style run, or,
+    for a checkpointed Phase 4.5 ``bench run`` (``run.db``), the evidence of each case's
+    TERMINAL attempt only (an interrupted or quarantined attempt is never evidence);
+    its digest must still match the one committed in the store."""
+    base = artifacts / run_id
+    if (base / "execution").is_dir():
+        return [(p, f"artifacts/{run_id}/execution/{p.name}")
+                for p in sorted((base / "execution").glob("*.json"))]
+    if not (base / "run.db").is_file():
+        return None
+    from ..runner import checkpoint
+
+    store = checkpoint.Store(base / "run.db")
+    try:
+        changed = store.verify_terminal()
+        if changed:
+            raise RecorderError(f"terminal evidence changed since commit: {changed}")
+        out = []
+        for rec in store.terminal_records():
+            path = Path(rec["evidence"])
+            rel = path.relative_to(artifacts) if path.is_absolute() else path
+            out.append((path, f"artifacts/{rel}"))
+        return sorted(out, key=lambda x: x[1])
+    finally:
+        store.close()
+
+
 def _key(entry: dict) -> tuple:
     key = entry.get("key") or {}
     return tuple(key.get(f) for f in KEY_FIELDS)
@@ -140,9 +169,10 @@ def _sort_key(entry: dict) -> tuple:
 def record_run(repo: Path, artifacts: Path, run_id: str, *, write: bool = True) -> dict:
     """Record every qualifying atomic probe of ``run_id``. See the module docstring."""
     directory = Path(artifacts) / run_id / "execution"
-    if not directory.is_dir():
+    sources = _result_files(Path(artifacts), run_id)
+    if sources is None:
         raise RecorderError(f"{directory} does not exist (expected `iceberg-compat execute` "
-                            "output)")
+                            "output, or a checkpointed `bench run` with run.db)")
     operations = json.loads((repo / "spec/phase1/operations.json").read_text())
     category = {o["operation_id"]: o["category"] for o in operations}
     from ..planner import v4_variants  # V4-R03 variants are recorded in their family file
@@ -154,13 +184,14 @@ def record_run(repo: Path, artifacts: Path, run_id: str, *, write: bool = True) 
 
     skipped: list[dict] = []
     candidates: list[tuple[str, dict]] = []
-    for path in sorted(directory.glob("*.json")):
+    for path, run_path in sources:
         raw = path.read_bytes()
         try:
             payload = json.loads(raw)
         except ValueError as exc:
             raise RecorderError(f"{path.name}: unreadable JSON ({exc})") from exc
-        outcome = candidate_entry(payload, path.name, run_id, hashlib.sha256(raw).hexdigest())
+        outcome = candidate_entry(payload, path.name, run_id, hashlib.sha256(raw).hexdigest(),
+                                  run_path=run_path)
         if isinstance(outcome, str):
             skipped.append(_skip(path.name, outcome))
         else:

@@ -45,6 +45,28 @@
       "coordinate": "org.postgresql:postgresql:42.7.7",
       "role": "JDBC driver baked into our catalog server images",
       "rationale": "The upstream fixture bundles only sqlite-jdbc (root build.gradle: testFixturesImplementation libs.sqlite.jdbc) and its entrypoint hardcodes CLASSPATH=\"iceberg-rest-adapter.jar\" with no extension point. Postgres support therefore requires the driver on the classpath of an image we build ourselves."
+    },
+    "hadoop_aws": {
+      "coordinate": "org.apache.hadoop:hadoop-aws:3.3.4",
+      "url": "https://repo1.maven.org/maven2/org/apache/hadoop/hadoop-aws/3.3.4/hadoop-aws-3.3.4.jar",
+      "file": "hadoop-aws-3.3.4.jar",
+      "sha1": "a65839fbf1869f81a1632e09f415e586922e4f80",
+      "sha256": "53f9ae03c681a30a50aa17524bd9790ab596b28481858e54efd989a826ed3a4a",
+      "bytes": 962685,
+      "client_classpath": true,
+      "role": "Hadoop S3A filesystem on the Spark client's driver classpath",
+      "rationale": "Phase 4.5 C01 (decision D23): an S3-capable Hadoop filesystem for the Spark client. Version-matched to the pinned Spark image's Hadoop (hadoop-client-api-3.3.4.jar in /opt/spark/jars); hadoop-aws 3.3.4 declares aws-java-sdk-bundle ${aws-java-sdk.version} = 1.12.262 (hadoop-project-3.3.4.pom line 187). sha1 verified against Maven Central's published .sha1; sha256 computed from the verified file. Lifts RL-0116 (add_files import manifests through HadoopFileIO) and RL-0113 (1.10.x streaming offset store)."
+    },
+    "aws_java_sdk_bundle": {
+      "coordinate": "com.amazonaws:aws-java-sdk-bundle:1.12.262",
+      "url": "https://repo1.maven.org/maven2/com/amazonaws/aws-java-sdk-bundle/1.12.262/aws-java-sdk-bundle-1.12.262.jar",
+      "file": "aws-java-sdk-bundle-1.12.262.jar",
+      "sha1": "02deec3a0ad83d13d032b1812421b23d7a961eea",
+      "sha256": "873fe7cf495126619997bec21c44de5d992544aea7e632fdc77adb1a0915bae5",
+      "bytes": 280645251,
+      "client_classpath": true,
+      "role": "AWS SDK v1 required by hadoop-aws 3.3.4 (compile scope)",
+      "rationale": "Phase 4.5 C01 (decision D23): an S3-capable Hadoop filesystem for the Spark client. Version-matched to the pinned Spark image's Hadoop (hadoop-client-api-3.3.4.jar in /opt/spark/jars); hadoop-aws 3.3.4 declares aws-java-sdk-bundle ${aws-java-sdk.version} = 1.12.262 (hadoop-project-3.3.4.pom line 187). sha1 verified against Maven Central's published .sha1; sha256 computed from the verified file. Lifts RL-0116 (add_files import manifests through HadoopFileIO) and RL-0113 (1.10.x streaming offset store)."
     }
   }
 }

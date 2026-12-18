@@ -1039,6 +1039,10 @@ def _jar_digests(jars_dir, release: str) -> dict:
         _JAR_DIGESTS[key] = {
             jar.name: hashlib.sha256(jar.read_bytes()).hexdigest()
             for jar in sorted(folder.glob("*.jar"))} if folder.is_dir() else {}
+        # C01: the pinned support jars are on every client's classpath too (their
+        # sha256 is pinned and verified by jars.verify; recorded, not re-hashed).
+        for j in jars_service.client_support_jars():
+            _JAR_DIGESTS[key][f"{jars_service.SUPPORT_DIR}/{j['file']}"] = j["sha256"]
     return _JAR_DIGESTS[key]
 
 
