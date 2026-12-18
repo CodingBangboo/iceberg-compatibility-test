@@ -161,7 +161,8 @@ class Session:
         if self.process is not None and self.process.poll() is None:
             self.process.kill()
         # The in-container JVM may outlive the docker exec client.
-        _exec(self.container, f"pkill -f '{SCRIPT} {self.work}' || true")
+        # RL-0107 (auditor B-09): anchored, so pool-1 does not also kill pool-10..19.
+        _exec(self.container, f"pkill -f '{SCRIPT} {self.work}( |$)' || true")
 
 
 @dataclass

@@ -503,6 +503,9 @@ def execute_plan(
                         "graded; dependent suffix not run"),
                 request_evidence=_observe_request_boundary(ctx, log_before),
                 grading={"timeout_s": exc.timeout,
+                         # RL-0107: confirmed gone, or the stack is suspect.
+                         "in_container_process_killed": getattr(
+                             exc, "in_container_process_killed", None),
                          "state_at_timeout": reconciliation.reconcile(before, after)},
             ))
             suffix_blocked = True

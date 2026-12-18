@@ -2419,6 +2419,27 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0106)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0107",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors C-11, B-09, D-08, B-07"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_history.py",
+        "src/iceberg_compat/runner/sessions.py",
+        "src/iceberg_compat/planner/stateful_suite.py",
+        "src/iceberg_compat/adapters/spark.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "History oracle checks are assertions; a session kill affects one session; generation is deterministic; a timed-out client is no longer running.",
+      "current_evidence_or_decision": "STATIC, confirmed by the auditors: (C-11) when model tokens and the snapshot log were misaligned, all generic history checks were replaced by one check that always passed; (B-09) Session.kill's pkill pattern was a prefix (pool-1 also killed pool-10..19); (D-08) a wall-clock hard timeout could silently truncate the Stateful search (575 s of 900 s used under load in this audit); (B-07) on a client timeout only the docker exec client was killed, the in-container spark-sql could still commit while the next case rebuilt the table.",
+      "resolution": "Fixed: misaligned history steps assert the relation-only checks (no snapshot lost, number of new snapshots, uuid unchanged) and record the skipped alignment as evidence, not a passing check; the pkill pattern is anchored; Stateful generation that hits the hard timeout fails instead of emitting a truncated suite; every non-pool spark-sql process carries a unique spark.app.name and is pkill'ed (and confirmed gone with pgrep) on timeout, recorded as in_container_process_killed.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0107)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

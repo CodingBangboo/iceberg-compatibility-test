@@ -680,3 +680,55 @@ def test_a_failing_step_keeps_its_client_output_and_commit_state(monkeypatch):
                    [g.bind("WRITE.insert_values", {"batch": 1, "start_id": 3})])
     step = failed.steps[0].as_dict()
     assert step["client_output"]["stderr"].strip().endswith("boom")
+
+
+# ----------------------------------------------------------------------------------
+# RL-0107: history skip counted as a pass; pkill prefix; truncated generation;
+# a timed-out client kept running in the container
+# ----------------------------------------------------------------------------------
+
+def test_misaligned_history_step_still_asserts_relation_checks():
+    from iceberg_compat.adapters import registry as adapter_registry
+
+    adapter = {a.operation_id: a for a in adapter_registry.discover()}["REF.tag_create"]
+    state = initial_state(2, seeded=True)
+    meta_b = {"table-uuid": "u", "snapshots": [{"snapshot-id": 1}, {"snapshot-id": 2}],
+              "refs": {}, "snapshot-log": []}
+    meta_lost = dict(meta_b, snapshots=[{"snapshot-id": 2}])
+    out = adapter.evaluate(state, state, {"name": "t1"}, meta_b, meta_lost,
+                           {"alignment_problems": ["model 2 vs log 3"]}, "")
+    assert out["passed"] is False  # a lost snapshot is still caught
+    assert out["token_alignment_not_checked"] == ["model 2 vs log 3"]
+    assert not any("alignment not checked" in c["check"] for c in out["checks"])
+
+
+def test_session_kill_pattern_is_anchored(monkeypatch):
+    from iceberg_compat.runner import sessions
+
+    seen = []
+    monkeypatch.setattr(sessions, "_exec", lambda c, cmd: seen.append(cmd))
+    s = sessions.Session.__new__(sessions.Session)
+    s.process, s.container, s.work = None, "c", "/tmp/pool-1"
+    s.kill()
+    assert "pool-1( |$)" in seen[0]
+
+
+def test_a_timed_out_client_is_killed_inside_the_container(monkeypatch):
+    import subprocess as sp
+
+    from iceberg_compat.adapters import spark
+
+    calls = []
+
+    def run(cmd, **kw):
+        calls.append(cmd)
+        if "spark-sql" in " ".join(cmd):
+            raise sp.TimeoutExpired(cmd, 1)
+        return sp.CompletedProcess(cmd, 1, "", "")  # pgrep: nothing left
+    monkeypatch.setattr(spark.subprocess, "run", run)
+    monkeypatch.setattr(spark, "_POOL", None)
+    with pytest.raises(sp.TimeoutExpired) as info:
+        spark.run_sql("c", "SELECT 1", "cp", timeout=1)
+    marker = next(a.split("=", 1)[1] for a in calls[0] if a.startswith("spark.app.name="))
+    assert any(c[:4] == ["docker", "exec", "c", "pkill"] and marker in c for c in calls)
+    assert info.value.in_container_process_killed is True
