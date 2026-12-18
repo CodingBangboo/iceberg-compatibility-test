@@ -110,7 +110,7 @@
    "no_claim": 3,
    "no_standing": 132
   },
-  "operations_with_measured_v4_evidence": 20,
+  "operations_with_measured_v4_evidence": 109,
   "operations_with_fixture_production_hazard_on_main": 29,
   "operations_with_registered_v4_rejection": 36
  },
@@ -190,7 +190,33 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/cat.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.b74a7aac25ac4c81/atomic_AT.0d69f713ed43a8f41808.json"
+    },
+    {
+     "source": "spec/capability/cat.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.f4f563c1853f4335/atomic_AT.cacf917087c134c5188c.json"
+    },
+    {
+     "source": "spec/capability/cat.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.8e154fd85d6e47cf/atomic_AT.e5b2a5d6ee4319512e66.json"
+    }
+   ]
   },
   {
    "operation_id": "CAT.commit_conflict",
@@ -1385,7 +1411,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/cdc.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.20712bca8b2f4185/atomic_AT.8d13bcde3f44286e9489.json"
+    }
+   ]
   },
   {
    "operation_id": "DELETE.all",
@@ -1744,7 +1780,41 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.915b9058443d4488/atomic_AT.446cd375f9131252051a.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.5163035002784c8f/atomic_AT.717778b04cd6910eed8c.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.9dab818def494c25/atomic_AT.82ddcee9ecd9c1ecca2d.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.ef0865d9a8394215/atomic_AT.fbb63d768f17c57c1476.json"
+    }
+   ]
   },
   {
    "operation_id": "DELETE.equality_null",
@@ -1914,7 +1984,33 @@
       "classification": "unresolved"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.b370c4d039374ae6/atomic_AT.bcc119bfb146598fd1f5.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.8e6a68775ce94cce/atomic_AT.4abb6c1052291977ecfd.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.49ec899b33024c61/atomic_AT.cfafd7ebd08ae405d571.json"
+    }
+   ]
   },
   {
    "operation_id": "DELETE.equality_read",
@@ -2086,6 +2182,22 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.13b5da2d749a4122/atomic_AT.13b109c2649e8026227e.json"
+    },
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.080d8ec62b3e4541/atomic_AT.b04fa6788261ce44190e.json"
+    },
     {
      "source": "spec/capability/delete.json",
      "capability": "SUPPORTED",
@@ -2423,6 +2535,14 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/delete.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.29cd22f968ef42b3/atomic_AT.9d086335a7102a0dae0a.json"
+    },
     {
      "source": "v4/V4-R05-experimental-ledger.json (Phase 3 slice)",
      "case_id": "V4.DELETE_METADATA_ONLY.c1.12.0__s1.12.0",
@@ -3686,7 +3806,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.5ff6fd0aeefc47e1/atomic_AT.b4c6ad4d4b6ab8ae29f4.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.upgrade_1_2",
@@ -4148,7 +4278,49 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.631f3e256b024191/atomic_AT.4c2e4e40cf458bdaa4e7.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4139859c6b91484b/atomic_AT.67d66352dfa59db601c4.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.aa5c36e5c6784601/atomic_AT.016eee6e620e0e7e3c8f.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.d39585cf84cb4cb3/atomic_AT.eb7f264687dd83c91324.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.25bcb1a4e6b84b8e/atomic_AT.1629889bdf349daa1d1a.json"
+    }
+   ]
   },
   {
    "operation_id": "FORMAT.v3_encryption",
@@ -4515,6 +4687,22 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6e1e409bae5a4d2c/atomic_AT.065f0e576c7f9a1735bf.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.a95bb0b8b5b74de2/atomic_AT.38918fdb4fb59214e137.json"
+    },
     {
      "source": "spec/capability/format.json",
      "capability": "SUPPORTED",
@@ -5031,6 +5219,22 @@
     {
      "source": "spec/capability/format.json",
      "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.c87e8b7f818f4e5d/atomic_AT.071bfc7958734dd6ca17.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.212624fe738546f0/atomic_AT.baa1fbc4904cc59aed8c.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
      "client": "1.12.0",
      "server": "1.12.0",
      "basis": "measured",
@@ -5225,6 +5429,14 @@
     {
      "source": "spec/capability/format.json",
      "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.a97e8fd5efd74e17/atomic_AT.1c2e35df79c3ce1138c2.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
      "client": "1.12.0",
      "server": "1.12.0",
      "basis": "measured",
@@ -5358,6 +5570,14 @@
      "server": "1.12.0",
      "basis": "measured",
      "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.9350615cbe191363fc2f.json"
+    },
+    {
+     "source": "spec/capability/format.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.fffc5fcce7594da1/atomic_AT.9dd5b465e11ac7280f42.json"
     },
     {
      "source": "spec/capability/format.json",
@@ -5710,7 +5930,33 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.41f09e4a9dce4c2d/atomic_AT.4365070794b65dd15728.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3dcd9a8b7f9f4529/atomic_AT.44ad8118cc4f3fd065db.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.46c078c575394633/atomic_AT.885bd2a529af649d068a.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.expire_current",
@@ -5852,7 +6098,49 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.d86ccddc71954e42/atomic_AT.7d7ec91cf34f27bb0dda.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.33a9f9497100437e/atomic_AT.bd5be6531bd8ae40bfc3.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.176386ecc2384b3a/atomic_AT.df4e814cd6546d66abe7.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.141def426c2145f5/atomic_AT.267edcf279fc5b479468.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.0d84a3fb5bb84748/atomic_AT.a4f0e2af2c075297d40c.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.expire_protected",
@@ -5974,7 +6262,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.1e09d223a2034cb9/atomic_AT.40c1a057cef712f5090a.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.expire_retain",
@@ -6163,7 +6461,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.fa760435755d4944/atomic_AT.3a0edfb1ecebe098f01f.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.metadata_cleanup",
@@ -6240,7 +6548,41 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.772bfa94b9aa4e87/atomic_AT.0048dc6af75ecc3f422b.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.5914d387abfe41b4/atomic_AT.8d36dc9c7b42664f3fa8.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6ed22838b1d14a62/atomic_AT.0f2255f7311462e6f6b6.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.071b1fd63e804dd7/atomic_AT.2c5f449a6827bf93845f.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.orphan_delete",
@@ -6317,7 +6659,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.74c850b2f1e54ef8/atomic_AT.776d4cc58730ae1d6b48.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.orphan_dry",
@@ -6394,7 +6746,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.582e5f6a03e04ce4/atomic_AT.18fde1a7c363222bc641.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.orphan_mismatch",
@@ -7122,7 +7484,41 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.d896dc2207b4478c/atomic_AT.64f2e8ee305d33217df6.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.bf161cd455f3413e/atomic_AT.ec6037be01e9b7e0a7cc.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.725160900d5b4056/atomic_AT.4657a7c7070fbded4279.json"
+    },
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.0d0ecb4e982d470b/atomic_AT.2bfc81dd06152801a24b.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.rewrite_hilbert",
@@ -8045,7 +8441,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6dc0dc758cd64816/atomic_AT.6ff4ffd1a1679081d9c0.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.rewrite_zorder",
@@ -8309,7 +8715,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.0c2571492681429e/atomic_AT.1176db4fe7c9248bbd51.json"
+    }
+   ]
   },
   {
    "operation_id": "MAINT.stats_table",
@@ -8386,7 +8802,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/maint.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.f4e1ababdea94303/atomic_AT.f657c44103ce27d058e8.json"
+    }
+   ]
   },
   {
    "operation_id": "MERGE.branch",
@@ -10199,7 +10625,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.1a0a827941dc4f48/atomic_AT.7fda9757b4a6a52f30b0.json"
+    }
+   ]
   },
   {
    "operation_id": "MERGE.partition_evolved",
@@ -10343,6 +10779,22 @@
     ]
    },
    "measured_at_v4": [
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4aa7cf632409469d/atomic_AT.e57dddfbab846c8dd510.json"
+    },
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e936faf64cc84db7/atomic_AT.12aafe234e80d394f73c.json"
+    },
     {
      "source": "spec/capability/merge.json",
      "capability": "SUPPORTED",
@@ -10784,7 +11236,41 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.17f57d9e2e514457/atomic_AT.04eaaa308c818d2bd272.json"
+    },
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.50f0faeb4dba46db/atomic_AT.6d7361bae26ddb1520be.json"
+    },
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.f6b3859029484c96/atomic_AT.16bf901e37be2c21b5f8.json"
+    },
+    {
+     "source": "spec/capability/merge.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e2046490c6cd4d9e/atomic_AT.bffe3c0421b063181692.json"
+    }
+   ]
   },
   {
    "operation_id": "META.all_data_files",
@@ -10861,7 +11347,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e21ff2e0eab84de7/atomic_AT.3311c1674478e27b0042.json"
+    }
+   ]
   },
   {
    "operation_id": "META.all_delete_files",
@@ -11080,7 +11576,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6672825d9fb34c1d/atomic_AT.54096d523063cd33ef4a.json"
+    }
+   ]
   },
   {
    "operation_id": "META.all_manifests",
@@ -11376,7 +11882,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.364b47065c874cbc/atomic_AT.9179ff55469d301c8068.json"
+    }
+   ]
   },
   {
    "operation_id": "META.files_v1",
@@ -11492,7 +12008,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.06070e0b2527493a/atomic_AT.cd83eaef52486b47f1d0.json"
+    }
+   ]
   },
   {
    "operation_id": "META.manifests",
@@ -11569,7 +12095,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.a6d9163e3a0f42c5/atomic_AT.5ef01598b10f53b60cbd.json"
+    }
+   ]
   },
   {
    "operation_id": "META.metadata_df",
@@ -11723,7 +12259,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/meta.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e4c47646613d4cf8/atomic_AT.af5f447f9c2057413ef7.json"
+    }
+   ]
   },
   {
    "operation_id": "META.metadata_time_travel",
@@ -12370,7 +12916,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/mig.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.a8d7775dee484bf4/atomic_AT.a7648c1ccdea14cad056.json"
+    }
+   ]
   },
   {
    "operation_id": "MIG.add_files_path",
@@ -12679,7 +13235,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/mig.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.a1d1b0e7acb44a0a/atomic_AT.97efdd1ed942438cb8c1.json"
+    }
+   ]
   },
   {
    "operation_id": "MIG.rewrite_path_full",
@@ -12833,7 +13399,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/mig.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-rerun1/attempts/ATT.bbb18326dc1f4c3b/atomic_AT.eec4f5f32bb72d3af520.json"
+    }
+   ]
   },
   {
    "operation_id": "MIG.snapshot",
@@ -13136,6 +13712,38 @@
     {
      "source": "spec/capability/part.json",
      "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.c1f0ce323807495d/atomic_AT.0759b9da29063942a8f6.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.48b919d1bbea467f/atomic_AT.767f97d56f176ca85d55.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.2b35aaec2b354f40/atomic_AT.5d58334bf3c8d5c78d38.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.0c83798e55074f1b/atomic_AT.b87ca70110c871e21ed1.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
      "client": "1.12.0",
      "server": "1.12.0",
      "basis": "measured",
@@ -13301,7 +13909,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.95505c7d4d944135/atomic_AT.1f5ada12de1b8a0c1065.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.create_bucket",
@@ -13435,7 +14053,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.1bebcee0251846b6/atomic_AT.b01644684adb7f897d1c.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.489e0d314dbe430a/atomic_AT.01ae7bcacfe7eeec6c33.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.create_hour",
@@ -13569,7 +14205,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.aefdeb1271174b60/atomic_AT.3d32f69bc0060b3ce8b8.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.create_month",
@@ -13703,7 +14349,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.5bfc208302504c87/atomic_AT.ae3038d0ed2ae0b1e8b6.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.create_year",
@@ -13837,7 +14493,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.11429271e8d54fc3/atomic_AT.6c0d47a83b14003aae7f.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.25f48bf286bc4ec2/atomic_AT.a461811c0cb0d3996091.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.invalid_transform",
@@ -14111,7 +14785,57 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.db5d8c92c2cd428a/atomic_AT.4ce7a85f5c5550c7c369.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.5d7453c4edd942dd/atomic_AT.23a283aa3d1991ff5d78.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.c91b6f3fb5434d9d/atomic_AT.0dd88fac6db8c153c58f.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.1087f65064c24779/atomic_AT.3cf22e34a407b35554bd.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.47dd3780233343a4/atomic_AT.ceaf46a46200e76256ff.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "main-3c9c63e64aea",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.755306adcd684d99/atomic_AT.6ea5e5494435e57e8782.json"
+    }
+   ]
   },
   {
    "operation_id": "PART.rename_source",
@@ -14254,6 +14978,14 @@
      "server": "1.12.0",
      "basis": "measured",
      "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.1a04cdb08b5cf72b7d41.json"
+    },
+    {
+     "source": "spec/capability/part.json",
+     "capability": "SUPPORTED",
+     "client": "main-3c9c63e64aea",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.5cf3cdaae84e4681/atomic_AT.459a2a02ce0cf994af5d.json"
     }
    ]
   },
@@ -14377,7 +15109,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.33b78988720a4950/atomic_AT.bc4140efc72487a2a1ef.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.branch_sql",
@@ -14805,7 +15547,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3508f476b5d248f6/atomic_AT.9c9cb705614aa993bc2f.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.format_avro",
@@ -15252,7 +16004,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.3deb491e73d14f0f/atomic_AT.72b7d62b56f0064c7481.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.incremental_bounded",
@@ -15645,7 +16407,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.d47d56ea9ac34882/atomic_AT.c9fed80cd9bd9675e27f.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.metadata_cache",
@@ -15767,7 +16539,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.17caf0eac9b44339/atomic_AT.73dc6da8a0236a0d545c.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.metadata_projection",
@@ -15889,7 +16671,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.b49296298fea46db/atomic_AT.99c6c5298d5efd082b4f.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.multi_spec_filter",
@@ -16088,7 +16880,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.8a157bc1a9c547d9/atomic_AT.b2c34f03bbdeb3e7b012.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.null_filter",
@@ -16430,7 +17232,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.7f6ae248ddf14fd1/atomic_AT.fe261a6f8207faed66b2.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.scan",
@@ -16516,6 +17328,22 @@
      "server": "1.12.0",
      "basis": "measured",
      "run": "artifacts/run-s8-atomic-s1120-b/execution/atomic_AT.35ee24fff89805f5a9a7.json"
+    },
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.975364793a844fec/atomic_AT.0a37bcd1f842c5469f91.json"
+    },
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.127f84e734864a0c/atomic_AT.02167cb116b96094e03d.json"
     },
     {
      "source": "spec/capability/read.json",
@@ -16772,7 +17600,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3118f4c66aa941db/atomic_AT.b2f93809b76b8dd57507.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.snapshot_time_sql",
@@ -16849,7 +17687,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3b1be6bbf3b0429c/atomic_AT.19a6fa3525bb04364b23.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.system_functions",
@@ -16926,7 +17774,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.1ff6f6d990ee49a4/atomic_AT.87eb9b188189d183ed1e.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.tag_df",
@@ -17048,7 +17906,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/read.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.cc2eb2c4f5734d23/atomic_AT.d866276524203183eed7.json"
+    }
+   ]
   },
   {
    "operation_id": "READ.tag_sql",
@@ -17456,7 +18324,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.351a27497b7646ff/atomic_AT.3b790d3cc992ab16c286.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.branch_drop",
@@ -17533,7 +18411,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.a52f6ae52bbe4ecf/atomic_AT.7577a1faa52ef8195805.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.branch_duplicate",
@@ -17817,7 +18705,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.efd90b2fe8fd442b/atomic_AT.a7a819176096ff8b83af.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.branch_replace_create",
@@ -17884,7 +18782,33 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.2f6127e67a0845aa/atomic_AT.e8e791253111401186e7.json"
+    },
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6225065a322e4aac/atomic_AT.1a927c06c79878626415.json"
+    },
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.acdb5a6b687c4aaf/atomic_AT.3e2f890943a0fb844b7b.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.branch_retention",
@@ -18160,7 +19084,33 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.1c7130827b22482c/atomic_AT.14b255fa0fbf59ce0b23.json"
+    },
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.422d8cb461334060/atomic_AT.a211a9ad6b2ce917bf33.json"
+    },
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.cec45b3f5aae46c8/atomic_AT.8696ba44234f3fb65beb.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.tag_drop",
@@ -18404,7 +19354,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/ref.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.24081b7f4050484c/atomic_AT.c6d1bcff52a7167f707d.json"
+    }
+   ]
   },
   {
    "operation_id": "REF.tag_replace",
@@ -18934,7 +19894,41 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.8edee2320c8644d8/atomic_AT.46cc789fedeeab4858a2.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.5b73abb3d37e4298/atomic_AT.3adc33aaa17b9a19c165.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4687369e87464b81/atomic_AT.66c1d4502d9905ed90f2.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.f561fec46296460d/atomic_AT.af964c8d67b2ef0c1103.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.add_duplicate",
@@ -19159,7 +20153,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.21b207e3a22f42a9/atomic_AT.08900dd8f1877d77462f.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.add_multiple",
@@ -19536,7 +20540,33 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.68742c264e094b32/atomic_AT.54196e291df1b8bb846f.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.af142cade2f54588/atomic_AT.23f4c70809baad762a8d.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3c166924f3c5487c/atomic_AT.85f84b96b11efaae4cc0.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.drop_nested",
@@ -19613,7 +20643,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.7cf25126ec8b4404/atomic_AT.eb0a0130a5c6364b50ba.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.drop_readd",
@@ -19680,7 +20720,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e18ceda37d2d420a/atomic_AT.f5e57b22afa99e9f4016.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.drop_top",
@@ -19824,7 +20874,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.ea7fc27e12e84e46/atomic_AT.93e477750e56537fbe14.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.identifier_drop",
@@ -20433,7 +21493,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.fe256aa65b734d82/atomic_AT.785b8c6ac1b2890ca5e3.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.promote_int",
@@ -21121,7 +22191,25 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.10bf0d7dc87e4078/atomic_AT.1d1eb0f9251ccbcd2c19.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4c41afdaf99a465b/atomic_AT.39f87a9d8b98f71c3f85.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.schema_merge_disabled",
@@ -21324,7 +22412,33 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.0d44fea51d844128/atomic_AT.8d84fe2d3d7220390584.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.b079e26b59944bb6/atomic_AT.b6b73ded03490ad10f6d.json"
+    },
+    {
+     "source": "spec/capability/schema.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.b88d748390f24bbd/atomic_AT.88f505049dc75740833c.json"
+    }
+   ]
   },
   {
    "operation_id": "SCHEMA.tighten_required",
@@ -21590,7 +22704,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/snap.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.9085fa162ea24a05/atomic_AT.ee2a1c78561c2b243e08.json"
+    }
+   ]
   },
   {
    "operation_id": "SNAP.cherry_duplicate",
@@ -22008,7 +23132,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/snap.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.513e0ff304164367/atomic_AT.02edf4644f0ef30d0d32.json"
+    },
+    {
+     "source": "spec/capability/snap.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.0414d8f3ac874c48/atomic_AT.02eb05d63e17dc661971.json"
+    }
+   ]
   },
   {
    "operation_id": "SNAP.rollback_nonancestor",
@@ -22493,7 +23635,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/sort.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.33da938388ff45c4/atomic_AT.df0b815c8bd708d209d8.json"
+    }
+   ]
   },
   {
    "operation_id": "SORT.global",
@@ -22570,7 +23722,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/sort.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4fbb78d6c8e94d6c/atomic_AT.5b2189b9811f7fb15112.json"
+    }
+   ]
   },
   {
    "operation_id": "SORT.local",
@@ -22724,7 +23886,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/sort.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4affb58cb4224f2b/atomic_AT.6e7766b6a7642ed95676.json"
+    }
+   ]
   },
   {
    "operation_id": "SORT.partition_distribution",
@@ -22801,7 +23973,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/sort.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.d866cdecfa8d4286/atomic_AT.741b45af02f4705bb650.json"
+    }
+   ]
   },
   {
    "operation_id": "SORT.replace",
@@ -22878,7 +24060,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/sort.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.7500aeb4f0644bc0/atomic_AT.4f593ab05762584a5757.json"
+    }
+   ]
   },
   {
    "operation_id": "STREAM.maintenance",
@@ -22955,7 +24147,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/stream.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.4e4ebbdae68c49ec/atomic_AT.f42e3a3f08b1283cd691.json"
+    },
+    {
+     "source": "spec/capability/stream.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.e517da36729448e9/atomic_AT.65e7db0074f3b66c0a3a.json"
+    }
+   ]
   },
   {
    "operation_id": "STREAM.read_delete_reject",
@@ -23579,7 +24789,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/stream.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.ff10484304734500/atomic_AT.c235f76ca70c3c51bf40.json"
+    }
+   ]
   },
   {
    "operation_id": "STREAM.write_append",
@@ -23701,7 +24921,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/stream.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.811c671d67054cfa/atomic_AT.f7f9929375c77ca939e7.json"
+    }
+   ]
   },
   {
    "operation_id": "STREAM.write_complete",
@@ -23855,7 +25085,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/stream.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.7808be0595ee4022/atomic_AT.bb18caa43cc967571c36.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_duplicate",
@@ -24116,7 +25356,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.1dc70c9e31b8486f/atomic_AT.eb13034ee6b82d1a9890.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_location",
@@ -24193,7 +25443,25 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "main-3c9c63e64aea",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.62a82c0ec1854007/atomic_AT.bf5f621c4a74017127b5.json"
+    },
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.60a0e1edbb7648ee/atomic_AT.faacafed01956a6903d4.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_or_replace_existing",
@@ -24335,7 +25603,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.8ca26b8d34ea4e46/atomic_AT.1bcbe34a5c86bedbe22b.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_or_replace_missing",
@@ -24412,7 +25690,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.0ac9fa9f4da840b4/atomic_AT.896dcc752a67e4f04a71.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_partitioned",
@@ -24489,7 +25777,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.3f9c9d15c21742a0/atomic_AT.2662b6962e3f0e6c7c4e.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.create_properties",
@@ -24566,7 +25864,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.c8ff564b387a4a79/atomic_AT.ca10e0d4e03bde7f8eef.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.ctas",
@@ -24791,7 +26099,33 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e50177df03ab4ed8/atomic_AT.3b7f186e83a6e2eca91f.json"
+    },
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.228b61958a5148c5/atomic_AT.3e80c6b16e1519559fff.json"
+    },
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.ac2564bc3af64f58/atomic_AT.807a596a2c73d21beb82.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.drop_missing_guard",
@@ -25243,7 +26577,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.35310bedcb5a4973/atomic_AT.446d6e36d1c7401e2a96.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.register_conflict",
@@ -25531,7 +26875,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/table.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.391e744776ef4011/atomic_AT.c95ad0003002b3be3d21.json"
+    }
+   ]
   },
   {
    "operation_id": "TABLE.rtas",
@@ -26085,7 +27439,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/type.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.c2719b2f2e0d4831/atomic_AT.85fdc0bb16e4ac75a821.json"
+    }
+   ]
   },
   {
    "operation_id": "TYPE.case_collision",
@@ -26288,7 +27652,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/type.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.6025b6bd9cfc4e00/atomic_AT.dede61f7484d072389a6.json"
+    }
+   ]
   },
   {
    "operation_id": "TYPE.float_special",
@@ -27083,6 +28457,14 @@
      "source": "spec/capability/update.json",
      "capability": "SUPPORTED",
      "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.fa50da0c84f14434/atomic_AT.55da66bc1758e610e430.json"
+    },
+    {
+     "source": "spec/capability/update.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
      "server": "1.12.0",
      "basis": "measured",
      "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.673b827dc486bb35054e.json"
@@ -27244,7 +28626,33 @@
     "main/main": [
      "ER-UPDATE-V4-002"
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/update.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.ee17d81788bb4e63/atomic_AT.34dcb018d4b213db0585.json"
+    },
+    {
+     "source": "spec/capability/update.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.0d7d81ce2598426c/atomic_AT.8469de5f9ebe91c80a91.json"
+    },
+    {
+     "source": "spec/capability/update.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.c8faac4e5f224317/atomic_AT.d24d01acaf4423723b88.json"
+    }
+   ]
   },
   {
    "operation_id": "UPDATE.nested",
@@ -27958,7 +29366,33 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/view.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.1",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.fbba25cbf29f4d9b/atomic_AT.2e285ebd73ce31f7cc65.json"
+    },
+    {
+     "source": "spec/capability/view.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.969091c42bc64bf4/atomic_AT.0848792dac83d78ff97d.json"
+    },
+    {
+     "source": "spec/capability/view.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.10.2",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1b/attempts/ATT.913984f3d92f4e9d/atomic_AT.d00a134c4e0ae066e25c.json"
+    }
+   ]
   },
   {
    "operation_id": "VIEW.rename",
@@ -28412,7 +29846,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.e61b6c958add482c/atomic_AT.0906a6b6305e3e3a44d5.json"
+    }
+   ]
   },
   {
    "operation_id": "WRITE.append_invalid_required",
@@ -28737,7 +30181,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.2",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.11abe3b06fcb4c55/atomic_AT.d4f0184465618e241075.json"
+    }
+   ]
   },
   {
    "operation_id": "WRITE.branch_df",
@@ -28938,7 +30392,17 @@
       "classification": "implemented_in_stable"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.10.1",
+     "server": "1.11.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.13dda85e856b49f4/atomic_AT.7b557dc6c57bd1c51002.json"
+    }
+   ]
   },
   {
    "operation_id": "WRITE.conditional_outside",
@@ -30003,7 +31467,17 @@
       "classification": "implemented_on_main_only"
      }
     ]
-   }
+   },
+   "measured_at_v4": [
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.12.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.bab13c5bbb004a26/atomic_AT.9f907f245deb9e25c3dc.json"
+    }
+   ]
   },
   {
    "operation_id": "WRITE.dynamic_empty",
@@ -31042,6 +32516,14 @@
      "server": "1.12.0",
      "basis": "measured",
      "run": "artifacts/run-s8-atomic-s1120/execution/atomic_AT.1cb471d55f120f4eaf93.json"
+    },
+    {
+     "source": "spec/capability/write.json",
+     "capability": "SUPPORTED",
+     "client": "1.11.0",
+     "server": "1.12.0",
+     "basis": "measured",
+     "run": "artifacts/p45-b1000-stage1/attempts/ATT.69340744d0484cc3/atomic_AT.4dde95b00e6e06e008c8.json"
     },
     {
      "source": "spec/capability/write.json",
