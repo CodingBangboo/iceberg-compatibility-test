@@ -435,7 +435,11 @@ class AddPartitionField(EvolutionAdapter):
         name = args.get("name") or _default_add_name(args["source"], transform)
         fmt = state.table.format_version
         new = new_partition_field(state.table, name, transform, sid, fmt)
-        table = set_spec(state.table, current_spec(state.table) + (new,), fmt)
+        # RL-0099: a void (V1-dropped) field whose name the new field takes is renamed
+        # to name_<fieldId> (BaseUpdatePartitionSpec.addField, lines 223-233).
+        kept = tuple((f"{n}_{f}" if t == "void" and n == name else n, t, s, f)
+                     for n, t, s, f in current_spec(state.table))
+        table = set_spec(state.table, kept + (new,), fmt)
         # Rows are unchanged: a partition transform is not a visible column.
         return Effect(state.with_table(table))
 
@@ -556,11 +560,13 @@ class ReplacePartitionField(EvolutionAdapter):
         fmt = state.table.format_version
         sid = field_id(state.table, args["source"])
         kept = _drop_field(state.table, args["name"], fmt)
-        if (fmt or 1) < 2:
-            # V1 renames the voided field it replaces to name_<fieldId> (lines 223-233)
-            # so the replacement can take a default name without a clash.
-            kept = tuple((f"{n}_{f}" if n == args["name"] else n, t, s, f) for n, t, s, f in kept)
         name = _default_add_name(args["source"], args["transform"])
+        # A void field is renamed to name_<fieldId> ONLY when the added field takes its
+        # name (BaseUpdatePartitionSpec.addField, lines 223-233, identical 1.10.2-1.12.0).
+        # Step 9 (RL-0099): the model renamed the voided field at V1 unconditionally;
+        # MEASURED on 1.10.1 and 1.12.0, REPLACE ... WITH truncate(1, p) keeps 'p'.
+        kept = tuple((f"{n}_{f}" if t == "void" and n == name else n, t, s, f)
+                     for n, t, s, f in kept)
         new = new_partition_field(state.table, name, args["transform"], sid, fmt)
         table = set_spec(state.table, kept + (new,), fmt)
         return Effect(state.with_table(table))

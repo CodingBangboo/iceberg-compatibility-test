@@ -337,3 +337,112 @@ def test_a_failed_leftover_cleanup_means_the_base_root_is_not_prepared(monkeypat
 def test_clear_namespace_sql_escapes_like_wildcards():
     sql = execute.clear_namespace_sql("w_g")
     assert "LIKE 'w\\_g.%'" in sql and "= 'w_g'" in sql
+
+
+# ----------------------------------------------------------------------------------
+# RL-0099: the V1 partition model renamed a voided field unconditionally
+# ----------------------------------------------------------------------------------
+
+def _partitioned_v1():
+    from iceberg_compat.adapters import registry
+    adapters = {a.operation_id: a for a in registry.discover()}
+    state = initial_state(1, seeded=True)
+    state = adapters["PART.add_identity"].expected_effect(
+        state, {"source": "p", "transform": "identity"}, "success").state
+    return adapters, state
+
+
+def _spec(state):
+    from iceberg_compat.adapters.families.part import current_spec
+    return [(n, t) for n, t, _s, _f in current_spec(state.table)]
+
+
+def test_v1_replace_with_a_new_default_name_keeps_the_voided_name():
+    # MEASURED (s9-r1b-atomic-1101, 1.10.1; control on 1.12.0): 'p' is kept.
+    adapters, state = _partitioned_v1()
+    after = adapters["PART.replace"].expected_effect(
+        state, {"name": "p", "source": "p", "transform": "truncate[1]"}, "success").state
+    assert _spec(after) == [("p", "void"), ("p_trunc_1", "truncate[1]")]
+
+
+def test_v1_re_adding_a_dropped_field_renames_the_void_one():
+    adapters, state = _partitioned_v1()
+    dropped = adapters["PART.drop"].expected_effect(state, {"name": "p"}, "success").state
+    assert _spec(dropped) == [("p", "void")]
+    readded = adapters["PART.add_identity"].expected_effect(
+        dropped, {"source": "p", "transform": "identity"}, "success").state
+    assert _spec(readded) == [("p_1000", "void"), ("p", "identity")]
+
+
+# ----------------------------------------------------------------------------------
+# RL-0096: empty-root histories were searched once and relabelled V1-V4
+# ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("fmt", [1, 3])
+def test_empty_root_search_only_creates_tables_at_the_history_format(fmt):
+    from dataclasses import replace as dc_replace
+
+    from iceberg_compat.adapters import registry as adapter_registry
+    from iceberg_compat.planner import coverage_search, roots
+    from iceberg_compat.planner.workloads import Policy
+
+    inventory = [o["operation_id"] for o in json.loads(
+        (REPO / "spec/phase1/operations.json").read_text())]
+    registry = Registry(inventory, list(adapter_registry.discover()))
+    root, _prefix = roots.build("empty", fmt, registry)
+    policy = dc_replace(Policy(), create_format=fmt)
+    kept, _stats, _goals = coverage_search.search(
+        root, registry, policy, root_fixture="empty", max_histories=40,
+        max_evaluations=4000)
+    assert kept
+    adapters = {a.operation_id: a for a in registry.ready_adapters()}
+    for history in kept:
+        state = root
+        for action in history.actions:
+            after = adapters[action.operation_id].expected_effect(
+                state, dict(action.args), "success").state
+            if after is not None and not state.table.exists and after.table.exists:
+                assert after.table.format_version == fmt, history.actions
+            state = after or state
+
+
+# ----------------------------------------------------------------------------------
+# RL-0098: CAT operations built their own tables at the release default format
+# ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("op", ["CAT.cached_reload", "CAT.endpoint_discovery",
+                                "CAT.purge_owner", "CAT.credentials"])
+def test_cat_operation_tables_take_the_cell_format(op, monkeypatch):
+    from iceberg_compat.adapters import registry as adapter_registry
+    from iceberg_compat.adapters.families import cat
+
+    adapter = {a.operation_id: a for a in adapter_registry.discover()}[op]
+    state = initial_state(3, seeded=True)
+    issued: list[str] = []
+
+    class _Run:
+        ok, returncode, stdout, stderr, rows = True, 0, "", "", []
+
+    monkeypatch.setattr(cat.sp, "run_sql", lambda ctx, jars, statements, **k:
+                        (issued.extend(statements), _Run())[1])
+    monkeypatch.setattr(cat.sp, "catalog_entry", lambda *a, **k: {"exists": True})
+    monkeypatch.setattr(cat, "rest_get", lambda *a, **k: {"status": 200, "body": {}})
+    try:
+        adapter.prepare_surface(StackContext(project="p"), state, {}, "cp")
+    except Exception:  # noqa: BLE001 - only the SQL it issued matters here
+        pass
+    creates = [s for s in issued if s.upper().startswith("CREATE TABLE")]
+    assert creates, issued
+    assert all("'format-version'='3'" in s for s in creates), creates
+
+
+def test_gate9_cases_in_a_cell_use_the_cell_format():
+    from iceberg_compat.runner import failures
+
+    harness = failures.Harness.__new__(failures.Harness)
+    issued = []
+    harness.sql = lambda statements, timeout=420: (issued.extend(statements),
+                                                    SqlResult(0, "", "", []))[1]
+    harness.table_format = 4
+    harness.fixture("t")
+    assert any("'format-version'='4'" in s for s in issued)

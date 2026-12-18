@@ -166,6 +166,16 @@ class _Evaluator:
                                 op, effect.reason or "effect model unknown")
                             continue
                         after = effect.state
+                        if (self.policy.create_format is not None
+                                and not state.table.exists and after.table.exists
+                                and after.table.format_version
+                                != self.policy.create_format):
+                            # RL-0096: this history is labelled create_format.
+                            stats.not_applicable[op] += 1
+                            stats.not_applicable_reason.setdefault(
+                                op, f"creates a V{after.table.format_version} table in "
+                                    f"a history labelled V{self.policy.create_format}")
+                            continue
                         leaf = adapter.successor_limitation(state, args)
                         classes = pat.classify_step(adapter, state, after, negative=False)
                 except Exception as exc:

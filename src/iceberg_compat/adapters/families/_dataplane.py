@@ -573,6 +573,10 @@ def model_evolved_schema(state: PlanningState, args: dict) -> PlanningState:
 
 
 BRANCH = "ba_b1"
+#: RL-0097: every write to BRANCH ends a generated history (see contracts).
+BRANCH_HEAD_LIMIT = contracts.reason(
+    "BRANCH_HEAD_UNTRACKED", f"the write moved branch {BRANCH} to a snapshot the model "
+    "does not track")
 TAG = "ba_tag"
 TAGGED_EXTRA = row(5, "b", 50, "after-tag")
 

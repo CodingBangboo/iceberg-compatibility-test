@@ -2184,6 +2184,98 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0095)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0096",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor D-01",
+        "ST.9245a34b78807ca4c14f",
+        "ST.a2174f2922ad63c69f27",
+        "ST.c7c86682187bc0f11b6e",
+        "run-s6-stateful ST.7bc77811dab0a0d01674"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/plan.py",
+        "src/iceberg_compat/planner/coverage_search.py",
+        "src/iceberg_compat/planner/workloads.py"
+      ],
+      "prior_claim": "The empty root is the same abstract state for every initial format (the format is bound by the create step), so its search is computed once and reused for V1-V4 (plan._coverage_pool memo).",
+      "current_evidence_or_decision": "STATIC + artifacts (auditor D): the reused histories' create steps bind their own format, so 150 empty-root Stateful records labelled V1/V3/V4 create a V2 table (3 admitted byte-identical copies under V1, V3 and the experimental_v4 lane); Step 6 results carry wrong labels (ST.7bc77811dab0a0d01674 reported V2, creates V3). Dynamic plans inherit the labels.",
+      "resolution": "Fixed: a root without a table is searched per initial format with Policy.create_format; a step that would create the table at any other format is not applicable in that search. Stateful and Dynamic suites regenerated. Earlier empty-root results are evidence only for the format their create step actually bound.",
+      "affected_artifacts": [
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json",
+        "reports/*_completeness.json"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py::test_empty_root_search_only_creates_tables_at_the_history_format",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0097",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor D-02"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/contracts.py",
+        "src/iceberg_compat/adapters/families/write.py",
+        "src/iceberg_compat/adapters/families/delete.py",
+        "src/iceberg_compat/adapters/families/merge.py",
+        "src/iceberg_compat/adapters/families/update.py"
+      ],
+      "prior_claim": "Branch writes (WRITE.branch_insert/branch_df/branch_wap, DELETE/MERGE/UPDATE.branch) leave the modelled state unchanged ('main is unchanged').",
+      "current_evidence_or_decision": "STATIC, reproduced against the model (auditor D): Iceberg commits a new snapshot on the branch, but the model keeps ref ba_b1 at main's head; a later REF/SNAP/META history check ('refs equal the prediction') or READ.snapshot_id_sql(ref=ba_b1) would grade correct Iceberg behaviour as FAIL_CORRECTNESS. No current history combined them, but nothing pruned the combination.",
+      "resolution": "Fixed by declaring a successor limitation (BRANCH_HEAD_UNTRACKED): a branch write ends a generated history; the write itself stays covered. Modelling branch lineage is deferred (documented as a model limitation).",
+      "affected_artifacts": [
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_d19_model_contracts.py::test_successor_limits_are_declared_where_the_model_stops",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0098",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor A-02",
+        "spec/capability/cat.json CAT.cached_reload@V3 (run-s6-atomic-unblock3 AT.dfa28dd0fc9666c808d7)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/cat.py",
+        "src/iceberg_compat/runner/failures.py",
+        "src/iceberg_compat/adapters/families/table.py",
+        "spec/capability/cat.json"
+      ],
+      "prior_claim": "Every table-scoped atomic cell runs its operation at the cell's table format.",
+      "current_evidence_or_decision": "STATIC, confirmed (auditor A): CAT.cached_reload, endpoint_discovery, credentials, purge_owner created their own tables with no format-version, CAT.commit_conflict/commit_unknown ran gate-9 fixtures fixed at V2, and TABLE.ctas_failure's target had no format; their V1/V3/V4 results were V2 runs, and one was recorded as measured SUPPORTED at V3.",
+      "resolution": "Fixed: those tables carry TBLPROPERTIES ('format-version'=<cell format>) and gate-9 cases run by the CAT adapters take the cell format. The CAT.cached_reload@V3 capability entry was removed (absence is the honest default) and the cell is re-measured.",
+      "affected_artifacts": [
+        "spec/capability/cat.json"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0098)",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0099",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "s9-r1b-atomic-1101 CASE.AT.64026ed8592e111c84e4",
+        "s9-ctl-partreplace-1120"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/part.py"
+      ],
+      "prior_claim": "V1 renames the voided field it replaces to name_<fieldId> (PART.replace model).",
+      "current_evidence_or_decision": "MEASURED: PART.replace(p -> truncate[1]) at V1 FAIL_CORRECTNESS on 1.10.1/1.10.1 (metadata oracle: void field named 'p', model 'p_1000'); the same-version 1.12.0 control fails identically; BaseUpdatePartitionSpec.addField (identical in 1.10.2, 1.11.0 and 1.12.0) renames a void field only when the added field takes its name. Attribution: incorrect expectation (harness), not Iceberg.",
+      "resolution": "Fixed: PART.replace and PART.add_* rename a void field to name_<fieldId> exactly when the new field's name equals it. Both cases rerun.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0099)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

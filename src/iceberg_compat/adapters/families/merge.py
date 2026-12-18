@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from ..base import Applicability, BaseAdapter, Capability, CapabilityDecision, Decision, Effect, _fq
 from ._dataplane import (
+    BRANCH_HEAD_LIMIT,
     AUX_TYPED,
     needs_row_change,
     BRANCH,
@@ -328,6 +329,7 @@ SPECS = (
         lambda s, a: s, (_branch_merge,), minimum_format=1,
         fixture=Fixture("branched", fx_branched, model_branched),
         claim="MERGE into a branch identifier", evidence=SPARK_DOCS["branching"],
+        successor_limitation=BRANCH_HEAD_LIMIT,
     ),
     OpSpec(
         "MERGE.fail_expression",

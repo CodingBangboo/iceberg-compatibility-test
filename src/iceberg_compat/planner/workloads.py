@@ -47,6 +47,10 @@ class Policy:
     #: capability gating.
     initial_formats: tuple[int, ...] = (1, 2, 3, 4)
     registered_formats: tuple[int, ...] = (1, 2, 3, 4)
+    #: RL-0096: set for a search from the EMPTY root at one initial format: a step
+    #: that creates the table must create it at exactly this format, or the history
+    #: would be labelled with a format it never ran at (Step 9, auditor D-01).
+    create_format: int | None = None
     #: Same-boundary placements are only for explicitly modelled no-write controls.
     allow_same_boundary: bool = False
     #: Emit a candidate at every prefix at or beyond this depth, since a prefix is
