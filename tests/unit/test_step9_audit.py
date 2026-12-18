@@ -263,3 +263,77 @@ def test_runners_attest_the_server_before_every_case(module):
     source = inspect.getsource(importlib.import_module(f"iceberg_compat.runner.{module}"))
     body = source[source.index("def run_records"):]
     assert body.index("attest_server(") < body.index("prepare_")
+
+
+# ----------------------------------------------------------------------------------
+# RL-0095: the empty root created the namespace its model says is absent; roots
+# whose SQL failed were reported prepared
+# ----------------------------------------------------------------------------------
+
+from dataclasses import replace as _replace  # noqa: E402
+
+from iceberg_compat.adapters.spark import SqlResult  # noqa: E402
+
+
+def _roots():
+    empty = initial_state(2, seeded=False)
+    namespace = empty.with_table(_replace(empty.table, namespace_exists=True))
+    return empty, namespace
+
+
+def test_empty_root_runs_no_client_sql_and_names_the_harness_action():
+    empty, namespace = _roots()
+    statements = execute.root_statements(empty, table_format=2)
+    assert len(statements) == 1 and statements[0].startswith("-- HARNESS")
+    assert "CREATE NAMESPACE" not in " ".join(statements)
+    assert any("CREATE NAMESPACE" in s
+               for s in execute.root_statements(namespace, table_format=2))
+
+
+def _fake_db(monkeypatch, *, absent=True, ok=True):
+    calls = []
+
+    def psql(ctx, sql):
+        calls.append(sql)
+        out = ("0" if absent else "2") if sql.startswith("SELECT") else ""
+        return __import__("subprocess").CompletedProcess([], 0 if ok else 1, out, "x")
+    monkeypatch.setattr(execute, "_psql", psql)
+    monkeypatch.setattr(execute, "clear_leftover_table",
+                        lambda ctx, ns, t: {"ok": ok, "removed_pointers": []})
+    monkeypatch.setattr(execute.jars_service, "classpath", lambda d, c: "cp")
+    return calls
+
+
+def test_empty_root_is_prepared_only_when_the_namespace_is_verified_absent(monkeypatch):
+    empty, _ = _roots()
+    ctx = StackContext(project="p", client_release="1.12.0")
+    monkeypatch.setattr(execute.spark, "run_sql",
+                        lambda *a, **k: pytest.fail("the client must not run"))
+    calls = _fake_db(monkeypatch, absent=True)
+    out = execute.prepare_root(ctx, empty, Path("/x"), table_format=2)
+    assert out["prepared"] is True and out["namespace_absent_verified"] is True
+    assert any("iceberg_namespace_properties" in c for c in calls)
+    _fake_db(monkeypatch, absent=False)
+    assert execute.prepare_root(ctx, empty, Path("/x"), table_format=2)["prepared"] is False
+
+
+def test_namespace_root_with_failed_sql_is_not_prepared(monkeypatch):
+    _, namespace = _roots()
+    ctx = StackContext(project="p", client_release="1.12.0")
+    _fake_db(monkeypatch)
+    monkeypatch.setattr(execute.spark, "run_sql",
+                        lambda *a, **k: SqlResult(1, "", "java.lang.RuntimeException: x", []))
+    assert execute.prepare_root(ctx, namespace, Path("/x"), table_format=2)["prepared"] is False
+
+
+def test_a_failed_leftover_cleanup_means_the_base_root_is_not_prepared(monkeypatch):
+    base = initial_state(2, seeded=True)
+    ctx = StackContext(project="p", client_release="1.12.0")
+    _fake_db(monkeypatch, ok=False)
+    monkeypatch.setattr(execute.spark, "run_sql", lambda *a, **k: SqlResult(0, "", "", []))
+    assert execute.prepare_root(ctx, base, Path("/x"), table_format=2)["prepared"] is False
+
+
+def test_clear_namespace_sql_escapes_like_wildcards():
+    sql = execute.clear_namespace_sql("w_g")
+    assert "LIKE 'w\\_g.%'" in sql and "= 'w_g'" in sql

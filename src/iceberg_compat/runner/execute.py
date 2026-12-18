@@ -724,6 +724,12 @@ _FOLD_REASON = {
 }
 
 
+#: The empty root's only step (RL-0095), recorded in exported plans for replay.
+HARNESS_EMPTY_ROOT = ("-- HARNESS (catalog database, not the client under test): delete "
+                      "every catalog row of namespace {namespace} and its children, then "
+                      "verify the namespace is absent")
+
+
 def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     """The SQL that materialises a root fixture (pure; also used by the plan export).
 
@@ -736,7 +742,14 @@ def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
     from ..planner.workloads import BASE_COMMIT_BATCHES
 
     if not root.table.exists:
-        # Empty-catalog root: only ensure nothing is left over from a prior case.
+        if not root.table.namespace_exists:
+            # Empty-catalog root (RL-0095): the namespace must NOT exist, as the model
+            # says. It is cleared harness-side (`clear_namespace`), not by the client;
+            # before Step 9 this root created it, so the NS.create that opens every
+            # empty-root history did nothing and passed vacuously. The exported plan
+            # names the harness action; no client statement is run.
+            return [HARNESS_EMPTY_ROOT.format(namespace=root.namespace)]
+        # Namespace root: the namespace exists, the table does not.
         return [f"CREATE NAMESPACE IF NOT EXISTS {root.namespace}",
                 f"DROP TABLE IF EXISTS {root.namespace}.{root.table_name}"]
     statements = [
@@ -796,6 +809,41 @@ def clear_leftover_table(ctx: StackContext, namespace: str, table: str) -> dict:
             "error": None if completed.returncode == 0 else completed.stderr.strip()[:300]}
 
 
+def _psql(ctx: StackContext, sql: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["docker", "exec", ctx.db_container, "psql", "-U", "iceberg", "-d",
+         "iceberg_catalog", "-At", "-c", sql],
+        capture_output=True, text=True, timeout=60)
+
+
+def clear_namespace_sql(namespace: str) -> str:
+    """Every catalog row of ``namespace`` and its children (JDBC catalog schema)."""
+    lit = "'" + namespace.replace("'", "''") + "'"
+    child = "'" + namespace.replace("'", "''").replace("%", r"\%").replace("_", r"\_") \
+        + ".%'"
+    return (f"DELETE FROM iceberg_tables WHERE table_namespace = {lit} OR "
+            f"table_namespace LIKE {child}; "
+            f"DELETE FROM iceberg_namespace_properties WHERE namespace = {lit} OR "
+            f"namespace LIKE {child};")
+
+
+def clear_namespace(ctx: StackContext, namespace: str) -> dict:
+    """Harness-side removal of a namespace and everything in it (RL-0095). Files stay
+    in object storage as orphans, as with the table cleanup of RL-0087."""
+    done = _psql(ctx, clear_namespace_sql(namespace))
+    return {"method": "catalog database row delete (harness-owned)",
+            "ok": done.returncode == 0,
+            "error": None if done.returncode == 0 else done.stderr.strip()[:300]}
+
+
+def namespace_absent(ctx: StackContext, namespace: str) -> bool:
+    lit = "'" + namespace.replace("'", "''") + "'"
+    done = _psql(ctx, f"SELECT (SELECT count(*) FROM iceberg_tables WHERE "
+                      f"table_namespace = {lit}) + (SELECT count(*) FROM "
+                      f"iceberg_namespace_properties WHERE namespace = {lit})")
+    return done.returncode == 0 and done.stdout.strip() == "0"
+
+
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
@@ -803,15 +851,27 @@ def prepare_root(
     jars = jars_service.classpath(jars_dir, ctx.client_release or "")
     statements = root_statements(root, table_format=table_format)
     cleared = clear_leftover_table(ctx, root.namespace, root.table_name)
+    if not root.table.exists and not root.table.namespace_exists:
+        # RL-0095: the empty root is the absence of the namespace, made and then
+        # verified from the catalog database (not through the client under test).
+        removed = clear_namespace(ctx, root.namespace)
+        absent = namespace_absent(ctx, root.namespace)
+        return {"root_fixture": "empty", "prepared": bool(cleared["ok"] and removed["ok"]
+                                                          and absent),
+                "leftover_cleared": cleared, "namespace_cleared": removed,
+                "namespace_absent_verified": absent, "sql": statements}
     if not root.table.exists:
-        spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
-        return {"root_fixture": "empty", "prepared": True, "leftover_cleared": cleared}
+        run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        # RL-0095: a namespace root whose SQL failed is not prepared.
+        return {"root_fixture": "namespace", "prepared": bool(run.ok and cleared["ok"]),
+                "leftover_cleared": cleared, "sql": statements,
+                "root_causes": _root_causes(run.stderr) if not run.ok else []}
 
     run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
     return {
         "root_fixture": "base",
         "leftover_cleared": cleared,
-        "prepared": run.ok,
+        "prepared": bool(run.ok and cleared["ok"]),
         "sql": statements,
         "stderr_tail": run.stderr.splitlines()[-8:] if not run.ok else [],
         # RL-0085: the tail is stack frames; the root causes are what attribute it.
