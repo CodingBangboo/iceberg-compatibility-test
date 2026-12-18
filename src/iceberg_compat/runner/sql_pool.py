@@ -40,7 +40,7 @@ MAX_APPLICATIONS = 3
 
 def split_sql(text: str) -> list[str]:
     """Top-level statements of a ``spark-sql -e`` script: split on ``;`` outside quotes
-    (', ", `) and comments (-- and /* */)."""
+    (', ", `) and comments (-- and /* */). Optimizer hints (/*+ ... */) are kept."""
     out, buf = [], []
     quote = None
     i, n = 0, len(text)
@@ -60,6 +60,16 @@ def split_sql(text: str) -> list[str]:
         elif text.startswith("--", i):
             j = text.find("\n", i)
             i = n if j < 0 else j
+            continue
+        elif text.startswith("/*+", i):
+            # An optimizer hint (e.g. /*+ COALESCE(1) */) is SQL, not a comment: keep it
+            # verbatim. Phase 4.5 (RL-0127): stripping it made pooled fixtures write a
+            # different number of files than a fresh spark-sql process (the Step 7
+            # pool-vs-fresh divergence, DY.5194448a3670cec7150c).
+            j = text.find("*/", i + 3)
+            j = n if j < 0 else j + 2
+            buf.append(text[i:j])
+            i = j
             continue
         elif text.startswith("/*", i):
             j = text.find("*/", i + 2)

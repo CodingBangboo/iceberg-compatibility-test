@@ -107,3 +107,16 @@ def test_incremental_rewrite_starts_at_the_metadata_before_the_last_commit():
 
     sql = " ".join(op._statements(initial_state(2, seeded=True), prepared))
     assert "start_version => '00002-x.metadata.json'" in sql
+
+
+def test_pooled_statement_split_keeps_optimizer_hints():
+    """RL-0127: the root cause of the Step 7 pool-vs-fresh divergence."""
+    from iceberg_compat.runner.sql_pool import split_sql
+
+    text = ("ALTER TABLE wg.t SET TBLPROPERTIES ('a'='b'); /* plain comment; */ "
+            "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (1) AS v(id);"
+            "-- trailing; comment\nDELETE FROM wg.t WHERE id = 2")
+    assert split_sql(text) == [
+        "ALTER TABLE wg.t SET TBLPROPERTIES ('a'='b')",
+        "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (1) AS v(id)",
+        "DELETE FROM wg.t WHERE id = 2"]
