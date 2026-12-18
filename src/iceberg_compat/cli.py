@@ -1673,6 +1673,44 @@ def cmd_bench(args: argparse.Namespace) -> int:
         print(f"  uncovered T1 {len(plan['uncovered']['T1'])}: {plan['uncovered']['T1'][:20]}")
         print(f"  wrote {out} and {s1} ({len(stage1)} stage-1 atomic cases)")
         return EXIT_OK
+    if args.action == "plan-continue":
+        from .planner import budget_selection as BS
+        from .runner import checkpoint
+
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        executed, terminal = 0, set()
+        for run in args.prior_run or ():
+            store = checkpoint.Store(artifacts / run / "run.db")
+            executed += len(store.attempts())  # every attempt spent budget
+            terminal |= {r["case_id"] for r in store.terminal_records()}
+            store.close()
+        cells, candidates = set(), set()
+        for r in B._jsonl(frozen.atomic):
+            if r.get("case_id") in terminal:
+                cells.add((r["operation_id"], r["client"], r["server"], r["initial_format"]))
+                candidates.add(r["case_id"])
+        for r in B._jsonl(frozen.stateful):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        for r in B.iter_dynamic(frozen.dynamic_dir):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        plan = BS.continue_plan(frozen, args.budget, executed=executed, measured_cells=cells,
+                                executed_candidates=candidates)
+        stage1 = BS.bench_cases(frozen, plan["chosen"])
+        inputs = B.fingerprints(frozen)
+        plan.pop("covered_goal_ids")
+        plan.update(version=BS.VERSION, inputs=inputs, prior_runs=args.prior_run,
+                    eta=BS.eta(plan["chosen"], plan["reserve"]))
+        (PHASE45_REPORTS / f"selection_b{args.budget}.json").write_text(
+            json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json").write_text(json.dumps(
+            {"selection_version": BS.VERSION, "seed": f"budget-{args.budget}", "inputs": inputs,
+             "stage": 1, "cases": stage1}, indent=1, sort_keys=True) + "\n")
+        print(f"budget {args.budget}: {executed} already executed; new {plan['used']} within cap "
+              f"{plan['cap']}; {len(stage1)} new stage-1 atomic cases; coverage "
+              f"{plan['coverage']}; ETA {plan['eta']}")
+        return EXIT_OK
     if args.action == "plan-stage2":
         from .planner import budget_selection as BS
         from .runner import checkpoint
@@ -2175,7 +2213,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
     bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget",
-                                          "plan-stage2", "progress"])
+                                          "plan-stage2", "progress", "plan-continue"])
+    bench.add_argument("--prior-run", action="append", default=None,
+                       help="plan-continue: an executed run counted against the budget")
     bench.add_argument("--stage1-run", default="p45-b1000-stage1")
     bench.add_argument("--stage1-artifacts", default=None,
                        help="artifacts directory holding the stage-1 run (default ./artifacts)")

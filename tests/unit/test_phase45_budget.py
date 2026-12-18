@@ -136,3 +136,16 @@ def test_stage2_selects_admitted_tests_only_within_what_stage1_left(frozen):
     assert [c["candidate_id"] for c in cases] == ["DY.00004"]
     with pytest.raises(ValueError):  # a pending test is never run in stage 2 (D11)
         BS.bench_cases_multi(frozen, [{"suite": "dynamic", "candidate_id": "DY.00001"}])
+
+
+def test_raising_the_budget_never_repeats_executed_work(frozen):
+    U = BS.build(frozen)
+    first = BS.select(U, 30)
+    cells = {tuple(c["cell"]) for c in first["chosen"] if c["suite"] == "atomic"}
+    done = {c["candidate_id"] for c in first["chosen"]}
+    more = BS.continue_plan(frozen, 200, executed=first["used"], measured_cells=cells,
+                            executed_candidates=done)
+    assert more["cap"] == 200 - more["reserve"] - first["used"]
+    again = {c["candidate_id"] for c in more["chosen"]}
+    assert not (again & done), "an executed test or probe is never selected twice"
+    assert not ({tuple(c["cell"]) for c in more["chosen"] if c["suite"] == "atomic"} & cells)

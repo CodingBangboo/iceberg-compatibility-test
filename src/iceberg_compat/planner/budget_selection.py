@@ -415,3 +415,25 @@ def bench_cases_multi(frozen: B.FrozenSuite, chosen: list[dict]) -> list[dict]:
     if missing:
         raise KeyError(f"stage-2 picks missing from the manifests: {sorted(missing)}")
     return out
+
+
+def continue_plan(frozen: B.FrozenSuite, budget: int, *, executed: int,
+                  measured_cells: set, executed_candidates: set) -> dict:
+    """Raise the budget (e.g. 1,000 -> 3,000) without repeating work: everything already
+    executed counts against the new budget, its prerequisite cells are measured (cost 0)
+    and every goal it covered is covered. The result is staged like a fresh selection:
+    its new atomic probes first (``bench_cases``), Stateful/Dynamic picks after they are
+    recorded and admitted (``stage2``)."""
+    U = build(frozen)
+    covered: set = set()
+    for cell in measured_cells:
+        if cell in U.atomic_of_cell:
+            covered |= U.atomic_of_cell[cell][1]
+    for goals, _cells, meta in U.items:
+        if meta[1] in executed_candidates:
+            covered |= goals
+    reserve = int(round(budget * (RESERVE_INVESTIGATION + RESERVE_REPLACEMENT)))
+    sel = select(U, budget, measured=frozenset(measured_cells), covered=frozenset(covered),
+                 cap=budget - reserve - executed)
+    sel["already_executed"] = executed
+    return sel
