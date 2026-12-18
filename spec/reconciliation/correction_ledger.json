@@ -2545,6 +2545,27 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0112)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0113",
+      "classification": "incorrect capability assumption (harness environment)",
+      "record_ids": [
+        "Step 9",
+        "s9-r1c-atomic-1101 CASE.AT.a766be521d5c731edb13 (STREAM.read_delete_reject, 1.10.1)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/stream.py"
+      ],
+      "prior_claim": "Streaming reads are runnable at every client with the harness's local (file:) checkpoint.",
+      "current_evidence_or_decision": "MEASURED: STREAM.read_delete_reject at 1.10.1 x 1.10.1 failed with 'org.apache.iceberg.exceptions.ValidationException: Invalid S3 URI, cannot determine scheme: file:/tmp/p4e/stream/.../checkpoint/sources/0/offsets/0' before reaching the behaviour under test (graded BLOCKED: expectation mismatch, so no false verdict). Source (SparkMicroBatchStream 1.10.1 vs 1.12.0) and javap of InitialOffsetStore in every client jar: 1.10.1 and 1.10.2 write the initial offset through the table FileIO (S3FileIO here), 1.11.0, 1.12.0 and main use HadoopFileIO. No streaming read had ever run on a 1.10.x client before Step 9. The pinned Spark image has no hadoop-aws, so an S3 checkpoint is not available without changing pinned infrastructure (out of scope). Attribution: harness environment assumption, not an Iceberg incompatibility (a 1.10.x deployment must keep its checkpoint on the table's storage).",
+      "resolution": "Streaming-read cells for 1.10.1/1.10.2 clients are BLOCKED_FIXTURE (technically blocked) with the measured reason instead of tests that always fail for a harness reason; streaming writes are unaffected (Spark's own checkpoint path, MEASURED PASS at 1.10.1). Lifting the block needs an S3-capable checkpoint (hadoop-aws in the Spark image): recorded as a remaining blocker.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json (regenerated)"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py::test_table_io_offset_store_clients_block_streaming_reads",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

@@ -33,7 +33,7 @@ import uuid
 from dataclasses import dataclass, replace
 
 from .. import spark
-from ..base import Applicability, Decision, Effect
+from ..base import Applicability, Capability, CapabilityDecision, Decision, Effect
 from . import _special as sp
 from ._special import FixtureInvalid, SurfaceAdapter, SurfaceResult, check, verdict
 
@@ -129,6 +129,27 @@ class StreamOp(SurfaceAdapter):
         # step before restarting from it, so it produces fixtures.json
         # ``stream_checkpoint`` itself (curated INT.checkpoint_* compile as one step).
         self.produces_fixtures = ("stream_checkpoint",) if self.spec.restart else ()
+
+    #: RL-0113: clients whose micro-batch source writes its initial offset through the
+    #: TABLE's FileIO (javap of SparkMicroBatchStream$InitialOffsetStore: 1.10.1 and
+    #: 1.10.2; 1.11.0, 1.12.0 and the frozen main use HadoopFileIO). Under this harness's
+    #: S3FileIO catalog that write to the local checkpoint fails ("Invalid S3 URI,
+    #: cannot determine scheme: file:..."), MEASURED in s9-r1c-atomic-1101; the pinned
+    #: Spark image has no hadoop-aws, so an S3 checkpoint is not available either.
+    TABLE_IO_OFFSET_STORE = ("1.10.1", "1.10.2")
+
+    def declare_capability(self, state, args, evidence) -> CapabilityDecision:
+        if self.spec.kind == "read" and state.client_pin in self.TABLE_IO_OFFSET_STORE:
+            return CapabilityDecision(
+                Capability.BLOCKED_FIXTURE,
+                f"client {state.client_pin} writes the streaming initial offset through "
+                "the table FileIO (S3FileIO), which cannot write the harness's local "
+                "checkpoint; no S3-capable Hadoop filesystem in the pinned Spark image "
+                "(RL-0113): technically blocked, not a compatibility result",
+                evidence="javap SparkMicroBatchStream$InitialOffsetStore; "
+                         "artifacts/s9-r1c-atomic-1101 STREAM.read_delete_reject",
+                basis="measured")
+        return super().declare_capability(state, args, evidence)
 
     def structural_precondition(self, state, args) -> Decision:
         if self.spec.upgrade:

@@ -890,3 +890,24 @@ def test_unreadable_metadata_source_is_unestablished_not_wrong():
     out = metadata_facts.evaluate({"after": {"format_version": 2}},
                                   {"errors": []}, {"errors": ["metadata.json: 503"]})
     assert out["established"] is False and out["passed"] is False
+
+
+# ----------------------------------------------------------------------------------
+# RL-0113: 1.10.x streaming reads cannot use the harness's local checkpoint
+# ----------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("client,op,blocked", [
+    ("1.10.1", "STREAM.read_start", True), ("1.10.2", "STREAM.read_delete_reject", True),
+    ("1.11.0", "STREAM.read_start", False), ("1.12.0", "STREAM.read_rate", False),
+    ("1.10.1", "STREAM.write_append", False),
+])
+def test_table_io_offset_store_clients_block_streaming_reads(client, op, blocked):
+    from dataclasses import replace as dc_replace
+
+    from iceberg_compat.adapters import registry as adapter_registry
+    from iceberg_compat.adapters.base import Capability
+
+    adapter = {a.operation_id: a for a in adapter_registry.discover()}[op]
+    state = dc_replace(initial_state(2, seeded=True), client_pin=client, server_pin="1.12.0")
+    decision = adapter.capability(state, {}, CapabilityEvidence())
+    assert (decision.capability is Capability.BLOCKED_FIXTURE) is blocked
