@@ -1716,10 +1716,15 @@ def cmd_bench(args: argparse.Namespace) -> int:
         from .runner import checkpoint
 
         artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
-        store = checkpoint.Store(artifacts / args.stage1_run / "run.db")
-        terminal = {r["case_id"] for r in store.terminal_records()}
-        executed = len(store.attempts())  # every attempt spent budget, interrupted too
-        store.close()
+        # Phase 4.5 A-45-12: stage 1 may span several runs (a stopped run, its
+        # continuation, reruns): --prior-run adds them. Every attempt spent budget.
+        terminal: set[str] = set()
+        executed = 0
+        for run_id in [args.stage1_run, *(args.prior_run or ())]:
+            store = checkpoint.Store(artifacts / run_id / "run.db")
+            terminal |= {r["case_id"] for r in store.terminal_records()}
+            executed += len(store.attempts())
+            store.close()
         s1 = json.loads((PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json").read_text())
         cells = {(c["operation_id"], c["client"], c["server"], c["initial_format"])
                  for c in s1["cases"] if c["case_id"] in terminal}
@@ -1728,7 +1733,8 @@ def cmd_bench(args: argparse.Namespace) -> int:
         cases = BS.bench_cases_multi(frozen, picks)
         inputs = B.fingerprints(frozen)
         plan.pop("covered_goal_ids")
-        plan.update(version=BS.VERSION, inputs=inputs, stage1_run=args.stage1_run,
+        plan.update(version=BS.VERSION, inputs=inputs,
+                    stage1_run=[args.stage1_run, *(args.prior_run or ())],
                     stage1_terminal=len(terminal),
                     eta=BS.eta(plan["chosen"], plan["investigation_reserve"]))
         (PHASE45_REPORTS / f"selection_b{args.budget}_stage2_plan.json").write_text(
