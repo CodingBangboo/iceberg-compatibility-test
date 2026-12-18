@@ -165,9 +165,17 @@ class Expectation:
         )
 
     def matches(self, messages: list[str]) -> bool:
-        """Precisely the expected type AND message, as the spec requires."""
-        text = "\n".join(messages)
-        return self.exception in text and self.message in text
+        """Precisely the expected type AND message, as the spec requires -- of ONE
+        exception (RL-0103, auditor A-05): the message must be on the line that names
+        the type or continue it on the next two lines. Before Step 9 the two were
+        independent substrings of all lines, so a generic type from one exception and
+        the registered message from another matched."""
+        for index, line in enumerate(messages):
+            if self.exception not in line:
+                continue
+            if self.message in line or self.message in " ".join(messages[index:index + 3]):
+                return True
+        return False
 
 
 @dataclass
@@ -288,6 +296,11 @@ _SPARK_ERROR_CLASS = re.compile(r"^\[[A-Z][A-Z0-9_]*(\.[A-Z][A-Z0-9_]*)*\] ")
 _MAX_ERROR_CLASS_LINES = 4
 
 
+_EXECUTOR_LINE = re.compile(
+    r"\b(Executor|TaskSetManager|DataWritingSparkTask|TaskContextImpl|Utils|"
+    r"SparkHadoopUtil|TaskSchedulerImpl):\s")
+
+
 def exception_summary(stderr: str) -> list[str]:
     """The exception MESSAGE lines, not the last N characters.
 
@@ -304,6 +317,10 @@ def exception_summary(stderr: str) -> list[str]:
     lines = [line.strip() for line in stderr.splitlines()
              if line.strip() and not line.lstrip().startswith("at ")]
     keep = [line for line in lines if any(marker in line for marker in _MARKERS)]
+    # RL-0103: executor-thread log lines (one per parallel task) used to fill the cap
+    # before the driver's own exception; the driver's lines come first now.
+    keep = ([line for line in keep if not _EXECUTOR_LINE.search(line)]
+            + [line for line in keep if _EXECUTOR_LINE.search(line)])
     # Deduplicate while preserving order; Spark repeats the same cause several times.
     seen, out = set(), []
     for line in keep:

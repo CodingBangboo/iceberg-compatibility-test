@@ -574,3 +574,29 @@ def test_adopted_matrix_excludes_main_server_mutation_and_invalid_results(tmp_pa
     assert lanes == {"a.json": "adopted", "b.json": "experimental_v4_main",
                      "c.json": "control_mutation", "d.json": "control_mutation",
                      "e.json": "experimental_v4"}
+
+
+# ----------------------------------------------------------------------------------
+# RL-0103: expected-rejection matching across exceptions; driver line crowded out
+# ----------------------------------------------------------------------------------
+
+def _er(eid):
+    from iceberg_compat.runner import expected_rejections as er
+    return {e.id: e for e in er.load(REPO).expectations}[eid]
+
+
+def test_type_and_message_from_different_exceptions_do_not_match():
+    e = _er("ER-MERGE-001")
+    unrelated = [f"{e.exception}: some unrelated runtime failure",
+                 "x", "y", f"WARN Something: {e.message}"]
+    assert not e.matches(unrelated)
+    assert e.matches([f"{e.exception}: {e.message} more text"])
+
+
+def test_driver_exception_survives_executor_noise():
+    noise = "\n".join(f"26/12/17 ERROR Executor: Exception in task {i}.0 in stage 1.0 "
+                      f"java.lang.RuntimeException: task {i}" for i in range(20))
+    driver = ("26/12/17 ERROR SparkSQLDriver: Failed in [X]\n"
+              "org.apache.spark.SparkException: Job aborted due to stage failure")
+    summary = _v.exception_summary(noise + "\n" + driver)
+    assert any("Job aborted" in line for line in summary), summary

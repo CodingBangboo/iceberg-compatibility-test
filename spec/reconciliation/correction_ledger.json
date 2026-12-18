@@ -2338,6 +2338,24 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py::test_adopted_matrix_excludes_main_server_mutation_and_invalid_results",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0103",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor A-05",
+        "run-s7-dynamic TABLE.rtas_failure"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "An expected rejection matches only precisely the expected type AND message (Expectation.matches).",
+      "current_evidence_or_decision": "STATIC + artifact (auditor A): matching was two independent substring tests over all summary lines, so a generic type from one exception and the registered message from another matched (ER-MERGE-001 reproduced); and the 12-line summary was filled by per-task executor lines before the driver's exception (run-s7-dynamic TABLE.rtas_failure has 12 executor lines and no driver line), so an expectation whose type is only on the driver line could never match.",
+      "resolution": "Fixed: type and message must belong to one exception (same line, or the message continuing on the next two lines); executor-thread lines are ordered after the driver's. All 27 recorded PASS_EXPECTED_REJECTION gradings in the Step 5-8 artifacts still match under the stricter rule (checked offline).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0103)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
