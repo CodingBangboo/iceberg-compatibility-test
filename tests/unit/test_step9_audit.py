@@ -838,3 +838,32 @@ def test_metadata_cache_read_never_runs_in_the_session_pool(monkeypatch):
     adapter = {a.operation_id: a for a in adapter_registry.discover()}["READ.metadata_cache"]
     adapter.run_statements(StackContext(project="p"), ["SELECT 1"], "cp")
     assert "spark.sql.catalog.ic.cache-enabled=true" in seen["cmd"]
+
+
+# ----------------------------------------------------------------------------------
+# RL-0111: secondary fixture tables were dropped only through the client under test
+# ----------------------------------------------------------------------------------
+
+def test_undroppable_aux_table_is_cleared_harness_side(monkeypatch):
+    import subprocess as sp
+
+    from iceberg_compat.adapters.families import _dataplane as dp
+
+    class Probe:
+        ctx = StackContext(project="p")
+
+        def sql(self, statements):
+            return SqlResult(1, "", "org.apache.iceberg.exceptions.RESTException: "
+                                    "Cannot parse missing list: manifests", [])
+
+    class Fr:
+        probe, sql = Probe(), []
+
+    psql = []
+    monkeypatch.setattr(dp.subprocess, "run", lambda cmd, **kw: (
+        psql.append(cmd), sp.CompletedProcess(cmd, 0, "s3://x/m.json\n", ""))[1])
+    fr = Fr()
+    dp._drop_table(fr, "wg.ba_other")
+    assert any("DELETE FROM iceberg_tables" in " ".join(c) and "'ba_other'" in " ".join(c)
+               for c in psql)
+    assert any(line.startswith("-- HARNESS: catalog row of wg.ba_other") for line in fr.sql)

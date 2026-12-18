@@ -2498,6 +2498,24 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0110)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0111",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor B-03",
+        "RL-0087"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_dataplane.py"
+      ],
+      "prior_claim": "RL-0087: leftovers are cleared harness-side, so a case's outcome does not depend on the previous case's writer.",
+      "current_evidence_or_decision": "STATIC (auditor B): only the root table wg.t was cleared harness-side; secondary fixture tables (ba_other, ba_ctas, ...) were dropped through the client under test, and _drop_table ignored both DROP failures, so a leftover written by another release (e.g. a main-written V4 table 1.12.0 cannot load) made later fixtures fail order-dependently with a misleading 'already exists' reason.",
+      "resolution": "Fixed: when both client DROPs fail, the harness deletes the catalog-database row (as RL-0087) and records it in the fixture SQL; the existing absence check then validates.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py::test_undroppable_aux_table_is_cleared_harness_side",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

@@ -393,8 +393,28 @@ def _drop_table(fr: FixtureRun, name: str) -> None:
     # PURGE first; a plain DROP is the fallback so a stale fixture is always removable
     # (MEASURED in gate 8: PURGE cannot enumerate files whose metadata is gone).
     if not fr.probe.sql([f"DROP TABLE IF EXISTS {name} PURGE"]).ok:
-        fr.probe.sql([f"DROP TABLE IF EXISTS {name}"])
+        if not fr.probe.sql([f"DROP TABLE IF EXISTS {name}"]).ok:
+            # RL-0111 (auditor B-03): the client under test could not drop it (e.g. a
+            # table another release wrote that it cannot load). The harness owns the
+            # catalog database: remove the row there, as RL-0087 does for the root
+            # table, and record it -- never a silent failure.
+            namespace, _, table = name.rpartition(".")
+            removed = _clear_catalog_row(fr.probe.ctx, namespace, table)
+            fr.sql.append(f"-- HARNESS: catalog row of {name} removed ({removed})")
     fr.sql.append(f"DROP TABLE IF EXISTS {name} PURGE")
+
+
+def _clear_catalog_row(ctx, namespace: str, table: str) -> str:
+    def lit(v: str) -> str:
+        return "'" + str(v).replace("'", "''") + "'"
+    done = subprocess.run(
+        ["docker", "exec", ctx.db_container, "psql", "-U", "iceberg", "-d",
+         "iceberg_catalog", "-At", "-c",
+         f"DELETE FROM iceberg_tables WHERE table_namespace = {lit(namespace)} "
+         f"AND table_name = {lit(table)} RETURNING metadata_location"],
+        capture_output=True, text=True, timeout=60)
+    return ("ok: " + ",".join(done.stdout.split())) if done.returncode == 0 \
+        else "FAILED: " + done.stderr.strip()[:200]
 
 
 def fx_absent_tables(fr: FixtureRun, names: Iterable[str]) -> bool:
