@@ -188,12 +188,20 @@ def test_no_audit_means_no_standing(tmp_path):
 def test_v4_lane_atomic_cells_are_probes_not_claims(ctx):
     # Operations with no measured V4 record at 1.12.0 x 1.12.0 (recorded ones are
     # ADMITTED on their measurement, which is D11 working, not a claim).
+    # Phase 4.5: which V4 cells are measured changes as runs record capability (the
+    # 1,000 tier measured REF.branch_create at V4), so the invariant is checked rather
+    # than a list of cells assumed unmeasured: never ADMITTED without a measurement.
+    probes = 0
     for op in ("PART.create_bucket", "REF.branch_create", "SCHEMA.drop_top"):
         t = _template(ctx, op, 4)
         r = A.obligation(ctx, t, "stable", "1.12.0", "1.12.0")
         assert r["lane"] == A.LANE_V4
-        assert r["status"] == A.S_PROBE, (op, r["status"], r["reason"])
         assert r["case_id"]
+        if r["status"] == A.S_PROBE:
+            probes += 1
+        else:
+            assert r["reason"].startswith("PASS_SUPPORTED atomic probe"), (op, r)
+    assert probes >= 1
 
 
 def test_cell_kinds():
