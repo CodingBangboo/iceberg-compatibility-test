@@ -1590,3 +1590,29 @@ capability-record; P04 pooled-session validation and P11 differential.
   `bench diff` (P11) is the admission test for the pool (A-45-5).
 - RL-0124 decided autonomously (A-45-3): STREAM.read_rate KNOWN_UNSUPPORTED on 1.10.1 /
   1.10.2 clients, with the bytecode basis.
+- Pool admitted after a 24/24 identical differential with real reuse (A-45-11). Stage 1
+  stopped at 326/526 on the conservative policy; the remaining 200 ran as
+  `p45-b1000-stage1b`, pooled, on fixed code (A-45-12): about 4x faster per atomic case.
+  Three more defects came out of it:
+  - RL-0132: pooled stderr lacked spark-sql's `Failed in [statement]` line;
+  - RL-0133: a rejected statement was charged with its step's earlier committed
+    statements (fresh and pooled alike);
+  - 9 OOM kills of client JVMs in the Docker VM (A-45-16). No verdict was misattributed,
+    and the INCONCLUSIVE_INFRA cases are rerun.
+- **1,000 tier, stage 1 closed 03:10.** Superseded and invalidated results excluded
+  (`sweep/tier_summary.py`): 526 atomic cases with a valid verdict:
+
+  | Verdict | Count |
+  |---|---|
+  | PASS_SUPPORTED | 450 |
+  | PASS_EXPECTED_REJECTION | 23 |
+  | BLOCKED_CAPABILITY_UNKNOWN | 38 |
+  | BLOCKED_FIXTURE | 13 |
+  | FAIL_CORRECTNESS | 1 (STREAM.read_rate 1.10.1 x 1.10.2, RL-0124) |
+  | INCONCLUSIVE_INFRA | 1, plus 2 being rerun |
+
+  Capability recorded: 438 SUPPORTED entries. Suites regenerated; spec `phase4-r23`;
+  frozen-r3.
+- Stage 2: 358 admitted Stateful/Dynamic picks (T1 734/734 coverable, T2 1,146/1,734);
+  started 03:13 on 2 workers, pooled with 1 app per worker (A-45-16). Rerun-2 (4 cases)
+  runs first on worker 1.
