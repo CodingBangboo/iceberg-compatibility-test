@@ -3073,6 +3073,24 @@
       ],
       "verification_test": "tests/unit/test_durability.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0140",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.3922cf6117c423290a17 (1.12.0 x 1.12.0 V4: 6 x SCHEMA.add_optional -> REF.tag_create -> SCHEMA.schema_merge_add)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/schema.py"
+      ],
+      "prior_claim": "SCHEMA.schema_merge_add's expected new row is the fixed base row plus 'extra'.",
+      "current_evidence_or_decision": "Same-version FAIL_CORRECTNESS: the table carried six optional columns added by earlier steps; the client correctly wrote the new row with NULL in them, but the model's row had no such keys, so the exact-rows comparison reported the row missing/unexpected.",
+      "resolution": "The model row is projected onto the merged schema (as the 'missing' variant already did): absent columns are NULL. Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

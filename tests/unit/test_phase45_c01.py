@@ -161,3 +161,25 @@ def test_rl0136_a_tombstone_does_not_keep_a_file_alive():
     live = mp.reachable_from(obs, 2, live_only=True)
     assert "d/old.parquet" in every and "d/old.parquet" not in live
     assert {"d/live.parquet", "d/new.parquet", "m.avro"} <= live
+
+
+def test_rl0140_schema_merge_add_row_has_every_table_column():
+    """RL-0140 (p45-b1000-stage2b, same-version 1.12.0 V4): six optional columns added
+    earlier, then SCHEMA.schema_merge_add; the client wrote the row with NULL in them,
+    the model's row omitted them, and the comparison reported silently wrong results."""
+    from iceberg_compat.adapters.families import schema as fam
+    from iceberg_compat.planner.workloads import initial_state
+
+    adapter = fam.SchemaMerge("SCHEMA.schema_merge_add", "add")
+    state = initial_state(2, seeded=True)
+    add = fam.SchemaMerge  # noqa: F841 - adapter class under test
+    from iceberg_compat.adapters.families._evolution import SchemaField, schema_with_fields
+    s = state.table.schema
+    s2 = schema_with_fields(s, s.fields + (SchemaField(s.next_field_id, "c_dec", "decimal(9,2)", False),),
+                            next_id=s.next_field_id + 1)
+    from dataclasses import replace
+    state = state.with_table(replace(state.table, schema=s2, rows=fam.add_column_to_rows(state.table.rows, "c_dec", None)))
+    after = adapter.expected_effect(state, {}, "success").state
+    new = [r for r in after.table.rows.as_dicts() if r["id"] == fam.MERGE_ADD_ROW["id"]][0]
+    assert new["c_dec"] is None and new["extra"] == fam.MERGE_ADD_ROW["extra"]
+    assert set(new) == set(after.table.schema.names())

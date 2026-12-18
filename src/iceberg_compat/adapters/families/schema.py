@@ -930,7 +930,11 @@ class SchemaMerge(EvolutionAdapter):
                                         next_id=schema.next_field_id + 1)
             rows = add_column_to_rows(state.table.rows, "extra", None)
             state = with_schema(state, schema, rows)
-            return Effect(append_rows(state, [dict(MERGE_ADD_ROW)]))
+            # Phase 4.5 (RL-0140): the table may carry optional columns beyond the base
+            # four (added by earlier steps); the DataFrame does not write them, so the
+            # new row holds NULL there. Projected onto the merged schema, like "missing".
+            row = {name: MERGE_ADD_ROW.get(name) for name in schema.names()}
+            return Effect(append_rows(state, [row]))
         row = {name: MERGE_MISSING_ROW.get(name) for name in state.table.schema.names()}
         return Effect(append_rows(state, [row]))
 
