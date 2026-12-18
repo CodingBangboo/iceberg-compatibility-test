@@ -2961,6 +2961,23 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0134",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "p45-b1000-stage2: MAINT.rewrite_position_filter / rewrite_delete_manifests at V1 (atomic and dynamic), BLOCKED_FIXTURE"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py",
+        "src/iceberg_compat/adapters/base.py"
+      ],
+      "prior_claim": "An admitted expected-negative case can build its fixture and observe the rejection.",
+      "current_evidence_or_decision": "At V1 the format floor (base.capability) makes these operations KNOWN_UNSUPPORTED, so cases are admitted as expected negatives. Their fixture recipes (position_deleted, partitioned_position_deleted, mixed_deleted) set write.delete.mode=merge-on-read and DELETE, which V1 refuses: 'java.lang.IllegalArgumentException: Deletes are supported in V2 and above'. The case ends BLOCKED_FIXTURE before the operation runs. The verdict is honest (nothing was tested), but the planner spends budget on unbuildable cases.",
+      "resolution": "OPEN for review: the fixture precondition should return NOT_APPLICABLE when the recipe needs merge-on-read deletes and the table is V1, so these cases are not admitted. Not changed mid-tier (it changes the generated suites).",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {
