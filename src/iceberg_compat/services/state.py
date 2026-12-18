@@ -355,20 +355,34 @@ def compare(
         orphans = after.metadata_file.get("snapshots_without_a_file_pointer")
         walked = after.metadata_file.get("snapshot_files") or []
         snapshot_count = after.metadata_file.get("snapshot_count") or 0
+        # Phase 4.5 (RL-0135): a table with no snapshot at all (created empty, maybe
+        # upgraded) has nothing to reach; failing it graded an honest empty table as
+        # "state changed across the transition" (FAIL_CORRECTNESS). It counts as empty
+        # only when every source agrees: no current snapshot and no ref in the
+        # metadata file, and zero snapshots in the REST catalog's own load. Snapshots
+        # hidden under an unknown field would still leave a current-snapshot-id.
+        genuinely_empty = (
+            snapshot_count == 0
+            and after.metadata_file.get("current_snapshot_id") in (None, -1)
+            and not after.metadata_file.get("refs")
+            and (after.table or {}).get("snapshot_count") == 0
+        )
         checks.append(
             {
                 "check": "metadata_file.reachability_was_not_vacuous",
                 "kind": "evidence",
                 "expected": (
                     f"a file pointer walked for each of {snapshot_count} snapshots, "
-                    "none missing a pointer entirely"
+                    "none missing a pointer entirely (or a table with no snapshot, "
+                    "agreed by metadata file and catalog)"
                 ),
                 "actual": {
                     "pointers_walked": len(walked),
                     "snapshots_without_a_pointer": orphans,
+                    "genuinely_empty": genuinely_empty,
                 },
-                "passed": bool(snapshot_count) and not orphans
-                and len(walked) >= snapshot_count,
+                "passed": genuinely_empty or (bool(snapshot_count) and not orphans
+                                              and len(walked) >= snapshot_count),
             }
         )
 

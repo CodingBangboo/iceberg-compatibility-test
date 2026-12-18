@@ -140,3 +140,24 @@ def test_rl0133_rejection_baseline_counts_the_earlier_statements():
     assert ids(adapter.rejection_baseline(state, args, 0)) == before
     assert ids(adapter.rejection_baseline(state, args, 1)) == before
     assert ids(adapter.rejection_baseline(state, args, 2)) == sorted(before + [504, 505])
+
+
+def test_rl0136_a_tombstone_does_not_keep_a_file_alive():
+    """RL-0136 (p45-b1000-stage2 MAINT.expire_branch after DELETE.row_cow, reproduced
+    fresh and pooled): the retained snapshot's manifests carried the copy-on-write
+    DELETE's own status-2 entries for the rewritten files; expiring their ancestors
+    legitimately deleted them, but the oracle counted the tombstones as dependencies."""
+    from iceberg_compat.adapters.families import _maint_physical as mp
+
+    obs = {
+        "metadata": {"snapshots": [{"snapshot-id": 2, "manifest-list": "s3://warehouse/l2.avro"}]},
+        "manifest_lists": {"2": [{"manifest_path": "s3://warehouse/m.avro"}]},
+        "manifests": {"s3://warehouse/m.avro": [
+            {"status": 2, "file": {"file_path": "s3://warehouse/d/old.parquet"}},
+            {"status": 1, "file": {"file_path": "s3://warehouse/d/live.parquet"}},
+            {"status": 0, "file": {"file_path": "s3://warehouse/d/new.parquet"}}]},
+    }
+    every = mp.reachable_from(obs, 2)
+    live = mp.reachable_from(obs, 2, live_only=True)
+    assert "d/old.parquet" in every and "d/old.parquet" not in live
+    assert {"d/live.parquet", "d/new.parquet", "m.avro"} <= live

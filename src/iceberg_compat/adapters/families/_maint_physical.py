@@ -675,8 +675,19 @@ def manifests_of(obs: dict, snapshot_id=None, content: int | None = None) -> lis
     )
 
 
-def reachable_from(obs: dict, snapshot_id) -> set[str]:
-    """Object keys a snapshot depends on: manifest list, manifests, content files."""
+#: Manifest entry status DELETED: a tombstone recording that the file was removed by
+#: the snapshot that wrote it; the file is not part of that snapshot's table state.
+ENTRY_DELETED = 2
+
+
+def reachable_from(obs: dict, snapshot_id, *, live_only: bool = False) -> set[str]:
+    """Object keys a snapshot depends on: manifest list, manifests, content files.
+
+    ``live_only``: count a content file only when an entry is ADDED or EXISTING. A
+    DELETED tombstone does not keep a file alive, so snapshot expiry may delete it once
+    every snapshot where it was live is expired. Phase 4.5 (RL-0136): MAINT.expire_*
+    counted tombstones as dependencies and graded a correct expiry FAIL_CORRECTNESS.
+    """
     snap = snapshot(obs, snapshot_id) or {}
     keys: set[str] = set()
     if key_of(snap.get("manifest-list")):
@@ -685,6 +696,8 @@ def reachable_from(obs: dict, snapshot_id) -> set[str]:
         if key_of(manifest["manifest_path"]):
             keys.add(key_of(manifest["manifest_path"]))
         for entry in (obs.get("manifests") or {}).get(manifest["manifest_path"]) or []:
+            if live_only and entry.get("status") == ENTRY_DELETED:
+                continue
             key = key_of(entry["file"].get("file_path"))
             if key:
                 keys.add(key)

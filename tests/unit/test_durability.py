@@ -162,6 +162,30 @@ class TestDurabilityComparison:
         # And the old check still "passes", which is exactly why the guard is needed.
         assert "metadata_file.manifest_lists_reachable" not in result["failed_checks"]
 
+    def test_a_genuinely_empty_table_is_not_vacuous(self):
+        """RL-0135 (p45-b1000-stage2): create_empty then upgrade_1_2 has no snapshot at
+        all; failing it graded an honest empty table FAIL_CORRECTNESS across a client
+        upgrade. Empty only when metadata file and catalog agree."""
+        def empty():
+            o = _observation()
+            o.table = dict(o.table, snapshot_ids=[], snapshot_parents={}, snapshot_count=0)
+            o.metadata_file = dict(o.metadata_file, snapshot_count=0, snapshot_files=[],
+                                   snapshots_without_a_file_pointer=[],
+                                   current_snapshot_id=None, refs=[])
+            return o
+        result = compare(empty(), empty())
+        assert "metadata_file.reachability_was_not_vacuous" not in result["failed_checks"]
+
+    def test_snapshots_hidden_from_the_parser_are_still_vacuous(self):
+        """Zero parsed snapshots but a current snapshot id: snapshots exist under a
+        field the parser does not know. Still a failure."""
+        after = _observation()
+        after.metadata_file = dict(after.metadata_file, snapshot_count=0, snapshot_files=[],
+                                   snapshots_without_a_file_pointer=[],
+                                   current_snapshot_id=2, refs=["main"])
+        result = compare(_observation(), after)
+        assert "metadata_file.reachability_was_not_vacuous" in result["failed_checks"]
+
     def test_v4_root_manifest_pointers_are_walked(self):
         """A v4 table's root-manifest pointers satisfy reachability on their own."""
         from iceberg_compat.oracles.storage import summarise_metadata

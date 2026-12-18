@@ -2978,6 +2978,46 @@
       "affected_artifacts": [],
       "verification_test": "",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0135",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.7011215e5892be6013c9 (TABLE.create_empty(V1) -> FORMAT.upgrade_1_2 -> client_upgrade 1.11.0^1.12.0)",
+        "p45-repro-empty-fixed"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/state.py"
+      ],
+      "prior_claim": "metadata_file.reachability_was_not_vacuous fails whenever reachability had nothing to walk.",
+      "current_evidence_or_decision": "A table created empty (and upgraded) has no snapshot at all; the guard required >= 1 snapshot, so the transition's durability check failed and the case was FAIL_CORRECTNESS ('state changed across the transition') with every identity and history check passing.",
+      "resolution": "Zero snapshots pass only when the metadata file has no current snapshot and no ref AND the REST catalog's own load reports zero snapshots; snapshots hidden under an unknown field still leave a current-snapshot-id and still fail (both tested). MEASURED after the fix: the 7-step case runs to its registered expected rejection.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2"
+      ],
+      "verification_test": "tests/unit/test_durability.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0136",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.15dc21a36d6d4d104a3f (DELETE.row_cow -> MAINT.expire_branch, 1.10.1 client)",
+        "p45-repro-expire-fresh / -pooled (FAIL_CORRECTNESS in both)",
+        "p45-repro-expire-fixed (PASS)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_physical.py",
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "Every content file listed in a retained snapshot's manifests is a file that snapshot depends on.",
+      "current_evidence_or_decision": "After a copy-on-write DELETE, the retained snapshot's manifests carry the DELETE's own status-2 (DELETED) tombstones for the rewritten files; those files were live only in its ancestors. expire_snapshots expired the ancestors and correctly deleted the files. The oracle counted tombstones as dependencies and reported 'every_retained_snapshot_still_readable' and 'removed_exactly_...' as failed: a correct expiry graded FAIL_CORRECTNESS, identically fresh and pooled. Not a data-loss finding.",
+      "resolution": "reachable_from(live_only=True) skips DELETED entries; used for the expiry keep-set and the current/tagged-snapshot readability checks. Orphan cleanup's referenced() stays conservative (any status). MEASURED after the fix: all six expiry assertions pass.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
