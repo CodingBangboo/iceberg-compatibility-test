@@ -21,6 +21,7 @@ A benchmark result is an engineering measurement, never a compatibility result.
 
 from __future__ import annotations
 
+import collections
 import json
 import os
 import platform
@@ -585,4 +586,59 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
         "planned_client_changes": scheduling.client_changes(cases),
         "case_ids": list(by_id),
         "throughput_cases_per_hour": round(len(done) / total * 3600, 2) if total else None,
+    }
+
+
+# --------------------------------------------------------------------------- P09
+
+PASSING = {"PASS_SUPPORTED", "PASS_EXPECTED_REJECTION"}
+
+
+def progress(run_dir: Path, *, recent: int = 40) -> dict:
+    """Progress of a (possibly running) checkpointed run, derived only from durable
+    records: the store's states and the per-worker metrics lines. Read-only."""
+    from . import checkpoint
+
+    store = checkpoint.Store(run_dir / "run.db")
+    try:
+        counts = store.counts()
+        terminal = store.terminal_records()
+        attempts = store.attempts()
+    finally:
+        store.close()
+    metrics = []
+    for path in sorted(run_dir.glob("metrics*.jsonl")):
+        with open(path) as fh:
+            metrics += [json.loads(line) for line in fh if line.strip()]
+    metrics.sort(key=lambda m: (m.get("timing") or {}).get("total_s", 0))
+    workers = sorted({m.get("worker", "w0") for m in metrics})
+    walls = sorted(m["wall_s"] for m in metrics)
+    by_suite: dict = {}
+    for m in metrics:
+        s = by_suite.setdefault(m["suite"], [])
+        s.append(m["wall_s"])
+    # throughput: completed attempts per hour over the span of the metrics files' mtimes
+    started = min((p.stat().st_ctime for p in run_dir.glob("environment*.json")), default=None)
+    now = time.time()
+    elapsed_h = (now - started) / 3600 if started else None
+    remaining = counts["PENDING"] + counts["RUNNING"]
+    rate = len(metrics) / elapsed_h if elapsed_h else None
+    return {
+        "states": counts,
+        "attempts": len(attempts),
+        "verdicts": dict(sorted(collections.Counter(
+            r["verdict"] for r in terminal).items())),
+        "workers": workers,
+        "wall_s": {"median": walls[len(walls) // 2] if walls else None,
+                   "p95": walls[int(0.95 * len(walls))] if walls else None},
+        "mean_wall_s_by_suite": {k: round(sum(v) / len(v), 1) for k, v in by_suite.items()},
+        "elapsed_h": round(elapsed_h, 2) if elapsed_h else None,
+        "throughput_cases_per_h": round(rate, 1) if rate else None,
+        "eta_h_since_start": round(remaining / rate, 2) if rate else None,
+        # all workers busy from now on: remaining x mean case time / workers
+        "eta_h_by_mean_wall": (round(remaining * (sum(walls) / len(walls)) / len(workers)
+                                     / 3600, 2) if walls else None),
+        "not_passing": [
+            {"case_id": r["case_id"], "suite": r["suite"], "verdict": r["verdict"]}
+            for r in terminal if r["verdict"] not in PASSING],
     }

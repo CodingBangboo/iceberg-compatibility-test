@@ -1704,6 +1704,10 @@ def cmd_bench(args: argparse.Namespace) -> int:
         return EXIT_OK
     from .runner import bench
 
+    if args.action == "progress":
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        print(json.dumps(bench.progress(artifacts / args.run_id), indent=1, sort_keys=True))
+        return EXIT_OK
     if args.action == "env":
         print(json.dumps(bench.environment(REPO, args.project), indent=1, sort_keys=True))
         return EXIT_OK
@@ -2171,7 +2175,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
     bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget",
-                                          "plan-stage2"])
+                                          "plan-stage2", "progress"])
     bench.add_argument("--stage1-run", default="p45-b1000-stage1")
     bench.add_argument("--stage1-artifacts", default=None,
                        help="artifacts directory holding the stage-1 run (default ./artifacts)")
