@@ -2566,6 +2566,24 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py::test_table_io_offset_store_clients_block_streaming_reads",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0114",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors E-09, E-10"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/transitions.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "A transition proves volumes were preserved and the new client runs its pinned jars.",
+      "current_evidence_or_decision": "STATIC (auditor E): 'preserved' compared only volume mountpoints, which a deleted-and-recreated volume of the same name keeps, and preserved_volumes was never consulted when grading; a client transition attested the reported version/commit but did not re-verify the jar checksums it loads.",
+      "resolution": "Fixed: volume identity is mountpoint plus creation time, and a transition only succeeds if every volume is preserved; a client transition re-verifies the release's jars against their fetch manifest (jar_checksum_problems), and any problem makes the runtime unattested (INCONCLUSIVE_INFRA, RL-0090).",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0114)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

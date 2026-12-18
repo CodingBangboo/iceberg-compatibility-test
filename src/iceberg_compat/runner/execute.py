@@ -1128,6 +1128,8 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
     build = spark.effective_iceberg_build(
         ctx.spark_container, jars_service.classpath(jars_dir, release))
     expected = jars_service.expected_runtime(jars_dir, release)
+    # RL-0114 (auditor E-10): the jars the new process loads match their pins.
+    jar_problems = jars_service.verify(jars_dir, release)
     return {
         "component": "iceberg_client_release",
         "from_pin": transition.from_pin,
@@ -1137,8 +1139,9 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
         "effective_runtime_reported": build.get("version"),
         "effective_runtime_commit": build.get("commit"),
         "effective_runtime_expected": expected,
-        "effective_runtime_matches_pin": jars_service.runtime_matches(
+        "effective_runtime_matches_pin": (not jar_problems) and jars_service.runtime_matches(
             expected, build.get("version"), build.get("commit")),
+        "jar_checksum_problems": jar_problems,
         "attestation_note": (
             "jar checksum is the authority; the version string or commit corroborates it "
             "(CAP-VERSION-REPORT: 1.9.0 could report 'unknown')"

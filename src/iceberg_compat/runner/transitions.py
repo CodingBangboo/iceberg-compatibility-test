@@ -65,7 +65,9 @@ class TransitionEvidence:
     def succeeded(self) -> bool:
         """The binary replacement provably happened: replaced, ready, pinned image."""
         return (not self.errors and self.readiness and self.replaced
-                and self.runtime_matches_pin)
+                and self.runtime_matches_pin
+                # RL-0114: a recreated volume is a stack failure, never a pass.
+                and all(v == "preserved" for v in self.preserved_volumes.values()))
 
     def as_dict(self) -> dict:
         return {
@@ -190,8 +192,12 @@ def replace_server(
 
 
 def _volume_mountpoint(name: str) -> str | None:
+    """Volume identity: mountpoint AND creation time. RL-0114 (auditor E-09): a
+    volume deleted and recreated under the same name keeps its mountpoint, so the
+    mountpoint alone could not tell a recreated volume from a preserved one."""
     result = subprocess.run(
-        ["docker", "volume", "inspect", name, "--format", "{{.Mountpoint}}"],
+        ["docker", "volume", "inspect", name, "--format",
+         "{{.Mountpoint}}|{{.CreatedAt}}"],
         capture_output=True, text=True, timeout=30,
     )
     return result.stdout.strip() if result.returncode == 0 else None

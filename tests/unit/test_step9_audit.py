@@ -911,3 +911,38 @@ def test_table_io_offset_store_clients_block_streaming_reads(client, op, blocked
     state = dc_replace(initial_state(2, seeded=True), client_pin=client, server_pin="1.12.0")
     decision = adapter.capability(state, {}, CapabilityEvidence())
     assert (decision.capability is Capability.BLOCKED_FIXTURE) is blocked
+
+
+# ----------------------------------------------------------------------------------
+# RL-0114: recreated volumes; client jars not re-verified at a transition
+# ----------------------------------------------------------------------------------
+
+def test_a_recreated_volume_fails_the_transition_attestation():
+    assert _evidence(preserved_volumes={"db": "preserved", "wh": "preserved"}).succeeded
+    assert not _evidence(preserved_volumes={"db": "CHANGED", "wh": "preserved"}).succeeded
+
+
+def test_volume_identity_includes_its_creation_time(monkeypatch):
+    import subprocess as sp
+    seen = {}
+
+    def run(cmd, **kw):
+        seen["cmd"] = cmd
+        return sp.CompletedProcess(cmd, 0, "/var/lib/docker/volumes/x|2026-12-17T10:00:00Z\n", "")
+    monkeypatch.setattr(transitions.subprocess, "run", run)
+    assert transitions._volume_mountpoint("x").endswith("2026-12-17T10:00:00Z")
+    assert "{{.CreatedAt}}" in " ".join(seen["cmd"])
+
+
+def test_client_transition_requires_verified_jars(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(execute.spark, "effective_iceberg_build",
+                        lambda c, cp: {"version": "1.12.0", "commit": None})
+    monkeypatch.setattr(execute.jars_service, "verify",
+                        lambda d, r: ["1.12.0: iceberg-spark-runtime.jar sha512 mismatch"])
+    t = SimpleNamespace(from_pin="1.10.1", to_pin="1.12.0")
+    out = execute._client_runtime_evidence(StackContext(project="p"), t, REPO / "infra/jars",
+                                           "1.12.0")
+    assert out["effective_runtime_matches_pin"] is False
+    assert out["jar_checksum_problems"]
