@@ -1540,3 +1540,33 @@ baselines; main/main and stable/main atomic cells (Step 8 covered them at V4).
 - register the unregistered expected negatives;
 - RL-E-014 (user decision);
 - the open medium findings (B-04, C-04, C-05, D-05, E-05, E-06).
+
+## Phase 4.5 (started 2026-12-17)
+
+Branch `phase45/p01-baseline`. Decisions D23 (C01) and D24 (budget selection, 1,000 first).
+
+**Built:**
+- P01 instrumentation: exclusive per-phase timers and client-call/JVM counters
+  (`runner/timing.py`); seeded stratified fixed benchmark (99 cases; 2 strata MISSING,
+  none fabricated) and admitted census (`bench select`, `bench census`).
+- P02 scheduling key and server-aware whole-case order (benchmark: 77 -> 9 server
+  changes); P07 checkpoint store with resume, quarantine-before-requeue and kill tests at
+  all four points; multi-worker runs sharing one store (one stack per worker).
+- C01: pinned hadoop-aws 3.3.4 + aws-java-sdk-bundle 1.12.262 on every client; RL-0113
+  and RL-0116 lifted; suites regenerated (atomic admitted 31,695 -> 32,214); live rerun
+  of 35 cases: RL-0122/0123 resolved, RL-0124 open (1.10.x lacks
+  SupportsTriggerAvailableNow, so STREAM.read_rate's rate limit is ignored under
+  AvailableNow; needs a reviewed basis before relabelling, D9).
+- D24 budget selection (`bench plan-budget`): budget 1,000 = 850 + 150 reserve, T1
+  782/782, T2 1,212/2,061, T3 1,843/10,114; 526 stage-1 atomic cases.
+
+**Measured (pilot):** a trivial fresh spark-sql call costs ~10 s on every client
+release (amd64 emulation); atomic cases 50-90 s.
+
+**Running:** `p45-b1000-stage1` from the frozen run worktree at 2b2b678, two workers
+(stacks icebergcompat-p45b, icebergcompat-p45a), conservative policy (fresh JVM per
+call), scheduled order; started 22:22 (worker 1 joined 22:52).
+
+**Pending:** rerun the pre-fix add_files_filter 1.10.1 x 1.12.0 case (invalid, RL-0123);
+v4_ledger.py regeneration (needs the Step 8 run artifacts); stage 2 after
+capability-record; P04 pooled-session validation and P11 differential.

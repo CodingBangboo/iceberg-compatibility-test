@@ -67,14 +67,14 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
-    "spec/reconciliation/correction_ledger.json": "7d4f83f46e90f254acc5a85b71047b87732d9957559e85cd3ee4aadcdcf5be1e",
+    "spec/reconciliation/correction_ledger.json": "42f9025fdf5bfebe2d47c549c79ea1d026ab0cad0298e28cc187852355c5d494",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/invalidated_results.json": "660cf4cf50961247b5f406459c7dc8ef80815d336ca66f8d53500416a5d3b840",
     "spec/reconciliation/parameter_map.json": "88c5c3bad06acc86f7cfa3588a224f412441770c4538319e64dd3abacf66dba8",
     "spec/reconciliation/search_coverage.json": "0f79fd930af158c14e24b3a71a12bd8cc7b29bd035f637856fa8a92b708b90e5",
     "spec/reconciliation/step4_accounting.json": "c9d8798c44ea8454f52ee0de4dc0305eb3e146cabeaa4e42b194880c5fb4acf0",
-    "spec/reconciliation/suite-freeze.json": "1517d6b72ca90d62b4c262e1199ab2e0b30b6a58fadea33b79e5fdb6f355aa95",
+    "spec/reconciliation/suite-freeze.json": "554796fd6db147fadcbbc67e31dcd24ae418c44ad797b0d9d04554d2a0173b1f",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -247,10 +247,18 @@
       "note": "D23: RL-E-014 decided (strict rule kept; behavioural finding B-01; Phase 4.5 C01); RL-0121",
       "revision": "phase4-r21",
       "spec_sha256": "fc2779ce7fe49093350625b61bb0d49603ab2d79b06cb7420c1251560c3d9230"
+    },
+    {
+      "date": "2026-12-17",
+      "file_count": 76,
+      "git_parent_commit": "2b2b678d482ee7b81c7fa9efd90d5bc682f6b21b",
+      "note": "Phase 4.5 C01 live rerun: RL-0122 (RL-0113/RL-0116 resolved), RL-0123 (add_files_filter oracle), RL-0124 (1.10.x STREAM.read_rate attribution, open)",
+      "revision": "phase4-r22",
+      "spec_sha256": "efec33353121e9c197e42474d465e5bc52a63833eb81ce0b1774e32c23fadf47"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r21",
+  "revision": "phase4-r22",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "fc2779ce7fe49093350625b61bb0d49603ab2d79b06cb7420c1251560c3d9230"
+  "spec_sha256": "efec33353121e9c197e42474d465e5bc52a63833eb81ce0b1774e32c23fadf47"
 }

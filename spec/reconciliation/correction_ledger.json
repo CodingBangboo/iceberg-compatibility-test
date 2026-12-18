@@ -2729,6 +2729,69 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_v4_verdicts.py::test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0122",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "D23",
+        "C01",
+        "RL-0113",
+        "RL-0116",
+        "p45-c01-rerun-1.12.0",
+        "p45-c01-rerun-1.10.1",
+        "p45-c01-rerun-1.10.2"
+      ],
+      "source_paths": [
+        "infra/infrastructure-pins.json",
+        "src/iceberg_compat/services/jars.py",
+        "src/iceberg_compat/adapters/spark.py",
+        "src/iceberg_compat/adapters/families/mig.py",
+        "src/iceberg_compat/adapters/families/stream.py"
+      ],
+      "prior_claim": "RL-0113 / RL-0116: MIG.add_files_{path,table,filter} and 1.10.x STREAM reads technically blocked: no S3-capable Hadoop filesystem in the pinned Spark image.",
+      "current_evidence_or_decision": "Phase 4.5 C01: hadoop-aws 3.3.4 + aws-java-sdk-bundle 1.12.262 pinned (sha1 verified against Maven Central, sha256 recorded), on every client's driver classpath with s3/s3a -> S3A; streaming-read checkpoints in s3://warehouse/_harness for every client. Live rerun (35 cases, same-version baselines and the Step 9 cross cells): add_files path/table/filter PASS_SUPPORTED wherever run after RL-0123; STREAM read_start/skip_* PASS_SUPPORTED and read_*_reject PASS_EXPECTED_REJECTION on 1.10.1 and 1.10.2 clients.",
+      "resolution": "Blocks lifted; suites regenerated (atomic admitted 31695 -> 32214). The add_files partial metadata commit stays graded by the strict rule (D23, B-01). Remaining 1.10.x STREAM.read_rate result: RL-0124.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0123",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-c01-rerun-1.12.0 MIG.add_files_filter 1.10.1 x 1.12.0 V2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "MIG.add_files_filter's state oracle expected every source row.",
+      "current_evidence_or_decision": "partition_filter => map('p','a') imports only partition p=a; the import was correct (2 rows) and was graded FAIL_CORRECTNESS. Never exercised before because RL-0116 blocked the operation.",
+      "resolution": "One constant (FILTER_COLUMN/FILTER_VALUE) for the compiled SQL and the expected rows; the compiled SQL is unchanged. Rerun after the fix: PASS_SUPPORTED at 1.10.1 x 1.10.1 and 1.12.0 x 1.10.1. The pre-fix 1.10.1 x 1.12.0 result is invalid (harness defect) and is rerun.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_c01.py::test_add_files_filter_expects_only_the_filtered_partition",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0124",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-c01-rerun-1.10.1 / -1.10.2 / -1.12.0 STREAM.read_rate on clients 1.10.1, 1.10.2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/stream.py",
+        "infra/compose/spark/stream_driver.py"
+      ],
+      "prior_claim": "STREAM.read_rate (streaming-max-files-per-micro-batch=1 under Trigger.AvailableNow) never measured on 1.10.x clients (RL-0113 blocked them).",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS on all four 1.10.x cells incl. same-version 1.10.1 x 1.10.1 and 1.10.2 x 1.10.2: rows exactly once and correct, but one micro-batch of 6 rows instead of three of 2. Bytecode: SparkMicroBatchStream in iceberg-spark-runtime 1.10.1/1.10.2 does not implement SupportsTriggerAvailableNow (no prepareForTriggerAvailableNow); 1.11.0 and 1.12.0 do. Spark runs a source without it under AvailableNow as one batch, ignoring its rate limit. Attribution: client-release capability difference; not a harness defect, not version skew (server-independent).",
+      "resolution": "OPEN for review: FAIL_CORRECTNESS is the wrong attribution, but D9 forbids relabelling without a reviewed basis. Proposed: a KNOWN_UNSUPPORTED capability entry (or expected-rejection registry entry) for STREAM.read_rate on clients 1.10.1/1.10.2 with this bytecode basis, committed before any rerun; until then the cells stay as measured and are reported with this attribution.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
     }
   ],
   "id_mapping": {
