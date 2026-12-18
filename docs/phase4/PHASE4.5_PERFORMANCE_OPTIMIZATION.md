@@ -40,6 +40,19 @@ Phase 4.5 begins after the Phase 4 suite implementation baseline is available. B
 
 P0 items are readiness requirements. P1 items should be implemented where useful; any deferral must be explicit, with its impact recorded. No performance target is assumed before measuring the actual environment.
 
+### Carried-in correctness work (Phase 4 Step 9, decision D23)
+
+| ID | Work | Priority | Required outcome |
+|---|---|---|---|
+| C01 | Add an S3-capable Hadoop filesystem to the pinned Spark image | P0 | `hadoop-aws` plus its pinned AWS SDK, version-matched to the image's Hadoop 3.3.4, checksum-pinned like every other dependency (no floating tag), with s3a/s3 configuration for the client container. Then lift the two technical blocks: `MigOp.STAGING_MANIFEST_OPS` (RL-0116) and `StreamOp.TABLE_IO_OFFSET_STORE` (RL-0113). Rerun the affected tests: MIG.add_files_path/table/filter and the 1.10.x streaming reads, at least on the same-version baselines and the cross-version cells Step 9 measured. Regenerate the suites, and re-measure their capability cells |
+
+C01 changes infrastructure, not grading. GLOBAL.NO_COMMIT_ON_REJECTION stays strict (D23).
+If a rerun reproduces the `add_files` partial metadata commit for a reason other than
+the environment, record it against the behavioural finding
+`findings/B-01-add-files-partial-metadata-commit.md`. Keep the verdict
+FAIL_UNSAFE_REJECTION. Do not reclassify it as an incompatibility or specification
+violation without the evidence that finding lists.
+
 ## 3. Establish an isolation-first baseline (P01)
 
 Use the existing Docker Compose stack and executor. Define a conservative reference execution policy: isolated case state, no cross-case session reuse unless already required by the case, one worker, explicit artifact attestation, and all normal assertions enabled. Do not redesign the framework merely to obtain a benchmark.

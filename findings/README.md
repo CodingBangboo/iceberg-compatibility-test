@@ -744,3 +744,13 @@ now forces a shared file so the intended path is exercised.
 a `stageRESTFixtureRuntime` task stages a directory of jars consumed as `libs/*`. The
 runtime base moved to Java 21 and `REST_PORT` became `CATALOG_REST_PORT`. Recorded in
 `adr/0005-pinned-main-build.md`.
+
+## Behavioural findings
+
+Observations about Iceberg behaviour that are recorded but not classified as an
+incompatibility or a specification violation without further evidence.
+
+- [B-01](B-01-add-files-partial-metadata-commit.md): `add_files` commits
+  `schema.name-mapping.default` before importing, so a failed import leaves that
+  commit (D23). Graded FAIL_UNSAFE_REJECTION by the strict rule; not a confirmed
+  cross-version incompatibility or spec violation.
