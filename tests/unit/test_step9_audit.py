@@ -237,3 +237,29 @@ def test_no_infra_marker_is_an_iceberg_or_catalog_message():
     for expectation in registry.expectations:
         text = f"{expectation.exception}: {expectation.message}"
         assert _v.infrastructure_failure([text]) is None, expectation.id
+
+
+# ----------------------------------------------------------------------------------
+# RL-0094: atomic and stateful runs assumed the stack ran the record's server
+# ----------------------------------------------------------------------------------
+
+def test_server_attestation_asks_docker_not_the_pin(monkeypatch):
+    wanted = transitions.server_image_for("1.12.0", REPO)
+    ctx = StackContext(project="p")
+    monkeypatch.setattr(compose, "running_image", lambda c: wanted)
+    assert transitions.attest_server(ctx, "1.12.0", REPO)["matches_pin"] is True
+    monkeypatch.setattr(compose, "running_image",
+                        lambda c: transitions.server_image_for("1.10.1", REPO))
+    assert transitions.attest_server(ctx, "1.12.0", REPO)["matches_pin"] is False
+    monkeypatch.setattr(compose, "running_image", lambda c: None)  # no container
+    assert transitions.attest_server(ctx, "1.12.0", REPO)["matches_pin"] is False
+
+
+@pytest.mark.parametrize("module", ["atomic_run", "stateful_run"])
+def test_runners_attest_the_server_before_every_case(module):
+    import importlib
+    import inspect
+
+    source = inspect.getsource(importlib.import_module(f"iceberg_compat.runner.{module}"))
+    body = source[source.index("def run_records"):]
+    assert body.index("attest_server(") < body.index("prepare_")

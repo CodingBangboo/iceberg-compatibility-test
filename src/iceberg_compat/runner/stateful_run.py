@@ -21,7 +21,11 @@ from ..adapters import capability as capability_files
 from ..planner import stateful_suite
 from ..services.state import StackContext
 from . import execute as executor
-from . import expected_rejections
+from . import expected_rejections, transitions
+
+
+class _NotRun(Exception):
+    """The case's preconditions on the stack do not hold; its result is already set."""
 
 
 def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
@@ -42,7 +46,18 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
         workload = spec["workload"]
         stack = StackContext(project=project, rest_url=rest_url,
                              client_release=record["client"], server_release=record["server"])
+        server_attestation = transitions.attest_server(stack, record["server"], repo)
         try:
+            prepared = {"prepared": None}
+            if not server_attestation["matches_pin"]:
+                result = executor.ExecutionResult(
+                    case_id=record["case_id"], candidate_id=record["candidate_id"],
+                    mode=record["mode"], client=record["client"], server=record["server"],
+                    initial_format=record["initial_format"],
+                    verdict=executor.INCONCLUSIVE_INFRA,
+                    reason=f"the stack does not run server {record['server']} "
+                           f"({server_attestation}); case not run (RL-0094)")
+                raise _NotRun
             prepared = executor.prepare_root(stack, spec["root"], jars_dir,
                                              table_format=record["initial_format"])
             if not prepared.get("prepared"):
@@ -63,6 +78,8 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
                     capability_tier=spec["admission_tier"],
                     capability_provenance=capability_files.run_provenance(
                         repo, ctx.evidence_record))
+        except _NotRun:
+            pass
         except subprocess.TimeoutExpired as exc:
             prepared = {"prepared": None, "timeout_s": exc.timeout}
             result = executor.ExecutionResult(
@@ -73,6 +90,7 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
         payload = result.as_dict()
         payload.update(kind="stateful", suite="stateful", mutation_test=bool(mutate),
                        root_preparation=prepared, workload=workload.describe(),
+                       server_attestation=server_attestation,
                        fixture_steps=record["fixture_steps"],
                        provenance=record["provenance"], manifest_record=record)
         (out_dir / f"stateful_{record['candidate_id']}.json").write_text(

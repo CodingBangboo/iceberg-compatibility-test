@@ -2143,6 +2143,26 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_execute_grading.py (RL-0093 tests: red on the old executor, green now)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0094",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor B-06",
+        "run-s8-mutation-dynamic"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/atomic_run.py",
+        "src/iceberg_compat/runner/stateful_run.py",
+        "src/iceberg_compat/runner/transitions.py"
+      ],
+      "prior_claim": "Every Atomic/Stateful record names the stack's server release (atomic_run docstring); the stack is assumed to run it.",
+      "current_evidence_or_decision": "STATIC: neither runner looked at the running server. A Dynamic case leaves the stack on its last server (Step 8: run-s8-mutation-dynamic found server_reset=True after a rollback case on the smain stack), and a failed transition can leave it on another; later atomic/stateful results would be labelled with the wrong server. Run order of Step 8 cannot be reconstructed, so earlier results cannot be re-checked from artifacts alone.",
+      "resolution": "Fixed: before every Atomic and Stateful case the runner records server_attestation (image Docker reports vs the pin's image); a mismatch makes the case INCONCLUSIVE_INFRA without running it.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0094)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

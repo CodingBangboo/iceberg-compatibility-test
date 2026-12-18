@@ -122,6 +122,24 @@ def server_image_for(release: str, repo: Path) -> str:
     raise compose.ComposeError(f"no resolved server image for release {release}")
 
 
+def attest_server(ctx: StackContext, release: str, repo: Path) -> dict:
+    """RL-0094: which server image the stack runs, asked of Docker, against the pin.
+
+    Atomic and Stateful runs never replace the server; before Step 9 they assumed the
+    stack ran the record's server release, although a Dynamic case (or a failed
+    transition) can leave it on another one.
+    """
+    try:
+        expected = server_image_for(release, repo)
+    except compose.ComposeError as exc:
+        expected, error = None, str(exc)
+    else:
+        error = None
+    running = compose.running_image(ctx.rest_container)
+    return {"release": release, "image_expected": expected, "image_running": running,
+            "matches_pin": bool(expected) and running == expected, "error": error}
+
+
 def replace_server(
     ctx: StackContext, to_release: str, repo: Path, *, from_release: str | None = None
 ) -> TransitionEvidence:
