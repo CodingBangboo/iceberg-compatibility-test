@@ -285,12 +285,12 @@
       ],
       "prior_claim": "A refused add_files leaves the target unchanged.",
       "current_evidence_or_decision": "MEASURED twice (run-p4e-smoke-blocked, run-p4e-smoke-blocked2; client 1.12.0 x server 1.12.0, V2): the import failed ('No FileSystem for scheme \"s3\"'), no snapshot was added, but the catalog pointer moved 00000 -> 00001 and the new metadata adds schema.name-mapping.default. Source: AddFilesProcedure.java (apache-iceberg-1.10.1 and 1.12.0) line 159 calls ensureNameMappingPresent(table), lines 176-181, which commits the property BEFORE the import runs. Graded FAIL_UNSAFE_REJECTION by the adopted rule (pointer moved on a rejection).",
-      "resolution": "Recorded, not escalated: the trigger here is an environment gap (BLOCKED_ARTIFACT), the change is an additive name-mapping property, and the behaviour is client-side Iceberg ordering present at both pinned ends, not version skew. Whether an additive property commit before a failed import is a forbidden mutation is a review question for the user; proposed finding text in docs/phase4/batches/batch-e.md.",
+      "resolution": "Recorded, not escalated: the trigger here is an environment gap (BLOCKED_ARTIFACT), the change is an additive name-mapping property, and the behaviour is client-side Iceberg ordering present at both pinned ends, not version skew. Whether an additive property commit before a failed import is a forbidden mutation is a review question for the user; proposed finding text in docs/phase4/batches/batch-e.md. DECIDED by the user (D23, 2026-12-17): keep the strict rule (no add_files exception); fix the S3 dependency in Phase 4.5 (C01) and rerun; the partial metadata commit is the behavioural finding findings/B-01-add-files-partial-metadata-commit.md, not a confirmed incompatibility or specification violation.",
       "affected_artifacts": [
         "spec/capability/mig.json"
       ],
       "verification_test": "live runs run-p4e-smoke-blocked, run-p4e-smoke-blocked2",
-      "status": "FLAGGED"
+      "status": "RECORDED"
     }
   ],
   "operations": [

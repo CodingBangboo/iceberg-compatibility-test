@@ -333,8 +333,10 @@ Before (ai_main 0d2616e, phase4-r19) → after (phase4-r20). These are regenerat
   is a pinned-infrastructure change, outside Step 9's scope.
 - 34 cells waiting to be re-measured (RL-0117). They are pending atomic evidence, not
   admitted.
-- RL-E-014 (still open for the user): is an additive property commit before a failed
-  `add_files` import a *forbidden* mutation?
+- RL-E-014: **decided by the user after this audit (D23).** The strict rule stays, with no
+  `add_files` exception. The S3 dependency is fixed in Phase 4.5 (C01) and the affected tests rerun.
+  The partial commit is behavioural finding B-01, not a confirmed incompatibility or
+  specification violation.
 
 **Open findings** (`reports/step9/findings.json`, disposition `open` or `partially fixed`):
 
@@ -399,7 +401,7 @@ Before (ai_main 0d2616e, phase4-r19) → after (phase4-r20). These are regenerat
 2. Re-measure the 34 removed capability cells.
 3. Register expectations for the unregistered expected negatives (TABLE.rename_conflict, TABLE.register_conflict, NS.drop_missing, and the others auditor A lists).
 4. Close the medium open findings.
-5. Decide RL-E-014.
+5. RL-E-014 is decided (D23): Phase 4.5 work item C01.
 6. Have the runtime stay strictly one-runner-per-stack, which RL-0091 now enforces.
 
 Phase 4 stops here; Phase 4.5 addresses performance and evaluation readiness.

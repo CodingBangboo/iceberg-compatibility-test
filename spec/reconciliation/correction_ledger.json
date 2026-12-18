@@ -2707,6 +2707,28 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py::test_deletion_vectors_are_not_rewrite_targets",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0121",
+      "classification": "approved decision",
+      "record_ids": [
+        "D23",
+        "RL-E-014",
+        "RL-0116",
+        "findings/B-01-add-files-partial-metadata-commit.md"
+      ],
+      "source_paths": [
+        "DECISIONS.md",
+        "findings/B-01-add-files-partial-metadata-commit.md",
+        "docs/phase4/PHASE4.5_PERFORMANCE_OPTIMIZATION.md",
+        "spec/reconciliation/batches/batch-e-ledger.json"
+      ],
+      "prior_claim": "RL-E-014 left open: whether the additive schema.name-mapping.default commit made before a failed add_files import is a forbidden mutation.",
+      "current_evidence_or_decision": "User decision D23 (2026-12-17): keep the strict GLOBAL.NO_COMMIT_ON_REJECTION rule with no add_files exception; fix the missing S3 Hadoop filesystem in Phase 4.5 and rerun the affected tests; record the partial metadata commit as a separate behavioural finding, not as a confirmed cross-version incompatibility or Iceberg specification violation without further evidence.",
+      "resolution": "Recorded: D23; behavioural finding B-01 (with the evidence needed to escalate it); Phase 4.5 work item C01 (hadoop-aws, lift RL-0113/RL-0116 blocks, rerun); RL-E-014 status RECORDED. No grading code changed.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_v4_verdicts.py::test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

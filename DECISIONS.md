@@ -959,3 +959,40 @@ need measurement.
   acceptance status.
 - Never reopen a settled user decision unless genuinely new evidence materially changes
   its premises. If that happens, add a new dated entry; do not rewrite the old one.
+
+## D23 — `add_files` partial metadata commit: keep the strict rule, fix the environment, record a behavioural finding
+
+| | |
+|---|---|
+| **State** | `DECIDED` |
+| **Decided by** | User, 2026-12-17 (closes the open question in RL-E-014, raised in Batch E and again in Step 9 / RL-0116) |
+| **Changes** | Nothing in the grading rules. Adds a Phase 4.5 work item (C01) and the behavioural finding `findings/B-01-add-files-partial-metadata-commit.md` |
+
+The decision, quoted:
+
+> "Keep the strict no-commit-on-rejection rule. Do not introduce an exception for
+> add_files. Fix the missing S3 dependency in Phase 4.5 and rerun the affected tests.
+> Record the partial metadata commit as a separate behavioral finding, but do not
+> classify it as a confirmed cross-version incompatibility or Iceberg specification
+> violation without further evidence."
+
+**What it means:**
+- **The rule stays strict.** GLOBAL.NO_COMMIT_ON_REJECTION is unchanged: a rejected
+  operation that moved the catalog pointer is FAIL_UNSAFE_REJECTION. No operation-specific
+  exception (no "additive property commits are allowed" carve-out) is added to
+  `runner/v4_verdicts.py` or `runner/reconciliation.py`.
+- **The environment is fixed, not the rule.** The import failures behind every
+  measured case come from the pinned Spark image lacking an S3-capable Hadoop filesystem
+  (RL-0116; the same gap blocks 1.10.x streaming reads, RL-0113). Phase 4.5 adds it
+  (work item C01 in `docs/phase4/PHASE4.5_PERFORMANCE_OPTIMIZATION.md`), lifts the two
+  technical blocks, and reruns the affected tests.
+- **Separate behavioural finding.** `AddFilesProcedure` commits
+  `schema.name-mapping.default` before it imports (1.10.1 and 1.12.0 source), so a
+  failed import leaves that commit behind. It is recorded as a behavioural observation
+  (`findings/B-01-…`), NOT as a confirmed cross-version incompatibility (the behaviour is
+  identical at both pinned ends) and NOT as an Iceberg specification violation (no spec
+  or adopted-contract clause has been established that the additive commit breaks). It
+  is escalated only with the evidence that finding lists.
+- **Grading in the meantime.** Whenever a future run reproduces it, the verdict is still
+  FAIL_UNSAFE_REJECTION by the strict rule. The finding's classification constrains how
+  the result is *reported and attributed*, not the verdict.

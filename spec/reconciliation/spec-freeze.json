@@ -66,8 +66,8 @@
     "spec/reconciliation/batches/batch-b-ledger.json": "c9078ca76ac409eb80c5be540d9a3da1a8b3dfecea32ec4e546adf4d92fb8bc5",
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
-    "spec/reconciliation/batches/batch-e-ledger.json": "f4afe8053a194b0ee984b69a4496d2d3431af3632930bfac24a2f8af27cc3d56",
-    "spec/reconciliation/correction_ledger.json": "f88b9620c3e29b19f9aa1815683237b0780efb73726a3644202a1721c07d2960",
+    "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
+    "spec/reconciliation/correction_ledger.json": "7d4f83f46e90f254acc5a85b71047b87732d9957559e85cd3ee4aadcdcf5be1e",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/invalidated_results.json": "660cf4cf50961247b5f406459c7dc8ef80815d336ca66f8d53500416a5d3b840",
@@ -239,10 +239,18 @@
       "note": "Step 9 final harness reliability audit: RL-0089..RL-0120; expected-rejection scopes (RL-0110), capability evidence corrections (RL-0098, RL-0117), invalidated results registry (RL-0102)",
       "revision": "phase4-r20",
       "spec_sha256": "3d3738e8eede7d3a0942f1ac2bc04c96c97693d49b9380d1bc1e0375828b508e"
+    },
+    {
+      "date": "2026-12-17",
+      "file_count": 76,
+      "git_parent_commit": "4850acdd7d281b8f24409e8f5aa96cb81a5a0254",
+      "note": "D23: RL-E-014 decided (strict rule kept; behavioural finding B-01; Phase 4.5 C01); RL-0121",
+      "revision": "phase4-r21",
+      "spec_sha256": "fc2779ce7fe49093350625b61bb0d49603ab2d79b06cb7420c1251560c3d9230"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r20",
+  "revision": "phase4-r21",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "3d3738e8eede7d3a0942f1ac2bc04c96c97693d49b9380d1bc1e0375828b508e"
+  "spec_sha256": "fc2779ce7fe49093350625b61bb0d49603ab2d79b06cb7420c1251560c3d9230"
 }
