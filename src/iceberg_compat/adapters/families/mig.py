@@ -158,7 +158,7 @@ class MigOp(SurfaceAdapter):
                     "metadata_file => '<metadata.json of the unregistered fixture>')"]
         return [f"CALL {spark.CATALOG}.system.rewrite_table_path(table => '{target}', "
                 "source_prefix => '<table location>', target_prefix => '<copy prefix>'"
-                + (", start_version => '<first metadata file>'"
+                + (", start_version => '<metadata before the last commit>'"
                    if kind == "rewrite_incremental" else "") + ")"]
 
     def _statements(self, state, prepared) -> list[str]:
@@ -188,7 +188,11 @@ class MigOp(SurfaceAdapter):
                 f"target_prefix => '{self.copy_prefix(prepared)}', "
                 f"staging_location => '{self.staging(prepared)}'")
         if kind == "rewrite_incremental":
-            call += f", start_version => '{fixture['metadata_files'][1].rsplit('/', 1)[1]}'"
+            # The metadata of the commit BEFORE the last one, so exactly the last
+            # commit's data is incremental (the oracle's expectation). Phase 4.5
+            # (RL-0126): index [1] assumed a 3-version log; a V4 fixture has 4, so an
+            # earlier start was compiled and a correct listing graded FAIL_CORRECTNESS.
+            call += f", start_version => '{fixture['metadata_files'][-2].rsplit('/', 1)[1]}'"
         return [call + ")"]
 
     def copy_prefix(self, prepared) -> str:

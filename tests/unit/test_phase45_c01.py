@@ -75,3 +75,35 @@ def test_add_files_filter_expects_only_the_filtered_partition():
     # the compiled SQL and the expectation use the same constants (no drift)
     assert "partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}')" in source
     assert (mig.FILTER_COLUMN, mig.FILTER_VALUE) == ("p", "a")
+
+
+def test_per_statement_reconciliation_aborts_when_nothing_moved():
+    """RL-0125 (found in p45-b1000-stage1): a two-statement read step (CALL
+    create_changelog_view; SELECT) whose CALL failed was UNKNOWN although the pointer,
+    the snapshot set and REST were unchanged."""
+    from iceberg_compat.runner import reconciliation as R
+
+    state = {"catalog_db_pointer": "s3://w/m1.json", "rest_pointer": "s3://w/m1.json",
+             "snapshot_ids": [1, 2], "objects": ["a", "b"], "errors": []}
+    stmts = ["CALL system.create_changelog_view(table => 'wg.t')", "SELECT 1 FROM v"]
+    out = R.reconcile(state, dict(state), statements=stmts, failing_index=0)
+    assert out["outcome"] == R.ABORTED and out["orphan_count"] == 0
+    assert R.mutation_from(out)["mutated"] is False
+    # anything that did move still cannot be attributed and stays UNKNOWN
+    moved = dict(state, catalog_db_pointer="s3://w/m2.json", rest_pointer="s3://w/m2.json")
+    assert R.reconcile(state, moved, statements=stmts, failing_index=1)["outcome"] == R.UNKNOWN
+
+
+def test_incremental_rewrite_starts_at_the_metadata_before_the_last_commit():
+    """RL-0126 (found in p45-b1000-stage1): start_version was metadata_files[1], an earlier
+    version than intended whenever the fixture's log has more than three versions."""
+    from iceberg_compat.adapters.families import mig
+
+    op = mig.MigOp("MIG.rewrite_path_incremental")
+    files = [f"s3://w/t/metadata/0000{i}-x.metadata.json" for i in range(4)]
+    prepared = {"run": "r", "fixture": {"location": "s3://w/t", "metadata_files": files,
+                                        "pointer": files[-1]}}
+    from iceberg_compat.planner.workloads import initial_state
+
+    sql = " ".join(op._statements(initial_state(2, seeded=True), prepared))
+    assert "start_version => '00002-x.metadata.json'" in sql

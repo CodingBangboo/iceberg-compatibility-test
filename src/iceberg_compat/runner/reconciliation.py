@@ -266,10 +266,15 @@ def reconcile(before: dict, after: dict, *, statements: list[str] | None = None,
                     "per statement: exactly one snapshot beyond the earlier "
                     "statements' commits: the failing data write committed"))
                 return result
-        result.update(outcome=UNKNOWN, reason=(
-            "per statement: the earlier statements' commits cannot be separated from "
-            "the failing one's"))
-        return result
+        if moved or new_snapshots or lost_snapshots:
+            result.update(outcome=UNKNOWN, reason=(
+                "per statement: the earlier statements' commits cannot be separated from "
+                "the failing one's"))
+            return result
+        # Phase 4.5 (RL-0125): nothing moved at all, so no statement committed,
+        # whatever kind the failing one is (a CALL or a read); fall through to ABORTED.
+        # Before, a failing non-write statement in a multi-statement step was UNKNOWN
+        # even with the table untouched, and its rejection INCONCLUSIVE_COMMIT.
     if not moved and not new_snapshots and not lost_snapshots:
         result.update(outcome=ABORTED, reason=(
             "authoritative pointer and snapshot set unchanged: nothing committed"))
