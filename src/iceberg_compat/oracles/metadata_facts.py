@@ -330,7 +330,10 @@ def evaluate(expectation: dict, before: dict | None, after: dict) -> dict:
     }
     errors = list((before or {}).get("errors") or []) + list(after.get("errors") or [])
     if errors:
-        record.update(passed=False, reason="capture failed: " + "; ".join(errors))
+        # RL-0112 (auditor C-06): an unreadable source is an unestablished oracle,
+        # not evidence of wrong metadata.
+        record.update(passed=False, established=False,
+                      reason="capture failed: " + "; ".join(errors))
         return record
     observed_before = (before or {}).get("observed")
     observed_after = after.get("observed")
@@ -354,6 +357,7 @@ def evaluate(expectation: dict, before: dict | None, after: dict) -> dict:
             results["after"] = check(want_after, observed_after, before=observed_before,
                                      object_delta=delta)
     record["results"] = results
+    record["observed_before"] = observed_before  # RL-0112: deltas can be re-checked
     record["observed_after"] = observed_after
     record["passed"] = bool(results) and all(r["passed"] for r in results.values())
     if not results:

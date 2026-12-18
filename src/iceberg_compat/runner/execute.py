@@ -624,6 +624,17 @@ def execute_plan(
                     metadata_expected, metadata_before,
                     metadata_facts.capture(ctx, state.namespace, state.table_name))
                 metadata_check["expected"] = metadata_expected
+                if metadata_check.get("established") is False:
+                    # RL-0112: the metadata source was unreadable: not graded.
+                    result.steps.append(StepResult(
+                        index, "operation", action.describe(), INCONCLUSIVE_INFRA,
+                        sql=statements, reason="the metadata oracle's source was "
+                        "unreadable: " + metadata_check.get("reason", ""),
+                        request_evidence=request_evidence,
+                        grading={"metadata_oracle": metadata_check},
+                        client_output=_client_output(run)))
+                    suffix_blocked = True
+                    continue
                 if not metadata_check["passed"]:
                     data_correct = False
             # Optional adapter hook (RL-C-001): an independent state oracle (for the

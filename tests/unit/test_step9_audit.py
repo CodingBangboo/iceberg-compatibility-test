@@ -867,3 +867,26 @@ def test_undroppable_aux_table_is_cleared_harness_side(monkeypatch):
     assert any("DELETE FROM iceberg_tables" in " ".join(c) and "'ba_other'" in " ".join(c)
                for c in psql)
     assert any(line.startswith("-- HARNESS: catalog row of wg.ba_other") for line in fr.sql)
+
+
+# ----------------------------------------------------------------------------------
+# RL-0112: metadata oracle: pure DDL committing a snapshot; unreadable source
+# ----------------------------------------------------------------------------------
+
+def test_pure_ddl_must_not_commit_a_snapshot():
+    from iceberg_compat.adapters import registry as adapter_registry
+
+    adapter = {a.operation_id: a for a in adapter_registry.discover()}["SCHEMA.add_optional"]
+    before = initial_state(2, seeded=True)
+    args = {"name": "c_x", "type": "int"}
+    after = adapter.expected_effect(before, args, "success").state
+    expectation = adapter.metadata_expectation(before, after, args)
+    assert expectation["after"]["snapshot_count_delta"] == 0
+
+
+def test_unreadable_metadata_source_is_unestablished_not_wrong():
+    from iceberg_compat.oracles import metadata_facts
+
+    out = metadata_facts.evaluate({"after": {"format_version": 2}},
+                                  {"errors": []}, {"errors": ["metadata.json: 503"]})
+    assert out["established"] is False and out["passed"] is False

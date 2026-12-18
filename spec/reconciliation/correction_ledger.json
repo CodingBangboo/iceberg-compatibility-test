@@ -2486,7 +2486,17 @@
         "auditors A-06, A-08"
       ],
       "source_paths": [
-        "spec/expected_rejections/*.json",
+        "spec/expected_rejections/delete.json",
+        "spec/expected_rejections/format.json",
+        "spec/expected_rejections/maint.json",
+        "spec/expected_rejections/merge.json",
+        "spec/expected_rejections/mig.json",
+        "spec/expected_rejections/ns.json",
+        "spec/expected_rejections/part.json",
+        "spec/expected_rejections/read.json",
+        "spec/expected_rejections/schema.json",
+        "spec/expected_rejections/stream.json",
+        "spec/expected_rejections/update.json",
         "src/iceberg_compat/adapters/families/_dataplane.py",
         "src/iceberg_compat/adapters/families/read.py"
       ],
@@ -2515,6 +2525,25 @@
       "resolution": "Fixed: when both client DROPs fail, the harness deletes the catalog-database row (as RL-0087) and records it in the fixture SQL; the existing absence check then validates.",
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py::test_undroppable_aux_table_is_cleared_harness_side",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0112",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors C-05, C-06"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_evolution.py",
+        "src/iceberg_compat/oracles/metadata_facts.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "The metadata-facts oracle detects any metadata change the model does not predict, and fails only on a real mismatch.",
+      "current_evidence_or_decision": "MEASURED offline (auditor C, 45 recorded observations mutated): an extra snapshot committed by a pure DDL step went undetected in 24/45 (snapshot_count_delta was never asserted for DDL); and a capture failure (unreadable metadata.json / catalog DB) returned passed=False, graded FAIL_CORRECTNESS. The before observation was not kept in results, so deltas could not be re-checked offline.",
+      "resolution": "Fixed: every EvolutionAdapter step the model says commits no snapshot asserts snapshot_count_delta = 0; an unreadable metadata source is established=False and the step INCONCLUSIVE_INFRA; results keep observed_before. Not changed (documented gaps): table properties, column docs, next-row-id on V3+ and unknown-type fields are still not asserted, because their writer-specific values were not validated against every release in this audit.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0112)",
       "status": "RESOLVED"
     }
   ],
