@@ -1011,3 +1011,36 @@ def test_add_files_needing_staging_manifests_is_technically_blocked(op, blocked)
                        server_pin="1.12.0")
     decision = adapter.capability(state, {}, CapabilityEvidence())
     assert (decision.capability is Capability.BLOCKED_ARTIFACT) is blocked
+
+
+# ----------------------------------------------------------------------------------
+# RL-0117: an unobservable durability state was graded FAIL_CORRECTNESS
+# ----------------------------------------------------------------------------------
+
+def test_a_durability_capture_error_is_infra_not_lost_state(monkeypatch):
+    calls = {"n": 0}
+
+    def capture(ctx, namespace, table):
+        calls["n"] += 1
+        return state_service.StateObservation(
+            table={"snapshot_ids": [1]},
+            errors=[] if calls["n"] == 1 else ["catalog REST: connection refused"])
+    monkeypatch.setattr(state_service, "capture", capture)
+    monkeypatch.setattr(transitions, "replace_server", lambda *a, **k: _evidence())
+    inventory = [o["operation_id"] for o in json.loads(
+        (REPO / "spec/phase1/operations.json").read_text())]
+    result = execute.execute_plan(
+        StackContext(project="t", rest_url="http://x", client_release="1.12.0",
+                     server_release="1.10.1"),
+        candidate_id="c", case_id=None, mode="dynamic",
+        schedule=(("transition", _server_transition()),),
+        root=initial_state(2, seeded=True), registry=Registry(inventory, []),
+        evidence=CapabilityEvidence(), jars_dir=Path("/nonexistent"), repo=REPO,
+        initial_format=2)
+    assert result.steps[0].verdict == execute.INCONCLUSIVE_INFRA
+
+
+def test_fold_refuses_unknown_verdicts_and_never_passes_a_not_applicable_step():
+    assert _v.fold(["PASS_SUPPORTED", "NOT_APPLICABLE"]) == _v.NOT_RUN
+    with pytest.raises(ValueError):
+        _v.fold(["PASS_SUPPORTED", "FAIL_CORECTNESS"])

@@ -2630,6 +2630,27 @@
       ],
       "verification_test": "tests/unit/test_step9_audit.py::test_add_files_needing_staging_manifests_is_technically_blocked",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0117",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors E-04, F-11, F-09"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "spec/capability/cat.json"
+      ],
+      "prior_claim": "A transition's durability verdict and a case's folded verdict reflect only Iceberg outcomes; every measured capability entry's evidence can be inspected.",
+      "current_evidence_or_decision": "STATIC (auditors E, F): a durability capture that failed (REST unreachable after the transition) made compare() fail and the step FAIL_CORRECTNESS; fold() silently dropped unknown verdict strings (a typo could fold a case to PASS); 34 measured capability entries cite result files that exist nowhere and 87 cited files existed only in other sessions' /private/tmp scratch worktrees.",
+      "resolution": "Fixed: a durability observation with capture errors makes the transition INCONCLUSIVE_INFRA; fold() raises on an unknown verdict and treats NOT_APPLICABLE as NOT_RUN. Evidence: the 87 scratch-only result files were copied into the main checkout's artifacts/ (durable); the 34 cells with lost evidence (V2: 29 on 1.12.0 x 1.12.0, 5 on 1.10.1 x 1.12.0) were re-measured in the Step 9 campaign (round 4) where the budget allowed, and any entry not re-measured is removed (absence is the honest default) -- see HARNESS_RELIABILITY_AUDIT.md section 6.",
+      "affected_artifacts": [
+        "spec/capability/*.json"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0117)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

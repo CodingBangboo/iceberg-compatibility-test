@@ -322,10 +322,18 @@ def execute_plan(
                 captured_before, after, expect_new_snapshots=False
             )
             runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
+            capture_errors = list(getattr(captured_before, "errors", None) or []) + list(
+                getattr(after, "errors", None) or [])
             # RL-0090: a pin that did not take effect (or a lane that lost its retained
             # application) is a harness/stack failure; only lost or altered table state
             # across a verified replacement is a correctness failure.
-            if not durability["passed"] and runtime_ok:
+            if capture_errors and runtime_ok:
+                # RL-0117 (auditor E-04): an observation that could not be made is an
+                # unestablished durability oracle, not lost state.
+                verdict = INCONCLUSIVE_INFRA
+                reason = ("the durability observation could not be made: "
+                          + "; ".join(map(str, capture_errors))[:300])
+            elif not durability["passed"] and runtime_ok:
                 verdict, reason = FAIL_CORRECTNESS, "state changed across the transition"
             elif not runtime_ok:
                 verdict = INCONCLUSIVE_INFRA

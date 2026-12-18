@@ -838,6 +838,12 @@ def fold(verdicts: list[str]) -> str:
     O1) gate-level `execute.py` folds with this function too; before that it folded a
     mix of PASS_SUPPORTED and PASS_EXPECTED_REJECTION into PASS_SUPPORTED.
     """
+    # RL-0117 (auditor F-11): an unknown verdict string (a typo) used to be dropped,
+    # so the case could fold to a pass. NOT_APPLICABLE means the step did not run.
+    unknown = [v for v in verdicts if v not in _SEVERITY and v != "NOT_APPLICABLE"]
+    if unknown:
+        raise ValueError(f"unknown step verdict(s) {unknown}; not a canonical verdict")
+    verdicts = [NOT_RUN if v == "NOT_APPLICABLE" else v for v in verdicts]
     graded = [v for v in verdicts if v in _SEVERITY]
     if not graded:
         return NOT_RUN if verdicts else INCONCLUSIVE_INFRA
