@@ -1632,3 +1632,10 @@ capability-record; P04 pooled-session validation and P11 differential.
 - **3,000 continuation started 07:49** (`bench plan-continue`): 1,625 new within the
   cap, 1,061 new stage-1 atomic probes on 3 workers. Report for the user:
   `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
+- **3,000 tier, stage 1 closed 10:57** (`p45-b3000-stage1`, 1,061 atomic; 2 workers after
+  A-45-20): 895 PASS_SUPPORTED, 57 PASS_EXPECTED_REJECTION, 51 BLOCKED_CAPABILITY_UNKNOWN,
+  58 BLOCKED_FIXTURE, no FAIL or INCONCLUSIVE. Two unfinished cases (an OOM crash and an
+  abandoned claim) were recovered with `--recover` and passed. Capability recorded (873);
+  suites regenerated; spec `phase4-r24`; frozen-r4.
+- **3,000 tier, stage 2 started 11:28** (`p45-b3000-stage2`): 430 admitted picks covering
+  every coverable T1 (732) and T2 (1,827) goal; 1,988 attempts spent before it.

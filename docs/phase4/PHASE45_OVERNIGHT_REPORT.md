@@ -11,8 +11,8 @@ are listed in section 5.
 | Item | State |
 |---|---|
 | 1,000 tier | **Done.** 925 of 1,000 attempts spent; 887 cases with a valid verdict (section 2) |
-| 3,000 tier | **Running** since 07:49: stage 1 (1,061 new atomic probes) on 3 workers, then capability record, regeneration, and stage 2 (Stateful/Dynamic, about 560 picks) |
-| ETA 3,000 tier | Stage 1 around 11:30 (2 workers since 08:15: 3 workers caused OOM kills, A-45-20); stage 2 (about 700 Stateful/Dynamic picks) about 8 to 10 h after its prep, so this evening |
+| 3,000 tier, stage 1 | **Done 10:57.** 1,061 new atomic probes: 895 PASS_SUPPORTED, 57 PASS_EXPECTED_REJECTION, 51 BLOCKED_CAPABILITY_UNKNOWN, 58 BLOCKED_FIXTURE, **0 FAIL, 0 INCONCLUSIVE**. 873 SUPPORTED capability entries recorded; suites regenerated; spec `phase4-r24` |
+| 3,000 tier, stage 2 | **Running since 11:28**: 430 admitted Stateful/Dynamic picks, which cover every coverable T1 (732) and T2 (1,827) goal. 2 workers; ETA about 18:45. Then the tier closes (invalidate by signature, rerun, summary) |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
 | Harness defects | 16 found and fixed overnight (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141; section 3) |
 
