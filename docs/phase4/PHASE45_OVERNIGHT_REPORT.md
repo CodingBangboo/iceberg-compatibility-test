@@ -12,7 +12,7 @@ are listed in section 5.
 |---|---|
 | 1,000 tier | **Done.** 925 of 1,000 attempts spent; 887 cases with a valid verdict (section 2) |
 | 3,000 tier | **Running** since 07:49: stage 1 (1,061 new atomic probes) on 3 workers, then capability record, regeneration, and stage 2 (Stateful/Dynamic, about 560 picks) |
-| ETA 3,000 tier | Stage 1 about 3 to 4 h (around 11:30); stage 2 about 7 to 8 h after that (around 20:00), at the measured rates |
+| ETA 3,000 tier | Stage 1 around 11:30 (2 workers since 08:15: 3 workers caused OOM kills, A-45-20); stage 2 (about 700 Stateful/Dynamic picks) about 8 to 10 h after its prep, so this evening |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
 | Harness defects | 16 found and fixed overnight (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141; section 3) |
 
