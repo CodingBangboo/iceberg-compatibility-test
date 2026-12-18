@@ -130,3 +130,24 @@ def test_pooled_failure_names_the_failing_statement_like_spark_sql():
     spark_sql = ("26/12/18 05:47:12 ERROR SparkSQLDriver: Failed in [DELETE FROM wg.t "
                  "WHERE id = 504]")
     assert reconciliation.failing_statement_index(statements, spark_sql) == 2
+
+
+# --- RL-0138: an exception from executing the query is the statement's failure --------
+
+def test_a_jvm_side_failure_is_not_a_rendering_failure():
+    server = _server()
+
+    JvmError = type("IllegalArgumentException", (Exception,),
+                    {"__module__": "pyspark.errors.exceptions.captured"})
+
+    def failing(p):
+        raise JvmError("Missing required field: partition")
+
+    spark, frame, _ = _fake([])
+    spark.sparkContext._jvm.org.apache.spark.sql.execution.HiveResult.hiveResultString = failing
+    with pytest.raises(JvmError):
+        server._cli_lines(spark, frame)
+    # py4j's own Java error type is JVM-side too; a plain Py4JError or Python error is not
+    assert server._from_jvm(type("Py4JJavaError", (Exception,), {})())
+    assert not server._from_jvm(type("Py4JError", (Exception,), {})())
+    assert not server._from_jvm(AttributeError("no _jdf"))

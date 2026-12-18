@@ -50,6 +50,17 @@ def _write(path: str, record: dict) -> None:
 RENDER_FAILURE_MARKER = "HARNESS_POOL_RENDER_FAILED"
 
 
+def _from_jvm(exc: BaseException) -> bool:
+    """Raised by Spark/Iceberg on the JVM side: a py4j ``Py4JJavaError`` or PySpark's
+    converted form (``pyspark.errors.exceptions.*``). A plain ``Py4JError`` (the call
+    itself failed) or a Python error is not."""
+    for cls in type(exc).__mro__:
+        if cls.__name__ == "Py4JJavaError" or getattr(cls, "__module__", "").startswith(
+                "pyspark.errors.exceptions"):
+            return True
+    return False
+
+
 def _cli_lines(spark, frame) -> list[str]:
     """The lines ``spark-sql -e`` prints for this statement's result.
 
@@ -65,6 +76,13 @@ def _cli_lines(spark, frame) -> list[str]:
         lines = list(spark.sparkContext._jvm.scala.collection.JavaConverters
                      .seqAsJavaList(rendered))
     except Exception as exc:  # noqa: BLE001 - never fall back to a lossy rendering
+        # Phase 4.5 (RL-0138): hiveResultString EXECUTES the query, so an exception
+        # raised on the JVM side (Spark or Iceberg answering, e.g. "Missing required
+        # field: partition") is the statement's own failure, exactly as spark-sql
+        # reports it: it propagates unchanged. Only a failure of this Python/py4j
+        # plumbing is a rendering failure.
+        if _from_jvm(exc):
+            raise
         raise RuntimeError(f"{RENDER_FAILURE_MARKER}: {type(exc).__name__}: {exc}") from exc
     out = []
     for line in lines:

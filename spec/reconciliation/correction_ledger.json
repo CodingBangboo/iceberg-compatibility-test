@@ -3035,6 +3035,26 @@
       "affected_artifacts": [],
       "verification_test": "",
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0138",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.36a06aab13d49c93de9c",
+        "p45-b1000-stage2b CASE.DY.06acb033fdeb6612cba1 (1.11.0 client reading a V4 table: 'Missing required field: partition')"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "RL-0129: any exception inside the pooled rendering is a rendering failure (INCONCLUSIVE_INFRA).",
+      "current_evidence_or_decision": "HiveResult.hiveResultString executes the query, so a JVM-side Spark/Iceberg exception raised while executing it (an Iceberg answer, e.g. a 1.11.0 client unable to read a V4 table's manifests) was wrapped as HARNESS_POOL_RENDER_FAILED and graded INCONCLUSIVE_INFRA: not graded, though spark-sql would report a failed statement.",
+      "resolution": "Exceptions raised on the JVM side (Py4JJavaError or pyspark.errors.exceptions.*) propagate as the statement's own failure ('Failed in [...]' + error), as in spark-sql; only Python/py4j plumbing errors are rendering failures. MEASURED live: assert_true(false) -> rc 1 with the Java error; analysis errors and marker rows unchanged; the application survives. Affected results (2, both INCONCLUSIVE_INFRA) invalidated by signature and rerun.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2",
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED (code); reruns pending"
     }
   ],
   "id_mapping": {
