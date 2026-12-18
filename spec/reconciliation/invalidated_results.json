@@ -101,6 +101,27 @@
       "ledger": "RL-0133",
       "case_id": "CASE.AT.553b03968130ff481a8a.3a30e8909540",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.be27d106c8b7483f/dynamic_DY.7011215e5892be6013c9.json",
+      "reason": "harness defect: an empty table's reachability guard failed a transition; run code predates the fix",
+      "ledger": "RL-0135",
+      "case_id": "CASE.DY.7011215e5892be6013c9.0564fa830e18",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.6b80c4bdacbc4aaa/stateful_ST.848f8608c82e0d2baf4e.json",
+      "reason": "harness defect: the expiry oracle counted DELETED tombstones as dependencies (every missing file is tombstone-only in the retained snapshots); run code predates the fix",
+      "ledger": "RL-0136",
+      "case_id": "CASE.ST.848f8608c82e0d2baf4e.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.75c40259ef234d87/dynamic_DY.15dc21a36d6d4d104a3f.json",
+      "reason": "harness defect: the expiry oracle counted DELETED tombstones as dependencies (every missing file is tombstone-only in the retained snapshots); run code predates the fix",
+      "ledger": "RL-0136",
+      "case_id": "CASE.DY.15dc21a36d6d4d104a3f.4ec5340b68aa",
+      "rerun": "required on fixed code"
     }
   ]
 }
