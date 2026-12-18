@@ -6,25 +6,25 @@
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 16577,
+      "admitted": 24030,
       "executed": 17,
-      "generated": 1224670,
-      "materializable": 1224670,
-      "pending_atomic_evidence": 1204703,
+      "generated": 1216270,
+      "materializable": 1216270,
+      "pending_atomic_evidence": 1188374,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1676,
+      "admitted": 1713,
       "generated": 9400,
-      "materializable": 7210,
-      "pending_atomic_evidence": 5523
+      "materializable": 7200,
+      "pending_atomic_evidence": 5476
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
   "record": "reports/phase4_exit.json",
   "remaining_blockers": {
-    "dynamic_blocked_other": 3390,
+    "dynamic_blocked_other": 3866,
     "open_ledger_entries": [
       {
         "classification": "factual correction",
@@ -121,11 +121,53 @@
         "id": "RL-0129",
         "status": "RESOLVED (code); session-lane reruns pending",
         "subject": "A pooled or retained session_server application prints what spark-sql prints, so the harness parses its stdout identically."
+      },
+      {
+        "classification": "fixture limitation",
+        "id": "RL-0134",
+        "status": "OPEN",
+        "subject": "An admitted expected-negative case can build its fixture and observe the rejection."
+      },
+      {
+        "classification": "unresolved capability",
+        "id": "RL-0137",
+        "status": "OPEN",
+        "subject": "A measured SUPPORTED capability for (operation, client, server, format) predicts the operation's outcome in any table state."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0138",
+        "status": "RESOLVED (code); reruns pending",
+        "subject": "RL-0129: any exception inside the pooled rendering is a rendering failure (INCONCLUSIVE_INFRA)."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0139",
+        "status": "RESOLVED (code); rerun pending",
+        "subject": "A durability observation with a table-load error was not made."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0140",
+        "status": "RESOLVED (code); rerun pending",
+        "subject": "SCHEMA.schema_merge_add's expected new row is the fixed base row plus 'extra'."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0141",
+        "status": "RESOLVED (code); rerun pending",
+        "subject": "Every fixture's model reproduces what its SQL changes."
+      },
+      {
+        "classification": "unresolved capability",
+        "id": "RL-0142",
+        "status": "OPEN",
+        "subject": "RL-0093: a follow-up read failed with an Iceberg answer only when an exception line names org.apache.iceberg."
       }
     ],
     "stateful_no_test": {
       "implementation_gap": 900,
-      "inapplicable": 390,
+      "inapplicable": 400,
       "other_lane": 800,
       "technically_blocked": 100
     }
@@ -252,14 +294,14 @@
       "evidence": {
         "by_category": {
           "implementation_gap": 900,
-          "inapplicable": 390,
+          "inapplicable": 400,
           "other_lane": 800,
           "specified_blocked": 11,
-          "specified_executable": 1676,
-          "specified_pending": 5523,
+          "specified_executable": 1713,
+          "specified_pending": 5476,
           "technically_blocked": 100
         },
-        "materializable_tests": 7210,
+        "materializable_tests": 7200,
         "obligations": 9400
       },
       "id": "S3",
@@ -281,28 +323,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 5605,
-          "blocked": 1009,
-          "generated": 411820,
-          "pending": 405206
+          "admitted": 8171,
+          "blocked": 1074,
+          "generated": 410620,
+          "pending": 401375
         },
         "client_upgrade": {
-          "admitted": 6042,
-          "blocked": 1011,
-          "generated": 411820,
-          "pending": 404767
+          "admitted": 8810,
+          "blocked": 1082,
+          "generated": 410620,
+          "pending": 400728
         },
         "server_rollback": {
-          "admitted": 7180,
-          "blocked": 1258,
-          "generated": 587320,
-          "pending": 578882
+          "admitted": 10532,
+          "blocked": 1418,
+          "generated": 584920,
+          "pending": 572970
         },
         "server_upgrade": {
-          "admitted": 7660,
-          "blocked": 1502,
-          "generated": 587320,
-          "pending": 578158
+          "admitted": 11272,
+          "blocked": 1614,
+          "generated": 584920,
+          "pending": 572034
         }
       },
       "id": "D2",
@@ -326,8 +368,8 @@
         "multi_actor": 19700,
         "partial_reverse": 132600,
         "repeated": 66300,
-        "restart_control": 60450,
-        "single": 362700
+        "restart_control": 59250,
+        "single": 355500
       },
       "id": "D3",
       "met": true,
@@ -336,11 +378,11 @@
     },
     {
       "evidence": {
-        "after_fixture": 111960,
+        "after_fixture": 111610,
         "after_last": 19700,
         "after_root": 363052,
         "before_last": 376148,
-        "interior": 823670
+        "interior": 815620
       },
       "id": "D4",
       "met": true,
@@ -351,13 +393,13 @@
       "evidence": {
         "kind": {
           "multi_actor": 19700,
-          "restart_control": 60450,
-          "transition": 1144520
+          "restart_control": 59250,
+          "transition": 1137320
         },
         "session_mode": {
-          "fresh": 957970,
+          "fresh": 951970,
           "multi_actor": 19700,
-          "retained": 247000
+          "retained": 244600
         }
       },
       "id": "D5",
@@ -368,9 +410,9 @@
     {
       "evidence": {
         "lanes": {
-          "adopted": 406880,
-          "experimental_main": 689086,
-          "experimental_v4": 128704
+          "adopted": 402480,
+          "experimental_main": 684910,
+          "experimental_v4": 128880
         },
         "release_pairs": 25
       },
@@ -397,12 +439,12 @@
     {
       "evidence": {
         "by_category": {
-          "specified_blocked": 3390,
-          "specified_executable": 16577,
-          "specified_pending": 1204703
+          "specified_blocked": 3866,
+          "specified_executable": 24030,
+          "specified_pending": 1188374
         },
-        "materializable_tests": 1224670,
-        "obligations": 1224670
+        "materializable_tests": 1216270,
+        "obligations": 1216270
       },
       "id": "D8",
       "met": true,
@@ -411,8 +453,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 18095,
-        "pending_atomic_evidence": 1204703
+        "distinct_evidence_keys": 17285,
+        "pending_atomic_evidence": 1188374
       },
       "id": "D9",
       "met": true,

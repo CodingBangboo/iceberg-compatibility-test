@@ -1,30 +1,30 @@
 {
   "by_category": {
     "implementation_gap": 900,
-    "inapplicable": 390,
+    "inapplicable": 400,
     "other_lane": 800,
     "specified_blocked": 11,
-    "specified_executable": 1676,
-    "specified_pending": 5523,
+    "specified_executable": 1713,
+    "specified_pending": 5476,
     "technically_blocked": 100
   },
   "by_lane": {
     "adopted": {
       "implementation_gap": 432,
-      "inapplicable": 172,
+      "inapplicable": 176,
       "other_lane": 384,
       "specified_blocked": 5,
-      "specified_executable": 805,
-      "specified_pending": 2666,
+      "specified_executable": 819,
+      "specified_pending": 2648,
       "technically_blocked": 48
     },
     "experimental_main": {
       "implementation_gap": 324,
-      "inapplicable": 150,
+      "inapplicable": 156,
       "other_lane": 288,
       "specified_blocked": 2,
-      "specified_executable": 592,
-      "specified_pending": 1992,
+      "specified_executable": 603,
+      "specified_pending": 1975,
       "technically_blocked": 36
     },
     "experimental_v4": {
@@ -32,12 +32,12 @@
       "inapplicable": 68,
       "other_lane": 128,
       "specified_blocked": 4,
-      "specified_executable": 279,
-      "specified_pending": 865,
+      "specified_executable": 291,
+      "specified_pending": 853,
       "technically_blocked": 16
     }
   },
-  "fixture_production_steps": 3050,
+  "fixture_production_steps": 2900,
   "generator": "scripts/stateful_completeness.py (offline; runs nothing)",
   "implementation_gaps": [
     {
@@ -62,7 +62,7 @@
       "problem": "curated not compiled: MODEL_CONTRACT"
     }
   ],
-  "materializable_tests": 7210,
+  "materializable_tests": 7200,
   "no_test": {
     "implementation_gap": [
       {
@@ -170,6 +170,66 @@
         "interactions": [
           "INT.checkpoint_client"
         ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.10.1 format=V1 (claim not adm",
+        "interactions": [
+          "ST.10cbf7006c159922b3db"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.10.2 format=V1 (claim not adm",
+        "interactions": [
+          "ST.e415bf481a24e039802b"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.11.0 format=V1 (claim not adm",
+        "interactions": [
+          "ST.2e88fed93cc8e57a2147"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.12.0 format=V1 (claim not adm",
+        "interactions": [
+          "ST.d01f515b8f5085c1b695"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=main-3c9c63e64aea format=V1 (cl",
+        "interactions": [
+          "ST.99c68128e7c96de32bd4"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.10.1 format=V1 (cl",
+        "interactions": [
+          "ST.2d6321aa76d96070c3bb"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.10.2 format=V1 (cl",
+        "interactions": [
+          "ST.596c2c182c25cc5973be"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.11.0 format=V1 (cl",
+        "interactions": [
+          "ST.53f1827d422236b2545c"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.12.0 format=V1 (cl",
+        "interactions": [
+          "ST.d0f7817db33f28a62110"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=main-3c9c63e64aea fo",
+        "interactions": [
+          "ST.69b9a501167cbf276e0d"
+        ]
       }
     ],
     "other_lane": [
@@ -220,6 +280,6 @@
   "specified_blocked_by_status": {
     "BLOCKED": 11
   },
-  "steps_in_tests": 33635,
-  "suite_sha256": "7c867b8258976f84e32028c57485b808bc3702f54cee21777148089cbe741253"
+  "steps_in_tests": 32860,
+  "suite_sha256": "2435a346faab61d6526a9bf5d3663ad21fd0b72281f92411e33f3bb63071ff54"
 }
