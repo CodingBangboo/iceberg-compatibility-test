@@ -1570,3 +1570,23 @@ call), scheduled order; started 22:22 (worker 1 joined 22:52).
 **Pending:** rerun the pre-fix add_files_filter 1.10.1 x 1.12.0 case (invalid, RL-0123);
 v4_ledger.py regeneration (needs the Step 8 run artifacts); stage 2 after
 capability-record; P04 pooled-session validation and P11 differential.
+
+**Overnight 2026-12-18 (no user available; decisions in
+`docs/phase4/PHASE45_AUTONOMOUS_DECISIONS.md`):**
+- Stage-1 triage at 257/526 terminal: 8 INCONCLUSIVE_COMMIT = RL-0125 (table untouched);
+  2 FAIL_CORRECTNESS = RL-0126; 1 FAIL_CORRECTNESS = RL-0128 (new: the streaming driver
+  ignored an awaitTermination timeout after a ~587 s JVM stall and reported success).
+  BLOCKED_FIXTURE results are honest (deletion vectors at V3/V4, RL-0120 mechanism; main x
+  1.11.0 V4 REST 500). All defect-affected results are listed in
+  `spec/reconciliation/invalidated_results.json`, matched by signature (A-45-6), and are
+  skipped by the capability recorder.
+- P04/P11 pool validation found three pool defects. RL-0127: optimizer hints stripped.
+  RL-0129: session_server dropped every non-JSON row, so `BATCHC_ROW` marker rows and text
+  rows vanished; it now renders with HiveResult.hiveResultString like spark-sql. RL-0131:
+  the per-call reset failed every time, so the pool was a one-JVM-per-call pool, slower
+  than spark-sql (2,508 s against 2,122 s for 24 cases; underlying work 1,932 -> 845 s).
+  RL-0130: a catalog read timeout crashed a case. Its cause is a behavioural observation:
+  1.12.0 retries main's V4 metadata instead of answering.
+  `bench diff` (P11) is the admission test for the pool (A-45-5).
+- RL-0124 decided autonomously (A-45-3): STREAM.read_rate KNOWN_UNSUPPORTED on 1.10.1 /
+  1.10.2 clients, with the bytecode basis.
