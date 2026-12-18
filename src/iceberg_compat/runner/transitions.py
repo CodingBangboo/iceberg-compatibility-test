@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..services import compose
+from . import timing
 from ..services.state import StackContext
 
 ENV_FILE = compose.ENV_FILE
@@ -124,6 +125,7 @@ def server_image_for(release: str, repo: Path) -> str:
     raise compose.ComposeError(f"no resolved server image for release {release}")
 
 
+@timing.timed("attestation")
 def attest_server(ctx: StackContext, release: str, repo: Path) -> dict:
     """RL-0094: which server image the stack runs, asked of Docker, against the pin.
 

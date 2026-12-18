@@ -28,7 +28,7 @@ from ..planner.state import PlanningState
 from ..services import compose, jars as jars_service, redact, state as state_service
 from ..services.attest import compare_rows
 from ..services.state import StackContext
-from . import reconciliation, transitions
+from . import reconciliation, timing, transitions
 from . import sessions as _sessions
 from . import v4_verdicts as verdicts
 
@@ -270,9 +270,10 @@ def execute_plan(
                     current_client = transition.to_pin
                     ctx = replace(ctx, client_release=transition.to_pin)
                 elif transition.component == "server":
-                    evidence_obj = transitions.replace_server(
-                        ctx, transition.to_pin, repo, from_release=transition.from_pin
-                    )
+                    with timing.phase("transition"):
+                        evidence_obj = transitions.replace_server(
+                            ctx, transition.to_pin, repo, from_release=transition.from_pin
+                        )
                     ctx = replace(ctx, server_release=transition.to_pin)
                     transition_evidence = evidence_obj.as_dict()
                     if not evidence_obj.succeeded:
@@ -324,6 +325,13 @@ def execute_plan(
             runtime_ok = transition_evidence.get("effective_runtime_matches_pin", True) and lane_ok
             capture_errors = list(getattr(captured_before, "errors", None) or []) + list(
                 getattr(after, "errors", None) or [])
+            if any(c.get("check") == "table.absent_before_and_after" and c.get("passed")
+                   for c in durability.get("checks") or []):
+                # RL-0139: the table is absent on both sides (dropped or purged before
+                # the transition); its 404 is that consistent absence, not a failure to
+                # observe. Any other capture error still makes the observation unmade.
+                capture_errors = [e for e in capture_errors if not (
+                    str(e).startswith("table load:") and "HTTP 404" in str(e))]
             # RL-0090: a pin that did not take effect (or a lane that lost its retained
             # application) is a harness/stack failure; only lost or altered table state
             # across a verified replacement is a correctness failure.
@@ -406,8 +414,9 @@ def execute_plan(
         prepared = None
         prepare = getattr(adapter, "prepare_runtime", None)
         if prepare is not None:
-            prepared = prepare(ctx, state, args,
-                               jars_service.classpath(jars_dir, current_client))
+            with timing.phase("fixture"):
+                prepared = prepare(ctx, state, args,
+                                   jars_service.classpath(jars_dir, current_client))
             if not prepared.get("ok"):
                 result.steps.append(
                     StepResult(index, "operation", action.describe(), BLOCKED_FIXTURE,
@@ -504,16 +513,18 @@ def execute_plan(
         runner = getattr(adapter, "run_statements", None)
         session_evidence = None
         try:
-            if runner is not None:
-                run = runner(ctx, statements, jars)
-                if sessions is not None:
-                    session_evidence = {"lane": sessions.mode, "note": (
-                        "adapter-specific runner: its own client process, not the lane's "
-                        "live application")}
-            elif sessions is not None:
-                run, session_evidence = sessions.run_sql(list(statements))
-            else:
-                run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+            with timing.phase("operation"):
+                if runner is not None:
+                    run = runner(ctx, statements, jars)
+                    if sessions is not None:
+                        session_evidence = {"lane": sessions.mode, "note": (
+                            "adapter-specific runner: its own client process, not the "
+                            "lane's live application")}
+                elif sessions is not None:
+                    run, session_evidence = sessions.run_sql(list(statements))
+                else:
+                    run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";",
+                                        jars)
         except _sessions.SessionError as exc:
             result.steps.append(StepResult(
                 index, "operation", action.describe(), INCONCLUSIVE_INFRA, sql=statements,
@@ -554,8 +565,9 @@ def execute_plan(
             observe = getattr(adapter, "observe_success", None)
             if success_state is not None and observe is not None:
                 # Batch A: the adapter's own oracle replaces the default read-back.
-                observed = observe(ctx, state, success_state, args, run, jars,
-                                   (prepared or {}).get("runtime"))
+                with timing.phase("oracle"):
+                    observed = observe(ctx, state, success_state, args, run, jars,
+                                       (prepared or {}).get("runtime"))
                 expected = observed["expected"]
                 if mutate_here:
                     expected = _mutated_expectation(expected)
@@ -591,12 +603,13 @@ def execute_plan(
                 if _returns_json_rows(statements) or run.rows:
                     actual = run.rows
                 else:
-                    reread = spark.run_sql(
-                        ctx.spark_container,
-                        f"SELECT {spark.json_row(*success_state.table.schema.names())} "
-                        f"FROM {state.namespace}.{state.table_name};",
-                        jars,
-                    )
+                    with timing.phase("oracle"):
+                        reread = spark.run_sql(
+                            ctx.spark_container,
+                            f"SELECT {spark.json_row(*success_state.table.schema.names())} "
+                            f"FROM {state.namespace}.{state.table_name};",
+                            jars,
+                        )
                     if not reread.ok and not verdicts.read_failure_is_iceberg(
                             reread.stderr, reread.returncode):
                         result.steps.append(StepResult(
@@ -652,7 +665,8 @@ def execute_plan(
             state_oracle = None
             verify = getattr(adapter, "verify_runtime", None)
             if verify is not None and success_state is not None:
-                state_oracle = verify(ctx, state, success_state, args, run, prepared)
+                with timing.phase("oracle"):
+                    state_oracle = verify(ctx, state, success_state, args, run, prepared)
                 if state_oracle.get("passed") is not True:
                     data_correct = False
             graded = verdicts.classify_step(
@@ -721,19 +735,43 @@ def execute_plan(
         # rejection effect, which for an adapter that built a validated fixture
         # includes that fixture. For every other adapter it IS ``state``.
         baseline = adapter.expected_effect(state, args, "expected_rejection").state or state
-        if baseline.table.exists:
-            read = spark.run_sql(
-                ctx.spark_container,
-                f"SELECT {spark.json_row(*baseline.table.schema.names())} "
-                f"FROM {baseline.namespace}.{baseline.table_name};",
-                jars,
-            )
+        # Phase 4.5 (RL-0133): in a multi-statement step whose EARLIER statements
+        # committed (each statement is its own transaction), "unchanged" means the state
+        # those statements left, not the state before the step. Only the adapter knows
+        # it (`rejection_baseline`); without the hook the pre-step rows cannot be the
+        # baseline, so no row comparison is made and the per-statement reconciliation
+        # (the failing statement added no snapshot) is the no-mutation evidence.
+        level = reconciled.get("statement_level") or {}
+        rows_not_compared = None
+        if level.get("earlier_statements_moved_pointer") or \
+                level.get("earlier_snapshots_expected"):
+            hook = getattr(adapter, "rejection_baseline", None)
+            hooked = hook(state, args, level["failing_index"]) if hook else None
+            if hooked is not None:
+                baseline = hooked
+            else:
+                rows_not_compared = (
+                    "earlier statements of this step committed; the adapter states no "
+                    "baseline for them, so the pre-step rows are not the unchanged state")
+        if baseline.table.exists and rows_not_compared is None:
+            with timing.phase("oracle"):
+                read = spark.run_sql(
+                    ctx.spark_container,
+                    f"SELECT {spark.json_row(*baseline.table.schema.names())} "
+                    f"FROM {baseline.namespace}.{baseline.table_name};",
+                    jars,
+                )
             if read.ok:
                 after_rows = read.rows
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
                 rows_changed = not rows_comparison["match"]
         mutation = reconciliation.mutation_from(reconciled, rows_changed=rows_changed)
-        if baseline.table.exists and rows_changed is None:
+        if rows_not_compared is not None:
+            mutation = dict(mutation, rows_not_compared=rows_not_compared)
+            if reconciled.get("outcome") != reconciliation.ABORTED and \
+                    mutation.get("mutated") is False:
+                mutation["mutated"] = None
+        elif baseline.table.exists and rows_changed is None:
             # RL-0101 (F-06) as corrected by RL-0119: the read-back failed. When the
             # authoritative evidence says ABORTED (pointer, snapshot set and objects
             # unchanged) the rows cannot have changed -- they are a function of that
@@ -750,8 +788,9 @@ def execute_plan(
         # "no mutation" unestablished; it never clears a mutation found above. An
         # adapter without the hook, or one returning None, changes nothing.
         verify_rejection = getattr(adapter, "verify_rejection", None)
-        extra = (verify_rejection(ctx, state, args, run, prepared)
-                 if verify_rejection is not None else None)
+        with timing.phase("oracle"):
+            extra = (verify_rejection(ctx, state, args, run, prepared)
+                     if verify_rejection is not None else None)
         if extra is not None:
             mutation = dict(mutation, family_oracle=extra)
             if extra.get("mutated") is True:
@@ -889,6 +928,7 @@ def clear_leftover_sql(namespace: str, table: str) -> str:
             f"AND table_name = {lit(table)} RETURNING metadata_location")
 
 
+@timing.timed("cleanup")
 def clear_leftover_table(ctx: StackContext, namespace: str, table: str) -> dict:
     """Remove the previous case's table from the catalog, client-independently (RL-0087).
 
@@ -929,6 +969,7 @@ def clear_namespace_sql(namespace: str) -> str:
             f"namespace LIKE {child};")
 
 
+@timing.timed("cleanup")
 def clear_namespace(ctx: StackContext, namespace: str) -> dict:
     """Harness-side removal of a namespace and everything in it (RL-0095). Files stay
     in object storage as orphans, as with the table cleanup of RL-0087."""
@@ -946,6 +987,7 @@ def namespace_absent(ctx: StackContext, namespace: str) -> bool:
     return done.returncode == 0 and done.stdout.strip() == "0"
 
 
+@timing.timed("fixture")
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
@@ -1027,6 +1069,10 @@ def _jar_digests(jars_dir, release: str) -> dict:
         _JAR_DIGESTS[key] = {
             jar.name: hashlib.sha256(jar.read_bytes()).hexdigest()
             for jar in sorted(folder.glob("*.jar"))} if folder.is_dir() else {}
+        # C01: the pinned support jars are on every client's classpath too (their
+        # sha256 is pinned and verified by jars.verify; recorded, not re-hashed).
+        for j in jars_service.client_support_jars():
+            _JAR_DIGESTS[key][f"{jars_service.SUPPORT_DIR}/{j['file']}"] = j["sha256"]
     return _JAR_DIGESTS[key]
 
 
@@ -1130,6 +1176,7 @@ def _catalog_answers(rest_url: str) -> bool:
 
 # ----------------------------------------------------------------- Step 7 lanes
 
+@timing.timed("transition")
 def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: str) -> dict:
     """Attest that a client pin change took effect, from a new process.
 
@@ -1161,6 +1208,7 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
     }
 
 
+@timing.timed("transition")
 def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_client,
                      sessions) -> tuple[dict, bool]:
     """TPL.SERVER-RESTART / TPL.CLIENT-RESTART at the same pin: 0 binary transitions."""
@@ -1199,6 +1247,7 @@ def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_clie
     return evidence, True
 
 
+@timing.timed("transition")
 def _actor_join(sessions, transition, jars_dir) -> dict:
     if sessions is None or sessions.mode != "multi_actor":
         raise _sessions.SessionError("a multi-actor plan needs a multi_actor session driver")
@@ -1215,6 +1264,7 @@ def _actor_join(sessions, transition, jars_dir) -> dict:
     }
 
 
+@timing.timed("transition")
 def _actor_return(sessions, transition, state) -> dict:
     """The first actor acts again, in its own still-live application, and reads."""
     if sessions is None or sessions.mode != "multi_actor":

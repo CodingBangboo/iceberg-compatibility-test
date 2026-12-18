@@ -87,7 +87,9 @@ def verify(jars_dir: Path, release: str) -> list[str]:
                 f"{release}: {entry['file']} {entry['verified_with']} mismatch "
                 f"(expected {entry['checksum']}, got {actual})"
             )
-    return failures
+    # C01: the support jars are on every client's classpath, so a client release is
+    # attested only together with them.
+    return failures + verify_support(jars_dir)
 
 
 def classpath(jars_dir: Path, release: str, container_dir: str = "/opt/iceberg-jars") -> str:
@@ -118,3 +120,53 @@ def runtime_matches(expected: dict, reported_version: str | None,
         got, want = (match.group(0) if match else ""), expected["commit"]
         return len(got) >= 7 and (want.startswith(got) or got.startswith(want))
     return reported_version == expected["version"]
+
+
+# --------------------------------------------------------------------------- support jars
+#: Phase 4.5 C01 (D23): jars every client invocation loads in addition to its Iceberg
+#: release, pinned in ``infra/infrastructure-pins.json`` (``"client_classpath": true``)
+#: and placed in ``infra/jars/_support/`` (mounted at /opt/iceberg-jars/_support).
+SUPPORT_DIR = "_support"
+PINS_FILE = Path(__file__).resolve().parents[3] / "infra" / "infrastructure-pins.json"
+
+
+def client_support_jars(pins_file: Path = PINS_FILE) -> list[dict]:
+    """The pinned client-classpath support jars, in a stable order."""
+    pins = json.loads(Path(pins_file).read_text())
+    return [dict(v, name=k) for k, v in sorted((pins.get("jars") or {}).items())
+            if v.get("client_classpath")]
+
+
+def support_classpath(container_dir: str = "/opt/iceberg-jars",
+                      pins_file: Path = PINS_FILE) -> str:
+    """``spark.driver.extraClassPath`` value (container paths, ``:``-separated)."""
+    return ":".join(f"{container_dir}/{SUPPORT_DIR}/{j['file']}"
+                    for j in client_support_jars(pins_file))
+
+
+def fetch_support(jars_dir: Path, pins_file: Path = PINS_FILE) -> list[dict]:
+    """Download every pinned support jar, verified against its pinned sha256."""
+    target = jars_dir / SUPPORT_DIR
+    target.mkdir(parents=True, exist_ok=True)
+    out = []
+    for j in client_support_jars(pins_file):
+        artifact = Artifact(coordinate=j["coordinate"], url=j["url"], sha256=j["sha256"],
+                            sha1=j.get("sha1"), bytes=j.get("bytes"))
+        path = target / j["file"]
+        if not (path.exists() and maven.file_digest(path, "sha256") == j["sha256"]):
+            maven.download_verified(artifact, path)
+        out.append({"coordinate": j["coordinate"], "file": j["file"],
+                    "bytes": path.stat().st_size, "sha256": j["sha256"]})
+    return out
+
+
+def verify_support(jars_dir: Path, pins_file: Path = PINS_FILE) -> list[str]:
+    """Re-verify the support jars on disk against their pins. Returns failures."""
+    failures = []
+    for j in client_support_jars(pins_file):
+        path = jars_dir / SUPPORT_DIR / j["file"]
+        if not path.exists():
+            failures.append(f"{SUPPORT_DIR}: {j['file']} missing; run fetch-jars")
+        elif maven.file_digest(path, "sha256") != j["sha256"]:
+            failures.append(f"{SUPPORT_DIR}: {j['file']} sha256 mismatch")
+    return failures

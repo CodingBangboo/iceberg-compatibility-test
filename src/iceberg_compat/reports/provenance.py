@@ -137,6 +137,20 @@ def audit(repo: Path) -> dict:
             "evidence": "coordinate pinned in infra/infrastructure-pins.json",
         })
 
+    # Phase 4.5 C01: client support jars, pinned by coordinate and sha256.
+    from ..services import jars as _jars
+
+    for j in _jars.client_support_jars(repo / "infra" / "infrastructure-pins.json"):
+        present = (repo / "infra" / "jars" / _jars.SUPPORT_DIR / j["file"]).exists()
+        items.append({
+            "artifact": f"jar/{_jars.SUPPORT_DIR}/{j['file']}",
+            "reference": f"{j['coordinate']} sha256:{j['sha256']}",
+            "route": REDOWNLOADABLE,
+            "evidence": "coordinate and sha256 pinned in infra/infrastructure-pins.json; "
+                        "`iceberg-compat fetch-jars` re-downloads and verifies"
+                        + ("" if present else " (not present on this host)"),
+        })
+
     by_route: dict[str, int] = {}
     for item in items:
         by_route[item["route"]] = by_route.get(item["route"], 0) + 1

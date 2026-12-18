@@ -1,11 +1,232 @@
 {
   "purpose": "Result files that must never be counted as evidence: contaminated, produced by a harness defect that makes them unreliable, or superseded. Kept (never deleted) for investigation. Read by reports/matrix.py (Step 9, RL-0102) and by the Step 9 audit evidence.",
   "entries": [
-    {"path": "artifacts/run-s8-atomic-s1120-d/execution/atomic_AT.4a77a913800f508c8b5e.json",
-     "reason": "contaminated: ran concurrently with run-s8-s1120-d5-dynamic on the same stack and table (Step 8 operator error; RL-0091 now refuses a second runner)",
-     "ledger": "RL-0091"},
-    {"path": "artifacts/run-s8-s1120-d5-dynamic/execution/dynamic_DY.bd332d766a7a41124347.json",
-     "reason": "contaminated: ran concurrently with run-s8-atomic-s1120-d on the same stack and table",
-     "ledger": "RL-0091"}
+    {
+      "path": "artifacts/run-s8-atomic-s1120-d/execution/atomic_AT.4a77a913800f508c8b5e.json",
+      "reason": "contaminated: ran concurrently with run-s8-s1120-d5-dynamic on the same stack and table (Step 8 operator error; RL-0091 now refuses a second runner)",
+      "ledger": "RL-0091"
+    },
+    {
+      "path": "artifacts/run-s8-s1120-d5-dynamic/execution/dynamic_DY.bd332d766a7a41124347.json",
+      "reason": "contaminated: ran concurrently with run-s8-atomic-s1120-d on the same stack and table",
+      "ledger": "RL-0091"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.eb279fe974744b1e/atomic_AT.e3ca225ac94f52db1ecb.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.e3ca225ac94f52db1ecb.39247584c9d3",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.3a1bbd95ed2b431e/atomic_AT.0774573ee60b85cc223a.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.0774573ee60b85cc223a.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.5f28ac062f924f99/atomic_AT.36ab2356013159263060.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.36ab2356013159263060.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.cdd9c62a807e4486/atomic_AT.5591e0bdd9be1b2ed01e.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.5591e0bdd9be1b2ed01e.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.89ad09b8430a4f69/atomic_AT.eec4f5f32bb72d3af520.json",
+      "reason": "harness defect: rewrite_path_incremental used start_version metadata_files[1]; run code predates the fix",
+      "ledger": "RL-0126",
+      "case_id": "CASE.AT.eec4f5f32bb72d3af520.d6283e73b031",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.7cd721a0446c4226/atomic_AT.ca674687e97c57cb5dd1.json",
+      "reason": "harness defect: the streaming driver reported a query that timed out (JVM stall) as complete; run code predates the fix",
+      "ledger": "RL-0128",
+      "case_id": "CASE.AT.ca674687e97c57cb5dd1.dd27167ca0ea",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.f63ded0686884098/atomic_AT.293382f40ce747191130.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.293382f40ce747191130.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.0e5faeca62d14d30/atomic_AT.888fd5171b74cd2ca71a.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.888fd5171b74cd2ca71a.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.d67a67d93e164d0c/atomic_AT.bdcbc7f7f6e7830d6179.json",
+      "reason": "harness defect: rewrite_path_incremental used start_version metadata_files[1]; run code predates the fix",
+      "ledger": "RL-0126",
+      "case_id": "CASE.AT.bdcbc7f7f6e7830d6179.c8f01c535a34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.6f29372718054bb6/atomic_AT.6c63b99b98e9625e9c78.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.6c63b99b98e9625e9c78.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1/attempts/ATT.d4e591f8d90e4794/atomic_AT.b1049cb7e97a552d3616.json",
+      "reason": "harness defect: per-statement reconciliation returned UNKNOWN with the table untouched (pointer unchanged, no new or lost snapshots); run code predates the fix",
+      "ledger": "RL-0125",
+      "case_id": "CASE.AT.b1049cb7e97a552d3616.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-c01-rerun-1.12.0/execution/atomic_AT.02991804ebb47ee63dac.json",
+      "reason": "harness defect: the add_files_filter oracle expected every source row, not only the filtered partition (p=a); ran before the fix",
+      "ledger": "RL-0123",
+      "case_id": null,
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage1b/attempts/ATT.606b590d56bd4721/atomic_AT.553b03968130ff481a8a.json",
+      "reason": "harness defects: the rejected DELETE was charged with its step's earlier committed INSERT (rows) and, pooled, the failing statement was not identified; run code predates the fixes",
+      "ledger": "RL-0133",
+      "case_id": "CASE.AT.553b03968130ff481a8a.3a30e8909540",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.be27d106c8b7483f/dynamic_DY.7011215e5892be6013c9.json",
+      "reason": "harness defect: an empty table's reachability guard failed a transition; run code predates the fix",
+      "ledger": "RL-0135",
+      "case_id": "CASE.DY.7011215e5892be6013c9.0564fa830e18",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.6b80c4bdacbc4aaa/stateful_ST.848f8608c82e0d2baf4e.json",
+      "reason": "harness defect: the expiry oracle counted DELETED tombstones as dependencies (every missing file is tombstone-only in the retained snapshots); run code predates the fix",
+      "ledger": "RL-0136",
+      "case_id": "CASE.ST.848f8608c82e0d2baf4e.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.75c40259ef234d87/dynamic_DY.15dc21a36d6d4d104a3f.json",
+      "reason": "harness defect: the expiry oracle counted DELETED tombstones as dependencies (every missing file is tombstone-only in the retained snapshots); run code predates the fix",
+      "ledger": "RL-0136",
+      "case_id": "CASE.DY.15dc21a36d6d4d104a3f.4ec5340b68aa",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.e7d71d46597c4c2a/dynamic_DY.36a06aab13d49c93de9c.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.36a06aab13d49c93de9c.702587db2356",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2/attempts/ATT.0b3283afdc1b46f2/stateful_ST.23ab3a29427d6be45bc3.json",
+      "reason": "harness defect: schema_merge_add's model row omitted the table's other optional columns; run code predates the fix",
+      "ledger": "RL-0140",
+      "case_id": "CASE.ST.23ab3a29427d6be45bc3.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.150be0dbfb12426f/dynamic_DY.06acb033fdeb6612cba1.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.06acb033fdeb6612cba1.0564fa830e18",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.2e3cc8518e6945ba/dynamic_DY.3922cf6117c423290a17.json",
+      "reason": "harness defect: schema_merge_add's model row omitted the table's other optional columns; run code predates the fix",
+      "ledger": "RL-0140",
+      "case_id": "CASE.DY.3922cf6117c423290a17.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.8560a929ba604abd/dynamic_DY.47ac295df21898e4b17e.json",
+      "reason": "harness defect: schema_merge_add's model row omitted the table's other optional columns; run code predates the fix",
+      "ledger": "RL-0140",
+      "case_id": "CASE.DY.47ac295df21898e4b17e.1dbe2d990210",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.8e18abfec4ae4e36/dynamic_DY.67d3f7bcdc17dc56e119.json",
+      "reason": "harness defect: the 'sorted' fixture's sort order was not modelled (model drift before the step ran); run code predates the fix",
+      "ledger": "RL-0141",
+      "case_id": "CASE.DY.67d3f7bcdc17dc56e119.2adca65496f0",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.8f23edef4e7847dc/dynamic_DY.eac89adf290f72c3b031.json",
+      "reason": "harness defect: schema_merge_add's model row omitted the table's other optional columns; run code predates the fix",
+      "ledger": "RL-0140",
+      "case_id": "CASE.DY.eac89adf290f72c3b031.2adca65496f0",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.d50b1667f2e84177/dynamic_DY.4cfcd5181d07075431d6.json",
+      "reason": "harness defect: a table absent before and after a transition failed the durability observation; run code predates the fix",
+      "ledger": "RL-0139",
+      "case_id": "CASE.DY.4cfcd5181d07075431d6.3f9fd46b1c34",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.72a50250f4eb4dfe/dynamic_DY.e8da70b8894f258665e0.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.e8da70b8894f258665e0.d6ba4a0ba88b",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.38d23e65e2994a6e/dynamic_DY.7170ad17345122c5f2b7.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.7170ad17345122c5f2b7.533549b3509e",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.5c115277de5c4277/dynamic_DY.a78124d2f5aadb20130e.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.a78124d2f5aadb20130e.0035fa727b74",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.c75b0e28cb97461c/dynamic_DY.ba617c1497ccc36d23ae.json",
+      "reason": "harness defect: a JVM-side query failure in a pooled session was reported as a rendering failure (INCONCLUSIVE_INFRA); run code predates the fix",
+      "ledger": "RL-0138",
+      "case_id": "CASE.DY.ba617c1497ccc36d23ae.9439b25e9c26",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-stage2b/attempts/ATT.921879b2fe7f4f3f/dynamic_DY.50f66eadbce6f4c5a7ac.json",
+      "reason": "harness defect: a table absent before and after a transition failed the durability observation; run code predates the fix",
+      "ledger": "RL-0139",
+      "case_id": "CASE.DY.50f66eadbce6f4c5a7ac.bea7833e2be6",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-rerun3/attempts/ATT.14bfd564ab614109/dynamic_DY.50f66eadbce6f4c5a7ac.json",
+      "reason": "harness defect: the transition gate counted a both-sides-absent table's 404 as an unmade observation; run code predates the fix",
+      "ledger": "RL-0139",
+      "case_id": "CASE.DY.50f66eadbce6f4c5a7ac.bea7833e2be6",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b1000-rerun3/attempts/ATT.bc9a41e1cb3645cd/dynamic_DY.4cfcd5181d07075431d6.json",
+      "reason": "harness defect: the transition gate counted a both-sides-absent table's 404 as an unmade observation; run code predates the fix",
+      "ledger": "RL-0139",
+      "case_id": "CASE.DY.4cfcd5181d07075431d6.3f9fd46b1c34",
+      "rerun": "required on fixed code"
+    }
   ]
 }

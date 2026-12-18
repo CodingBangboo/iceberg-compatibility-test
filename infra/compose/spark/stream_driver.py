@@ -52,6 +52,28 @@ def rows_of(data_frame) -> list[dict]:
     return [row.asDict(recursive=True) for row in data_frame.collect()]
 
 
+#: Phase 4.5 (RL-0128): printed when an AvailableNow query has not terminated within
+#: the phase timeout. The harness maps it to INCONCLUSIVE_INFRA: a stalled query says
+#: nothing about Iceberg (MEASURED: a JVM stall of ~587 s with no heartbeats, the
+#: timeout returned False, and the driver reported the half-run query as a success).
+STREAM_TIMEOUT_MARKER = "HARNESS_STREAM_TIMEOUT"
+
+
+def await_finished(query, timeout_seconds) -> None:
+    """Wait for an AvailableNow query; raise if it timed out or failed."""
+    finished = query.awaitTermination(timeout_seconds)
+    if not finished:
+        try:
+            query.stop()
+        finally:
+            raise RuntimeError(
+                f"{STREAM_TIMEOUT_MARKER}: streaming query {query.id} did not terminate "
+                f"within {timeout_seconds} s")
+    error = query.exception()
+    if error is not None:
+        raise RuntimeError(f"streaming query terminated with exception: {error}")
+
+
 class PhaseError(Exception):
     """A phase failed after producing partial results worth reporting."""
 
@@ -170,7 +192,7 @@ def stream_write(spark, phase: dict) -> dict:
     for key, value in (phase.get("options") or {}).items():
         writer = writer.option(key, value)
     query = writer.toTable(phase["target"])
-    query.awaitTermination(phase.get("timeout_seconds", 600))
+    await_finished(query, phase.get("timeout_seconds", 600))
     progress = [p for p in (query.recentProgress or [])]
     return {"query_id": str(query.id), "run_id": str(query.runId),
             "batches": [p.get("batchId") for p in progress],
@@ -190,10 +212,7 @@ def stream_read(spark, phase: dict) -> dict:
         query = (reader.load(phase["source"]).writeStream.foreachBatch(collect)
                  .option("checkpointLocation", phase["checkpoint"])
                  .trigger(availableNow=True).start())
-        query.awaitTermination(phase.get("timeout_seconds", 600))
-        error = query.exception()
-        if error is not None:
-            raise RuntimeError(f"streaming read terminated with exception: {error}")
+        await_finished(query, phase.get("timeout_seconds", 600))
     except Exception as exc:  # noqa: BLE001 - re-raised with what was emitted so far
         # Rows emitted BEFORE a refusal are evidence: a refusal must not have been
         # preceded by incorrect data.

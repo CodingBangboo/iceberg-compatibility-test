@@ -15,6 +15,7 @@ Exit codes (handover section 5 requires distinct, machine-readable codes):
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import subprocess
 import sys
@@ -187,6 +188,14 @@ def cmd_fetch_jars(args: argparse.Namespace) -> int:
             f"ok  {release}: {len(manifest['jars'])} jars, {total / 1e6:.1f} MB, "
             f"verified via {manifest['jars'][0]['verified_with']}"
         )
+    try:
+        support = jars_service.fetch_support(args.jars_dir)
+    except maven.ArtifactUnavailable as exc:
+        print(f"BLOCKED_ARTIFACT  support jars: {exc.detail}", file=sys.stderr)
+        return EXIT_BLOCKED
+    for j in support:
+        print(f"ok  {jars_service.SUPPORT_DIR}: {j['file']} {j['bytes'] / 1e6:.1f} MB, "
+              "sha256 verified")
     return EXIT_BLOCKED if failed else EXIT_OK
 
 
@@ -1603,6 +1612,207 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+PHASE45_REPORTS = REPO / "reports" / "phase45"
+PHASE45_FROZEN = REPO / "artifacts" / "phase45" / "frozen"
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    """Phase 4.5 (P01..): benchmark selection, census and measured runs.
+
+    Engineering measurement only: no result of this command is a compatibility claim.
+    """
+    from .planner import benchmark as B
+
+    frozen = B.FrozenSuite(args.frozen)
+    if args.action == "select":
+        sel = B.select(frozen, seed=args.seed)
+        path = args.output or PHASE45_REPORTS / "benchmark_selection.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(sel, indent=1, sort_keys=True) + "\n")
+        print(f"selected {sel['total']} cases {sel['counts']} seed {sel['seed']!r} -> {path}")
+        for s in sel["strata"]:
+            if s["state"] != "OK":
+                print(f"  {s['state']:7} {s['stratum']} ({s['selected']}/{s['quota']}, "
+                      f"{s['admitted_in_stratum']} admitted)")
+        return EXIT_OK
+    if args.action == "census":
+        out = B.census(frozen)
+        path = args.output or PHASE45_REPORTS / "admitted_census.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+        for suite, s in out["suites"].items():
+            print(f"  {suite:8} obligations {s['obligations']:8}  admitted {s['admitted']:6}")
+        print(f"  admitted total {out['admitted_total']} -> {path}")
+        return EXIT_OK
+    if args.action == "plan-budget":
+        from .planner import budget_selection as BS
+
+        universe = BS.build(frozen)
+        plan = BS.select(universe, args.budget)
+        stage1 = BS.bench_cases(frozen, plan["chosen"])
+        inputs = B.fingerprints(frozen)
+        plan.update(version=BS.VERSION, inputs=inputs, eta=BS.eta(plan["chosen"], plan["reserve"]),
+                    candidates=dict(sorted(("/".join(k), v) for k, v in universe.counts.items())),
+                    composition=dict(collections.Counter(
+                        c["suite"] + ("" if c["suite"] == "atomic" else f"/{c['lane']}")
+                        for c in plan["chosen"])))
+        plan.pop("covered_goal_ids")
+        out = PHASE45_REPORTS / f"selection_b{args.budget}.json"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        s1 = PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json"
+        s1.write_text(json.dumps({"selection_version": BS.VERSION, "seed": f"budget-{args.budget}",
+                                  "inputs": inputs, "stage": 1, "cases": stage1},
+                                 indent=1, sort_keys=True) + "\n")
+        print(f"budget {args.budget}: used {plan['used']} of cap {plan['cap']} "
+              f"(+{plan['reserve']} reserve); mandatory reached after "
+              f"{plan['mandatory_reached_after']}")
+        print(f"  composition {plan['composition']}")
+        print(f"  coverage {plan['coverage']}")
+        print(f"  ETA {plan['eta']}")
+        print(f"  uncovered T1 {len(plan['uncovered']['T1'])}: {plan['uncovered']['T1'][:20]}")
+        print(f"  wrote {out} and {s1} ({len(stage1)} stage-1 atomic cases)")
+        return EXIT_OK
+    if args.action == "plan-continue":
+        from .planner import budget_selection as BS
+        from .runner import checkpoint
+
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        executed, terminal = 0, set()
+        for run in args.prior_run or ():
+            store = checkpoint.Store(artifacts / run / "run.db")
+            executed += len(store.attempts())  # every attempt spent budget
+            terminal |= {r["case_id"] for r in store.terminal_records()}
+            store.close()
+        cells, candidates = set(), set()
+        for r in B._jsonl(frozen.atomic):
+            if r.get("case_id") in terminal:
+                cells.add((r["operation_id"], r["client"], r["server"], r["initial_format"]))
+                candidates.add(r["case_id"])
+        for r in B._jsonl(frozen.stateful):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        for r in B.iter_dynamic(frozen.dynamic_dir):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        plan = BS.continue_plan(frozen, args.budget, executed=executed, measured_cells=cells,
+                                executed_candidates=candidates)
+        stage1 = BS.bench_cases(frozen, plan["chosen"])
+        inputs = B.fingerprints(frozen)
+        plan.pop("covered_goal_ids")
+        plan.update(version=BS.VERSION, inputs=inputs, prior_runs=args.prior_run,
+                    eta=BS.eta(plan["chosen"], plan["reserve"]))
+        (PHASE45_REPORTS / f"selection_b{args.budget}.json").write_text(
+            json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage1.json").write_text(json.dumps(
+            {"selection_version": BS.VERSION, "seed": f"budget-{args.budget}", "inputs": inputs,
+             "stage": 1, "cases": stage1}, indent=1, sort_keys=True) + "\n")
+        print(f"budget {args.budget}: {executed} already executed; new {plan['used']} within cap "
+              f"{plan['cap']}; {len(stage1)} new stage-1 atomic cases; coverage "
+              f"{plan['coverage']}; ETA {plan['eta']}")
+        return EXIT_OK
+    if args.action == "plan-stage2":
+        from .planner import budget_selection as BS
+        from .runner import checkpoint
+
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        # Phase 4.5 A-45-12: stage 1 may span several runs (a stopped run, its
+        # continuation, reruns): --prior-run adds them. Every attempt spent budget.
+        terminal: set[str] = set()
+        executed = 0
+        for run_id in [args.stage1_run, *(args.prior_run or ())]:
+            store = checkpoint.Store(artifacts / run_id / "run.db")
+            terminal |= {r["case_id"] for r in store.terminal_records()}
+            executed += len(store.attempts())
+            store.close()
+        # Every executed atomic cell is measured and every executed Stateful/Dynamic
+        # candidate is covered and never re-picked, whichever tier ran it (1,000 -> 3,000).
+        cells, candidates = set(), set()
+        for r in B._jsonl(frozen.atomic):
+            if r.get("case_id") in terminal:
+                cells.add((r["operation_id"], r["client"], r["server"], r["initial_format"]))
+        for r in B._jsonl(frozen.stateful):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        for r in B.iter_dynamic(frozen.dynamic_dir):
+            if r.get("case_id") in terminal:
+                candidates.add(r["candidate_id"])
+        plan = BS.stage2(frozen, cells, executed, args.budget, candidates)
+        picks = [c for c in plan["chosen"] if c["role"] == "pick"]
+        cases = BS.bench_cases_multi(frozen, picks)
+        inputs = B.fingerprints(frozen)
+        plan.pop("covered_goal_ids")
+        plan.update(version=BS.VERSION, inputs=inputs,
+                    stage1_run=[args.stage1_run, *(args.prior_run or ())],
+                    stage1_terminal=len(terminal),
+                    eta=BS.eta(plan["chosen"], plan["investigation_reserve"]))
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage2_plan.json").write_text(
+            json.dumps(plan, indent=1, sort_keys=True) + "\n")
+        (PHASE45_REPORTS / f"selection_b{args.budget}_stage2.json").write_text(json.dumps(
+            {"selection_version": BS.VERSION, "seed": f"budget-{args.budget}-stage2",
+             "inputs": inputs, "stage": 2, "cases": cases}, indent=1, sort_keys=True) + "\n")
+        print(f"stage 2: {len(cases)} admitted picks within cap {plan['cap']} "
+              f"(stage 1 executed {executed}, terminal {len(terminal)}); coverage "
+              f"{plan['coverage']}; uncovered T1 {len(plan['uncovered']['T1'])}")
+        return EXIT_OK
+    from .runner import bench
+
+    if args.action == "diff":
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        result = bench.differential(artifacts / args.prior_run[0], artifacts / args.prior_run[1])
+        out = PHASE45_REPORTS / f"differential_{args.prior_run[0]}__{args.prior_run[1]}.json"
+        out.write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
+        print(f"compared {result['compared']}, identical {result['identical']}, divergent "
+              f"{len(result['divergent'])} -> {out}")
+        for r in result["divergent"]:
+            print(f"  {r['case_id']}: {r.get('reason') or r['diffs'][:3]}")
+        return EXIT_OK if not result["divergent"] else EXIT_VALIDATION
+    if args.action == "progress":
+        artifacts = Path(args.stage1_artifacts) if args.stage1_artifacts else REPO / "artifacts"
+        print(json.dumps(bench.progress(artifacts / args.run_id), indent=1, sort_keys=True))
+        return EXIT_OK
+    if args.action == "env":
+        print(json.dumps(bench.environment(REPO, args.project), indent=1, sort_keys=True))
+        return EXIT_OK
+    # run
+    selection = json.loads(args.selection.read_text())
+    inputs = B.fingerprints(frozen)
+    if inputs != selection["inputs"]:
+        print(f"REFUSED: the frozen manifests differ from the selection's inputs\n"
+              f"  frozen    {inputs}\n  selection {selection['inputs']}", file=sys.stderr)
+        return EXIT_VALIDATION
+    records = B.selected_records(frozen, selection)
+    run_id = args.run_id or f"bench-{_run_id()}"
+    out_dir = REPO / "artifacts" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    env = bench.environment(REPO, args.project)
+    env_name = f"environment.w{args.worker_index}.json"
+    # A resumed run keeps the first invocation's environment record beside the new one.
+    if (out_dir / env_name).exists():
+        n = len(list(out_dir.glob(f"environment.w{args.worker_index}*.json")))
+        (out_dir / env_name).rename(out_dir / f"environment.w{args.worker_index}.{n}.json")
+    if args.calibrate:
+        env["jvm_start_calibration"] = bench.calibrate_jvm_start(
+            f"{args.project}-spark", args.jars_dir, sorted({c["client"] for c in
+                                                             selection["cases"]}))
+    policy = bench.Policy(name=args.policy, session_pool=args.session_pool, order=args.order,
+                          workers=args.workers, pool_max_apps=args.pool_max_apps)
+    (out_dir / env_name).write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
+    summary = bench.run_selection(
+        REPO, selection, records, policy=policy, project=args.project,
+        rest_url=args.rest_url, jars_dir=args.jars_dir, out_dir=out_dir,
+        dynamic_dir=frozen.dynamic_dir, label=args.label, repeat=args.repeat,
+        limit=args.limit, only_suites=set(args.suite) if args.suite else None,
+        recover=args.recover, worker_index=args.worker_index, workers=args.workers,
+        echo=lambda *a: print(*a, flush=True))
+    summary.update(run_id=run_id, selection=str(args.selection),
+                   selection_seed=selection["seed"], inputs=inputs)
+    (out_dir / f"batch.w{args.worker_index}.json").write_text(
+        json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(summary, indent=1, sort_keys=True))
+    return EXIT_OK if not summary["driver_errors"] else EXIT_VALIDATION
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -2025,6 +2235,47 @@ def build_parser() -> argparse.ArgumentParser:
     rest.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     rest.add_argument("--run-id")
     rest.set_defaults(func=cmd_rest_contract)
+
+    bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
+    bench.add_argument("action", choices=["select", "census", "env", "run", "plan-budget",
+                                          "plan-stage2", "progress", "plan-continue", "diff"])
+    bench.add_argument("--prior-run", action="append", default=None,
+                       help="plan-continue: an executed run counted against the budget")
+    bench.add_argument("--stage1-run", default="p45-b1000-stage1")
+    bench.add_argument("--stage1-artifacts", default=None,
+                       help="artifacts directory holding the stage-1 run (default ./artifacts)")
+    bench.add_argument("--budget", type=int, default=1000)
+    bench.add_argument("--frozen", type=Path, default=PHASE45_FROZEN,
+                       help="directory holding the frozen atomic/stateful manifests and "
+                            "the dynamic suite directory")
+    bench.add_argument("--seed", default="phase45-p01")
+    bench.add_argument("--output", type=Path, default=None)
+    bench.add_argument("--selection", type=Path,
+                       default=PHASE45_REPORTS / "benchmark_selection.json")
+    bench.add_argument("--label", default="baseline")
+    bench.add_argument("--repeat", type=int, default=1)
+    bench.add_argument("--policy", default="isolation-first")
+    bench.add_argument("--session-pool", action="store_true")
+    bench.add_argument("--pool-max-apps", type=int, default=3,
+                       help="live pooled applications per worker (memory headroom)")
+    bench.add_argument("--order", choices=["canonical", "scheduled"], default="canonical")
+    bench.add_argument("--calibrate", action="store_true",
+                       help="measure a trivial spark-sql call per client release first")
+    bench.add_argument("--limit", type=int, default=None)
+    bench.add_argument("--workers", type=int, default=1,
+                       help="total workers sharing this run (one process and stack each)")
+    bench.add_argument("--worker-index", type=int, default=0)
+    bench.add_argument("--recover", action="store_true",
+                       help="quarantine RECOVERY_REQUIRED attempts (kill and verify no "
+                            "client is left, capture the state they left) and re-queue "
+                            "them as fresh whole-case attempts")
+    bench.add_argument("--suite", action="append", default=None,
+                       choices=["atomic", "stateful", "dynamic"])
+    bench.add_argument("--run-id", default=None)
+    bench.add_argument("--project", default="icebergcompat")
+    bench.add_argument("--rest-url", default="http://localhost:8181")
+    bench.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    bench.set_defaults(func=cmd_bench)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

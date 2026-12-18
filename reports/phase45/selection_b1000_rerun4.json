@@ -1,0 +1,63 @@
+{
+ "stage": "rerun",
+ "selection_version": "phase45-budget-1",
+ "seed": "rerun",
+ "inputs": {
+  "atomic_manifest_sha256": "1d85fa72f9712925de2dfb91a563545a0bcfdfe3b4a3279ba99463f50ad054dd",
+  "stateful_manifest_sha256": "7c867b8258976f84e32028c57485b808bc3702f54cee21777148089cbe741253",
+  "dynamic_index_sha256": "ddd7020afa6edb338557b4a424bcaeaebd2a1a8c8a8cd660f01b57abd8c4f08a",
+  "dynamic_lines": 1224670
+ },
+ "cases": [
+  {
+   "suite": "dynamic",
+   "case_id": "CASE.DY.4cfcd5181d07075431d6.3f9fd46b1c34",
+   "candidate_id": "DY.4cfcd5181d07075431d6",
+   "stratum": "budget:pick",
+   "lane": "experimental_main",
+   "client": "1.12.0",
+   "server": "main-3c9c63e64aea",
+   "initial_format": 3,
+   "status": "ADMITTED",
+   "mode": "dynamic",
+   "kind": "transition",
+   "session_mode": "retained",
+   "transitions": 2,
+   "path": [
+    "server_rollback[main-3c9c63e64aeav1.12.0]",
+    "server_upgrade[1.12.0^main-3c9c63e64aea]"
+   ],
+   "family": "TYPE",
+   "length": 6,
+   "fixture_complexity": "simple",
+   "root": "base",
+   "operation_id": null,
+   "rerun_reason": "RL-0139"
+  },
+  {
+   "suite": "dynamic",
+   "case_id": "CASE.DY.50f66eadbce6f4c5a7ac.bea7833e2be6",
+   "candidate_id": "DY.50f66eadbce6f4c5a7ac",
+   "stratum": "budget:pick",
+   "lane": "experimental_main",
+   "client": "main-3c9c63e64aea",
+   "server": "1.11.0",
+   "initial_format": 1,
+   "status": "ADMITTED",
+   "mode": "dynamic",
+   "kind": "transition",
+   "session_mode": "fresh",
+   "transitions": 2,
+   "path": [
+    "server_upgrade[1.11.0^1.12.0]",
+    "client_rollback[main-3c9c63e64aeav1.12.0]"
+   ],
+   "family": "READ",
+   "length": 6,
+   "fixture_complexity": "simple",
+   "root": "empty",
+   "operation_id": null,
+   "rerun_reason": "RL-0139"
+  }
+ ]
+}

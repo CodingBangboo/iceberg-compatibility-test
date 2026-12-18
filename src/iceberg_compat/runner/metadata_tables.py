@@ -47,6 +47,7 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import timing
 from ..adapters import spark
 from ..oracles import catalog as catalog_oracle
 from ..oracles import storage as storage_oracle
@@ -228,13 +229,14 @@ def _run_dataframe(
          f"cat > {_DATAFRAME_SCRIPT_PATH}"],
         input=_DATAFRAME_SCRIPT, capture_output=True, text=True, timeout=60, check=True,
     )
-    completed = subprocess.run(
-        ["docker", "exec", container, "/opt/spark/bin/spark-submit",
-         "--master", "local[*]", "--jars", classpath,
-         *spark.catalog_conf(), *(extra_conf or []),
-         _DATAFRAME_SCRIPT_PATH, target, form],
-        capture_output=True, text=True, timeout=420,
-    )
+    with timing.client_call(pooled=False):  # own client JVM (Phase 4.5)
+        completed = subprocess.run(
+            ["docker", "exec", container, "/opt/spark/bin/spark-submit",
+             "--master", "local[*]", "--jars", classpath,
+             *spark.catalog_conf(), *(extra_conf or []),
+             _DATAFRAME_SCRIPT_PATH, target, form],
+            capture_output=True, text=True, timeout=420,
+        )
     return spark.SqlResult(
         returncode=completed.returncode,
         stdout=completed.stdout,

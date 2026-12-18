@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from ..oracles import catalog as catalog_oracle
 from ..oracles import storage as storage_oracle
+from ..runner import timing
 from . import redact
 
 
@@ -120,6 +121,7 @@ def _volume_id(name: str) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
+@timing.timed("oracle")
 def capture(ctx: StackContext, namespace: str, table: str) -> StateObservation:
     """Capture durable state from all three independent sources."""
     observation = StateObservation()
@@ -257,6 +259,20 @@ def compare(
     """
     checks: list[dict[str, object]] = []
 
+    # Phase 4.5 (RL-0139): a table that does not exist on EITHER side (dropped or
+    # purged before the transition) is consistent, not an observation failure. The
+    # REST load answers 404 both times; the identity checks then compare None with
+    # None. A table present before and absent after still fails every identity check.
+    def _absent(o: StateObservation) -> bool:
+        return not o.table and any(
+            e.startswith("table load:") and "HTTP 404" in e for e in o.errors or [])
+
+    both_absent = _absent(before) and _absent(after)
+    if both_absent:
+        checks.append({"check": "table.absent_before_and_after", "kind": "identity",
+                       "expected": "absent (404) before and after",
+                       "actual": "absent (404) before and after", "passed": True})
+
     for name, accessor in _IDENTITY_CHECKS:
         want, got = accessor(before), accessor(after)
         checks.append(
@@ -341,7 +357,7 @@ def compare(
             "kind": "reachability",
             "expected": "all referenced snapshot files exist",
             "actual": missing_lists,
-            "passed": missing_lists == [],
+            "passed": missing_lists == [] or (both_absent and missing_lists is None),
         }
     )
 
@@ -353,20 +369,34 @@ def compare(
         orphans = after.metadata_file.get("snapshots_without_a_file_pointer")
         walked = after.metadata_file.get("snapshot_files") or []
         snapshot_count = after.metadata_file.get("snapshot_count") or 0
+        # Phase 4.5 (RL-0135): a table with no snapshot at all (created empty, maybe
+        # upgraded) has nothing to reach; failing it graded an honest empty table as
+        # "state changed across the transition" (FAIL_CORRECTNESS). It counts as empty
+        # only when every source agrees: no current snapshot and no ref in the
+        # metadata file, and zero snapshots in the REST catalog's own load. Snapshots
+        # hidden under an unknown field would still leave a current-snapshot-id.
+        genuinely_empty = (
+            snapshot_count == 0
+            and after.metadata_file.get("current_snapshot_id") in (None, -1)
+            and not after.metadata_file.get("refs")
+            and (after.table or {}).get("snapshot_count") == 0
+        )
         checks.append(
             {
                 "check": "metadata_file.reachability_was_not_vacuous",
                 "kind": "evidence",
                 "expected": (
                     f"a file pointer walked for each of {snapshot_count} snapshots, "
-                    "none missing a pointer entirely"
+                    "none missing a pointer entirely (or a table with no snapshot, "
+                    "agreed by metadata file and catalog)"
                 ),
                 "actual": {
                     "pointers_walked": len(walked),
                     "snapshots_without_a_pointer": orphans,
+                    "genuinely_empty": genuinely_empty,
                 },
-                "passed": bool(snapshot_count) and not orphans
-                and len(walked) >= snapshot_count,
+                "passed": genuinely_empty or (bool(snapshot_count) and not orphans
+                                              and len(walked) >= snapshot_count),
             }
         )
 
@@ -375,9 +405,11 @@ def compare(
         {
             "check": "capture.no_errors",
             "kind": "evidence",
-            "expected": "no capture errors",
+            "expected": "no capture errors" + (" (the table's 404 is the absence checked "
+                                               "above)" if both_absent else ""),
             "actual": after.errors,
-            "passed": not after.errors,
+            "passed": not [e for e in after.errors or [] if not (
+                both_absent and e.startswith("table load:") and "HTTP 404" in e)],
         }
     )
 

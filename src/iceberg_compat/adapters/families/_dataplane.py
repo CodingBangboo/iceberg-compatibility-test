@@ -49,6 +49,7 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from typing import Callable, Iterable
 
+from ...runner import timing
 from ...oracles import catalog as catalog_oracle
 from ...oracles import storage as storage_oracle
 from ...planner.state import (
@@ -1734,8 +1735,9 @@ def run_pyspark(ctx, statements: list[str], jars: str):
         return spark.SqlResult(write.returncode, "", write.stderr, [])
     command = ["/opt/spark/bin/spark-submit", "--master", "local[*]", "--jars", jars,
                *spark.catalog_conf(), path]
-    completed = subprocess.run(["docker", "exec", ctx.spark_container, *command],
-                               capture_output=True, text=True, timeout=420)
+    with timing.client_call(pooled=False):  # own client JVM (Phase 4.5)
+        completed = subprocess.run(["docker", "exec", ctx.spark_container, *command],
+                                   capture_output=True, text=True, timeout=420)
     return spark.SqlResult(completed.returncode, completed.stdout, completed.stderr,
                            spark._parse_json_rows(completed.stdout))
 

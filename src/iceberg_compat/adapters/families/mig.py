@@ -70,6 +70,17 @@ def _source_rows() -> list[dict]:
     return [dict(r) for batch in SOURCE_BATCHES for r in batch]
 
 
+#: MIG.add_files_filter imports only this partition of the source. One constant for the
+#: compiled ``partition_filter`` and the expected rows (Phase 4.5: before C01 lifted
+#: RL-0116 the expectation used every source row, a harness defect found live in
+#: p45-c01-rerun-1.12.0: the correct import of p=a was graded FAIL_CORRECTNESS).
+FILTER_COLUMN, FILTER_VALUE = "p", "a"
+
+
+def _filtered_rows() -> list[dict]:
+    return [r for r in _source_rows() if r[FILTER_COLUMN] == FILTER_VALUE]
+
+
 @dataclass(frozen=True)
 class MigSpec:
     kind: str           # snapshot | add_table | add_path | add_duplicate | register |
@@ -99,29 +110,15 @@ class MigOp(SurfaceAdapter):
         self.negative = operation_id == "MIG.add_files_duplicate"
 
     # -- names -------------------------------------------------------------------
-    #: RL-0116: add_files writes its import manifests through new HadoopFileIO(conf)
-    #: into the table's s3:// metadata location (SparkTableUtil, 1.10.1 line 372 and
-    #: 1.12.0 line 370), and the pinned Spark image has no s3 Hadoop filesystem.
-    #: MEASURED: MIG.add_files_filter 1.12.0 (run-p4e-smoke-blocked2, 'No FileSystem
-    #: for scheme "s3"') and MIG.add_files_path 1.10.1 (s9-r1c-atomic-1101, 'Failed
-    #: to get file system for path: s3://.../stage-...-manifest.avro'). Duplicate
-    #: detection runs before that write, so add_files_duplicate is unaffected.
+    #: RL-0116 (Step 9) blocked these in every cell: add_files writes its import
+    #: manifests through new HadoopFileIO(conf) into the table's s3:// metadata location
+    #: (SparkTableUtil, 1.10.1:372 / 1.12.0:370) and the pinned Spark image had no s3
+    #: Hadoop filesystem. Lifted by Phase 4.5 C01 (D23): the client now carries the
+    #: pinned hadoop-aws + AWS SDK and maps s3/s3a to S3A (`spark.hadoop_s3_conf`), so
+    #: these run and are graded like every other operation, under the strict
+    #: no-commit-on-rejection rule (behavioural finding B-01).
     STAGING_MANIFEST_OPS = ("MIG.add_files_path", "MIG.add_files_table",
                             "MIG.add_files_filter")
-
-    def declare_capability(self, state, args, evidence):
-        from ..base import Capability, CapabilityDecision
-        if self.operation_id in self.STAGING_MANIFEST_OPS:
-            return CapabilityDecision(
-                Capability.BLOCKED_ARTIFACT,
-                "add_files writes import manifests through the Hadoop FileSystem API to "
-                "the table's s3:// location and the pinned Spark image ships no s3 Hadoop "
-                "filesystem (RL-0116): technically blocked in every cell, not a "
-                "compatibility result",
-                evidence="SparkTableUtil (1.10.1:372, 1.12.0:370); run-p4e-smoke-blocked2; "
-                         "s9-r1c-atomic-1101",
-                basis="measured")
-        return super().declare_capability(state, args, evidence)
 
     def target(self, state) -> str:
         return f"{state.namespace}.{self.name()}"
@@ -155,13 +152,13 @@ class MigOp(SurfaceAdapter):
                     "source_table => '`parquet`.`file:<fixture dir>`')"]
         if kind == "add_filter":
             return [f"CALL {spark.CATALOG}.system.add_files(table => '{target}', "
-                    f"source_table => '{session}', partition_filter => map('p', 'a'))"]
+                    f"source_table => '{session}', partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}'))"]
         if kind == "register":
             return [f"CALL {spark.CATALOG}.system.register_table(table => '{target}', "
                     "metadata_file => '<metadata.json of the unregistered fixture>')"]
         return [f"CALL {spark.CATALOG}.system.rewrite_table_path(table => '{target}', "
                 "source_prefix => '<table location>', target_prefix => '<copy prefix>'"
-                + (", start_version => '<first metadata file>'"
+                + (", start_version => '<metadata before the last commit>'"
                    if kind == "rewrite_incremental" else "") + ")"]
 
     def _statements(self, state, prepared) -> list[str]:
@@ -181,7 +178,7 @@ class MigOp(SurfaceAdapter):
         if kind == "add_filter":
             return lead + [f"ALTER TABLE {session} RECOVER PARTITIONS",
                            f"CALL {spark.CATALOG}.system.add_files(table => '{target}', "
-                           f"source_table => '{session}', partition_filter => map('p', 'a'))"]
+                           f"source_table => '{session}', partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}'))"]
         if kind == "register":
             return [f"CALL {spark.CATALOG}.system.register_table(table => '{target}', "
                     f"metadata_file => '{prepared['fixture']['pointer']}')"]
@@ -191,7 +188,11 @@ class MigOp(SurfaceAdapter):
                 f"target_prefix => '{self.copy_prefix(prepared)}', "
                 f"staging_location => '{self.staging(prepared)}'")
         if kind == "rewrite_incremental":
-            call += f", start_version => '{fixture['metadata_files'][1].rsplit('/', 1)[1]}'"
+            # The metadata of the commit BEFORE the last one, so exactly the last
+            # commit's data is incremental (the oracle's expectation). Phase 4.5
+            # (RL-0126): index [1] assumed a 3-version log; a V4 fixture has 4, so an
+            # earlier start was compiled and a correct listing graded FAIL_CORRECTNESS.
+            call += f", start_version => '{fixture['metadata_files'][-2].rsplit('/', 1)[1]}'"
         return [call + ")"]
 
     def copy_prefix(self, prepared) -> str:
@@ -365,7 +366,7 @@ class MigOp(SurfaceAdapter):
         checks: dict = {"target_in_catalog_db": check(
             entry.get("exists") is True and entry.get("iceberg_type") in ("TABLE", None),
             "a TABLE row", {k: entry.get(k) for k in ("exists", "iceberg_type")})}
-        expected_rows = _source_rows()
+        expected_rows = _filtered_rows() if kind == "add_filter" else _source_rows()
         if kind in ("snapshot", "add_table", "add_path"):
             want_files = "2" if not mutate else "3"
             checks["imported_two_data_files"] = check(

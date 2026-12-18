@@ -1540,3 +1540,102 @@ baselines; main/main and stable/main atomic cells (Step 8 covered them at V4).
 - register the unregistered expected negatives;
 - RL-E-014 (user decision);
 - the open medium findings (B-04, C-04, C-05, D-05, E-05, E-06).
+
+## Phase 4.5 (started 2026-12-17)
+
+Branch `phase45/p01-baseline`. Decisions D23 (C01) and D24 (budget selection, 1,000 first).
+
+**Built:**
+- P01 instrumentation: exclusive per-phase timers and client-call/JVM counters
+  (`runner/timing.py`); seeded stratified fixed benchmark (99 cases; 2 strata MISSING,
+  none fabricated) and admitted census (`bench select`, `bench census`).
+- P02 scheduling key and server-aware whole-case order (benchmark: 77 -> 9 server
+  changes); P07 checkpoint store with resume, quarantine-before-requeue and kill tests at
+  all four points; multi-worker runs sharing one store (one stack per worker).
+- C01: pinned hadoop-aws 3.3.4 + aws-java-sdk-bundle 1.12.262 on every client; RL-0113
+  and RL-0116 lifted; suites regenerated (atomic admitted 31,695 -> 32,214); live rerun
+  of 35 cases: RL-0122/0123 resolved, RL-0124 open (1.10.x lacks
+  SupportsTriggerAvailableNow, so STREAM.read_rate's rate limit is ignored under
+  AvailableNow; needs a reviewed basis before relabelling, D9).
+- D24 budget selection (`bench plan-budget`): budget 1,000 = 850 + 150 reserve, T1
+  782/782, T2 1,212/2,061, T3 1,843/10,114; 526 stage-1 atomic cases.
+
+**Measured (pilot):** a trivial fresh spark-sql call costs ~10 s on every client
+release (amd64 emulation); atomic cases 50-90 s.
+
+**Running:** `p45-b1000-stage1` from the frozen run worktree at 2b2b678, two workers
+(stacks icebergcompat-p45b, icebergcompat-p45a), conservative policy (fresh JVM per
+call), scheduled order; started 22:22 (worker 1 joined 22:52).
+
+**Pending:** rerun the pre-fix add_files_filter 1.10.1 x 1.12.0 case (invalid, RL-0123);
+v4_ledger.py regeneration (needs the Step 8 run artifacts); stage 2 after
+capability-record; P04 pooled-session validation and P11 differential.
+
+**Overnight 2026-12-18 (no user available; decisions in
+`docs/phase4/PHASE45_AUTONOMOUS_DECISIONS.md`):**
+- Stage-1 triage at 257/526 terminal: 8 INCONCLUSIVE_COMMIT = RL-0125 (table untouched);
+  2 FAIL_CORRECTNESS = RL-0126; 1 FAIL_CORRECTNESS = RL-0128 (new: the streaming driver
+  ignored an awaitTermination timeout after a ~587 s JVM stall and reported success).
+  BLOCKED_FIXTURE results are honest (deletion vectors at V3/V4, RL-0120 mechanism; main x
+  1.11.0 V4 REST 500). All defect-affected results are listed in
+  `spec/reconciliation/invalidated_results.json`, matched by signature (A-45-6), and are
+  skipped by the capability recorder.
+- P04/P11 pool validation found three pool defects. RL-0127: optimizer hints stripped.
+  RL-0129: session_server dropped every non-JSON row, so `BATCHC_ROW` marker rows and text
+  rows vanished; it now renders with HiveResult.hiveResultString like spark-sql. RL-0131:
+  the per-call reset failed every time, so the pool was a one-JVM-per-call pool, slower
+  than spark-sql (2,508 s against 2,122 s for 24 cases; underlying work 1,932 -> 845 s).
+  RL-0130: a catalog read timeout crashed a case. Its cause is a behavioural observation:
+  1.12.0 retries main's V4 metadata instead of answering.
+  `bench diff` (P11) is the admission test for the pool (A-45-5).
+- RL-0124 decided autonomously (A-45-3): STREAM.read_rate KNOWN_UNSUPPORTED on 1.10.1 /
+  1.10.2 clients, with the bytecode basis.
+- Pool admitted after a 24/24 identical differential with real reuse (A-45-11). Stage 1
+  stopped at 326/526 on the conservative policy; the remaining 200 ran as
+  `p45-b1000-stage1b`, pooled, on fixed code (A-45-12): about 4x faster per atomic case.
+  Three more defects came out of it:
+  - RL-0132: pooled stderr lacked spark-sql's `Failed in [statement]` line;
+  - RL-0133: a rejected statement was charged with its step's earlier committed
+    statements (fresh and pooled alike);
+  - 9 OOM kills of client JVMs in the Docker VM (A-45-16). No verdict was misattributed,
+    and the INCONCLUSIVE_INFRA cases are rerun.
+- **1,000 tier, stage 1 closed 03:10.** Superseded and invalidated results excluded
+  (`sweep/tier_summary.py`): 526 atomic cases with a valid verdict:
+
+  | Verdict | Count |
+  |---|---|
+  | PASS_SUPPORTED | 450 |
+  | PASS_EXPECTED_REJECTION | 23 |
+  | BLOCKED_CAPABILITY_UNKNOWN | 38 |
+  | BLOCKED_FIXTURE | 13 |
+  | FAIL_CORRECTNESS | 1 (STREAM.read_rate 1.10.1 x 1.10.2, RL-0124) |
+  | INCONCLUSIVE_INFRA | 1, plus 2 being rerun |
+
+  Capability recorded: 438 SUPPORTED entries. Suites regenerated; spec `phase4-r23`;
+  frozen-r3.
+- Stage 2: 358 admitted Stateful/Dynamic picks (T1 734/734 coverable, T2 1,146/1,734);
+  started 03:13 on 2 workers, pooled with 1 app per worker (A-45-16). Rerun-2 (4 cases)
+  runs first on worker 1.
+- Stage 2 stopped at 71 for RL-0135/RL-0136 and continued as `p45-b1000-stage2b` on
+  fixed code with 3 workers (A-45-19). More defects came out of it, each reproduced,
+  fixed, tested and verified live: RL-0138, RL-0139, RL-0140, RL-0141. RL-0137 and
+  RL-0142 are recorded open for review. Reruns 3 and 4 used fixed code.
+- **1,000 tier closed 07:46:** 925 attempts spent; 887 cases with a valid verdict:
+
+  | Suite | Valid verdicts | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | Other |
+  |---|---|---|---|---|
+  | Atomic | 527 | 451 | 23 | 39 BCU, 13 BF, 1 FAIL_CORRECTNESS (RL-0124) |
+  | Stateful | 38 | 28 | 3 | 4 BCU, 2 BF, 1 FAIL_COMPATIBILITY (RL-0137) |
+  | Dynamic | 322 | 166 | 75 | 29 BCU, 38 BF, 7 FAIL_COMPATIBILITY (RL-0137), 7 INCONCLUSIVE_INFRA (RL-0142) |
+
+  BCU is BLOCKED_CAPABILITY_UNKNOWN; BF is BLOCKED_FIXTURE.
+- **3,000 continuation started 07:49** (`bench plan-continue`): 1,625 new within the
+  cap, 1,061 new stage-1 atomic probes on 3 workers. Report for the user:
+  `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
+- **3,000 tier, stage 1 closed 10:57** (`p45-b3000-stage1`, 1,061 atomic; 2 workers after
+  A-45-20): 895 PASS_SUPPORTED, 57 PASS_EXPECTED_REJECTION, 51 BLOCKED_CAPABILITY_UNKNOWN,
+  58 BLOCKED_FIXTURE, no FAIL or INCONCLUSIVE. Two unfinished cases (an OOM crash and an
+  abandoned claim) were recovered with `--recover` and passed. Capability recorded (873);
+  suites regenerated; spec `phase4-r24`; frozen-r4.
+- **3,000 tier, stage 2 started 11:28** (`p45-b3000-stage2`): 430 admitted picks covering
+  every coverable T1 (732) and T2 (1,827) goal; 1,988 attempts spent before it.

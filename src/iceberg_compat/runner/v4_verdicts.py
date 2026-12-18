@@ -362,6 +362,10 @@ _INFRA_MARKERS: tuple[tuple[str, str], ...] = (
     ("java.net.SocketTimeoutException", "socket timeout"),
     ("Unable to execute HTTP request", "object store / HTTP transport failure"),
     ("No space left on device", "disk full"),
+    # Phase 4.5 (RL-0128): infra/compose/spark/stream_driver.py STREAM_TIMEOUT_MARKER.
+    ("HARNESS_STREAM_TIMEOUT", "streaming query did not terminate within the timeout"),
+    # Phase 4.5 (RL-0129): infra/compose/spark/session_server.py RENDER_FAILURE_MARKER.
+    ("HARNESS_POOL_RENDER_FAILED", "pooled session could not render the result"),
 )
 #: docker exec / shell exit codes that mean the client process did not run to an
 #: answer of its own: 125 docker failed, 126/127 not executable / not found,

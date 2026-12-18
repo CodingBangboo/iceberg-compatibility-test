@@ -16,6 +16,8 @@ import re
 import subprocess
 from dataclasses import dataclass
 
+from ..runner import timing as _timing
+
 CATALOG = "ic"
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -80,6 +82,30 @@ def catalog_conf(
         # catalog -- so Derby is disabled outright.
         "--conf",
         "spark.sql.catalogImplementation=in-memory",
+        *hadoop_s3_conf(s3_endpoint),
+    ]
+
+
+def hadoop_s3_conf(s3_endpoint: str = "http://object-store:9000") -> list[str]:
+    """Phase 4.5 C01 (D23): an S3-capable Hadoop filesystem for the client.
+
+    The pinned support jars (hadoop-aws 3.3.4 + aws-java-sdk-bundle 1.12.262, matching
+    the image's Hadoop 3.3.4; `services.jars.client_support_jars`) go on the driver's
+    system classpath, and the ``s3``/``s3a`` schemes map to S3A against the stack's
+    object store. Credentials are NOT passed here: S3A's default chain reads the
+    container's AWS_* environment, the same source the catalog's S3FileIO uses. Only
+    Hadoop-FileSystem paths are affected (add_files import manifests, streaming
+    checkpoints); Iceberg table IO stays on S3FileIO.
+    """
+    from ..services import jars as _jars
+
+    return [
+        "--conf", f"spark.driver.extraClassPath={_jars.support_classpath()}",
+        "--conf", "spark.hadoop.fs.s3.impl=org.apache.hadoop.fs.s3a.S3AFileSystem",
+        "--conf", "spark.hadoop.fs.s3a.impl=org.apache.hadoop.fs.s3a.S3AFileSystem",
+        "--conf", f"spark.hadoop.fs.s3a.endpoint={s3_endpoint}",
+        "--conf", "spark.hadoop.fs.s3a.path.style.access=true",
+        "--conf", "spark.hadoop.fs.s3a.connection.ssl.enabled=false",
     ]
 
 
@@ -117,6 +143,11 @@ def run_sql(
     """
     if _POOL is not None and not extra_conf:
         return _POOL.run(container, statements, jars, timeout)
+    with _timing.client_call(pooled=False):
+        return _run_fresh(container, statements, jars, timeout, extra_conf)
+
+
+def _run_fresh(container, statements, jars, timeout, extra_conf) -> SqlResult:
     import uuid as _uuid
 
     marker = f"icompat-{_uuid.uuid4().hex[:12]}"

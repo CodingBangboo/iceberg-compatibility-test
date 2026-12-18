@@ -21,6 +21,7 @@ from pathlib import Path
 
 from ..adapters import spark
 from ..services import jars as jars_service
+from . import timing
 from ..services.state import StackContext
 
 SCRIPT = "/opt/stack/session_server.py"
@@ -71,6 +72,7 @@ class Session:
                           jars_service.classpath(jars_dir, release), tag)
 
     @classmethod
+    @timing.timed("spark_start")
     def launch(cls, container: str, release: str, jars: str, tag: str,
                extra_conf: list[str] | None = None) -> "Session":
         work = f"/tmp/iceberg-compat-session-{tag}"
@@ -120,6 +122,10 @@ class Session:
                 reset: bool = False) -> spark.SqlResult:
         """Same contract as `spark.run_sql`, in this application. ``reset``: return the
         session to its start state after the batch (the pool's contract)."""
+        with timing.client_call(pooled=True):
+            return self._run_sql(statements, timeout, reset)
+
+    def _run_sql(self, statements: list[str], timeout: int, reset: bool) -> spark.SqlResult:
         if not self.alive():
             raise SessionError(f"session {self.application_id} at {self.release} is not alive")
         self.seq += 1
@@ -194,6 +200,7 @@ class SessionDriver:
                         "application_id": session.application_id,
                         "release": session.release}
 
+    @timing.timed("transition")
     def after_server_transition(self) -> dict:
         """Retained lane: the same application must still be live after the replacement
         AND must itself answer a catalog round trip through the new server.

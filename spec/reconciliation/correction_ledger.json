@@ -2729,6 +2729,422 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_v4_verdicts.py::test_moved_pointer_without_a_snapshot_is_a_metadata_only_commit",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0122",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "D23",
+        "C01",
+        "RL-0113",
+        "RL-0116",
+        "p45-c01-rerun-1.12.0",
+        "p45-c01-rerun-1.10.1",
+        "p45-c01-rerun-1.10.2"
+      ],
+      "source_paths": [
+        "infra/infrastructure-pins.json",
+        "src/iceberg_compat/services/jars.py",
+        "src/iceberg_compat/adapters/spark.py",
+        "src/iceberg_compat/adapters/families/mig.py",
+        "src/iceberg_compat/adapters/families/stream.py"
+      ],
+      "prior_claim": "RL-0113 / RL-0116: MIG.add_files_{path,table,filter} and 1.10.x STREAM reads technically blocked: no S3-capable Hadoop filesystem in the pinned Spark image.",
+      "current_evidence_or_decision": "Phase 4.5 C01: hadoop-aws 3.3.4 + aws-java-sdk-bundle 1.12.262 pinned (sha1 verified against Maven Central, sha256 recorded), on every client's driver classpath with s3/s3a -> S3A; streaming-read checkpoints in s3://warehouse/_harness for every client. Live rerun (35 cases, same-version baselines and the Step 9 cross cells): add_files path/table/filter PASS_SUPPORTED wherever run after RL-0123; STREAM read_start/skip_* PASS_SUPPORTED and read_*_reject PASS_EXPECTED_REJECTION on 1.10.1 and 1.10.2 clients.",
+      "resolution": "Blocks lifted; suites regenerated (atomic admitted 31695 -> 32214). The add_files partial metadata commit stays graded by the strict rule (D23, B-01). Remaining 1.10.x STREAM.read_rate result: RL-0124.",
+      "affected_artifacts": [
+        "reports/atomic_suite.json",
+        "reports/stateful_suite.json",
+        "reports/dynamic_suite.json"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0123",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-c01-rerun-1.12.0 MIG.add_files_filter 1.10.1 x 1.12.0 V2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "MIG.add_files_filter's state oracle expected every source row.",
+      "current_evidence_or_decision": "partition_filter => map('p','a') imports only partition p=a; the import was correct (2 rows) and was graded FAIL_CORRECTNESS. Never exercised before because RL-0116 blocked the operation.",
+      "resolution": "One constant (FILTER_COLUMN/FILTER_VALUE) for the compiled SQL and the expected rows; the compiled SQL is unchanged. Rerun after the fix: PASS_SUPPORTED at 1.10.1 x 1.10.1 and 1.12.0 x 1.10.1. The pre-fix 1.10.1 x 1.12.0 result is invalid (harness defect) and is rerun.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_c01.py::test_add_files_filter_expects_only_the_filtered_partition",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0124",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-c01-rerun-1.10.1 / -1.10.2 / -1.12.0 STREAM.read_rate on clients 1.10.1, 1.10.2"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/stream.py",
+        "infra/compose/spark/stream_driver.py"
+      ],
+      "prior_claim": "STREAM.read_rate (streaming-max-files-per-micro-batch=1 under Trigger.AvailableNow) never measured on 1.10.x clients (RL-0113 blocked them).",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS on all four 1.10.x cells incl. same-version 1.10.1 x 1.10.1 and 1.10.2 x 1.10.2: rows exactly once and correct, but one micro-batch of 6 rows instead of three of 2. Bytecode: SparkMicroBatchStream in iceberg-spark-runtime 1.10.1/1.10.2 does not implement SupportsTriggerAvailableNow (no prepareForTriggerAvailableNow); 1.11.0 and 1.12.0 do. Spark runs a source without it under AvailableNow as one batch, ignoring its rate limit. Attribution: client-release capability difference; not a harness defect, not version skew (server-independent).",
+      "resolution": "OPEN for review: FAIL_CORRECTNESS is the wrong attribution, but D9 forbids relabelling without a reviewed basis. Proposed: a KNOWN_UNSUPPORTED capability entry (or expected-rejection registry entry) for STREAM.read_rate on clients 1.10.1/1.10.2 with this bytecode basis, committed before any rerun; until then the cells stay as measured and are reported with this attribution.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0125",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 CDC.carryover 1.10.1 x 1.11.0 V2",
+        "p45-b1000-stage1 META.metadata_time_travel(at=s1,fixture=history) 1.10.1 x 1.11.0 V2",
+        "p45-b1000-stage1 FORMAT.v3_default_write (6 cells: 1.11.0/1.12.0 clients x 1.11.0/1.12.0 servers, V3/V4)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/reconciliation.py"
+      ],
+      "prior_claim": "Per-statement reconciliation of a failing multi-statement step returned UNKNOWN whenever the failing statement was not a data write, even with the table untouched.",
+      "current_evidence_or_decision": "8 stage-1 results INCONCLUSIVE_COMMIT ('no-forbidden-mutation check could not be established') with pointer unchanged, no new or lost snapshots, rows unchanged. The rejections themselves are client-side (e.g. 'Cannot add column c since setting default values in Spark is currently unsupported').",
+      "resolution": "Nothing moved, no new or lost snapshots: fall through to ABORTED whatever the failing statement's kind. The 8 results are invalidated (run code predates the fix) and rerun on fixed code from the investigation reserve.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0126",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 MIG.rewrite_path_incremental 1.10.1 x 1.11.0 V4",
+        "p45-b1000-stage1 MIG.rewrite_path_incremental 1.11.0 x 1.11.0 V1"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/mig.py"
+      ],
+      "prior_claim": "rewrite_table_path incremental used start_version => metadata_files[1], assuming a 3-version metadata log.",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS incl. same-version 1.11.0 x 1.11.0: with a longer log, [1] is an earlier version than the oracle models, so more files are rewritten than predicted.",
+      "resolution": "start_version => metadata_files[-2] (the metadata before the last commit), as the oracle models. Affected results invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0127",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 7 pool-vs-fresh divergence",
+        "p45-pooldiff-fresh",
+        "p45-pooldiff-pooled"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/sql_pool.py"
+      ],
+      "prior_claim": "Pooled sessions (sql_pool) execute the same statements as fresh spark-sql.",
+      "current_evidence_or_decision": "split_sql stripped /*+ ... */ optimizer hints with comments, so pooled fixtures using INSERT ... SELECT /*+ COALESCE(1) */ wrote a different number of data files (15 code paths use hints). Root cause of the unexplained Step 7 divergence that kept the pool off.",
+      "resolution": "Hints kept verbatim; regression test. Pool admission rests on the 24-case semantic differential (bench diff) recorded in PHASE45_AUTONOMOUS_DECISIONS.md.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0128",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1 STREAM.write_complete 1.10.2 x 1.11.0 V2"
+      ],
+      "source_paths": [
+        "infra/compose/spark/stream_driver.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "The streaming driver reports a phase complete only when its query finished.",
+      "current_evidence_or_decision": "FAIL_CORRECTNESS: epoch 1 of 2 missing. stderr: 'Removing executor driver with no recent heartbeats: 586661 ms' (a JVM stall of ~10 min), then awaitTermination(600) returned False; stream_write ignored the return value and query.exception(), the driver exited 0, and SparkContext shutdown aborted epoch 1 ('MicroBatchWrite[epoch: 1] aborted'). A harness/environment outcome, not an Iceberg answer.",
+      "resolution": "await_finished(): a timeout stops the query and raises HARNESS_STREAM_TIMEOUT; a failed query raises; both stream_write and stream_read use it. The marker is an infrastructure signature (INCONCLUSIVE_INFRA). Result invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1"
+      ],
+      "verification_test": "tests/unit/test_phase45_stream_timeout.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0129",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-fresh vs p45-pooldiff-pooled: CASE.AT.353fd9f8bf9e21a4adbd (META.position_deletes 1.11.0 x 1.10.2 V3)",
+        "p45-repro-pooled",
+        "run-s7-dynamic retained/multi_actor: DY.08c6aa408b4b562493d8, DY.568212eeda526fc5bb37, DY.790bbe5fd45e5d1fe5b3"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "A pooled or retained session_server application prints what spark-sql prints, so the harness parses its stdout identically.",
+      "current_evidence_or_decision": "session_server kept only result rows that were a single bare JSON object. It silently dropped 'BATCHC_ROW {json}' marker rows (META/SNAP/REF/READ/_dataplane adapters) and every tab-separated text row (parse_text_rows). MEASURED: META.position_deletes passed fresh and was FAIL_CORRECTNESS pooled, deterministically (empty client rows vs total-position-deletes 1). This is the second cause of pool divergence, after RL-0127.",
+      "resolution": "Rows are rendered with HiveResult.hiveResultString(executedPlan), the routine spark-sql's SparkSQLDriver prints with; a rendering failure raises HARNESS_POOL_RENDER_FAILED (INCONCLUSIVE_INFRA), never a lossy fallback. The 3 earlier retained/multi-actor dynamic results (all PASS_SUPPORTED) ran operations through session_server and are flagged for rerun on fixed code; no Phase 4.5 stage-1 result is affected (stage 1 ran fresh processes).",
+      "affected_artifacts": [
+        "reports/dynamic_validation.json (3 session-lane results, to rerun)"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED (code); session-lane reruns pending"
+    },
+    {
+      "id": "RL-0130",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-fresh, p45-pooldiff-pooled, p45-repro-*: CASE.DY.39300c4b1f63a6d96df5 (server_rollback main-3c9c63e64aea -> 1.12.0, V4, experimental_main)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/oracles/catalog.py"
+      ],
+      "prior_claim": "Every catalog read failure in an oracle is a CatalogError the observation records.",
+      "current_evidence_or_decision": "A read timeout is a bare TimeoutError (not URLError) and escaped state.capture, crashing the case with no evidence (RECOVERY_REQUIRED) in both fresh and pooled runs. Underlying behaviour (MEASURED, server log): after the rollback, the 1.12.0 REST server cannot parse main's V4 metadata ('Cannot parse missing list: manifests') and retries the read with backoff (Tasks retry, 5 s steps) instead of answering, so loadTable gets no answer within 30 s. The case is ADMITTED_WITH_EXPECTED_NEGATIVE; the server's retry-instead-of-error is recorded as a behavioural observation, not graded here.",
+      "resolution": "TimeoutError, ConnectionError and http.client.HTTPException become CatalogError('no answer: ...'), recorded as an unreadable catalog like any other; the case is graded from the incomplete observation.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_stream_timeout.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0131",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-pooldiff-pooled (24 cases: client JVM starts == client calls in every case)",
+        "run-s7-pooled"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "A pooled application serves many calls; it is reset to its start state between calls (D22).",
+      "current_evidence_or_decision": "The reset called spark.catalog.listTables(), which parses the current namespace. Under the REST catalog default it is '' and the parse fails ([PARSE_SYNTAX_ERROR] at end of input) on EVERY reset, so every application was discarded after one call. Results were still per-call fresh applications, so no result was wrong. But the pool was slower than spark-sql: 2508 s against 2122 s for 24 cases, with 1562 s of application starts. The underlying work fell from 1932 s to 845 s (-56%). setCurrentCatalog also left a USE'd namespace in place when the catalog was unchanged.",
+      "resolution": "SessionCatalog.clearTempTables() and CatalogManager.reset() (default catalog and namespace), then a check that the session is back at its start state, else the application is discarded. MEASURED live on p45c: 1 application for 7 calls, with temp view, cached table, USE and SET cleared between calls, and rows printed as spark-sql prints them.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0132",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1b CASE.AT.553b03968130ff481a8a (FORMAT.v3_dv main x main V4)"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "A pooled application's stderr carries what the harness reads from spark-sql's.",
+      "current_evidence_or_decision": "spark-sql logs 'ERROR SparkSQLDriver: Failed in [<statement>]' before a failed statement's error; reconciliation.failing_statement_index (RL-0101) reads it to tell which statement of a multi-statement step failed. The pooled session_server did not emit it, so with the pool every rejected multi-statement step lost per-statement reconciliation. Scan of all pooled results: 11 such steps; in 10 nothing moved, so the verdict is the same with or without the index; 1 (this case) was affected. The 24-case differential had no rejected multi-statement step with earlier commits.",
+      "resolution": "session_server emits the same 'Failed in [<statement>]' line before the error text; regression test against spark-sql's measured form.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0133",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage1b CASE.AT.553b03968130ff481a8a",
+        "p45-repro-dv-fresh, p45-repro-dv-pooled (both FAIL_UNSAFE_REJECTION)",
+        "p45-repro-dv-fixed (BLOCKED_CAPABILITY_UNKNOWN)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/adapters/families/format.py"
+      ],
+      "prior_claim": "A rejected step must leave the rows the adapter's expected_rejection effect predicts (the pre-step state).",
+      "current_evidence_or_decision": "FORMAT.v3_dv compiles ALTER; INSERT (2 rows); DELETE. Each is its own transaction. At V4 (main x main) the DELETE is rejected ('Cannot add new delete files in v4') after the ALTER and INSERT committed. The per-statement reconciliation correctly found the DELETE added no snapshot (ABORTED). But the row check compared against the pre-step rows, so the INSERT's two legitimate rows read as a forbidden mutation: FAIL_UNSAFE_REJECTION, reproduced with fresh JVMs and with the pool. Not a pool defect. Scan of the Phase 4 execution artifacts in the main checkout: 4 FAIL_UNSAFE_REJECTION results, all single-statement steps; none can be affected.",
+      "resolution": "When the reconciliation shows the step's earlier statements committed, the unchanged state is what they left. An adapter states it with the optional rejection_baseline(state, args, failing_index) hook (FORMAT v2_delete_after_upgrade/v3_dv implement it). Without the hook, no row comparison is made and the per-statement ABORTED evidence stands (recorded as rows_not_compared). MEASURED after the fix: BLOCKED_CAPABILITY_UNKNOWN, 6 expected rows = 6 actual, no mutation.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0134",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "p45-b1000-stage2: MAINT.rewrite_position_filter / rewrite_delete_manifests at V1 (atomic and dynamic), BLOCKED_FIXTURE"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py",
+        "src/iceberg_compat/adapters/base.py"
+      ],
+      "prior_claim": "An admitted expected-negative case can build its fixture and observe the rejection.",
+      "current_evidence_or_decision": "At V1 the format floor (base.capability) makes these operations KNOWN_UNSUPPORTED, so cases are admitted as expected negatives. Their fixture recipes (position_deleted, partitioned_position_deleted, mixed_deleted) set write.delete.mode=merge-on-read and DELETE, which V1 refuses: 'java.lang.IllegalArgumentException: Deletes are supported in V2 and above'. The case ends BLOCKED_FIXTURE before the operation runs. The verdict is honest (nothing was tested), but the planner spends budget on unbuildable cases.",
+      "resolution": "OPEN for review: the fixture precondition should return NOT_APPLICABLE when the recipe needs merge-on-read deletes and the table is V1, so these cases are not admitted. Not changed mid-tier (it changes the generated suites).",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0135",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.7011215e5892be6013c9 (TABLE.create_empty(V1) -> FORMAT.upgrade_1_2 -> client_upgrade 1.11.0^1.12.0)",
+        "p45-repro-empty-fixed"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/state.py"
+      ],
+      "prior_claim": "metadata_file.reachability_was_not_vacuous fails whenever reachability had nothing to walk.",
+      "current_evidence_or_decision": "A table created empty (and upgraded) has no snapshot at all; the guard required >= 1 snapshot, so the transition's durability check failed and the case was FAIL_CORRECTNESS ('state changed across the transition') with every identity and history check passing.",
+      "resolution": "Zero snapshots pass only when the metadata file has no current snapshot and no ref AND the REST catalog's own load reports zero snapshots; snapshots hidden under an unknown field still leave a current-snapshot-id and still fail (both tested). MEASURED after the fix: the 7-step case runs to its registered expected rejection.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2"
+      ],
+      "verification_test": "tests/unit/test_durability.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0136",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.15dc21a36d6d4d104a3f (DELETE.row_cow -> MAINT.expire_branch, 1.10.1 client)",
+        "p45-repro-expire-fresh / -pooled (FAIL_CORRECTNESS in both)",
+        "p45-repro-expire-fixed (PASS)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_physical.py",
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "Every content file listed in a retained snapshot's manifests is a file that snapshot depends on.",
+      "current_evidence_or_decision": "After a copy-on-write DELETE, the retained snapshot's manifests carry the DELETE's own status-2 (DELETED) tombstones for the rewritten files; those files were live only in its ancestors. expire_snapshots expired the ancestors and correctly deleted the files. The oracle counted tombstones as dependencies and reported 'every_retained_snapshot_still_readable' and 'removed_exactly_...' as failed: a correct expiry graded FAIL_CORRECTNESS, identically fresh and pooled. Not a data-loss finding.",
+      "resolution": "reachable_from(live_only=True) skips DELETED entries; used for the expiry keep-set and the current/tagged-snapshot readability checks. Orphan cleanup's referenced() stays conservative (any status). MEASURED after the fix: all six expiry assertions pass.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0137",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.ST.e96ac676c9e034fab2bc (1.12.0 x 1.12.0 V1: SCHEMA.schema_merge_missing -> WRITE.static_overwrite_all)",
+        "p45-b1000-stage2b CASE.DY.3ba877c33c38a81a628b (same workload, dynamic)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py",
+        "spec/capability/"
+      ],
+      "prior_claim": "A measured SUPPORTED capability for (operation, client, server, format) predicts the operation's outcome in any table state.",
+      "current_evidence_or_decision": "Same-version 1.12.0 x 1.12.0. The DataFrame mergeSchema append (step 3) leaves write.spark.accept-any-schema=true. With that property Spark skips output resolution (skipSchemaResolution), so a positional INSERT OVERWRITE ... VALUES is matched by name ('Field col1 not found in source schema'): deterministic Iceberg/Spark behaviour in that state, not a harness defect and not version skew. The verdict is FAIL_COMPATIBILITY because capability evidence is keyed without table state, and the atomic probe measured the operation on a table without the property.",
+      "resolution": "OPEN for review (grading policy, D9): keep as measured (not invalidated). Options: (a) a state-qualified expected-rejection entry (table property write.spark.accept-any-schema=true + positional VALUES write) with this basis; (b) adapters write by name when the property is set; (c) leave as a recorded stateful finding. No change made overnight.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0138",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2 CASE.DY.36a06aab13d49c93de9c",
+        "p45-b1000-stage2b CASE.DY.06acb033fdeb6612cba1 (1.11.0 client reading a V4 table: 'Missing required field: partition')"
+      ],
+      "source_paths": [
+        "infra/compose/spark/session_server.py"
+      ],
+      "prior_claim": "RL-0129: any exception inside the pooled rendering is a rendering failure (INCONCLUSIVE_INFRA).",
+      "current_evidence_or_decision": "HiveResult.hiveResultString executes the query, so a JVM-side Spark/Iceberg exception raised while executing it (an Iceberg answer, e.g. a 1.11.0 client unable to read a V4 table's manifests) was wrapped as HARNESS_POOL_RENDER_FAILED and graded INCONCLUSIVE_INFRA: not graded, though spark-sql would report a failed statement.",
+      "resolution": "Exceptions raised on the JVM side (Py4JJavaError or pyspark.errors.exceptions.*) propagate as the statement's own failure ('Failed in [...]' + error), as in spark-sql; only Python/py4j plumbing errors are rendering failures. MEASURED live: assert_true(false) -> rc 1 with the Java error; analysis errors and marker rows unchanged; the application survives. Affected results (2, both INCONCLUSIVE_INFRA) invalidated by signature and rerun.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2",
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_pool_render.py",
+      "status": "RESOLVED (code); reruns pending"
+    },
+    {
+      "id": "RL-0139",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.4cfcd5181d07075431d6 (TABLE.purge -> server_rollback main^1.12.0)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/services/state.py"
+      ],
+      "prior_claim": "A durability observation with a table-load error was not made.",
+      "current_evidence_or_decision": "After TABLE.purge the table legitimately does not exist; across the next server transition the REST load answered 404 on both sides, every identity check compared None with None, and capture.no_errors / manifest_lists_reachable failed: INCONCLUSIVE_INFRA, the dynamic suffix unexecuted.",
+      "resolution": "A table absent (404, no table record) on BOTH sides is consistent: recorded as table.absent_before_and_after; its 404 is not a capture error and manifest-list reachability is vacuously satisfied. Present-before/absent-after still fails every identity check; any other capture error still fails (tests).",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_durability.py",
+      "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0140",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.3922cf6117c423290a17 (1.12.0 x 1.12.0 V4: 6 x SCHEMA.add_optional -> REF.tag_create -> SCHEMA.schema_merge_add)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/schema.py"
+      ],
+      "prior_claim": "SCHEMA.schema_merge_add's expected new row is the fixed base row plus 'extra'.",
+      "current_evidence_or_decision": "Same-version FAIL_CORRECTNESS: the table carried six optional columns added by earlier steps; the client correctly wrote the new row with NULL in them, but the model's row had no such keys, so the exact-rows comparison reported the row missing/unexpected.",
+      "resolution": "The model row is projected onto the merged schema (as the 'missing' variant already did): absent columns are NULL. Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0141",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-stage2b CASE.DY.67d3f7bcdc17dc56e119 (1.12.0 x 1.12.0 V4: REF.branch_create -> WRITE.distribution_range -> SORT.global)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/write.py"
+      ],
+      "prior_claim": "Every fixture's model reproduces what its SQL changes.",
+      "current_evidence_or_decision": "Fixture 'sorted' (WRITE.distribution_range) runs WRITE ORDERED BY v but had no model, so the planner state carried no sort order. The next step, SORT.global, failed its metadata oracle on the BEFORE facts (default_sort_order_id 1 vs 0, an unexpected sort order on v): model drift before the operation ran, graded FAIL_CORRECTNESS (same-version).",
+      "resolution": "model_sorted applies set_sort_order(v ASC, nulls-first) as the fixture does (metadata only, no snapshot). Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b1000-stage2b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0142",
+      "classification": "unresolved capability",
+      "record_ids": [
+        "p45-b1000-rerun3 CASE.DY.36a06aab13d49c93de9c (client_rollback 1.12.0 -> 1.10.1 on a V4 table, follow-up read)",
+        "p45-b1000-stage2b CASE.DY.7170ad17345122c5f2b7 (1.10.2 actor closing read)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "RL-0093: a follow-up read failed with an Iceberg answer only when an exception line names org.apache.iceberg.",
+      "current_evidence_or_decision": "An older client (1.10.x) reading a V4 table fails with 'java.lang.UnsupportedOperationException: Custom types are not yet supported' (also 'Missing required field: partition' for 1.11.0). The exception is thrown from Iceberg code (stack frames at org.apache.iceberg.*), but its class is java.lang, so read_failure_is_iceberg says no and the step is INCONCLUSIVE_INFRA ('without an Iceberg answer'). The same holds for fresh spark-sql output; not a pool effect.",
+      "resolution": "OPEN for review (attribution policy, D9, V4 lane): proposal: treat an exception whose top stack frames are org.apache.iceberg.* as an Iceberg answer, so an older client's refusal to read a V4 table is graded (for example as a registered expected rejection in the V4 lane) instead of not graded. Not changed overnight: it would turn not-graded results into graded ones.",
+      "affected_artifacts": [],
+      "verification_test": "",
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0143",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b3000-stage2 CASE.ST.2e04fd772ec99d2ed416 (1.10.1 x 1.10.2 V2: DELETE.row_mor -> MAINT.rewrite_position_filter)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "rewrite_position_delete_files(where p = 'm') touches only delete files in partition p=m.",
+      "current_evidence_or_decision": "A position delete written by the step-1 DELETE before the fixture partitioned the table has no p in its partition (unpartitioned spec). 'p = m' projects to always-true on that spec, so Iceberg cannot prune it and the action rewrote it. The oracle counted it among the files outside the filter that must stay untouched: FAIL_CORRECTNESS for documented pruning behaviour.",
+      "resolution": "The filter's target set includes delete files whose partition lacks p (they cannot be pruned); files of other p values must still be untouched. Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b3000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

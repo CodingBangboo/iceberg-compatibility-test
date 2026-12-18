@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import subprocess
 
+from ...runner import timing
 from ...runner import metadata_tables as q2
 from . import _history as h
 from ._history import Check, HistoryAdapter
@@ -411,11 +412,12 @@ class MetadataDataFrame(MetaRead):
         out, err, code = [], [], 0
         for statement in statements:
             _, form, target = statement.split(" ", 2)
-            done = subprocess.run(
-                ["docker", "exec", ctx.spark_container, "/opt/spark/bin/spark-submit",
-                 "--master", "local[*]", "--jars", jars, *spark.catalog_conf(),
-                 _DF_PATH, target, form],
-                capture_output=True, text=True, timeout=420)
+            with timing.client_call(pooled=False):  # own client JVM (Phase 4.5)
+                done = subprocess.run(
+                    ["docker", "exec", ctx.spark_container, "/opt/spark/bin/spark-submit",
+                     "--master", "local[*]", "--jars", jars, *spark.catalog_conf(),
+                     _DF_PATH, target, form],
+                    capture_output=True, text=True, timeout=420)
             out.append(done.stdout)
             err.append(done.stderr)
             code = code or done.returncode

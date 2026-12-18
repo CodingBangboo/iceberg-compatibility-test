@@ -162,6 +162,30 @@ class TestDurabilityComparison:
         # And the old check still "passes", which is exactly why the guard is needed.
         assert "metadata_file.manifest_lists_reachable" not in result["failed_checks"]
 
+    def test_a_genuinely_empty_table_is_not_vacuous(self):
+        """RL-0135 (p45-b1000-stage2): create_empty then upgrade_1_2 has no snapshot at
+        all; failing it graded an honest empty table FAIL_CORRECTNESS across a client
+        upgrade. Empty only when metadata file and catalog agree."""
+        def empty():
+            o = _observation()
+            o.table = dict(o.table, snapshot_ids=[], snapshot_parents={}, snapshot_count=0)
+            o.metadata_file = dict(o.metadata_file, snapshot_count=0, snapshot_files=[],
+                                   snapshots_without_a_file_pointer=[],
+                                   current_snapshot_id=None, refs=[])
+            return o
+        result = compare(empty(), empty())
+        assert "metadata_file.reachability_was_not_vacuous" not in result["failed_checks"]
+
+    def test_snapshots_hidden_from_the_parser_are_still_vacuous(self):
+        """Zero parsed snapshots but a current snapshot id: snapshots exist under a
+        field the parser does not know. Still a failure."""
+        after = _observation()
+        after.metadata_file = dict(after.metadata_file, snapshot_count=0, snapshot_files=[],
+                                   snapshots_without_a_file_pointer=[],
+                                   current_snapshot_id=2, refs=["main"])
+        result = compare(_observation(), after)
+        assert "metadata_file.reachability_was_not_vacuous" in result["failed_checks"]
+
     def test_v4_root_manifest_pointers_are_walked(self):
         """A v4 table's root-manifest pointers satisfy reachability on their own."""
         from iceberg_compat.oracles.storage import summarise_metadata
@@ -233,3 +257,38 @@ class TestS3UriParsing:
     def test_rejects_malformed(self, uri):
         with pytest.raises(storage.StorageError):
             storage.parse_s3_uri(uri)
+
+
+class TestAbsentTable:
+    """RL-0139 (p45-b1000-stage2b): TABLE.purge then a server rollback; the durability
+    observation answered 404 on both sides and the case was INCONCLUSIVE_INFRA."""
+
+    @staticmethod
+    def _gone():
+        o = _observation()
+        o.table = {}
+        o.metadata_file = {}
+        o.errors = ["table load: namespaces/wg/tables/t: HTTP 404"]
+        return o
+
+    def test_absent_on_both_sides_is_consistent(self):
+        result = compare(self._gone(), self._gone())
+        assert result["passed"] is True, result["failed_checks"]
+
+    def test_present_before_and_absent_after_still_fails(self):
+        result = compare(_observation(), self._gone())
+        assert result["passed"] is False
+        assert "table.table_uuid" in result["failed_checks"]
+
+    def test_another_error_still_fails(self):
+        after = self._gone()
+        after.errors = after.errors + ["catalog REST: unreachable"]
+        assert "capture.no_errors" in compare(self._gone(), after)["failed_checks"]
+
+    def test_the_absence_is_recorded_for_the_transition_gate(self):
+        """execute.py drops the table's 404 from the capture errors only when this
+        check passed (RL-0139, the transition gate)."""
+        checks = compare(self._gone(), self._gone())["checks"]
+        assert any(c["check"] == "table.absent_before_and_after" and c["passed"] for c in checks)
+        assert not any(c["check"] == "table.absent_before_and_after"
+                       for c in compare(_observation(), self._gone())["checks"])

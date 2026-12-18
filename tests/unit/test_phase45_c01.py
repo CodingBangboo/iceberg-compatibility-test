@@ -1,0 +1,221 @@
+"""Phase 4.5 C01 (D23): an S3-capable Hadoop filesystem on every client, pinned."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from iceberg_compat.adapters import spark
+from iceberg_compat.services import jars
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def test_support_jars_are_pinned_and_version_matched():
+    support = {j["coordinate"]: j for j in jars.client_support_jars()}
+    assert set(support) == {"org.apache.hadoop:hadoop-aws:3.3.4",
+                            "com.amazonaws:aws-java-sdk-bundle:1.12.262"}
+    for j in support.values():
+        assert len(j["sha256"]) == 64 and len(j["sha1"]) == 40
+        assert j["url"].startswith("https://repo1.maven.org/maven2/")
+        assert j["url"].endswith("/" + j["file"])
+
+
+def test_every_client_invocation_carries_the_classpath_and_s3a_conf():
+    conf = spark.catalog_conf()
+    pairs = dict(zip(conf[0::2], conf[1::2])).values()
+    flat = list(conf)
+    assert "spark.hadoop.fs.s3.impl=org.apache.hadoop.fs.s3a.S3AFileSystem" in flat
+    assert "spark.hadoop.fs.s3a.path.style.access=true" in flat
+    cp = next(v for v in flat if v.startswith("spark.driver.extraClassPath="))
+    for j in jars.client_support_jars():
+        assert f"/opt/iceberg-jars/_support/{j['file']}" in cp
+    # credentials come from the container environment, never from the command line
+    assert not any("secret" in v.lower() or "access.key" in v.lower() for v in flat)
+    assert pairs
+
+
+def test_tampered_or_missing_support_jars_fail_verification(tmp_path):
+    pins = tmp_path / "pins.json"
+    data = b"jar bytes"
+    pins.write_text(json.dumps({"jars": {"x": {
+        "coordinate": "g:a:1", "url": "https://repo1.maven.org/maven2/g/a/1/a-1.jar",
+        "file": "a-1.jar", "sha256": hashlib.sha256(data).hexdigest(), "sha1": "0" * 40,
+        "client_classpath": True}, "server_only": {"coordinate": "g:b:1"}}}))
+    assert jars.verify_support(tmp_path, pins) == ["_support: a-1.jar missing; run fetch-jars"]
+    (tmp_path / "_support").mkdir()
+    (tmp_path / "_support" / "a-1.jar").write_bytes(data)
+    assert jars.verify_support(tmp_path, pins) == []
+    (tmp_path / "_support" / "a-1.jar").write_bytes(b"tampered")
+    assert jars.verify_support(tmp_path, pins) == ["_support: a-1.jar sha256 mismatch"]
+    assert jars.support_classpath(pins_file=pins) == "/opt/iceberg-jars/_support/a-1.jar"
+
+
+def test_support_jars_are_reconstructible_in_the_provenance_audit():
+    from iceberg_compat.reports import provenance
+
+    report = provenance.audit(REPO)
+    arts = {i["artifact"]: i for i in report["items"]}
+    for j in jars.client_support_jars():
+        item = arts[f"jar/_support/{j['file']}"]
+        assert item["route"] == provenance.REDOWNLOADABLE
+        assert j["sha256"] in item["reference"]
+
+
+def test_add_files_filter_expects_only_the_filtered_partition():
+    """Found live after C01 (p45-c01-rerun-1.12.0): the oracle expected every source row,
+    so a correct import of partition p=a was graded FAIL_CORRECTNESS."""
+    from iceberg_compat.adapters.families import mig
+
+    rows = mig._filtered_rows()
+    assert rows and all(r["p"] == "a" for r in rows)
+    assert len(rows) < len(mig._source_rows())  # the source really has other partitions
+    source = Path(mig.__file__).read_text()
+    # the compiled SQL and the expectation use the same constants (no drift)
+    assert "partition_filter => map('{FILTER_COLUMN}', '{FILTER_VALUE}')" in source
+    assert (mig.FILTER_COLUMN, mig.FILTER_VALUE) == ("p", "a")
+
+
+def test_per_statement_reconciliation_aborts_when_nothing_moved():
+    """RL-0125 (found in p45-b1000-stage1): a two-statement read step (CALL
+    create_changelog_view; SELECT) whose CALL failed was UNKNOWN although the pointer,
+    the snapshot set and REST were unchanged."""
+    from iceberg_compat.runner import reconciliation as R
+
+    state = {"catalog_db_pointer": "s3://w/m1.json", "rest_pointer": "s3://w/m1.json",
+             "snapshot_ids": [1, 2], "objects": ["a", "b"], "errors": []}
+    stmts = ["CALL system.create_changelog_view(table => 'wg.t')", "SELECT 1 FROM v"]
+    out = R.reconcile(state, dict(state), statements=stmts, failing_index=0)
+    assert out["outcome"] == R.ABORTED and out["orphan_count"] == 0
+    assert R.mutation_from(out)["mutated"] is False
+    # anything that did move still cannot be attributed and stays UNKNOWN
+    moved = dict(state, catalog_db_pointer="s3://w/m2.json", rest_pointer="s3://w/m2.json")
+    assert R.reconcile(state, moved, statements=stmts, failing_index=1)["outcome"] == R.UNKNOWN
+
+
+def test_incremental_rewrite_starts_at_the_metadata_before_the_last_commit():
+    """RL-0126 (found in p45-b1000-stage1): start_version was metadata_files[1], an earlier
+    version than intended whenever the fixture's log has more than three versions."""
+    from iceberg_compat.adapters.families import mig
+
+    op = mig.MigOp("MIG.rewrite_path_incremental")
+    files = [f"s3://w/t/metadata/0000{i}-x.metadata.json" for i in range(4)]
+    prepared = {"run": "r", "fixture": {"location": "s3://w/t", "metadata_files": files,
+                                        "pointer": files[-1]}}
+    from iceberg_compat.planner.workloads import initial_state
+
+    sql = " ".join(op._statements(initial_state(2, seeded=True), prepared))
+    assert "start_version => '00002-x.metadata.json'" in sql
+
+
+def test_pooled_statement_split_keeps_optimizer_hints():
+    """RL-0127: the root cause of the Step 7 pool-vs-fresh divergence."""
+    from iceberg_compat.runner.sql_pool import split_sql
+
+    text = ("ALTER TABLE wg.t SET TBLPROPERTIES ('a'='b'); /* plain comment; */ "
+            "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (1) AS v(id);"
+            "-- trailing; comment\nDELETE FROM wg.t WHERE id = 2")
+    assert split_sql(text) == [
+        "ALTER TABLE wg.t SET TBLPROPERTIES ('a'='b')",
+        "INSERT INTO wg.t SELECT /*+ COALESCE(1) */ * FROM VALUES (1) AS v(id)",
+        "DELETE FROM wg.t WHERE id = 2"]
+
+
+def test_rl0133_rejection_baseline_counts_the_earlier_statements():
+    """RL-0133 (found in p45-b1000-stage1b, reproduced fresh and pooled): FORMAT.v3_dv
+    at V4 (main x main) runs ALTER; INSERT 504,505; DELETE 504 and the DELETE is
+    rejected ('Cannot add new delete files in v4'). The ALTER and INSERT are their own
+    committed transactions, so the unchanged state is the pre-DELETE state; graded
+    against the pre-step rows, the two inserted rows read as a forbidden mutation."""
+    from iceberg_compat.adapters.families import format as fam
+    from iceberg_compat.planner.workloads import initial_state
+
+    adapter = next(a for a in fam.ADAPTERS if a.operation_id == "FORMAT.v3_dv") \
+        if hasattr(fam, "ADAPTERS") else fam.MorDeleteAfterFormat("FORMAT.v3_dv", 3, False)
+    state = initial_state(3, seeded=True)
+    args = {"start_id": 504}
+    ids = lambda s: sorted(r["id"] for r in s.table.rows.as_dicts())  # noqa: E731
+    before = ids(state)
+    assert ids(adapter.rejection_baseline(state, args, 0)) == before
+    assert ids(adapter.rejection_baseline(state, args, 1)) == before
+    assert ids(adapter.rejection_baseline(state, args, 2)) == sorted(before + [504, 505])
+
+
+def test_rl0136_a_tombstone_does_not_keep_a_file_alive():
+    """RL-0136 (p45-b1000-stage2 MAINT.expire_branch after DELETE.row_cow, reproduced
+    fresh and pooled): the retained snapshot's manifests carried the copy-on-write
+    DELETE's own status-2 entries for the rewritten files; expiring their ancestors
+    legitimately deleted them, but the oracle counted the tombstones as dependencies."""
+    from iceberg_compat.adapters.families import _maint_physical as mp
+
+    obs = {
+        "metadata": {"snapshots": [{"snapshot-id": 2, "manifest-list": "s3://warehouse/l2.avro"}]},
+        "manifest_lists": {"2": [{"manifest_path": "s3://warehouse/m.avro"}]},
+        "manifests": {"s3://warehouse/m.avro": [
+            {"status": 2, "file": {"file_path": "s3://warehouse/d/old.parquet"}},
+            {"status": 1, "file": {"file_path": "s3://warehouse/d/live.parquet"}},
+            {"status": 0, "file": {"file_path": "s3://warehouse/d/new.parquet"}}]},
+    }
+    every = mp.reachable_from(obs, 2)
+    live = mp.reachable_from(obs, 2, live_only=True)
+    assert "d/old.parquet" in every and "d/old.parquet" not in live
+    assert {"d/live.parquet", "d/new.parquet", "m.avro"} <= live
+
+
+def test_rl0140_schema_merge_add_row_has_every_table_column():
+    """RL-0140 (p45-b1000-stage2b, same-version 1.12.0 V4): six optional columns added
+    earlier, then SCHEMA.schema_merge_add; the client wrote the row with NULL in them,
+    the model's row omitted them, and the comparison reported silently wrong results."""
+    from iceberg_compat.adapters.families import schema as fam
+    from iceberg_compat.planner.workloads import initial_state
+
+    adapter = fam.SchemaMerge("SCHEMA.schema_merge_add", "add")
+    state = initial_state(2, seeded=True)
+    add = fam.SchemaMerge  # noqa: F841 - adapter class under test
+    from iceberg_compat.adapters.families._evolution import SchemaField, schema_with_fields
+    s = state.table.schema
+    s2 = schema_with_fields(s, s.fields + (SchemaField(s.next_field_id, "c_dec", "decimal(9,2)", False),),
+                            next_id=s.next_field_id + 1)
+    from dataclasses import replace
+    state = state.with_table(replace(state.table, schema=s2, rows=fam.add_column_to_rows(state.table.rows, "c_dec", None)))
+    after = adapter.expected_effect(state, {}, "success").state
+    new = [r for r in after.table.rows.as_dicts() if r["id"] == fam.MERGE_ADD_ROW["id"]][0]
+    assert new["c_dec"] is None and new["extra"] == fam.MERGE_ADD_ROW["extra"]
+    assert set(new) == set(after.table.schema.names())
+
+
+def test_rl0141_the_sorted_fixture_is_modelled():
+    """RL-0141 (p45-b1000-stage2b, same-version 1.12.0 V4): WRITE.distribution_range's
+    fixture 'sorted' set WRITE ORDERED BY v, but its model changed nothing, so the next
+    step (SORT.global) saw an unmodelled sort order and failed its metadata oracle."""
+    from iceberg_compat.adapters.families import write as fam
+    from iceberg_compat.adapters.families._evolution import evo
+    from iceberg_compat.planner.workloads import initial_state
+
+    state = initial_state(2, seeded=True)
+    after = fam.SORTED.model(state, {})
+    table = evo(after.table)
+    assert table.default_sort_order_id == 1
+    order = dict(table.sort_orders)[1]
+    assert [(f[1], f[2], f[3]) for f in order] == [("identity", "asc", "nulls-first")]
+
+
+def test_rl0143_unprunable_delete_files_are_in_the_filtered_rewrite():
+    """RL-0143 (p45-b3000-stage2, 1.10.1 x 1.10.2): a position delete written before the
+    table was partitioned (no p in its partition) cannot be pruned by where p = 'm' and
+    is rewritten; the oracle had counted it among the files outside the filter."""
+    from iceberg_compat.adapters.families import maint as fam
+
+    adapter = fam.RewritePositionDeletesFiltered()
+    deletes = {"d/old-deletes.parquet": {"content": 1, "partition": {}},
+               "d/p=m/x-deletes.parquet": {"content": 1, "partition": {"p": "m"}},
+               "d/p=n/y-deletes.parquet": {"content": 1, "partition": {"p": "n"}}}
+    import iceberg_compat.adapters.families._maint_physical as mp
+    original = mp.live_deletes
+    mp.live_deletes = lambda obs: deletes
+    try:
+        targeted = set(adapter.targeted({}))
+    finally:
+        mp.live_deletes = original
+    assert targeted == {"d/old-deletes.parquet", "d/p=m/x-deletes.parquet"}
