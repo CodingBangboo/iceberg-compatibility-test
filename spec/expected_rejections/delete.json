@@ -17,7 +17,7 @@
       "feature": "DELETE.row_mor",
       "description": "DELETE.row_mor with write mode merge-on-read on a V1 table, after the adapter's validated single-data-file layout (F-03): Spark takes the position-delta path, writes a position delete file, and Iceberg core refuses the RowDelta before any commit request.",
       "scope": {
-        "client": "any",
+        "client": "1.*",
         "server": "any",
         "table_format": 1,
         "operations": [
@@ -42,7 +42,8 @@
         "origin": "post_observation",
         "first_observed": "Batch A probe on client 1.12.0 and 1.10.1 x server 1.12.0 (scratch table, not a graded run): RC 1, 'java.lang.IllegalArgumentException: Deletes are supported in V2 and above', snapshot set unchanged, one orphan -deletes.parquet. RL-0014.",
         "note": "Type and message come from the source guard at both pinned client tags; the probe only established which path Spark takes (position delta, not a copy-on-write fallback). Earlier runs are not relabelled."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     },
     {
       "id": "ER-DELETE-V4-001",

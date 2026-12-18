@@ -2458,6 +2458,46 @@
       "affected_artifacts": [],
       "verification_test": "tests/unit/test_step9_audit.py (RL-0108)",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0109",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditor A-03",
+        "run-s8-atomic-s1120 (12 of 18 V4 results without an observed format)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/reconciliation.py",
+        "src/iceberg_compat/runner/execute.py"
+      ],
+      "prior_claim": "A step graded in cell V<n> ran on a V<n> table.",
+      "current_evidence_or_decision": "STATIC (auditor A): the root, fixtures and the capability recorder all used the modelled format; nothing read the format the table was really at, so a fixture at another format (RL-0098 is one instance) would be graded and recorded as capability evidence at the wrong format.",
+      "resolution": "Fixed: the client-independent pre-operation capture records the table's format-version from metadata.json; a step whose table is at another format than the model's is BLOCKED_FIXTURE and not run.",
+      "affected_artifacts": [],
+      "verification_test": "tests/unit/test_step9_audit.py::test_a_step_on_a_table_at_another_format_is_blocked",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0110",
+      "classification": "harness defect",
+      "record_ids": [
+        "Step 9",
+        "auditors A-06, A-08"
+      ],
+      "source_paths": [
+        "spec/expected_rejections/*.json",
+        "src/iceberg_compat/adapters/families/_dataplane.py",
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "Registered expectations rest on an independent basis for every pin they apply to (registry rule 2); READ.metadata_cache tests REFRESH under client caching.",
+      "current_evidence_or_decision": "STATIC (auditor A): 17 Iceberg-guard expectations citing only stable 1.x source were scoped client/server 'any' and so also applied to the frozen main build (the REF/SNAP entries were already scoped '1.*'); READ.metadata_cache ran through the D22 session pool when enabled, whose catalog has cache-enabled=false, so REFRESH could not fail.",
+      "resolution": "Fixed: the 16 client-side guards are scoped client '1.*' and the server-side ER-NS-001 server '1.*' (with a scope_note); a main-build case of those operations stays BLOCKED until a main entry with its own basis is registered. READ.metadata_cache always runs in its own process with the catalog cache on (OpSpec.own_process). Spark-runtime guards keep 'any' (the Spark runtime is the same for every client).",
+      "affected_artifacts": [
+        "v4/V4-R01-operation-audit.json (regenerated)"
+      ],
+      "verification_test": "tests/unit/test_step9_audit.py (RL-0110)",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

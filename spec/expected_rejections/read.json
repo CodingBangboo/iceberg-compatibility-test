@@ -17,7 +17,7 @@
       "feature": "READ.unknown_snapshot",
       "description": "VERSION AS OF a snapshot id the table never had.",
       "scope": {
-        "client": "any",
+        "client": "1.*",
         "server": "any",
         "table_format": "any",
         "operations": [
@@ -40,14 +40,15 @@
         "origin": "post_observation",
         "first_observed": "Batch A rejection probe 2026-12-16 on clients 1.12.0 and 1.10.1 x server 1.12.0 (scratch namespace rp, not a graded run): java.lang.IllegalArgumentException 'Cannot find snapshot with ID 123456789'",
         "note": "Type and message come from the cited source; earlier results are never relabelled."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     },
     {
       "id": "ER-READ-002",
       "feature": "READ.expired_snapshot",
       "description": "VERSION AS OF the id of a snapshot removed by expire_snapshots.",
       "scope": {
-        "client": "any",
+        "client": "1.*",
         "server": "any",
         "table_format": "any",
         "operations": [
@@ -70,7 +71,8 @@
         "origin": "pre_observation",
         "first_observed": null,
         "note": "Type and message come from the cited source; earlier results are never relabelled."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     }
   ]
 }

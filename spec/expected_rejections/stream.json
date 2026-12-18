@@ -17,7 +17,7 @@
       "feature": "STREAM.read_overwrite_reject",
       "description": "A streaming read (streaming-skip-overwrite-snapshots=false, the default) that reaches an overwrite snapshot refuses it in the client's micro-batch planner, before emitting any row of that snapshot.",
       "scope": {
-        "client": "any",
+        "client": "1.*",
         "server": "any",
         "table_format": "any",
         "operations": [
@@ -43,14 +43,15 @@
         "origin": "post_observation",
         "first_observed": "Batch E development run dev-stream1 (client 1.12.0 x server 1.12.0, V2), graded BLOCKED_CAPABILITY_UNKNOWN EXPLICIT_UNSUPPORTED_NOT_PREDECLARED; not relabelled",
         "note": "Type and message come from the source at both pinned ends and the jars, not from the observation."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     },
     {
       "id": "ER-STREAM-002",
       "feature": "STREAM.read_delete_reject",
       "description": "A streaming read (streaming-skip-delete-snapshots=false, the default) that reaches a delete snapshot refuses it in the client's micro-batch planner.",
       "scope": {
-        "client": "any",
+        "client": "1.*",
         "server": "any",
         "table_format": [
           2,
@@ -79,7 +80,8 @@
         "origin": "post_observation",
         "first_observed": "Batch E development run dev-stream1 executed STREAM.read_delete_reject before this entry existed; whatever it observed is not relabelled",
         "note": "Type and message come from the source and the jars."
-      }
+      },
+      "scope_note": "Step 9 RL-0110 (auditor A-06): the basis cites stable 1.x source only; the frozen main build needs its own entry with its own basis"
     }
   ]
 }

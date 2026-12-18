@@ -112,6 +112,8 @@ def capture_commit_state(ctx: StackContext, table: str, namespace: str) -> dict:
                 access_key=ctx.access_key, secret_key=ctx.secret_key,
             )
             snapshots = raw.get("snapshots") or []
+            # RL-0109: the format the table is really at (A-03).
+            state["format_version"] = raw.get("format-version")
             state["snapshot_ids"] = [s.get("snapshot-id") for s in snapshots]
             state["current_snapshot_id"] = raw.get("current-snapshot-id")
             state["latest_snapshot_summary"] = (snapshots[-1].get("summary") if snapshots

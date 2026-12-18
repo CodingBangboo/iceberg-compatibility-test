@@ -784,3 +784,57 @@ def test_unknown_mutation_target_is_refused(monkeypatch):
     monkeypatch.setenv(execute.MUTATION_TARGET_ENV, "middle")
     with pytest.raises(ValueError):
         execute._mutation_target()
+
+
+# ----------------------------------------------------------------------------------
+# RL-0109 / RL-0110: real table format; expected-rejection scope; cache under the pool
+# ----------------------------------------------------------------------------------
+
+def test_a_step_on_a_table_at_another_format_is_blocked(monkeypatch):
+    from tests.unit import test_execute_grading as g
+
+    world, root = g.seeded_world()  # model: V2
+    world.behaviour = {"INSERT INTO": g.ok_insert}
+    g._install(monkeypatch, world)
+    real = execute.reconciliation.capture_commit_state
+    monkeypatch.setattr(execute.reconciliation, "capture_commit_state",
+                        lambda c, t, n: dict(real(c, t, n), format_version=1))
+    result = g.run(monkeypatch, world, root,
+                   [g.bind("WRITE.insert_values", {"batch": 1, "start_id": 3})],
+                   install=False)
+    assert result.steps[0].verdict == "BLOCKED_FIXTURE"
+    assert world.server_lines == 0
+
+
+def test_stable_only_guards_do_not_apply_to_the_main_build():
+    from iceberg_compat.runner import expected_rejections as er
+
+    registry = er.load(REPO)
+    for eid in ("ER-MAINT-001", "ER-READ-002", "ER-UPDATE-001"):
+        e = {x.id: x for x in registry.expectations}[eid]
+        op = sorted(e.operations)[0]
+        assert e.applies(client="1.12.0", server="1.12.0", operation=op)
+        assert not e.applies(client="main-3c9c63e64aea", server="1.12.0", operation=op)
+    spark_guard = {x.id: x for x in registry.expectations}["ER-MERGE-001"]
+    assert spark_guard.applies(client="main-3c9c63e64aea", server="1.12.0",
+                               operation=sorted(spark_guard.operations)[0])
+
+
+def test_metadata_cache_read_never_runs_in_the_session_pool(monkeypatch):
+    from iceberg_compat.adapters import registry as adapter_registry
+    from iceberg_compat.adapters import spark
+
+    class Pool:
+        def run(self, *a, **k):
+            raise AssertionError("READ.metadata_cache ran in the pool")
+    monkeypatch.setattr(spark, "_POOL", Pool())
+    seen = {}
+
+    def run(cmd, **kw):
+        seen["cmd"] = cmd
+        import subprocess as sp
+        return sp.CompletedProcess(cmd, 0, "", "")
+    monkeypatch.setattr(spark.subprocess, "run", run)
+    adapter = {a.operation_id: a for a in adapter_registry.discover()}["READ.metadata_cache"]
+    adapter.run_statements(StackContext(project="p"), ["SELECT 1"], "cp")
+    assert "spark.sql.catalog.ic.cache-enabled=true" in seen["cmd"]

@@ -463,6 +463,21 @@ def execute_plan(
                                            "catalog_db_pointer": None}}))
             suffix_blocked = True
             continue
+        observed_format = before.get("format_version")
+        if (not before.get("errors") and state.table.exists and observed_format
+                and state.table.format_version
+                and observed_format != state.table.format_version):
+            # RL-0109 (auditor A-03): the step would be graded, and recorded as
+            # capability evidence, at the model's format while the table is at
+            # another one.
+            result.steps.append(StepResult(
+                index, "operation", action.describe(), BLOCKED_FIXTURE, sql=statements,
+                reason=f"fixture is at format V{observed_format}, the cell is "
+                       f"V{state.table.format_version}; the operation was not run",
+                grading={"fixture_check": {"model_format": state.table.format_version,
+                                           "observed_format": observed_format}}))
+            suffix_blocked = True
+            continue
         if fault == "stop-rest-before-operation":
             subprocess.run(["docker", "stop", ctx.rest_container],
                            capture_output=True, timeout=120)

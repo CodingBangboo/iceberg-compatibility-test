@@ -1125,6 +1125,10 @@ class OpSpec:
     #: D19. Why the state after this step is not modelled (``"<CLASS>: detail"``); the
     #: step may then only end a generated history. Empty: the successor is modelled.
     successor_limitation: str = ""
+    #: RL-0110 (auditor A-08): the operation tests client-side catalog caching, which
+    #: the D22 session pool disables; it always runs in its own process with the
+    #: catalog cache explicitly on.
+    own_process: bool = False
     #: D19. The statements and oracles name no column of the target table, so the
     #: base-column binding (SCHEMA_BINDING) does not apply. Set only after reading
     #: the statements and every oracle of the operation.
@@ -1355,7 +1359,10 @@ class DataPlaneAdapter(BaseAdapter):
             return run_helper_statement(ctx, statements)
         if self.spec.dataframe:
             return run_pyspark(ctx, statements, jars)
-        return spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+        extra = (["--conf", "spark.sql.catalog.ic.cache-enabled=true"]
+                 if self.spec.own_process else None)
+        return spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars,
+                             extra_conf=extra)
 
     def observe_success(self, ctx, before, after, args, run, jars, fixture) -> dict:
         args = self._clean(args)
