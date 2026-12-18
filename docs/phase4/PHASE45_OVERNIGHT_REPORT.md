@@ -84,6 +84,19 @@ verified live after it.
 - **Checkpoint/resume (P07)** was used in anger: stage runs were stopped after a commit
   and continued on fixed code as new runs. One run means one code version and one
   policy. Abandoned attempts are counted against the budget, never as results.
+- **P10 estimate for the complete suites:**
+
+  | Suite | Admitted | Measured pooled mean | Worker-hours | Wall time, 2 workers |
+  |---|---|---|---|---|
+  | Atomic | 32,214 | about 28 s | about 250 | about 125 h |
+  | Stateful | 1,676 | 77 s | about 36 | about 18 h |
+  | Dynamic | 16,577 | 129 s | about 594 | about 300 h |
+  | **Total** | | | **about 880** | **about 18 days** |
+
+  The ceiling is the 7.65 GB Docker VM: 2 pooled workers is the most it holds without
+  OOM kills. Two things would change this materially: native arm64 images in place of
+  amd64 emulation (D-P45-1), and a larger VM. That is why budgeted selection is the
+  practical route on this machine.
 - **P01 baseline (99 fixed cases) not run yet** (A-45-15: no memory headroom beside the
   tiers). Its snapshot worktree `scratchpad/p45bench` is ready.
 
