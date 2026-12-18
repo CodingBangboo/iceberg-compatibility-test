@@ -205,17 +205,24 @@ work, no coverage reduction, no scope expansion. Instructions (user):
   contracts, inventory, bounds, decisions, capability registry, exports and ledgers.
 - **Deliverable:** `HARNESS_RELIABILITY_AUDIT.md` plus machine-readable evidence, and
   the Phase 4 exit assessment; commit and freeze; stop at the Phase 4 exit.
+- **Closing work (formerly Step 10, P4-09, P4-10), folded in 2026-12-17.** The audit
+  already covers Step 10's mutation, failure and replay regressions (audit §7), the
+  obligation-to-plan completeness check (§8) and the freeze. What remains is done as the
+  audit's last part:
+  - Regenerate the report, STATUS and the handover mirrors.
+  - Write `PHASE4_ACCEPTANCE.md` gate by gate, in the same style as
+    `PHASE3_ACCEPTANCE.md`, drawing on `reports/phase4_exit.json` and the audit.
+  - Produce the Phase 4.5 handoff:
+    - admitted counts by mode × configuration × transition × format × fixture complexity;
+    - a seeded, stratified **~100-case fixed benchmark** across all three suites, for P01
+      and P11;
+    - the **atomic sweep order**: every ready atomic case, ranked by unlock value (how
+      many pending Stateful and Dynamic tests its evidence cell unblocks), with ties broken
+      deterministically.
 
-### Step 10: Validation, reconciliation, freeze (P4-09, P4-10)
-- Run the mutation, failure and replay regressions. Every obligation must map to a plan
-  or a disposition, with deterministic counts.
-- Regenerate the report, STATUS and the handover mirrors.
-- Freeze the suite manifest: spec revision, code revision, pins, fixtures, generator
-  settings.
-- Produce the Phase 4.5 handoff: admitted counts by mode × configuration × transition ×
-  format × fixture complexity, plus a seeded, stratified ~100-case benchmark selection.
-- Write `PHASE4_ACCEPTANCE.md` gate by gate, in the same style as
-  `PHASE3_ACCEPTANCE.md`.
+### Step 10: Retired (2026-12-17)
+Folded into Step 9 (see "Closing work" above); kept as a heading so older references
+(WORKLOG) still resolve.
 
 ---
 
@@ -223,6 +230,17 @@ work, no coverage reduction, no scope expansion. Instructions (user):
 
 All cases in this phase come from the frozen Phase 4 manifest. Case IDs never change;
 the execution policy is recorded separately.
+
+**Two benchmarks (decided 2026-12-17).**
+- The **fixed ~100-case benchmark** measures before and after: P01 runs it under today's
+  execution method and P11 compares baseline with optimized.
+- The **atomic sweep** is the scale benchmark. It runs the ready atomic cases (about 28,800)
+  on the optimized path, in unlock-value order, so a partial sweep still opens the most
+  tests. It is also the evidence run. Stateful and Dynamic histories wait on measured
+  atomic evidence (D11: 0 of the 250 schema-evolution histories are ready today; the
+  pending tests need 14,058 distinct Stateful cells and 18,179 Dynamic evidence keys). Its
+  results are recorded with `capability-record`, admission is revalidated (IDs unchanged),
+  and Stateful and Dynamic tests are then re-selected within the Phase 5 budget.
 
 | Order | Item | Concrete plan against the current code |
 |---|---|---|
@@ -232,10 +250,11 @@ the execution policy is recorded separately.
 | 4 | **P04 Spark session reuse** | Probably the biggest win, because each step now pays a JVM start under emulation. Generalise `retained_session.py` into a fixed-pin session server with a **proven reset contract** (namespace, temp views, caches, SQL conf). Retained, fresh, client-transition and multi-actor lanes keep their own lifecycles. No extra refreshes are added to hide stale-metadata bugs. |
 | 5 | **P05 isolation** (PERF-04) | Contamination tests: case A leaves data, refs, conf and cached metadata behind, and case B must start clean. Run reordered and concurrently. Unresolved commits are quarantined, never cleaned up. |
 | 6 | **P07 checkpoint/resume** (PERF-06) | A run manifest fingerprints the frozen inputs. A per-case store records PENDING / RUNNING / TERMINAL / RECOVERY_REQUIRED, with an atomic claim and an attempt ID. Resume works per whole case. Unknown commits go through the existing `reconcile_commit`. Kill tests at all four interruption points. |
-| 7 | **P06 parallelism** (PERF-05) | A fixed pool of leased workers. Measure 1 → 2 → 4 workers (more only if the Docker VM has headroom) for throughput, p95, memory and failure rate. Choose the sustained optimum. |
+| 7 | **P06 parallelism** (PERF-05) | A fixed pool of leased workers. Measure 1 → 2 → 4 workers (more only if the Docker VM has headroom) for throughput, p95, memory and failure rate. Choose the sustained optimum. The opening segments of the atomic sweep are the measured workload. |
 | 8 | **P08/P09 caching & reporting** | Cache artifacts by digest (jars, images, builds), never verdicts. The report is derived from durable terminal records. |
 | 9 | **P11 differential** (PERF-07) | The same 100 cases under baseline vs optimized policy, compared semantically: verdicts, rows, field IDs, snapshot/ref relations, physical representation, pins, provenance. Any unexplained difference blocks readiness, and the optimization responsible is disabled. |
-| 10 | **P10 estimate & freeze** (PERF-08) | Runtime from measured per-stratum throughput over the actual admitted counts, giving central and conservative figures. Freeze the Phase 5 configuration, including the D-P45-1 platform choice. |
+| 10 | **Atomic sweep** | After P11 passes, run the ready atomic cases on the optimized path, in the handoff's unlock-value order. The run is resumable (P07). Record the results as measured evidence, revalidate admission for Stateful and Dynamic, and report the before and after counts of generated, admitted and executed tests. Failures follow the Step 9 attribution policy. A refused cell becomes an expected-negative step, or stays BLOCKED if the rejection is unregistered (D9). |
+| 11 | **P10 estimate & freeze** (PERF-08) | Runtime from measured per-stratum throughput (including the sweep's) over the admitted counts *after* the sweep, giving central and conservative figures. Use cost-aware, coverage-guided selection to pick the Phase 5 Stateful and Dynamic sets within budget (D21). Freeze the Phase 5 configuration, including the D-P45-1 platform choice. |
 
 ---
 
