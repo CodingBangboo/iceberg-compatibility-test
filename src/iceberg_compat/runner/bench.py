@@ -1,0 +1,406 @@
+"""Phase 4.5 benchmark driver (P01 baseline; reused by later policies).
+
+Runs a saved benchmark selection (`planner.benchmark.select`) case by case through the
+*existing* suite runners (`atomic_run`, `stateful_run`, `dynamic_run`): the same
+materialisation, executor, verdict classifier, expected-rejection registry and
+oracles as every other run. The driver adds only measurement around each case:
+
+* a `timing.Recorder` (exclusive phase times, client calls, fresh JVM starts);
+* the server release the case needs (`server_setup`, counted as a swap when the
+  running image changes): atomic and stateful runners require the stack to already
+  run the record's server; the dynamic runner resets it itself;
+* queue wait (time from the run start until the case starts), wall time;
+* peak CPU / memory of the project's containers, sampled by `docker stats`.
+
+Per-case metrics are appended to ``metrics.jsonl`` as each case finishes; the
+evidence the runners write is untouched (so a differential comparison of evidence is
+not polluted by measurement fields).
+
+A benchmark result is an engineering measurement, never a compatibility result.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import platform
+import shutil
+import subprocess
+import threading
+import time
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from ..adapters import spark
+from ..services import compose
+from ..services import jars as jars_service
+from ..services.state import StackContext
+from . import timing
+
+POLICY_VERSION = "phase45-policy-1"
+
+
+@dataclass(frozen=True)
+class Policy:
+    """An execution policy. Case identity never depends on it."""
+
+    name: str = "isolation-first"
+    #: suite order then case id ("canonical"), or the P02 scheduling key ("scheduled")
+    order: str = "canonical"
+    #: route `spark.run_sql` through `sql_pool` (P04); False = a new JVM per call
+    session_pool: bool = False
+    workers: int = 1
+    version: str = POLICY_VERSION
+
+    def describe(self) -> dict:
+        return asdict(self)
+
+
+BASELINE = Policy()
+
+
+def canonical_order(cases: list[dict]) -> list[dict]:
+    rank = {"atomic": 0, "stateful": 1, "dynamic": 2}
+    return sorted(cases, key=lambda c: (rank[c["suite"]], c["case_id"]))
+
+
+# --------------------------------------------------------------------------- resources
+
+class ResourceSampler:
+    """Samples ``docker stats`` for one project's containers in a thread."""
+
+    def __init__(self, project: str, interval_s: float = 5.0):
+        self.project = project
+        self.interval_s = interval_s
+        self._stop = threading.Event()
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
+        self.samples = 0
+        self._window: dict = {}
+
+    @staticmethod
+    def _mem_bytes(text: str) -> float:
+        num = text.strip()
+        units = {"KiB": 1024, "MiB": 1024 ** 2, "GiB": 1024 ** 3, "kB": 1e3, "MB": 1e6,
+                 "GB": 1e9, "B": 1}
+        for unit, mult in units.items():
+            if num.endswith(unit):
+                try:
+                    return float(num[: -len(unit)]) * mult
+                except ValueError:
+                    return 0.0
+        return 0.0
+
+    def _sample(self) -> None:
+        done = subprocess.run(
+            ["docker", "stats", "--no-stream", "--format", "{{json .}}"],
+            capture_output=True, text=True, timeout=60)
+        if done.returncode != 0:
+            return
+        cpu_total, mem_total = 0.0, 0.0
+        per = {}
+        for line in done.stdout.splitlines():
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if not row.get("Name", "").startswith(self.project + "-"):
+                continue
+            cpu = float(row.get("CPUPerc", "0%").rstrip("%") or 0)
+            mem = self._mem_bytes(row.get("MemUsage", "0B").split("/")[0])
+            per[row["Name"]] = (cpu, mem)
+            cpu_total += cpu
+            mem_total += mem
+        with self._lock:
+            self.samples += 1
+            w = self._window
+            w["samples"] = w.get("samples", 0) + 1
+            w["peak_cpu_pct"] = max(w.get("peak_cpu_pct", 0.0), cpu_total)
+            w["peak_mem_bytes"] = max(w.get("peak_mem_bytes", 0.0), mem_total)
+            w["cpu_pct_sum"] = w.get("cpu_pct_sum", 0.0) + cpu_total
+            peaks = w.setdefault("peak_mem_by_container", {})
+            for name, (_, mem) in per.items():
+                peaks[name] = max(peaks.get(name, 0.0), mem)
+
+    def _loop(self) -> None:
+        while not self._stop.is_set():
+            try:
+                self._sample()
+            except Exception:  # noqa: BLE001 - measurement must never fail a case
+                pass
+            self._stop.wait(self.interval_s)
+
+    def start(self) -> "ResourceSampler":
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+        return self
+
+    def window(self) -> dict:
+        """Peaks since the previous call (one case), then reset."""
+        with self._lock:
+            w, self._window = self._window, {}
+        n = w.get("samples", 0)
+        return {"samples": n,
+                "peak_cpu_pct": round(w.get("peak_cpu_pct", 0.0), 1),
+                "mean_cpu_pct": round(w["cpu_pct_sum"] / n, 1) if n else None,
+                "peak_mem_mib": round(w.get("peak_mem_bytes", 0.0) / 2 ** 20, 1),
+                "peak_mem_mib_by_container": {
+                    k: round(v / 2 ** 20, 1)
+                    for k, v in sorted((w.get("peak_mem_by_container") or {}).items())}}
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=90)
+
+
+# --------------------------------------------------------------------------- environment
+
+def _cmd(*args: str, timeout: int = 60) -> str:
+    try:
+        done = subprocess.run(list(args), capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"<error: {exc}>"
+    return done.stdout.strip() if done.returncode == 0 else f"<exit {done.returncode}>"
+
+
+def environment(repo: Path, project: str) -> dict:
+    """Host, Docker VM, stack and source identity for one benchmark run."""
+    docker = {}
+    raw = _cmd("docker", "info", "--format", "{{json .}}")
+    try:
+        info = json.loads(raw)
+        docker = {k: info.get(k) for k in (
+            "NCPU", "MemTotal", "ServerVersion", "OperatingSystem", "Architecture",
+            "KernelVersion", "Driver")}
+    except json.JSONDecodeError:
+        docker = {"error": raw[:200]}
+    env_values = {}
+    try:
+        for line in compose.env_file(project).read_text().splitlines():
+            if "=" in line and not line.startswith("#"):
+                k, _, v = line.partition("=")
+                if k in ("PLATFORM", "ICEBERG_SERVER_IMAGE", "SPARK_IMAGE",
+                         "OBJECT_STORE_IMAGE", "CATALOG_DB_IMAGE", "COMPOSE_PROJECT_NAME",
+                         "REST_PORT"):
+                    env_values[k] = v
+    except (OSError, compose.ComposeError) as exc:
+        env_values = {"error": str(exc)}
+    host_arch = platform.machine()
+    stack_platform = env_values.get("PLATFORM", "")
+    native = {"arm64": "linux/arm64", "aarch64": "linux/arm64",
+              "x86_64": "linux/amd64", "AMD64": "linux/amd64"}.get(host_arch)
+    disk = shutil.disk_usage(repo)
+    return {
+        "recorded_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "host": {"system": platform.system(), "release": platform.release(),
+                 "machine": host_arch, "cpu_count": os.cpu_count(),
+                 "memory_bytes": _sysctl_mem(),
+                 "disk_free_gib": round(disk.free / 2 ** 30, 1),
+                 "disk_total_gib": round(disk.total / 2 ** 30, 1),
+                 "python": platform.python_version()},
+        "docker": docker,
+        "docker_compose": _cmd("docker", "compose", "version", "--short"),
+        "stack": {"project": project, **env_values,
+                  "emulated": bool(stack_platform and native and stack_platform != native),
+                  "lane": ("attested (lock platform)" if stack_platform == _lock_platform(repo)
+                           else "CONTROL lane (not the lock platform)")},
+        "source": {"commit": _cmd("git", "-C", str(repo), "rev-parse", "HEAD"),
+                   "dirty": bool(_cmd("git", "-C", str(repo), "status", "--porcelain",
+                                      "--untracked-files=no"))},
+    }
+
+
+def _sysctl_mem() -> int | None:
+    out = _cmd("sysctl", "-n", "hw.memsize")
+    if out.isdigit():
+        return int(out)
+    try:
+        with open("/proc/meminfo") as fh:
+            return int(fh.readline().split()[1]) * 1024
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def _lock_platform(repo: Path) -> str | None:
+    try:
+        return json.loads((repo / "resolved-lock.json").read_text()).get("platform")
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def calibrate_jvm_start(container: str, jars_dir: Path, releases: list[str],
+                        repeats: int = 3) -> dict:
+    """Wall time of a trivial ``spark-sql`` call (``SELECT 1``) per client release:
+    the fixed cost every fresh-JVM call pays. Used to *estimate* the Spark start share
+    of client-call time; labelled as an estimate wherever it is used."""
+    out = {}
+    for release in releases:
+        jars = jars_service.classpath(jars_dir, release)
+        times, ok = [], True
+        for _ in range(repeats):
+            t0 = time.monotonic()
+            res = spark.run_sql(container, "SELECT 1;", jars, timeout=300)
+            times.append(round(time.monotonic() - t0, 2))
+            ok = ok and res.ok
+        out[release] = {"seconds": times, "min_s": min(times), "ok": ok}
+    return out
+
+
+# --------------------------------------------------------------------------- running
+
+@dataclass
+class Runner:
+    """Holds the planning contexts (built once) and runs one case at a time."""
+
+    repo: Path
+    project: str
+    rest_url: str
+    jars_dir: Path
+    out_dir: Path
+    dynamic_dir: Path
+    echo: object = print
+    _atomic_ctx: object = None
+    _stateful_ctx: object = None
+    _dynamic_ctx: object = None
+    _workloads: dict | None = None
+    setup_s: dict = field(default_factory=dict)
+
+    def prepare(self, suites: set[str]) -> None:
+        from ..planner import atomic_suite, dynamic_suite, plan as plan_mod
+        from ..planner import stateful_suite
+
+        t0 = time.monotonic()
+        inputs = plan_mod.load_inputs(self.repo)
+        self.setup_s["load_inputs"] = round(time.monotonic() - t0, 2)
+        if "atomic" in suites:
+            t0 = time.monotonic()
+            self._atomic_ctx = atomic_suite.build_context(
+                self.repo, inputs, atomic_suite.Settings(capability_policy="measured"))
+            self.setup_s["atomic_context"] = round(time.monotonic() - t0, 2)
+        if "stateful" in suites:
+            t0 = time.monotonic()
+            self._stateful_ctx = stateful_suite.build_context(self.repo, inputs, pools=False)
+            self.setup_s["stateful_context"] = round(time.monotonic() - t0, 2)
+        if "dynamic" in suites:
+            t0 = time.monotonic()
+            self._dynamic_ctx = dynamic_suite.build_context(self.repo, inputs)
+            self._workloads = dynamic_suite.read_workloads(self.dynamic_dir)
+            self.setup_s["dynamic_context"] = round(time.monotonic() - t0, 2)
+
+    def _stack(self, record: dict) -> StackContext:
+        return StackContext(project=self.project, rest_url=self.rest_url,
+                            client_release=record["client"], server_release=record["server"])
+
+    def run_case(self, suite: str, record: dict) -> dict:
+        """Run one manifest record; returns the runner's payload."""
+        from ..planner import dynamic_suite, stateful_suite
+        from . import atomic_run, dynamic_run, stateful_run
+
+        out = self.out_dir / "execution"
+        if suite == "dynamic":
+            with timing.phase("plan"):
+                spec = dynamic_suite.revalidate_record(self._dynamic_ctx, record,
+                                                       self._workloads)
+            return dynamic_run.run_records(
+                self.repo, self._dynamic_ctx, [spec], self._workloads,
+                project=self.project, rest_url=self.rest_url, jars_dir=self.jars_dir,
+                out_dir=out, echo=self.echo)[0]
+        # Atomic and stateful runners need the stack on the record's server already.
+        setup = dynamic_run._reset_server(self._stack(record), record["server"], self.repo)
+        timing.event("server_setup", swapped=bool(setup.get("server_reset")))
+        if suite == "atomic":
+            return atomic_run.run_records(
+                self.repo, [record], project=self.project, rest_url=self.rest_url,
+                jars_dir=self.jars_dir, out_dir=out, capability_policy="measured",
+                echo=self.echo, ctx_plan=self._atomic_ctx)[0]
+        with timing.phase("plan"):
+            spec = stateful_suite.revalidate_record(self._stateful_ctx, record)
+        return stateful_run.run_records(
+            self.repo, self._stateful_ctx, [spec], project=self.project,
+            rest_url=self.rest_url, jars_dir=self.jars_dir, out_dir=out, echo=self.echo)[0]
+
+
+def _server_swaps(summary: dict) -> int:
+    return sum(1 for e in summary["events"] if e["event"] == "server_setup" and e["swapped"])
+
+
+def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
+                  policy: Policy, project: str, rest_url: str, jars_dir: Path,
+                  out_dir: Path, dynamic_dir: Path, label: str, repeat: int = 1,
+                  echo=print, limit: int | None = None,
+                  only_suites: set[str] | None = None) -> dict:
+    """Run every selected case once (in ``policy.order``); append one metrics line per
+    case to ``out_dir/metrics.jsonl``; return the batch summary."""
+    from . import sql_pool
+
+    if policy.workers != 1:
+        raise NotImplementedError("parallel workers are P06; the baseline is 1 worker")
+    if policy.order != "canonical":
+        raise NotImplementedError(f"order {policy.order!r} is not implemented yet")
+    cases = canonical_order(selection["cases"])
+    if only_suites:
+        cases = [c for c in cases if c["suite"] in only_suites]
+    if limit is not None:
+        cases = cases[:limit]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    runner = Runner(repo=repo, project=project, rest_url=rest_url, jars_dir=jars_dir,
+                    out_dir=out_dir, dynamic_dir=dynamic_dir, echo=echo)
+    runner.prepare({c["suite"] for c in cases})
+    sampler = ResourceSampler(project).start()
+    metrics_path = out_dir / "metrics.jsonl"
+    run_start_wall = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    t_run = time.monotonic()
+    done: list[dict] = []
+    try:
+        with sql_pool.pooled(policy.session_pool) as pool:
+            for i, case in enumerate(cases, start=1):
+                record = records[case["case_id"]]
+                queue_wait = time.monotonic() - t_run
+                sampler.window()  # discard what happened between cases
+                rec = timing.Recorder()
+                started = time.monotonic()
+                error = None
+                payload: dict = {}
+                with timing.recording(rec):
+                    with timing.phase("case"):
+                        try:
+                            payload = runner.run_case(case["suite"], record)
+                        except Exception as exc:  # noqa: BLE001 - recorded, run goes on
+                            error = f"{type(exc).__name__}: {exc}"[:2000]
+                wall = time.monotonic() - started
+                summary = rec.summary()
+                line = {
+                    "run_label": label, "repeat": repeat, "policy": policy.name,
+                    "index": i, "suite": case["suite"], "case_id": case["case_id"],
+                    "candidate_id": case["candidate_id"], "stratum": case["stratum"],
+                    "client": case["client"], "server": case["server"],
+                    "initial_format": case["initial_format"], "lane": case["lane"],
+                    "kind": case["kind"], "session_mode": case["session_mode"],
+                    "transitions": case["transitions"], "length": case["length"],
+                    "verdict": payload.get("verdict"),
+                    "step_verdicts": [s.get("verdict") for s in payload.get("steps") or ()],
+                    "driver_error": error,
+                    "queue_wait_s": round(queue_wait, 3), "wall_s": round(wall, 3),
+                    "server_swaps": _server_swaps(summary),
+                    "timing": summary, "resources": sampler.window(),
+                }
+                with open(metrics_path, "a") as fh:
+                    fh.write(json.dumps(line, sort_keys=True, default=str) + "\n")
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                done.append(line)
+                echo(f"[bench {i}/{len(cases)}] {case['suite']:8} {wall:7.1f}s "
+                     f"{line['verdict'] or error}  {case['case_id']}")
+            pool_stats = pool.close() if pool is not None else None
+    finally:
+        sampler.stop()
+    total = time.monotonic() - t_run
+    return {
+        "label": label, "repeat": repeat, "policy": policy.describe(),
+        "started_at": run_start_wall, "wall_s": round(total, 1),
+        "cases": len(done), "driver_errors": sum(1 for d in done if d["driver_error"]),
+        "setup_s": runner.setup_s, "pool": pool_stats,
+        "throughput_cases_per_hour": round(len(done) / total * 3600, 2) if total else None,
+    }

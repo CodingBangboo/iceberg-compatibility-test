@@ -25,9 +25,10 @@ from ..planner import dynamic_suite
 from ..services import compose
 from ..services.state import StackContext
 from . import execute as executor
-from . import expected_rejections, sessions, transitions
+from . import expected_rejections, sessions, timing, transitions
 
 
+@timing.timed("server_setup")
 def _reset_server(stack: StackContext, release: str, repo: Path) -> dict:
     wanted = transitions.server_image_for(release, repo)
     # RL-0090: ask Docker what runs, not the env file (a failed recreate, or another
@@ -132,8 +133,9 @@ def run_records(repo: Path, ctx: dynamic_suite.Context, records: list[dict],
                        stack_setup=setup, root_preparation=prepared,
                        session_events=session_events,
                        workload=spec["workload"].describe(), manifest_record=record)
-        (out_dir / f"dynamic_{record['candidate_id']}.json").write_text(
-            json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
+        with timing.phase("evidence"):
+            (out_dir / f"dynamic_{record['candidate_id']}.json").write_text(
+                json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
         payloads.append(payload)
         steps = [s.get("verdict") for s in payload.get("steps") or []]
         echo(f"[{result.verdict:26}] {record['kind']:15} {record['session_mode']:11} "

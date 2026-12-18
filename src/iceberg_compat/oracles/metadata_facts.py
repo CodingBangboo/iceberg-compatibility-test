@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import json
 import subprocess
+
+from ..runner import timing
 from typing import Any
 
 #: Keys `check` understands. Anything else in an expectation is refused rather than
@@ -287,6 +289,7 @@ def _catalog_pointer(ctx, namespace: str, table: str) -> tuple[bool, str | None]
     return True, (completed.stdout.strip() or None)
 
 
+@timing.timed("oracle")
 def capture(ctx, namespace: str, table: str) -> dict:
     """Pointer, parsed metadata facts and an object listing. Errors are recorded."""
     from . import storage as storage_oracle

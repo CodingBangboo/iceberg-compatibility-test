@@ -29,9 +29,10 @@ from ..planner.operations import Registry
 from ..services import jars as jars_service
 from ..services.state import StackContext
 from . import execute as executor
-from . import expected_rejections, transitions
+from . import expected_rejections, timing, transitions
 
 
+@timing.timed("fixture")
 def prepare_fixture(ctx: StackContext, template, jars_dir) -> dict:
     """Materialise a template's root, then its recipe setup (fixture production)."""
     base = executor.prepare_root(ctx, template.base_state, jars_dir,
@@ -64,17 +65,22 @@ class _NotRun(Exception):
 
 def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                 jars_dir: Path, out_dir: Path, capability_policy: str,
-                mutate: bool = False, echo=print) -> list[dict]:
+                mutate: bool = False, echo=print, ctx_plan=None) -> list[dict]:
     """Execute manifest lines against one running stack; write one JSON per case.
 
     Every record must name the stack's server release; the client release is chosen
     per case (a classpath, not a container). Returns the written payloads.
+    ``ctx_plan``: an already built planning context for ``capability_policy`` (the
+    Phase 4.5 benchmark runs one case per call and builds it once).
     """
     from ..planner import plan as plan_mod
 
-    inputs = plan_mod.load_inputs(repo)
-    ctx_plan = atomic_suite.build_context(
-        repo, inputs, atomic_suite.Settings(capability_policy=capability_policy))
+    if ctx_plan is None:
+        inputs = plan_mod.load_inputs(repo)
+        ctx_plan = atomic_suite.build_context(
+            repo, inputs, atomic_suite.Settings(capability_policy=capability_policy))
+    elif ctx_plan.settings.capability_policy != capability_policy:
+        raise ValueError("ctx_plan was built for another capability policy")
     expectations, expectation_provenance = expected_rejections.load_for_run(repo)
     if not expectation_provenance["registry_committed_at_head"]:
         echo("WARNING: spec/expected_rejections/ differs from HEAD; no rejection will be "
@@ -139,8 +145,9 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
             provenance=["atomic"], manifest_record=record,
         )
         name = f"atomic_{record['candidate_id']}.json"
-        (out_dir / name).write_text(
-            json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
+        with timing.phase("evidence"):
+            (out_dir / name).write_text(
+                json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
         payloads.append(payload)
         echo(f"[{result.verdict:26}] {record['client']} x {record['server']} "
              f"{'N/A' if record['initial_format'] is None else 'V%d' % record['initial_format']} "

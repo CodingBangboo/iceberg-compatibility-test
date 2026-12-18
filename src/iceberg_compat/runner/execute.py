@@ -28,7 +28,7 @@ from ..planner.state import PlanningState
 from ..services import compose, jars as jars_service, redact, state as state_service
 from ..services.attest import compare_rows
 from ..services.state import StackContext
-from . import reconciliation, transitions
+from . import reconciliation, timing, transitions
 from . import sessions as _sessions
 from . import v4_verdicts as verdicts
 
@@ -270,9 +270,10 @@ def execute_plan(
                     current_client = transition.to_pin
                     ctx = replace(ctx, client_release=transition.to_pin)
                 elif transition.component == "server":
-                    evidence_obj = transitions.replace_server(
-                        ctx, transition.to_pin, repo, from_release=transition.from_pin
-                    )
+                    with timing.phase("transition"):
+                        evidence_obj = transitions.replace_server(
+                            ctx, transition.to_pin, repo, from_release=transition.from_pin
+                        )
                     ctx = replace(ctx, server_release=transition.to_pin)
                     transition_evidence = evidence_obj.as_dict()
                     if not evidence_obj.succeeded:
@@ -504,16 +505,18 @@ def execute_plan(
         runner = getattr(adapter, "run_statements", None)
         session_evidence = None
         try:
-            if runner is not None:
-                run = runner(ctx, statements, jars)
-                if sessions is not None:
-                    session_evidence = {"lane": sessions.mode, "note": (
-                        "adapter-specific runner: its own client process, not the lane's "
-                        "live application")}
-            elif sessions is not None:
-                run, session_evidence = sessions.run_sql(list(statements))
-            else:
-                run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";", jars)
+            with timing.phase("operation"):
+                if runner is not None:
+                    run = runner(ctx, statements, jars)
+                    if sessions is not None:
+                        session_evidence = {"lane": sessions.mode, "note": (
+                            "adapter-specific runner: its own client process, not the "
+                            "lane's live application")}
+                elif sessions is not None:
+                    run, session_evidence = sessions.run_sql(list(statements))
+                else:
+                    run = spark.run_sql(ctx.spark_container, ";\n".join(statements) + ";",
+                                        jars)
         except _sessions.SessionError as exc:
             result.steps.append(StepResult(
                 index, "operation", action.describe(), INCONCLUSIVE_INFRA, sql=statements,
@@ -591,12 +594,13 @@ def execute_plan(
                 if _returns_json_rows(statements) or run.rows:
                     actual = run.rows
                 else:
-                    reread = spark.run_sql(
-                        ctx.spark_container,
-                        f"SELECT {spark.json_row(*success_state.table.schema.names())} "
-                        f"FROM {state.namespace}.{state.table_name};",
-                        jars,
-                    )
+                    with timing.phase("oracle"):
+                        reread = spark.run_sql(
+                            ctx.spark_container,
+                            f"SELECT {spark.json_row(*success_state.table.schema.names())} "
+                            f"FROM {state.namespace}.{state.table_name};",
+                            jars,
+                        )
                     if not reread.ok and not verdicts.read_failure_is_iceberg(
                             reread.stderr, reread.returncode):
                         result.steps.append(StepResult(
@@ -652,7 +656,8 @@ def execute_plan(
             state_oracle = None
             verify = getattr(adapter, "verify_runtime", None)
             if verify is not None and success_state is not None:
-                state_oracle = verify(ctx, state, success_state, args, run, prepared)
+                with timing.phase("oracle"):
+                    state_oracle = verify(ctx, state, success_state, args, run, prepared)
                 if state_oracle.get("passed") is not True:
                     data_correct = False
             graded = verdicts.classify_step(
@@ -722,12 +727,13 @@ def execute_plan(
         # includes that fixture. For every other adapter it IS ``state``.
         baseline = adapter.expected_effect(state, args, "expected_rejection").state or state
         if baseline.table.exists:
-            read = spark.run_sql(
-                ctx.spark_container,
-                f"SELECT {spark.json_row(*baseline.table.schema.names())} "
-                f"FROM {baseline.namespace}.{baseline.table_name};",
-                jars,
-            )
+            with timing.phase("oracle"):
+                read = spark.run_sql(
+                    ctx.spark_container,
+                    f"SELECT {spark.json_row(*baseline.table.schema.names())} "
+                    f"FROM {baseline.namespace}.{baseline.table_name};",
+                    jars,
+                )
             if read.ok:
                 after_rows = read.rows
                 rows_comparison = compare_rows(baseline.table.rows.as_dicts(), read.rows)
@@ -889,6 +895,7 @@ def clear_leftover_sql(namespace: str, table: str) -> str:
             f"AND table_name = {lit(table)} RETURNING metadata_location")
 
 
+@timing.timed("cleanup")
 def clear_leftover_table(ctx: StackContext, namespace: str, table: str) -> dict:
     """Remove the previous case's table from the catalog, client-independently (RL-0087).
 
@@ -929,6 +936,7 @@ def clear_namespace_sql(namespace: str) -> str:
             f"namespace LIKE {child};")
 
 
+@timing.timed("cleanup")
 def clear_namespace(ctx: StackContext, namespace: str) -> dict:
     """Harness-side removal of a namespace and everything in it (RL-0095). Files stay
     in object storage as orphans, as with the table cleanup of RL-0087."""
@@ -946,6 +954,7 @@ def namespace_absent(ctx: StackContext, namespace: str) -> bool:
     return done.returncode == 0 and done.stdout.strip() == "0"
 
 
+@timing.timed("fixture")
 def prepare_root(
     ctx: StackContext, root: PlanningState, jars_dir, *, table_format: int
 ) -> dict:
@@ -1130,6 +1139,7 @@ def _catalog_answers(rest_url: str) -> bool:
 
 # ----------------------------------------------------------------- Step 7 lanes
 
+@timing.timed("transition")
 def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: str) -> dict:
     """Attest that a client pin change took effect, from a new process.
 
@@ -1161,6 +1171,7 @@ def _client_runtime_evidence(ctx: StackContext, transition, jars_dir, release: s
     }
 
 
+@timing.timed("transition")
 def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_client,
                      sessions) -> tuple[dict, bool]:
     """TPL.SERVER-RESTART / TPL.CLIENT-RESTART at the same pin: 0 binary transitions."""
@@ -1199,6 +1210,7 @@ def _restart_control(ctx: StackContext, transition, repo, jars_dir, current_clie
     return evidence, True
 
 
+@timing.timed("transition")
 def _actor_join(sessions, transition, jars_dir) -> dict:
     if sessions is None or sessions.mode != "multi_actor":
         raise _sessions.SessionError("a multi-actor plan needs a multi_actor session driver")
@@ -1215,6 +1227,7 @@ def _actor_join(sessions, transition, jars_dir) -> dict:
     }
 
 
+@timing.timed("transition")
 def _actor_return(sessions, transition, state) -> dict:
     """The first actor acts again, in its own still-live application, and reads."""
     if sessions is None or sessions.mode != "multi_actor":

@@ -16,6 +16,8 @@ import re
 import subprocess
 from dataclasses import dataclass
 
+from ..runner import timing as _timing
+
 CATALOG = "ic"
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -117,6 +119,11 @@ def run_sql(
     """
     if _POOL is not None and not extra_conf:
         return _POOL.run(container, statements, jars, timeout)
+    with _timing.client_call(pooled=False):
+        return _run_fresh(container, statements, jars, timeout, extra_conf)
+
+
+def _run_fresh(container, statements, jars, timeout, extra_conf) -> SqlResult:
     import uuid as _uuid
 
     marker = f"icompat-{_uuid.uuid4().hex[:12]}"

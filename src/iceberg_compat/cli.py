@@ -1603,6 +1603,74 @@ def cmd_dynamic_suite(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+PHASE45_REPORTS = REPO / "reports" / "phase45"
+PHASE45_FROZEN = REPO / "artifacts" / "phase45" / "frozen"
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    """Phase 4.5 (P01..): benchmark selection, census and measured runs.
+
+    Engineering measurement only: no result of this command is a compatibility claim.
+    """
+    from .planner import benchmark as B
+
+    frozen = B.FrozenSuite(args.frozen)
+    if args.action == "select":
+        sel = B.select(frozen, seed=args.seed)
+        path = args.output or PHASE45_REPORTS / "benchmark_selection.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(sel, indent=1, sort_keys=True) + "\n")
+        print(f"selected {sel['total']} cases {sel['counts']} seed {sel['seed']!r} -> {path}")
+        for s in sel["strata"]:
+            if s["state"] != "OK":
+                print(f"  {s['state']:7} {s['stratum']} ({s['selected']}/{s['quota']}, "
+                      f"{s['admitted_in_stratum']} admitted)")
+        return EXIT_OK
+    if args.action == "census":
+        out = B.census(frozen)
+        path = args.output or PHASE45_REPORTS / "admitted_census.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+        for suite, s in out["suites"].items():
+            print(f"  {suite:8} obligations {s['obligations']:8}  admitted {s['admitted']:6}")
+        print(f"  admitted total {out['admitted_total']} -> {path}")
+        return EXIT_OK
+    from .runner import bench
+
+    if args.action == "env":
+        print(json.dumps(bench.environment(REPO, args.project), indent=1, sort_keys=True))
+        return EXIT_OK
+    # run
+    selection = json.loads(args.selection.read_text())
+    inputs = B.fingerprints(frozen)
+    if inputs != selection["inputs"]:
+        print(f"REFUSED: the frozen manifests differ from the selection's inputs\n"
+              f"  frozen    {inputs}\n  selection {selection['inputs']}", file=sys.stderr)
+        return EXIT_VALIDATION
+    records = B.selected_records(frozen, selection)
+    run_id = args.run_id or f"bench-{_run_id()}"
+    out_dir = REPO / "artifacts" / run_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    env = bench.environment(REPO, args.project)
+    if args.calibrate:
+        env["jvm_start_calibration"] = bench.calibrate_jvm_start(
+            f"{args.project}-spark", args.jars_dir, sorted({c["client"] for c in
+                                                             selection["cases"]}))
+    policy = bench.Policy(name=args.policy, session_pool=args.session_pool)
+    (out_dir / "environment.json").write_text(json.dumps(env, indent=1, sort_keys=True) + "\n")
+    summary = bench.run_selection(
+        REPO, selection, records, policy=policy, project=args.project,
+        rest_url=args.rest_url, jars_dir=args.jars_dir, out_dir=out_dir,
+        dynamic_dir=frozen.dynamic_dir, label=args.label, repeat=args.repeat,
+        limit=args.limit, only_suites=set(args.suite) if args.suite else None,
+        echo=lambda *a: print(*a, flush=True))
+    summary.update(run_id=run_id, selection=str(args.selection),
+                   selection_seed=selection["seed"], inputs=inputs)
+    (out_dir / "batch.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    print(json.dumps(summary, indent=1, sort_keys=True))
+    return EXIT_OK if not summary["driver_errors"] else EXIT_VALIDATION
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="iceberg-compat", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -2025,6 +2093,30 @@ def build_parser() -> argparse.ArgumentParser:
     rest.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
     rest.add_argument("--run-id")
     rest.set_defaults(func=cmd_rest_contract)
+
+    bench = sub.add_parser("bench", help="Phase 4.5 benchmark: select, census, env, run")
+    bench.add_argument("action", choices=["select", "census", "env", "run"])
+    bench.add_argument("--frozen", type=Path, default=PHASE45_FROZEN,
+                       help="directory holding the frozen atomic/stateful manifests and "
+                            "the dynamic suite directory")
+    bench.add_argument("--seed", default="phase45-p01")
+    bench.add_argument("--output", type=Path, default=None)
+    bench.add_argument("--selection", type=Path,
+                       default=PHASE45_REPORTS / "benchmark_selection.json")
+    bench.add_argument("--label", default="baseline")
+    bench.add_argument("--repeat", type=int, default=1)
+    bench.add_argument("--policy", default="isolation-first")
+    bench.add_argument("--session-pool", action="store_true")
+    bench.add_argument("--calibrate", action="store_true",
+                       help="measure a trivial spark-sql call per client release first")
+    bench.add_argument("--limit", type=int, default=None)
+    bench.add_argument("--suite", action="append", default=None,
+                       choices=["atomic", "stateful", "dynamic"])
+    bench.add_argument("--run-id", default=None)
+    bench.add_argument("--project", default="icebergcompat")
+    bench.add_argument("--rest-url", default="http://localhost:8181")
+    bench.add_argument("--jars-dir", type=Path, default=REPO / "infra" / "jars")
+    bench.set_defaults(func=cmd_bench)
 
     status = sub.add_parser("status", help="regenerate STATUS.md from real data")
     status.add_argument("--output", type=Path, default=REPO / "STATUS.md")

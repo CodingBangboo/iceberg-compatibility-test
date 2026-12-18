@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 
 from ..oracles import catalog as catalog_oracle
 from ..oracles import storage as storage_oracle
+from ..runner import timing
 from . import redact
 
 
@@ -120,6 +121,7 @@ def _volume_id(name: str) -> str | None:
     return completed.stdout.strip() if completed.returncode == 0 else None
 
 
+@timing.timed("oracle")
 def capture(ctx: StackContext, namespace: str, table: str) -> StateObservation:
     """Capture durable state from all three independent sources."""
     observation = StateObservation()

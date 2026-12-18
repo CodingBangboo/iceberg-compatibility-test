@@ -21,7 +21,7 @@ from ..adapters import capability as capability_files
 from ..planner import stateful_suite
 from ..services.state import StackContext
 from . import execute as executor
-from . import expected_rejections, transitions
+from . import expected_rejections, timing, transitions
 
 
 class _NotRun(Exception):
@@ -97,8 +97,9 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
                        server_attestation=server_attestation,
                        fixture_steps=record["fixture_steps"],
                        provenance=record["provenance"], manifest_record=record)
-        (out_dir / f"stateful_{record['candidate_id']}.json").write_text(
-            json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
+        with timing.phase("evidence"):
+            (out_dir / f"stateful_{record['candidate_id']}.json").write_text(
+                json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
         payloads.append(payload)
         steps = [s.get("verdict") for s in payload.get("steps") or []]
         echo(f"[{result.verdict:26}] {record['client']} x {record['server']} "

@@ -17,6 +17,8 @@ from __future__ import annotations
 
 import subprocess
 
+from . import timing
+
 from ..oracles import catalog as catalog_oracle
 from ..oracles import storage as storage_oracle
 from ..services.state import StackContext
@@ -82,6 +84,7 @@ def _object_kind(key: str) -> str:
     return "other"
 
 
+@timing.timed("oracle")
 def capture_commit_state(ctx: StackContext, table: str, namespace: str) -> dict:
     """Everything reconciliation needs, from three sources the client cannot touch.
 
