@@ -435,6 +435,19 @@ class OrphanSchemeMismatch(_Orphan):
 # Data-file rewrites
 # ---------------------------------------------------------------------------
 
+def rewrite_groups(files: dict, min_input_files: int) -> dict:
+    """``files`` restricted to partition groups of at least ``min_input_files`` files.
+    A file written under a spec without a field gets None for it (coercion to the
+    union partition type)."""
+    names = sorted({n for v in files.values() for n in (v.get("partition") or {})})
+    groups: dict[tuple, list[str]] = {}
+    for key, v in files.items():
+        part = v.get("partition") or {}
+        groups.setdefault(tuple(part.get(n) for n in names), []).append(key)
+    return {k: files[k] for keys in groups.values() if len(keys) >= min_input_files
+            for k in keys}
+
+
 class _Rewrite(_Maint):
     procedure = "rewrite_data_files"
     min_live_data_files = 2
@@ -453,13 +466,25 @@ class _Rewrite(_Maint):
         table = state.table.with_snapshot("compact", len(state.table.snapshot_history) + 1)
         return state.with_table(table)
 
+    #: ``min-input-files`` of the SQL (``rewrite-all`` qualifies every group: 1).
+    min_input_files = 2
+
     def validate(self, state, args, obs, prepared) -> dict:
-        count = len(mp.live_data(obs))
+        count = len(self.selected(obs))
         return {"enough_small_data_files": mp.check(
-            count >= self.min_live_data_files, f">= {self.min_live_data_files}", count)}
+            count >= self.min_live_data_files, f">= {self.min_live_data_files}", count,
+            "data files in partition groups that reach min-input-files (RL-0146)")}
+
+    def candidates(self, before: dict) -> dict:
+        return mp.live_data(before)
 
     def selected(self, before: dict) -> dict:
-        return mp.live_data(before)
+        """The files the procedure rewrites: candidates grouped by partition (each file's
+        partition coerced to the union of every spec's fields, as RewriteDataFiles
+        groups them), keeping only groups of at least ``min-input-files`` files. Every
+        file is far below the minimum file size, so the size thresholds never select a
+        smaller group (RL-0146: a partition holding one file is not rewritten)."""
+        return rewrite_groups(self.candidates(before), self.min_input_files)
 
     def oracle(self, before_state, success_state, args, prepared, after, stdout) -> dict:
         before = prepared["observation"]
@@ -608,7 +633,7 @@ class RewriteFiltered(_Rewrite):
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', where => \"p = 'a'\", "
                 f"options => map('min-input-files','2'))"]
 
-    def selected(self, before: dict) -> dict:
+    def candidates(self, before: dict) -> dict:
         return {k: v for k, v in mp.live_data(before).items()
                 if (v.get("lower_bounds") or {}).get("2") == self.value_hex
                 and (v.get("upper_bounds") or {}).get("2") == self.value_hex}
@@ -641,6 +666,7 @@ class RewriteMergeOnRead(_Rewrite):
     minimum_format = 2
     recipe = "mixed_deleted"
     min_live_data_files = 1
+    min_input_files = 1  # rewrite-all
 
     def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', "
@@ -850,6 +876,7 @@ class RemoveDanglingDeletes(_Rewrite):
     minimum_format = 2
     recipe = "dangling_deleted"
     min_live_data_files = 1
+    min_input_files = 1  # rewrite-all
 
     def sql(self, state, args, actor) -> list[str]:
         return [f"CALL system.rewrite_data_files(table => '{_fq(state)}', "

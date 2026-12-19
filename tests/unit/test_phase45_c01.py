@@ -255,3 +255,24 @@ def test_rl0145_a_partitioning_recipe_moves_the_evolution_state():
         assert table.partition_spec.spec_id == 1
         assert [f[0] for f in table.partition_spec.fields] == ["p"]
         assert table.partition_spec.historical_spec_ids == (0,)
+
+
+def test_rl0146_rewrite_selects_only_partition_groups_reaching_min_input_files():
+    """RL-0146 (p45-b5000-stage2, 1.11.0 x 1.12.0 V2): MAINT.rewrite_zorder with
+    min-input-files=2 on a table partitioned by p (files: a x2, b x1, c x1). Iceberg
+    groups files by partition and rewrites only groups of >= 2 files; the oracle had
+    expected every live data file to be replaced."""
+    from iceberg_compat.adapters.families import maint as fam
+
+    files = {"d/p=a/1.parquet": {"content": 0, "partition": {"p": "a"}},
+             "d/p=a/2.parquet": {"content": 0, "partition": {"p": "a"}},
+             "d/p=b/3.parquet": {"content": 0, "partition": {"p": "b"}},
+             "d/p=c/4.parquet": {"content": 0, "partition": {"p": "c"}}}
+    assert set(fam.rewrite_groups(files, 2)) == {"d/p=a/1.parquet", "d/p=a/2.parquet"}
+    assert set(fam.rewrite_groups(files, 1)) == set(files)  # rewrite-all
+    # unpartitioned: one group; a pre-partitioning file is coerced to p = None
+    flat = {"x/1.parquet": {"content": 0, "partition": {}}, "x/2.parquet": {"content": 0}}
+    assert set(fam.rewrite_groups(flat, 2)) == set(flat)
+    mixed = {"x/old.parquet": {"content": 0, "partition": {}}, **files}
+    assert "x/old.parquet" not in fam.rewrite_groups(mixed, 2)
+    assert fam.RewriteZOrder.min_input_files == 2 and fam.RewriteMergeOnRead.min_input_files == 1
