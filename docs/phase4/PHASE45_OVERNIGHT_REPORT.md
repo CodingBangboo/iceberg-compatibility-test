@@ -1,9 +1,9 @@
-# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-18 morning)
+# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-18 20:20)
 
 Branch `phase45/p01-baseline` (development worktree `scratchpad/p45`; runs from the
-detached run worktree `scratchpad/p45run`). Nothing was pushed or merged; ai_main and
-the main checkout were not touched. Every decision taken without you is in
-`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-19); the ones that need your review
+detached run worktree `scratchpad/p45run`); merged into ai_main and main at your request.
+Every decision taken without you is in
+`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-21); the ones that need your review
 are listed in section 5.
 
 ## 1. Where things stand
@@ -12,9 +12,10 @@ are listed in section 5.
 |---|---|
 | 1,000 tier | **Done.** 925 of 1,000 attempts spent; 887 cases with a valid verdict (section 2) |
 | 3,000 tier, stage 1 | **Done 10:57.** 1,061 new atomic probes: 895 PASS_SUPPORTED, 57 PASS_EXPECTED_REJECTION, 51 BLOCKED_CAPABILITY_UNKNOWN, 58 BLOCKED_FIXTURE, **0 FAIL, 0 INCONCLUSIVE**. 873 SUPPORTED capability entries recorded; suites regenerated; spec `phase4-r24` |
-| 3,000 tier, stage 2 | **Running since 11:28**: 430 admitted Stateful/Dynamic picks, which cover every coverable T1 (732) and T2 (1,827) goal. 2 workers; ETA about 18:45. Then the tier closes (invalidate by signature, rerun, summary) |
+| 3,000 tier, stage 2 | **Done 19:25** (430 picks covering every coverable T1 (732) and T2 (1,827) goal); reruns 5 and 6 closed it at 20:20 |
+| **3,000 tier total** | **2,438 of 3,000 attempts; 2,378 cases with a valid verdict** (section 2b) |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
-| Harness defects | 16 found and fixed overnight (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141; section 3) |
+| Harness defects | 18 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143, RL-0144; section 3) |
 
 ## 2. The 1,000 tier: results
 
@@ -45,6 +46,21 @@ Coverage at selection time: T1 734/734 coverable goals for Stateful/Dynamic and
   throws a `java.lang` exception, so RL-0093 does not count it as Iceberg's answer.
   **Needs your decision** (RL-0142).
 
+## 2b. The 3,000 tier (cumulative, includes the 1,000 tier)
+
+| Suite | Cases | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | BLOCKED_CAPABILITY_UNKNOWN | BLOCKED_FIXTURE | FAIL_* | INCONCLUSIVE_INFRA |
+|---|---|---|---|---|---|---|---|
+| Atomic | 1,588 | 1,346 | 80 | 90 | 71 | 1 FAIL_CORRECTNESS (RL-0124) | 0 |
+| Stateful | 139 | 103 | 15 | 8 | 11 | 2 FAIL_COMPATIBILITY (RL-0137) | 0 |
+| Dynamic | 651 | 378 | 103 | 63 | 77 | 14 FAIL_COMPATIBILITY | 16 |
+
+Every FAIL and INCONCLUSIVE in stage 2 was traced:
+- the FAIL_COMPATIBILITY results are RL-0137 (accept-any-schema plus positional
+  `VALUES`) or an older client failing to read a V4 table written by a newer one,
+  after a client rollback (RL-0142);
+- the 16 INCONCLUSIVE_INFRA are the same old-client-reads-V4 pattern (RL-0142);
+- no same-version failure remains unexplained.
+
 ## 3. Harness defects found and fixed (all with regression tests)
 
 | Row | What was wrong | Effect before the fix |
@@ -58,6 +74,8 @@ Coverage at selection time: T1 734/734 coverable goals for Stateful/Dynamic and
 | RL-0130 | a catalog read timeout crashed a case | case with no evidence |
 | RL-0131 | pool reset failed on every call | the pool was one JVM per call: slower than spark-sql |
 | RL-0132 | pool stderr lacked spark-sql's `Failed in [statement]` | per-statement reconciliation lost |
+| RL-0143 | filtered position-delete rewrite: unprunable pre-partitioning delete files expected untouched | false FAIL ×10 |
+| RL-0144 | READ.case_sensitive expected base rows instead of current rows | false FAIL ×10 (found once RL-0143 let the suffix run) |
 | RL-0133 | rejected statement charged with its step's earlier commits | false FAIL_UNSAFE_REJECTION |
 | RL-0135 | empty table failed the vacuous-reachability guard | false FAIL across transitions |
 | RL-0136 | expiry oracle counted DELETED tombstones as dependencies | false FAIL (looked like data loss; it was not) |

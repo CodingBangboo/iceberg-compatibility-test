@@ -99,9 +99,19 @@ def test_blocked_tests_are_specified_and_exportable_but_not_executable(ctx, reco
     unaudited.evidence.v4_standing = None
     unaudited._templates = {}
     # An operation with no measured V4 record (measured ones are admitted on evidence).
-    t = A.templates(unaudited, "SCHEMA.drop_top", 4)[0]
-    r = A.obligation(unaudited, t, "stable", "1.12.0", "1.12.0")
-    assert r["status"] == "BLOCKED_CAPABILITY_UNKNOWN" and r["workload_identity"], r
+    # Phase 4.5: which cells are measured grows as runs record capability, so the first
+    # unmeasured one is used rather than a fixed name.
+    r = None
+    for op in ("SCHEMA.drop_top", "PART.create_bucket", "SCHEMA.rename_top", "SORT.global",
+               "WRITE.append", "MAINT.expire_time", "REF.tag_create", "SNAP.rollback_id"):
+        templates = A.templates(unaudited, op, 4)
+        if not templates:
+            continue
+        candidate = A.obligation(unaudited, templates[0], "stable", "1.12.0", "1.12.0")
+        if candidate["status"] == "BLOCKED_CAPABILITY_UNKNOWN":
+            r = candidate
+            break
+    assert r is not None and r["workload_identity"], "no unmeasured V4 cell left to test"
     ctx = unaudited
     spec = A.specify(ctx, r)
     assert spec["executable"] is False
@@ -147,7 +157,10 @@ def test_former_fixture_dispositions_are_now_admitted_tests(records, op):
 @pytest.mark.parametrize("op", ["FORMAT.v3_default_read", "FORMAT.v3_default_write",
                                 "FORMAT.v3_row_lineage", "FORMAT.v3_unknown"])
 def test_v3_features_are_probes_without_a_claim(records, op):
-    assert _one(records, op, 3)["status"] == "ADMITTED_AS_PROBE"
+    # A probe, unless a recorded measurement admitted it (D11; Phase 4.5 tiers measure).
+    r = _one(records, op, 3)
+    assert r["status"] == "ADMITTED_AS_PROBE" or (
+        r["status"] == "ADMITTED" and r["reason"].startswith("PASS_SUPPORTED atomic probe")), r
     assert _one(records, op, 2)["status"] == "NOT_APPLICABLE"
 
 

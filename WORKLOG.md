@@ -1639,3 +1639,14 @@ capability-record; P04 pooled-session validation and P11 differential.
   suites regenerated; spec `phase4-r24`; frozen-r4.
 - **3,000 tier, stage 2 started 11:28** (`p45-b3000-stage2`): 430 admitted picks covering
   every coverable T1 (732) and T2 (1,827) goal; 1,988 attempts spent before it.
+- **3,000 tier closed 20:20.** Stage 2 (430 picks) finished 19:25. RL-0143 (filtered
+  rewrite oracle) and RL-0144 (READ.case_sensitive model) were fixed, each with 10 reruns.
+  Cumulative: 2,438 attempts; 2,378 cases with a valid verdict:
+
+  | Suite | Cases | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | Other |
+  |---|---|---|---|---|
+  | Atomic | 1,588 | 1,346 | 80 | |
+  | Stateful | 139 | 103 | 15 | |
+  | Dynamic | 651 | 378 | 103 | 14 FAIL_COMPATIBILITY, 16 INCONCLUSIVE_INFRA (RL-0137 / RL-0142) |
+
+  Summary in `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
