@@ -1653,3 +1653,11 @@ capability-record; P04 pooled-session validation and P11 differential.
 - **5,000 tier started 22:35** (A-45-22): `bench plan-continue --budget 5000` over all 12
   executed runs: 1,812 new within the cap (5,000 - 750 reserve - 2,438 spent); stage 1 is
   982 new atomic probes (`p45-b5000-stage1`, frozen-r4, 2 pooled workers, 1 app each).
+- **5,000 tier, stage 1 closed 03:08** (`p45-b5000-stage1`, 982 atomic, 2 workers): 856
+  PASS_SUPPORTED, 50 PASS_EXPECTED_REJECTION, 43 BLOCKED_CAPABILITY_UNKNOWN, 33
+  BLOCKED_FIXTURE, no FAIL or INCONCLUSIVE. One OOM kill (01:13, p45b) during a case that
+  passed with the data oracle agreeing (pooled app relaunched). Capability recorded (829);
+  suites regenerated; spec `phase4-r26`; frozen-r5.
+- **5,000 tier, stage 2 started 03:40** (`p45-b5000-stage2`, 3 workers, A-45-21): 660
+  admitted picks (138 stateful, 522 dynamic) covering every coverable T1 (754) and T2
+  (1,890) goal, within a cap of 1,080.
