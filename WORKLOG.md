@@ -1650,3 +1650,6 @@ capability-record; P04 pooled-session validation and P11 differential.
   | Dynamic | 651 | 378 | 103 | 14 FAIL_COMPATIBILITY, 16 INCONCLUSIVE_INFRA (RL-0137 / RL-0142) |
 
   Summary in `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
+- **5,000 tier started 22:35** (A-45-22): `bench plan-continue --budget 5000` over all 12
+  executed runs: 1,812 new within the cap (5,000 - 750 reserve - 2,438 spent); stage 1 is
+  982 new atomic probes (`p45-b5000-stage1`, frozen-r4, 2 pooled workers, 1 app each).
