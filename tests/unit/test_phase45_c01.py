@@ -235,3 +235,23 @@ def test_rl0144_case_sensitive_read_follows_the_table_state():
     from dataclasses import replace
     no2 = state.with_table(replace(state.table, rows=state.table.rows.delete_where("id", 2)))
     assert {(r["mode"], r["a"]) for r in expected(SimpleNamespace(after=no2))} == {("insensitive", 1)}
+
+
+def test_rl0145_a_partitioning_recipe_moves_the_evolution_state():
+    """RL-0145 (p45-b5000-stage2, 1.10.1 x 1.12.0 V1): MAINT.stats_partition's recipe
+    'partitioned' runs ADD PARTITION FIELD p; the model moved only the bare
+    PartitionModel, so the next step's metadata oracle (SCHEMA.drop_top) expected the
+    unpartitioned spec 0 as default and reported silently wrong results."""
+    from iceberg_compat.adapters.families import _maint_fixtures as mf
+    from iceberg_compat.adapters.families._evolution import evo
+    from iceberg_compat.planner.workloads import initial_state
+
+    for fmt in (1, 2):
+        state = initial_state(fmt, seeded=True)
+        after = mf.apply_recipe(state, mf.recipes("wg.t")["partitioned"])
+        table = evo(after.table)
+        assert table.default_spec_id == 1
+        assert sorted(dict(table.specs)) == [1]  # spec 0 (unpartitioned) is implicit
+        assert table.partition_spec.spec_id == 1
+        assert [f[0] for f in table.partition_spec.fields] == ["p"]
+        assert table.partition_spec.historical_spec_ids == (0,)

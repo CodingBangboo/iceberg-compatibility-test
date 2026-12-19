@@ -3163,6 +3163,24 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0145",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b5000-stage2: CASE.DY.3650dcd4417d235bebb7 (1.10.1 x 1.12.0, V1)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+      ],
+      "prior_claim": "A MAINT fixture recipe's modelled effects keep the planner's expected state in step with the table, partition spec included.",
+      "current_evidence_or_decision": "The recipe effect ('partition', 'p') (recipes 'partitioned' for MAINT.stats_partition and 'partitioned_position_deleted' for MAINT.rewrite_position_filter) moved only the bare PartitionModel, not Batch B's evolution state (D19). The table really was partitioned (spec 1 default, observed before and after), the model kept spec 0 as default, and the next step's metadata oracle (SCHEMA.drop_top: rows matched 7/7, only current_spec_fields, default_spec_id and spec_ids differed) graded FAIL_CORRECTNESS.",
+      "resolution": "The recipe effect goes through add_partition_field (the D19 path used by the data-plane fixtures). Regression test. Results matching the signature (a FAIL_CORRECTNESS after a passing partitioning recipe step whose metadata-oracle mismatches are only spec keys and whose rows match) are invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b5000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {
