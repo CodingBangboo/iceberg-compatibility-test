@@ -219,3 +219,19 @@ def test_rl0143_unprunable_delete_files_are_in_the_filtered_rewrite():
     finally:
         mp.live_deletes = original
     assert targeted == {"d/old-deletes.parquet", "d/p=m/x-deletes.parquet"}
+
+
+def test_rl0144_case_sensitive_read_follows_the_table_state():
+    """RL-0144 (p45-b3000-rerun5, same-version 1.10.2): after MERGE.combined deleted id 2,
+    READ.case_sensitive still expected the base row id 2."""
+    from types import SimpleNamespace
+    from iceberg_compat.adapters.families import read as fam
+    from iceberg_compat.planner.workloads import initial_state
+
+    expected = fam._case_sensitive_expected
+    state = initial_state(2, seeded=True)
+    full = expected(SimpleNamespace(after=state))
+    assert {(r["mode"], r["a"]) for r in full} == {("insensitive", 1), ("sensitive", 2)}
+    from dataclasses import replace
+    no2 = state.with_table(replace(state.table, rows=state.table.rows.delete_where("id", 2)))
+    assert {(r["mode"], r["a"]) for r in expected(SimpleNamespace(after=no2))} == {("insensitive", 1)}

@@ -3145,6 +3145,24 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0144",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b3000-rerun5: CASE.ST.2e04fd772ec99d2ed416 (1.10.1 x 1.10.2), CASE.DY.1056327a64673f55255a (1.10.2 x 1.10.2), CASE.DY.28b362539b930acefbdc (1.11.0 x 1.12.0)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "READ.case_sensitive's expected rows hold in any table state.",
+      "current_evidence_or_decision": "The expected rows were hard-coded to the base table (id 1 'x', id 2 NULL). After MERGE.combined deleted id 2 (model and table agree, step PASS), the read correctly returned no id 2 and was graded FAIL_CORRECTNESS. Found once RL-0143 let these workloads run past the filtered rewrite; same-version cells included.",
+      "resolution": "Expected rows derived from the current state (rows with id 1 / id 2). Regression test.",
+      "affected_artifacts": [
+        "artifacts/p45-b3000-rerun5"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

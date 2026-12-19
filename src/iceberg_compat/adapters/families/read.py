@@ -112,6 +112,16 @@ SECOND_BATCH = [row(3, "b", 30, "z"), row(4, "b", 40, "w")]
 APPENDED = row(5, "c", 50, "inc")
 
 
+def _case_sensitive_expected(op) -> list[dict]:
+    """Phase 4.5 (RL-0144): from the table's current rows, not the base rows; an earlier
+    step (e.g. MERGE.combined) may have removed id 2 or changed id 1."""
+    rows = rows_of(op.after)
+    return ([{"mode": "insensitive", "a": r["id"], "b": r.get("note")}
+             for r in rows if r.get("id") == 1]
+            + [{"mode": "sensitive", "a": r["id"], "b": r.get("note")}
+               for r in rows if r.get("id") == 2])
+
+
 def _read_spec(op_id, statements, expected, fixture=None, *, claim, doc=DOC,
                minimum_format=1, dataframe=False, extra=()) -> OpSpec:
     return OpSpec(op_id, statements, lambda s, a: s,
@@ -424,8 +434,7 @@ SPECS = (
                    f"SELECT {jnamed(mode=repr('insensitive'), a='ID', b='NOTE')} FROM {fq(s)} WHERE Id = 1",
                    "SET spark.sql.caseSensitive=true",
                    f"SELECT {jnamed(mode=repr('sensitive'), a='id', b='note')} FROM {fq(s)} WHERE id = 2"],
-               lambda op: [{"mode": "insensitive", "a": 1, "b": "x"},
-                           {"mode": "sensitive", "a": 2, "b": None}],
+               _case_sensitive_expected,
                claim="case-insensitive resolution by default, exact names when sensitive",
                doc=SPARK_DOCS["config"]),
     _read_spec("READ.system_functions",
