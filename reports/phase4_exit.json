@@ -6,19 +6,19 @@
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 24030,
+      "admitted": 32109,
       "executed": 17,
       "generated": 1216270,
       "materializable": 1216270,
-      "pending_atomic_evidence": 1188374,
+      "pending_atomic_evidence": 1180295,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1713,
+      "admitted": 1861,
       "generated": 9400,
       "materializable": 7200,
-      "pending_atomic_evidence": 5476
+      "pending_atomic_evidence": 5328
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
@@ -163,6 +163,18 @@
         "id": "RL-0142",
         "status": "OPEN",
         "subject": "RL-0093: a follow-up read failed with an Iceberg answer only when an exception line names org.apache.iceberg."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0143",
+        "status": "RESOLVED (code); rerun pending",
+        "subject": "rewrite_position_delete_files(where p = 'm') touches only delete files in partition p=m."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0144",
+        "status": "RESOLVED (code); rerun pending",
+        "subject": "READ.case_sensitive's expected rows hold in any table state."
       }
     ],
     "stateful_no_test": {
@@ -297,8 +309,8 @@
           "inapplicable": 400,
           "other_lane": 800,
           "specified_blocked": 11,
-          "specified_executable": 1713,
-          "specified_pending": 5476,
+          "specified_executable": 1861,
+          "specified_pending": 5328,
           "technically_blocked": 100
         },
         "materializable_tests": 7200,
@@ -323,28 +335,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 8171,
+          "admitted": 10054,
           "blocked": 1074,
           "generated": 410620,
-          "pending": 401375
+          "pending": 399492
         },
         "client_upgrade": {
-          "admitted": 8810,
+          "admitted": 10708,
           "blocked": 1082,
           "generated": 410620,
-          "pending": 400728
+          "pending": 398830
         },
         "server_rollback": {
-          "admitted": 10532,
+          "admitted": 13091,
           "blocked": 1418,
           "generated": 584920,
-          "pending": 572970
+          "pending": 570411
         },
         "server_upgrade": {
-          "admitted": 11272,
+          "admitted": 14238,
           "blocked": 1614,
           "generated": 584920,
-          "pending": 572034
+          "pending": 569068
         }
       },
       "id": "D2",
@@ -440,8 +452,8 @@
       "evidence": {
         "by_category": {
           "specified_blocked": 3866,
-          "specified_executable": 24030,
-          "specified_pending": 1188374
+          "specified_executable": 32109,
+          "specified_pending": 1180295
         },
         "materializable_tests": 1216270,
         "obligations": 1216270
@@ -453,8 +465,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 17285,
-        "pending_atomic_evidence": 1188374
+        "distinct_evidence_keys": 16559,
+        "pending_atomic_evidence": 1180295
       },
       "id": "D9",
       "met": true,

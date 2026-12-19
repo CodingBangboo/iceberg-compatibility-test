@@ -36,12 +36,12 @@
     }
   },
   "generator": "scripts/step4_accounting.py",
-  "measured_supported_cells": 1487,
+  "measured_supported_cells": 2316,
   "operations": [
     {
       "batch": "E",
       "category": "CAT",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "CAT.cached_reload",
       "status": "ADAPTER"
     },
@@ -107,7 +107,7 @@
     {
       "batch": "E",
       "category": "CAT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "CAT.endpoint_discovery",
       "status": "ADAPTER"
     },
@@ -128,14 +128,14 @@
     {
       "batch": "E",
       "category": "CAT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "CAT.purge_owner",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "CDC",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 4,
       "operation_id": "CDC.carryover",
       "status": "ADAPTER"
     },
@@ -149,49 +149,49 @@
     {
       "batch": "D",
       "category": "CDC",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "CDC.changelog_range",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "CDC",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 8,
       "operation_id": "CDC.net_changes",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "CDC",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 11,
       "operation_id": "CDC.update_images",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 12,
       "operation_id": "DELETE.all",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "DELETE.branch",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 13,
       "operation_id": "DELETE.deletion_vector",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 9,
       "operation_id": "DELETE.equality_null",
       "status": "ADAPTER"
     },
@@ -212,7 +212,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 12,
       "operation_id": "DELETE.metadata_partition",
       "registered_expected_rejections": 1,
       "status": "ADAPTER"
@@ -220,28 +220,28 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 11,
       "operation_id": "DELETE.mixed_delete",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "DELETE.no_match",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 9,
       "operation_id": "DELETE.null_predicate",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "DELETE.position_read",
       "status": "ADAPTER"
     },
@@ -255,7 +255,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 14,
       "operation_id": "DELETE.row_cow",
       "registered_expected_rejections": 1,
       "status": "ADAPTER"
@@ -263,7 +263,7 @@
     {
       "batch": "A",
       "category": "DELETE",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 9,
       "operation_id": "DELETE.row_mor",
       "registered_expected_rejections": 2,
       "status": "ADAPTER"
@@ -299,28 +299,28 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "FORMAT.older_reader",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "FORMAT.upgrade_1_2",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 11,
       "operation_id": "FORMAT.upgrade_2_3",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "FORMAT.v2_delete_after_upgrade",
       "status": "ADAPTER"
     },
@@ -339,7 +339,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 14,
       "operation_id": "FORMAT.v3_dv",
       "status": "ADAPTER"
     },
@@ -370,7 +370,7 @@
     {
       "batch": "B",
       "category": "FORMAT",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "FORMAT.v3_row_lineage",
       "status": "ADAPTER"
     },
@@ -400,7 +400,7 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 9,
       "operation_id": "MAINT.expire_branch",
       "status": "ADAPTER"
     },
@@ -414,7 +414,7 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 11,
+      "measured_supported_cells": 16,
       "operation_id": "MAINT.expire_ids",
       "status": "ADAPTER"
     },
@@ -428,77 +428,77 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "MAINT.expire_retain",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 13,
       "operation_id": "MAINT.expire_time",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 15,
+      "measured_supported_cells": 17,
       "operation_id": "MAINT.metadata_cleanup",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 10,
       "operation_id": "MAINT.orphan_delete",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 14,
       "operation_id": "MAINT.orphan_dry",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 9,
       "operation_id": "MAINT.orphan_mismatch",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 12,
       "operation_id": "MAINT.orphan_recent",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "MAINT.remove_dangling",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 13,
       "operation_id": "MAINT.rewrite_binpack",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "MAINT.rewrite_delete_manifests",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 11,
+      "measured_supported_cells": 14,
       "operation_id": "MAINT.rewrite_filter",
       "status": "ADAPTER"
     },
@@ -512,27 +512,28 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 17,
       "operation_id": "MAINT.rewrite_manifests",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "MAINT.rewrite_mor",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 13,
       "operation_id": "MAINT.rewrite_partial",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
+      "measured_supported_cells": 2,
       "operation_id": "MAINT.rewrite_position_deletes",
       "status": "ADAPTER"
     },
@@ -546,28 +547,28 @@
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 6,
       "operation_id": "MAINT.rewrite_sort",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 10,
       "operation_id": "MAINT.rewrite_zorder",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "MAINT.stats_partition",
       "status": "ADAPTER"
     },
     {
       "batch": "D",
       "category": "MAINT",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 13,
       "operation_id": "MAINT.stats_table",
       "status": "ADAPTER"
     },
@@ -581,35 +582,35 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "MERGE.clause_order",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 12,
       "operation_id": "MERGE.combined",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "MERGE.conditional",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "MERGE.conditional_insert",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "MERGE.cow",
       "registered_expected_rejections": 1,
       "status": "ADAPTER"
@@ -617,7 +618,7 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "MERGE.delete",
       "status": "ADAPTER"
     },
@@ -639,7 +640,7 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "MERGE.existing_deletes",
       "status": "ADAPTER"
     },
@@ -653,14 +654,14 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "MERGE.insert",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "MERGE.mor",
       "registered_expected_rejections": 2,
       "status": "ADAPTER"
@@ -668,84 +669,84 @@
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "MERGE.not_matched_by_source",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 10,
       "operation_id": "MERGE.null_keys",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 11,
       "operation_id": "MERGE.partition_evolved",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "MERGE.partition_move",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 12,
       "operation_id": "MERGE.schema_evolved",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "MERGE",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 12,
       "operation_id": "MERGE.update",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "META.all_data_files",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "META.all_delete_files",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.all_entries",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "META.all_manifests",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 2,
       "operation_id": "META.entries",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "META.files",
       "status": "ADAPTER"
     },
@@ -766,56 +767,56 @@
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.manifests",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.metadata_df",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 6,
       "operation_id": "META.metadata_log",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.metadata_time_travel",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.partitions",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "META.position_deletes",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 1,
+      "measured_supported_cells": 4,
       "operation_id": "META.refs",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "META",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "META.snapshots",
       "status": "ADAPTER"
     },
@@ -829,7 +830,7 @@
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 12,
       "operation_id": "MIG.add_files_filter",
       "recorded_capability_limits": [
         {
@@ -848,14 +849,14 @@
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "MIG.add_files_path",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 12,
       "operation_id": "MIG.add_files_table",
       "status": "ADAPTER"
     },
@@ -878,35 +879,35 @@
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 11,
+      "measured_supported_cells": 13,
       "operation_id": "MIG.register_table",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "MIG.rewrite_path_full",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "MIG.rewrite_path_incremental",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "MIG",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 13,
       "operation_id": "MIG.snapshot",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "NS",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 12,
       "operation_id": "NS.create",
       "status": "ADAPTER"
     },
@@ -925,7 +926,7 @@
     {
       "batch": "A",
       "category": "NS",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "NS.create_properties",
       "status": "ADAPTER"
     },
@@ -1013,70 +1014,70 @@
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 15,
       "operation_id": "PART.add_identity",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "PART.add_named",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 11,
       "operation_id": "PART.create_bucket",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 10,
       "operation_id": "PART.create_day",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "PART.create_hour",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "PART.create_identity",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "PART.create_month",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "PART.create_truncate",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "PART.create_year",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 12,
       "operation_id": "PART.drop",
       "status": "ADAPTER"
     },
@@ -1090,7 +1091,7 @@
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 11,
       "operation_id": "PART.multi_spec_read",
       "status": "ADAPTER"
     },
@@ -1104,28 +1105,28 @@
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 11,
       "operation_id": "PART.rename_source",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "PART",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 19,
       "operation_id": "PART.replace",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "READ.branch_df",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 9,
       "operation_id": "READ.branch_sql",
       "status": "ADAPTER"
     },
@@ -1139,7 +1140,7 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "READ.catalog_df",
       "status": "ADAPTER"
     },
@@ -1153,91 +1154,91 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "READ.filter",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "READ.format_avro",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 10,
       "operation_id": "READ.format_orc",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 11,
       "operation_id": "READ.format_parquet",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "READ.incremental_bounded",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 12,
       "operation_id": "READ.incremental_nonappend",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "READ.incremental_open",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 7,
       "operation_id": "READ.metadata_cache",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 12,
       "operation_id": "READ.metadata_projection",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "READ.multi_spec_filter",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "READ.nested_projection",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 16,
       "operation_id": "READ.null_filter",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 13,
       "operation_id": "READ.partition_filter",
       "status": "ADAPTER"
     },
@@ -1252,7 +1253,7 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 10,
       "operation_id": "READ.projection",
       "status": "ADAPTER"
     },
@@ -1266,7 +1267,7 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 4,
       "operation_id": "READ.snapshot_id_df",
       "status": "ADAPTER"
     },
@@ -1280,35 +1281,35 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "READ.snapshot_time_df",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "READ.snapshot_time_sql",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "READ.system_functions",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "READ.tag_df",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "READ.tag_sql",
       "status": "ADAPTER"
     },
@@ -1322,28 +1323,28 @@
     {
       "batch": "A",
       "category": "READ",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "READ.vectorized",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 8,
       "operation_id": "REF.branch_at",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "REF.branch_create",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "REF.branch_drop",
       "status": "ADAPTER"
     },
@@ -1357,7 +1358,7 @@
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 11,
       "operation_id": "REF.branch_if",
       "status": "ADAPTER"
     },
@@ -1371,21 +1372,21 @@
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "REF.branch_replace",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "REF.branch_replace_create",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "REF.branch_retention",
       "status": "ADAPTER"
     },
@@ -1399,49 +1400,49 @@
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "REF.tag_at",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 18,
+      "measured_supported_cells": 20,
       "operation_id": "REF.tag_create",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "REF.tag_drop",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "REF.tag_if",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 6,
       "operation_id": "REF.tag_replace",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 11,
       "operation_id": "REF.tag_replace_create",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "REF",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 14,
       "operation_id": "REF.tag_retention",
       "status": "ADAPTER"
     },
@@ -1455,14 +1456,14 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 15,
       "operation_id": "SCHEMA.add_after",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 11,
+      "measured_supported_cells": 13,
       "operation_id": "SCHEMA.add_array_element_field",
       "status": "ADAPTER"
     },
@@ -1476,35 +1477,35 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 14,
       "operation_id": "SCHEMA.add_first",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 10,
       "operation_id": "SCHEMA.add_map_value_field",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "SCHEMA.add_multiple",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 10,
       "operation_id": "SCHEMA.add_nested",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 17,
       "operation_id": "SCHEMA.add_optional",
       "status": "ADAPTER"
     },
@@ -1518,7 +1519,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 11,
       "operation_id": "SCHEMA.comment",
       "status": "ADAPTER"
     },
@@ -1532,28 +1533,28 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "SCHEMA.drop_readd",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 12,
       "operation_id": "SCHEMA.drop_top",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "SCHEMA.identifier_composite",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "SCHEMA.identifier_drop",
       "status": "ADAPTER"
     },
@@ -1574,7 +1575,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "SCHEMA.identifier_single",
       "status": "ADAPTER"
     },
@@ -1588,28 +1589,28 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 6,
       "operation_id": "SCHEMA.promote_decimal",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "SCHEMA.promote_float",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 12,
       "operation_id": "SCHEMA.promote_int",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "SCHEMA.relax_required",
       "status": "ADAPTER"
     },
@@ -1630,28 +1631,28 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "SCHEMA.rename_top",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 17,
       "operation_id": "SCHEMA.reorder_after",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "SCHEMA.reorder_first",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 12,
       "operation_id": "SCHEMA.schema_merge_add",
       "status": "ADAPTER"
     },
@@ -1665,7 +1666,7 @@
     {
       "batch": "B",
       "category": "SCHEMA",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 11,
       "operation_id": "SCHEMA.schema_merge_missing",
       "status": "ADAPTER"
     },
@@ -1678,14 +1679,14 @@
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "SNAP.ancestors",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 10,
       "operation_id": "SNAP.cherry_append",
       "status": "ADAPTER"
     },
@@ -1699,7 +1700,7 @@
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "SNAP.cherry_overwrite",
       "status": "ADAPTER"
     },
@@ -1720,7 +1721,7 @@
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "SNAP.publish_wap",
       "status": "ADAPTER"
     },
@@ -1741,63 +1742,63 @@
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "SNAP.rollback_time",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "SNAP.set_current",
       "status": "ADAPTER"
     },
     {
       "batch": "C",
       "category": "SNAP",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "SNAP.set_ref",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 10,
       "operation_id": "SORT.clear",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 13,
       "operation_id": "SORT.combined",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 12,
       "operation_id": "SORT.global",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 10,
       "operation_id": "SORT.local",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 10,
       "operation_id": "SORT.null_order",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "SORT",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "SORT.partition_distribution",
       "status": "ADAPTER"
     },
@@ -1811,7 +1812,7 @@
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 8,
       "operation_id": "STREAM.maintenance",
       "status": "ADAPTER"
     },
@@ -1832,7 +1833,7 @@
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "STREAM.read_rate",
       "recorded_capability_limits": [
         {
@@ -1861,28 +1862,28 @@
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "STREAM.read_skip_delete",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "STREAM.read_skip_overwrite",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "STREAM.read_start",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "STREAM.restart_checkpoint",
       "status": "ADAPTER"
     },
@@ -1896,21 +1897,21 @@
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 14,
       "operation_id": "STREAM.write_append",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "STREAM.write_complete",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "STREAM",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "STREAM.write_partitioned",
       "status": "ADAPTER"
     },
@@ -1923,56 +1924,56 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 9,
+      "measured_supported_cells": 11,
       "operation_id": "TABLE.create_empty",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 10,
       "operation_id": "TABLE.create_if_not_exists",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "TABLE.create_location",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "TABLE.create_or_replace_existing",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 9,
       "operation_id": "TABLE.create_or_replace_missing",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "TABLE.create_partitioned",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "TABLE.create_properties",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "TABLE.ctas",
       "status": "ADAPTER"
     },
@@ -1986,14 +1987,14 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 12,
       "operation_id": "TABLE.drop",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "TABLE.drop_missing_guard",
       "status": "ADAPTER"
     },
@@ -2006,14 +2007,14 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 5,
       "operation_id": "TABLE.load",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "TABLE.location",
       "status": "ADAPTER"
     },
@@ -2027,7 +2028,7 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "TABLE.register",
       "status": "ADAPTER"
     },
@@ -2040,7 +2041,7 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "TABLE.rename",
       "status": "ADAPTER"
     },
@@ -2053,7 +2054,7 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "TABLE.rename_cross_namespace",
       "status": "ADAPTER"
     },
@@ -2074,21 +2075,21 @@
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 4,
       "operation_id": "TABLE.set_property",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "TABLE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "TABLE.unset_property",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "TYPE.binary",
       "status": "ADAPTER"
     },
@@ -2102,56 +2103,56 @@
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 8,
       "operation_id": "TYPE.decimal",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "TYPE.float_special",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 9,
       "operation_id": "TYPE.local_timestamp",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "TYPE.nested_null",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "TYPE.utc_timestamp",
       "status": "ADAPTER"
     },
     {
       "batch": "B",
       "category": "TYPE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "TYPE.uuid",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 3,
       "operation_id": "UPDATE.branch",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "UPDATE.cow",
       "registered_expected_rejections": 1,
       "status": "ADAPTER"
@@ -2159,7 +2160,7 @@
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "UPDATE.mor",
       "registered_expected_rejections": 2,
       "status": "ADAPTER"
@@ -2167,28 +2168,28 @@
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "UPDATE.nested",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 8,
       "operation_id": "UPDATE.no_match",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "UPDATE.null",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "UPDATE",
-      "measured_supported_cells": 8,
+      "measured_supported_cells": 9,
       "operation_id": "UPDATE.partition_move",
       "status": "ADAPTER"
     },
@@ -2202,35 +2203,35 @@
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 7,
       "operation_id": "VIEW.create",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 7,
       "operation_id": "VIEW.create_location",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 5,
       "operation_id": "VIEW.create_properties",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 2,
+      "measured_supported_cells": 3,
       "operation_id": "VIEW.describe",
       "status": "ADAPTER"
     },
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "VIEW.drop",
       "status": "ADAPTER"
     },
@@ -2244,7 +2245,7 @@
     {
       "batch": "E",
       "category": "VIEW",
-      "measured_supported_cells": 10,
+      "measured_supported_cells": 13,
       "operation_id": "VIEW.query",
       "status": "ADAPTER"
     },
@@ -2298,21 +2299,21 @@
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 10,
       "operation_id": "WRITE.append_df",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "WRITE.append_duplicate",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.append_empty",
       "status": "ADAPTER"
     },
@@ -2326,180 +2327,180 @@
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 15,
       "operation_id": "WRITE.append_null",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 7,
       "operation_id": "WRITE.append_reordered",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.branch_df",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "WRITE.branch_insert",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.branch_wap",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.conditional_outside",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 11,
       "operation_id": "WRITE.conditional_overwrite",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.df_create",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.df_create_or_replace",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 6,
       "operation_id": "WRITE.df_replace",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.distribution_hash",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.distribution_none",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "WRITE.distribution_range",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 6,
+      "measured_supported_cells": 10,
       "operation_id": "WRITE.dynamic_empty",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "WRITE.dynamic_overwrite",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.file_avro",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 12,
       "operation_id": "WRITE.file_orc",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 7,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.file_parquet",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.file_size",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 8,
       "operation_id": "WRITE.insert_select",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 12,
+      "measured_supported_cells": 16,
       "operation_id": "WRITE.insert_values",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 6,
       "operation_id": "WRITE.multi_spec_overwrite",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 4,
+      "measured_supported_cells": 6,
       "operation_id": "WRITE.snapshot_summary",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 5,
+      "measured_supported_cells": 9,
       "operation_id": "WRITE.static_overwrite_all",
       "status": "ADAPTER"
     },
     {
       "batch": "A",
       "category": "WRITE",
-      "measured_supported_cells": 3,
+      "measured_supported_cells": 5,
       "operation_id": "WRITE.static_overwrite_partition",
       "status": "ADAPTER"
     }
   ],
-  "operations_with_measured_evidence": 277,
+  "operations_with_measured_evidence": 278,
   "registered_expected_rejection_entries": 45,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",
