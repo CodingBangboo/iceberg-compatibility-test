@@ -1661,3 +1661,10 @@ capability-record; P04 pooled-session validation and P11 differential.
 - **5,000 tier, stage 2 started 03:40** (`p45-b5000-stage2`, 3 workers, A-45-21): 660
   admitted picks (138 stateful, 522 dynamic) covering every coverable T1 (754) and T2
   (1,890) goal, within a cap of 1,080.
+- Stage 2 triage so far (A-45-23: keep running, rerun matches on fixed code at close):
+  RL-0145 (partitioning MAINT recipe left the model's default spec at 0) and RL-0146
+  (rewrite oracle expected every file rewritten; Iceberg rewrites only partition groups
+  reaching min-input-files; replay over all 116 recorded rewrite steps agrees) fixed with
+  tests. Known open rows recurring: RL-0137, RL-0124 (dynamic STREAM.read_rate on 1.10.x),
+  RL-0142 (new variant: 1.10.1 cannot read the V3 `unknown` type after a client
+  rollback). OOM kill 05:23 (p45a) during a case that passed with every oracle checked.
