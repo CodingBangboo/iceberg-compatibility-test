@@ -3163,6 +3163,42 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0145",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b5000-stage2: CASE.DY.3650dcd4417d235bebb7 (1.10.1 x 1.12.0, V1)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_maint_fixtures.py"
+      ],
+      "prior_claim": "A MAINT fixture recipe's modelled effects keep the planner's expected state in step with the table, partition spec included.",
+      "current_evidence_or_decision": "The recipe effect ('partition', 'p') (recipes 'partitioned' for MAINT.stats_partition and 'partitioned_position_deleted' for MAINT.rewrite_position_filter) moved only the bare PartitionModel, not Batch B's evolution state (D19). The table really was partitioned (spec 1 default, observed before and after), the model kept spec 0 as default, and the next step's metadata oracle (SCHEMA.drop_top: rows matched 7/7, only current_spec_fields, default_spec_id and spec_ids differed) graded FAIL_CORRECTNESS.",
+      "resolution": "The recipe effect goes through add_partition_field (the D19 path used by the data-plane fixtures). Regression test. Results matching the signature (a FAIL_CORRECTNESS after a passing partitioning recipe step whose metadata-oracle mismatches are only spec keys and whose rows match) are invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b5000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0146",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b5000-stage2: CASE.DY.cd6bb4353c423ceb924d (1.11.0 x 1.12.0, V2)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "rewrite_data_files with min-input-files=2 replaces every live data file of the table (or of the filter).",
+      "current_evidence_or_decision": "Iceberg groups the candidate files by partition (coerced to the union partition type) and rewrites only groups that reach min-input-files; the size thresholds never apply to the harness's tiny files. On a table partitioned by p with files a x2, b x1, c x1, MAINT.rewrite_zorder correctly rewrote only partition a (rows 6/6 matched); the oracle expected b and c gone too and graded FAIL_CORRECTNESS. Replay over every recorded rewrite step in every run (116 with observations: 115 PASS, this FAIL): the new selection predicts exactly the files that left in all 116; the old one was wrong only here.",
+      "resolution": "_Rewrite.selected groups candidates by partition and keeps groups of >= min-input-files (rewrite-all: 1); the fixture check counts only those files, so a table where no group qualifies (a no-op rewrite) is BLOCKED_FIXTURE, not a false FAIL. Regression test. Results matching the signature are invalidated and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b5000-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code); rerun pending"
     }
   ],
   "id_mapping": {

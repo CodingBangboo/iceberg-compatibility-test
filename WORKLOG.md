@@ -1650,3 +1650,28 @@ capability-record; P04 pooled-session validation and P11 differential.
   | Dynamic | 651 | 378 | 103 | 14 FAIL_COMPATIBILITY, 16 INCONCLUSIVE_INFRA (RL-0137 / RL-0142) |
 
   Summary in `docs/phase4/PHASE45_OVERNIGHT_REPORT.md`.
+- **5,000 tier started 22:35** (A-45-22): `bench plan-continue --budget 5000` over all 12
+  executed runs: 1,812 new within the cap (5,000 - 750 reserve - 2,438 spent); stage 1 is
+  982 new atomic probes (`p45-b5000-stage1`, frozen-r4, 2 pooled workers, 1 app each).
+- **5,000 tier, stage 1 closed 03:08** (`p45-b5000-stage1`, 982 atomic, 2 workers): 856
+  PASS_SUPPORTED, 50 PASS_EXPECTED_REJECTION, 43 BLOCKED_CAPABILITY_UNKNOWN, 33
+  BLOCKED_FIXTURE, no FAIL or INCONCLUSIVE. One OOM kill (01:13, p45b) during a case that
+  passed with the data oracle agreeing (pooled app relaunched). Capability recorded (829);
+  suites regenerated; spec `phase4-r26`; frozen-r5.
+- **5,000 tier, stage 2 started 03:40** (`p45-b5000-stage2`, 3 workers, A-45-21): 660
+  admitted picks (138 stateful, 522 dynamic) covering every coverable T1 (754) and T2
+  (1,890) goal, within a cap of 1,080.
+- Stage 2 triage so far (A-45-23: keep running, rerun matches on fixed code at close):
+  RL-0145 (partitioning MAINT recipe left the model's default spec at 0) and RL-0146
+  (rewrite oracle expected every file rewritten; Iceberg rewrites only partition groups
+  reaching min-input-files; replay over all 116 recorded rewrite steps agrees) fixed with
+  tests. Known open rows recurring: RL-0137, RL-0124 (dynamic STREAM.read_rate on 1.10.x),
+  RL-0142 (new variant: 1.10.1 cannot read the V3 `unknown` type after a client
+  rollback). OOM kill 05:23 (p45a) during a case that passed with every oracle checked.
+- **5,000 tier closed 12-20 01:50.** Stage 2 (660 picks) finished 01:08; 15 RL-0145/RL-0146
+  results invalidated by signature and rerun as `p45-b5000-rerun7` on fixed code: 15/15
+  PASS_SUPPORTED. Cumulative: 4,095 of 5,000 attempts; 4,020 cases with a valid verdict
+  (atomic 2,570, stateful 277, dynamic 1,173): 3,093 PASS_SUPPORTED, 306
+  PASS_EXPECTED_REJECTION, 275 BLOCKED_CAPABILITY_UNKNOWN, 291 BLOCKED_FIXTURE, 30 FAIL
+  (RL-0124, RL-0137, RL-0142), 25 INCONCLUSIVE_INFRA (RL-0142). Spec `phase4-r27`. Report
+  section 2c.

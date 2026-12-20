@@ -200,8 +200,12 @@ def apply_recipe(state, recipe: Recipe):
             assert current is not None
             table = table.add_ref(effect[1], current.token)
         elif kind == "partition":
-            table = replace(table, partition_spec=table.partition_spec.evolve(effect[1],
-                                                                              "identity"))
+            # Through the evolution state (D19), not the bare PartitionModel: a later
+            # PART/SCHEMA metadata oracle in the same history reads the spec ids and the
+            # default spec from it (RL-0145: before, they stayed at the unpartitioned
+            # spec 0 and the next schema change was graded FAIL_CORRECTNESS).
+            from ._dataplane import add_partition_field
+            table = add_partition_field(state.with_table(table), effect[1], "identity").table
         else:  # pragma: no cover - recipe table is static
             raise ValueError(kind)
     return state.with_table(table)

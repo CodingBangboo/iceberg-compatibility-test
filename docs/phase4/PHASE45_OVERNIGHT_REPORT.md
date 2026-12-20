@@ -1,9 +1,9 @@
-# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-18 20:20)
+# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-20 02:00)
 
 Branch `phase45/p01-baseline` (development worktree `scratchpad/p45`; runs from the
 detached run worktree `scratchpad/p45run`); merged into ai_main and main at your request.
 Every decision taken without you is in
-`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-21); the ones that need your review
+`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-23); the ones that need your review
 are listed in section 5.
 
 ## 1. Where things stand
@@ -14,8 +14,11 @@ are listed in section 5.
 | 3,000 tier, stage 1 | **Done 10:57.** 1,061 new atomic probes: 895 PASS_SUPPORTED, 57 PASS_EXPECTED_REJECTION, 51 BLOCKED_CAPABILITY_UNKNOWN, 58 BLOCKED_FIXTURE, **0 FAIL, 0 INCONCLUSIVE**. 873 SUPPORTED capability entries recorded; suites regenerated; spec `phase4-r24` |
 | 3,000 tier, stage 2 | **Done 19:25** (430 picks covering every coverable T1 (732) and T2 (1,827) goal); reruns 5 and 6 closed it at 20:20 |
 | **3,000 tier total** | **2,438 of 3,000 attempts; 2,378 cases with a valid verdict** (section 2b) |
+| 5,000 tier, stage 1 | **Done 12-19 03:08.** 982 new atomic probes: 856 PASS_SUPPORTED, 50 PASS_EXPECTED_REJECTION, 43 BLOCKED_CAPABILITY_UNKNOWN, 33 BLOCKED_FIXTURE, **0 FAIL, 0 INCONCLUSIVE**. 829 capability entries recorded; spec `phase4-r26` |
+| 5,000 tier, stage 2 | **Done 12-20 01:08** (660 picks covering every coverable T1 (754) and T2 (1,890) goal); rerun 7 (15 cases, RL-0145/RL-0146) passed 15/15 at 01:50 |
+| **5,000 tier total** | **4,095 of 5,000 attempts; 4,020 cases with a valid verdict** (section 2c). 905 attempts unspent: the 15% reserve for reruns (750) plus what stage 2's cover did not need |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
-| Harness defects | 18 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143, RL-0144; section 3) |
+| Harness defects | 20 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143 to RL-0146; section 3) |
 
 ## 2. The 1,000 tier: results
 
@@ -61,6 +64,46 @@ Every FAIL and INCONCLUSIVE in stage 2 was traced:
 - the 16 INCONCLUSIVE_INFRA are the same old-client-reads-V4 pattern (RL-0142);
 - no same-version failure remains unexplained.
 
+## 2c. The 5,000 tier (cumulative, includes the 1,000 and 3,000 tiers)
+
+`bench plan-continue --budget 5000` over every executed run (A-45-22): 1,812 new cases
+within the cap (5,000 minus the 750 reserve minus 2,438 spent), nothing repeated. Stage 1:
+982 new atomic probes. Stage 2 (planned after stage 1 was recorded, D11): 660 admitted
+Stateful/Dynamic picks.
+
+| Suite | Cases | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | BLOCKED_CAPABILITY_UNKNOWN | BLOCKED_FIXTURE | FAIL_* | INCONCLUSIVE_INFRA |
+|---|---|---|---|---|---|---|---|
+| Atomic | 2,570 | 2,202 | 130 | 133 | 104 | 1 FAIL_CORRECTNESS (RL-0124) | 0 |
+| Stateful | 277 | 191 | 29 | 22 | 30 | 3 FAIL_COMPATIBILITY, 2 FAIL_CORRECTNESS | 0 |
+| Dynamic | 1,173 | 700 | 147 | 120 | 157 | 17 FAIL_COMPATIBILITY, 7 FAIL_CORRECTNESS | 25 |
+| **Total** | **4,020** | **3,093** | **306** | **275** | **291** | **30** | **25** |
+
+Every FAIL and INCONCLUSIVE was traced to an open ledger row; none is unexplained:
+- **FAIL_CORRECTNESS (1 atomic, 9 in this tier's histories): RL-0124.** A 1.10.x client
+  (from the start, or after a client rollback to 1.10.1) ignores
+  `streaming-max-files-per-micro-batch`: every row once, in one micro-batch. Recorded
+  KNOWN_UNSUPPORTED (A-45-3), so the step expected a rejection; accepting and ignoring
+  the limit is silently wrong. Checked case by case: the actor at the failing step is
+  1.10.x in all 9.
+- **FAIL_COMPATIBILITY: RL-0137** (accept-any-schema plus a positional `VALUES`) **and
+  RL-0142** (an older client failing to read what a newer one wrote, after a rollback).
+- **INCONCLUSIVE_INFRA: RL-0142**, plus one new variant in this tier: after a client
+  rollback, 1.10.1 cannot read a column of the V3 `unknown` type written by 1.11.0
+  ("Cannot convert unknown type to Spark", a `java.lang` exception, so not graded), and
+  the recorded behaviour where an older server keeps retrying main's V4 metadata until a
+  load times out.
+
+Blocked results in this tier's stage 2 are honest; most are fixtures the planner's
+state model cannot know are unbuildable: 37 data-file rewrites that reached a table with
+fewer than two live files, 13 V3-only operations (`FORMAT.v3_unknown`) on V1/V2 tables,
+8 V1 merge-on-read fixtures (RL-0134), the rest fixture checks that failed for stated
+reasons. They spend budget without coverage (section 5).
+
+Kernel OOM kills: 4 in this tier (01:13, 05:23, 07:34, 07:55). Each overlapping case was
+checked: every one finished with all oracles checked after its pooled application was
+relaunched, or (one BLOCKED_FIXTURE) was blocked by its observed table state, not the
+kill. No verdict was affected.
+
 ## 3. Harness defects found and fixed (all with regression tests)
 
 | Row | What was wrong | Effect before the fix |
@@ -76,6 +119,8 @@ Every FAIL and INCONCLUSIVE in stage 2 was traced:
 | RL-0132 | pool stderr lacked spark-sql's `Failed in [statement]` | per-statement reconciliation lost |
 | RL-0143 | filtered position-delete rewrite: unprunable pre-partitioning delete files expected untouched | false FAIL ×10 |
 | RL-0144 | READ.case_sensitive expected base rows instead of current rows | false FAIL ×10 (found once RL-0143 let the suffix run) |
+| RL-0145 | a partitioning MAINT fixture recipe left the model's default spec at 0 (the D19 defect, in the MAINT recipes) | false FAIL ×8 |
+| RL-0146 | data-file rewrite oracle expected every live file rewritten; Iceberg rewrites only partition groups reaching `min-input-files`. A replay over all 116 recorded rewrite steps agrees with the fix | false FAIL ×7 |
 | RL-0133 | rejected statement charged with its step's earlier commits | false FAIL_UNSAFE_REJECTION |
 | RL-0135 | empty table failed the vacuous-reachability guard | false FAIL across transitions |
 | RL-0136 | expiry oracle counted DELETED tombstones as dependencies | false FAIL (looked like data loss; it was not) |
@@ -125,10 +170,14 @@ verified live after it.
 2. **RL-0137**: a state-dependent rejection graded FAIL_COMPATIBILITY. Options are in
    the ledger row.
 3. **RL-0142**: an older client's refusal to read a V4 table: grade it, or keep it not
-   graded.
+   graded. The 5,000 tier added a non-V4 variant: 1.10.1 cannot read the V3 `unknown`
+   type written by a newer client.
 4. **RL-0134**: V1 merge-on-read fixtures cannot be built. About 12% of stage-2 cases
    spent budget on these BLOCKED_FIXTURE results. Making them NOT_APPLICABLE would change
-   the generated suites' obligations, so I did not do it.
+   the generated suites' obligations, so I did not do it. The 5,000 tier shows two more
+   patterns of the same kind: V3-only operations on V1/V2 tables (13) and data-file
+   rewrites on a table with fewer than two live files (37); a physical precondition the
+   state model cannot see. Together about 9% of the tier's stage 2.
 5. **Behavioural observations to report** (not graded as failures):
    - after a rollback, older servers (1.11.0, 1.12.0) retry main's V4 metadata with
      backoff instead of failing ("Cannot parse missing list: manifests"), so loads hang;
@@ -139,10 +188,10 @@ verified live after it.
 
 ## 6. Where to look
 
-- Results: `p45run/artifacts/p45-b1000-*` (checkpointed `run.db` and per-attempt
-  evidence); consolidated with `scratchpad/sweep/tier_summary.py`.
-- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0142).
+- Results: `p45run/artifacts/p45-b1000-*`, `p45-b3000-*`, `p45-b5000-*` (checkpointed
+  `run.db` and per-attempt evidence); consolidated with `scratchpad/sweep/tier_summary.py`.
+- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0146).
   Invalidations: `spec/reconciliation/invalidated_results.json`.
 - Selections: `reports/phase45/selection_b1000_*.json`,
-  `reports/phase45/selection_b3000*.json`. Differentials:
+  `reports/phase45/selection_b3000*.json`, `reports/phase45/selection_b5000*.json`. Differentials:
   `reports/phase45/differential_*.json`.
