@@ -436,6 +436,10 @@ def continue_plan(frozen: B.FrozenSuite, budget: int, *, executed: int,
     its new atomic probes first (``bench_cases``), Stateful/Dynamic picks after they are
     recorded and admitted (``stage2``)."""
     U = build(frozen)
+    # RL-0148: the suites are regenerated after capability is recorded, so a measured
+    # cell that still leaves a test pending did not admit it and never will in this tier
+    # (D11). Only unmeasured prerequisites can still be satisfied by new probes.
+    U.items = [it for it in U.items if not (it[1] & measured_cells)]
     covered: set = set()
     for cell in measured_cells:
         if cell in U.atomic_of_cell:

@@ -3199,6 +3199,59 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0147",
+      "classification": "harness defect (procedure)",
+      "record_ids": [
+        "p45-b1000-rerun2, p45-b1000-stage2, p45-b1000-stage2b, p45-b3000-stage2: 63 atomic PASS_SUPPORTED results never recorded"
+      ],
+      "source_paths": [
+        "scratchpad close/prep procedure (capability-record --run)"
+      ],
+      "prior_claim": "Capability is recorded after each tier's stage 1; that records every measured atomic result.",
+      "current_evidence_or_decision": "Atomic cases also run in stage-2 runs (prerequisites) and reruns. capability-record ran only on stage-1 runs, so 63 recordable PASS_SUPPORTED atomic results (recorder dry run, write=False) never reached spec/capability and the Stateful/Dynamic tests depending on those cells stayed BLOCKED_PENDING_ATOMIC_EVIDENCE. Example: ST.70d43e9bd154bbbf1a61 waits on MAINT.expire_branch main x 1.10.1 V1, which passed in p45-b1000-rerun2.",
+      "resolution": "capability-record runs on every executed run (the recorder is idempotent and skips invalidated and non-recordable results), then the suites are regenerated and frozen before planning.",
+      "affected_artifacts": [
+        "spec/capability/*.json"
+      ],
+      "verification_test": "recorder dry run per run: 0 'would record' left",
+      "status": "RESOLVED (procedure)"
+    },
+    {
+      "id": "RL-0148",
+      "classification": "harness defect",
+      "record_ids": [
+        "reports/phase45/selection_b7500.json (first 7,500 plan)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/budget_selection.py"
+      ],
+      "prior_claim": "A measured prerequisite cell is satisfied: a continuation plan may pick any test whose pending cells were measured, at no prerequisite cost.",
+      "current_evidence_or_decision": "Measured is not admitting. The suites are regenerated after capability is recorded, so a measured cell that still leaves a test pending ended BLOCKED_FIXTURE, BCU, INCONCLUSIVE or an unrecordable pass, and never admits it (D11). The first 7,500 plan projected 793 Stateful/Dynamic picks; 228 depended on such cells and 85 on unrecordable catalog cells (RL-0149), so stage 1 spent 351 prerequisite probes on picks that could never run. This also explains earlier tiers' stage-2 shortfalls (5,000: 1,812 planned, 1,657 run).",
+      "resolution": "continue_plan drops candidates with any measured pending cell; only unmeasured prerequisites can still be satisfied by new probes. Regression test. The first 7,500 stage 1 was stopped after its in-flight commits (17+ results kept, counted as executed) and re-planned.",
+      "affected_artifacts": [
+        "reports/phase45/selection_b7500.json"
+      ],
+      "verification_test": "tests/unit/test_phase45_budget.py",
+      "status": "RESOLVED (code)"
+    },
+    {
+      "id": "RL-0149",
+      "classification": "harness limitation (open, needs decision)",
+      "record_ids": [
+        "52 atomic PASS_SUPPORTED results across p45 runs skipped by the recorder: 'no catalog request observed'"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py (_observe_request_boundary)",
+        "src/iceberg_compat/adapters/capability_recorder.py"
+      ],
+      "prior_claim": "A new line in the REST server's application log shows the catalog saw the request.",
+      "current_evidence_or_decision": "The REST fixture logs table loads and commits but nothing for namespace and listing endpoints. CAT.pagination, TABLE.list, NS.exists, NS.set, NS.list and NS.create_if_exists pass with an oracle match yet always read 'no request observed', so the recorder (correctly, by its rule) never records them and 85 projected picks depending on them can never be admitted. No spec/capability entry for NS.set exists at all.",
+      "resolution": "Open: needs a request channel that sees every REST call (e.g. an access log or proxy in front of the catalog), then a rerun of the affected atomic cells. Not changed mid-tier; the evidence rule is not relaxed.",
+      "affected_artifacts": [],
+      "verification_test": null,
+      "status": "OPEN"
     }
   ],
   "id_mapping": {

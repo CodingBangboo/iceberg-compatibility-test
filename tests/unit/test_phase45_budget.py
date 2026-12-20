@@ -165,3 +165,17 @@ def test_stage2_never_repicks_an_executed_candidate():
     assert "ST.done" not in ids
     # its goals already count: the other candidate adds nothing new, so nothing is picked
     assert ids == []
+
+
+def test_continuation_never_plans_a_test_whose_measured_prerequisite_did_not_admit_it(frozen):
+    """RL-0148: the suites are regenerated after capability is recorded, so a cell already
+    measured that still leaves a test pending did not admit it (BLOCKED_FIXTURE, BCU, an
+    unrecordable pass) and never will in this tier. The 7,500 plan counted such cells as
+    satisfied: 228 of its 793 projected Stateful/Dynamic picks could never run (D11)."""
+    dead = ("WRITE.insert", "1.10.1", "1.10.1", 2)  # DY.00001's only prerequisite
+    plan = BS.continue_plan(frozen, 200, executed=1, measured_cells={dead},
+                            executed_candidates={"CASE.AT.x"})
+    ids = {c["candidate_id"] for c in plan["chosen"]}
+    assert "DY.00001" not in ids
+    # an unmeasured prerequisite still makes its test plannable (stage 1 measures it)
+    assert "DY.00002" in ids
