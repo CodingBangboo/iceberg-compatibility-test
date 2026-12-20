@@ -110,6 +110,24 @@
       "key": {
         "operation_id": "MIG.add_files_filter",
         "client": "1.11.0",
+        "server": "1.10.1",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.add_files_filter on client 1.11.0 x server 1.10.1 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b1000-rerun2/attempts/ATT.7d5837bcdff947be/atomic_AT.87748d6e43c1f2b80a53.json",
+        "result_sha256": "e460c51414f4f8a107fb96fb73e88d23c0ddf567e093581046b53bd538293982",
+        "candidate_id": "AT.87748d6e43c1f2b80a53",
+        "case_id": "CASE.AT.87748d6e43c1f2b80a53.f5581a39d517",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.add_files_filter",
+        "client": "1.11.0",
         "server": "1.10.2",
         "table_format": 4
       },
@@ -280,6 +298,24 @@
         "result_sha256": "9eecbaf274a6035b8e9e0eab9d4c7df02fa47991efff68175a5cd66c9905c621",
         "candidate_id": "AT.047ea78a98e3af2a9d5e",
         "case_id": "CASE.AT.047ea78a98e3af2a9d5e.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "MIG.add_files_path",
+        "client": "1.10.1",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe MIG.add_files_path on client 1.10.1 x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b1000-rerun2/attempts/ATT.42e3ca79525948e8/atomic_AT.a0b66171e260b405a80b.json",
+        "result_sha256": "9f7f1f0683c398cf693247d932eb61604128309f1ce89ba042469187515a5af3",
+        "candidate_id": "AT.a0b66171e260b405a80b",
+        "case_id": "CASE.AT.a0b66171e260b405a80b.ca01000c4a4a",
         "verdict": "PASS_SUPPORTED"
       }
     },

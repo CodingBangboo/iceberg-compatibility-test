@@ -1,43 +1,43 @@
 {
   "by_category": {
     "implementation_gap": 900,
-    "inapplicable": 400,
+    "inapplicable": 420,
     "other_lane": 800,
-    "specified_blocked": 11,
-    "specified_executable": 1861,
-    "specified_pending": 5328,
+    "specified_blocked": 16,
+    "specified_executable": 1723,
+    "specified_pending": 5441,
     "technically_blocked": 100
   },
   "by_lane": {
     "adopted": {
       "implementation_gap": 432,
-      "inapplicable": 176,
+      "inapplicable": 180,
       "other_lane": 384,
-      "specified_blocked": 5,
-      "specified_executable": 887,
-      "specified_pending": 2580,
+      "specified_blocked": 9,
+      "specified_executable": 821,
+      "specified_pending": 2638,
       "technically_blocked": 48
     },
     "experimental_main": {
       "implementation_gap": 324,
-      "inapplicable": 156,
+      "inapplicable": 168,
       "other_lane": 288,
-      "specified_blocked": 2,
-      "specified_executable": 635,
-      "specified_pending": 1943,
+      "specified_blocked": 3,
+      "specified_executable": 604,
+      "specified_pending": 1961,
       "technically_blocked": 36
     },
     "experimental_v4": {
       "implementation_gap": 144,
-      "inapplicable": 68,
+      "inapplicable": 72,
       "other_lane": 128,
       "specified_blocked": 4,
-      "specified_executable": 339,
-      "specified_pending": 805,
+      "specified_executable": 298,
+      "specified_pending": 842,
       "technically_blocked": 16
     }
   },
-  "fixture_production_steps": 2900,
+  "fixture_production_steps": 3650,
   "generator": "scripts/stateful_completeness.py (offline; runs nothing)",
   "implementation_gaps": [
     {
@@ -62,7 +62,7 @@
       "problem": "curated not compiled: MODEL_CONTRACT"
     }
   ],
-  "materializable_tests": 7200,
+  "materializable_tests": 7180,
   "no_test": {
     "implementation_gap": [
       {
@@ -172,63 +172,183 @@
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.10.1 format=V1 (claim not adm",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=1.10.1 server=1.10.1 format=V3 (claim not admissible: b",
         "interactions": [
-          "ST.10cbf7006c159922b3db"
+          "ST.af6f344dff193a543976"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.10.2 format=V1 (claim not adm",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=1.10.1 server=1.11.0 format=V3 (claim not admissible: b",
         "interactions": [
-          "ST.e415bf481a24e039802b"
+          "ST.f411e0da360abbb272da"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.11.0 format=V1 (claim not adm",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=1.10.1 server=1.12.0 format=V3 (claim not admissible: b",
         "interactions": [
-          "ST.2e88fed93cc8e57a2147"
+          "ST.0c61cbe800d8102fc38e"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=1.12.0 format=V1 (claim not adm",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=1.10.1 server=main-3c9c63e64aea format=V3 (claim not ad",
         "interactions": [
-          "ST.d01f515b8f5085c1b695"
+          "ST.720e9949603ceefafdaa"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=1.10.1 server=main-3c9c63e64aea format=V1 (cl",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=main-3c9c63e64aea server=1.10.1 format=V3 (claim not ad",
         "interactions": [
-          "ST.99c68128e7c96de32bd4"
+          "ST.34e557470ea470d4ce16"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.10.1 format=V1 (cl",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=main-3c9c63e64aea server=1.10.2 format=V3 (claim not ad",
         "interactions": [
-          "ST.2d6321aa76d96070c3bb"
+          "ST.ded0a5baeaa98c2717da"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.10.2 format=V1 (cl",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=main-3c9c63e64aea server=1.11.0 format=V3 (claim not ad",
         "interactions": [
-          "ST.596c2c182c25cc5973be"
+          "ST.3e164abc2d1babaa0aba"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.11.0 format=V1 (cl",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=main-3c9c63e64aea server=1.12.0 format=V3 (claim not ad",
         "interactions": [
-          "ST.53f1827d422236b2545c"
+          "ST.6424269e032812f0d3e0"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=1.12.0 format=V1 (cl",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.tag_at at client=main-3c9c63e64aea server=main-3c9c63e64aea format=V3 (c",
         "interactions": [
-          "ST.d0f7817db33f28a62110"
+          "ST.a4e14972c9d603c24c8c"
         ]
       },
       {
-        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for REF.branch_retention at client=main-3c9c63e64aea server=main-3c9c63e64aea fo",
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=1.10.1 server=1.10.2 format=V1 (claim not admiss",
         "interactions": [
-          "ST.69b9a501167cbf276e0d"
+          "ST.fa7b9ccec90346a04427"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=1.10.1 server=1.12.0 format=V1 (claim not admiss",
+        "interactions": [
+          "ST.c47b62ebd23493467470"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=1.10.1 server=main-3c9c63e64aea format=V1 (claim",
+        "interactions": [
+          "ST.26c746f8d7afe38299c6"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=main-3c9c63e64aea server=1.10.1 format=V1 (claim",
+        "interactions": [
+          "ST.9e6584564c617131bb30"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=main-3c9c63e64aea server=1.10.2 format=V1 (claim",
+        "interactions": [
+          "ST.80fa65c54ac437be23ca"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=main-3c9c63e64aea server=1.11.0 format=V1 (claim",
+        "interactions": [
+          "ST.2941359c3c485fe3f9d6"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=main-3c9c63e64aea server=1.12.0 format=V1 (claim",
+        "interactions": [
+          "ST.43182290d50a0b90a5db"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: measured tier: no measured capability evidence for SNAP.fast_forward at client=main-3c9c63e64aea server=main-3c9c63e64aea forma",
+        "interactions": [
+          "ST.fdb91f2e0bf4b9a96a78"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=1.10.1 server=1.10.1 format=V4; V4 is a draft format: the adopted-form",
+        "interactions": [
+          "ST.4cce6144ec842dd3864a"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=1.10.1 server=1.10.2 format=V4; V4 is a draft format: the adopted-form",
+        "interactions": [
+          "ST.132dcbb6dcab1f26ca9e"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=1.10.1 server=1.11.0 format=V4; V4 is a draft format: the adopted-form",
+        "interactions": [
+          "ST.6c54484f22ce24dbea93"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=1.10.1 server=main-3c9c63e64aea format=V4; V4 is a draft format: the a",
+        "interactions": [
+          "ST.789501e4b2c9228c79cc"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=main-3c9c63e64aea server=1.10.1 format=V4; V4 is a draft format: the a",
+        "interactions": [
+          "ST.37e699bd6d8339140efa"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=main-3c9c63e64aea server=1.10.2 format=V4; V4 is a draft format: the a",
+        "interactions": [
+          "ST.69df6dee474934a73376"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=main-3c9c63e64aea server=1.11.0 format=V4; V4 is a draft format: the a",
+        "interactions": [
+          "ST.409432476bb56576a40c"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=main-3c9c63e64aea server=1.12.0 format=V4; V4 is a draft format: the a",
+        "interactions": [
+          "ST.1caeb9d4140cd655e90b"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 1: pending atomic evidence: no capability evidence recorded for REF.tag_at at client=main-3c9c63e64aea server=main-3c9c63e64aea format=V4; V4 is a draft fo",
+        "interactions": [
+          "ST.97d19f79da37db7cb493"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 2: pending atomic evidence: measured tier: no measured capability evidence for SCHEMA.reorder_after at client=1.10.1 server=1.10.2 format=V3 (claim not adm",
+        "interactions": [
+          "ST.3da5711236bcb488ce27"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 2: pending atomic evidence: measured tier: no measured capability evidence for VIEW.query at client=1.10.1 server=1.10.1 format=V1 (claim not admissible: d",
+        "interactions": [
+          "ST.d39f16e85a38017b89f4"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 2: pending atomic evidence: measured tier: no measured capability evidence for VIEW.query at client=1.10.1 server=1.11.0 format=V1 (claim not admissible: d",
+        "interactions": [
+          "ST.fd17ec65f003f8a6d574"
+        ]
+      },
+      {
+        "blocker": "step NOT_APPLICABLE for the pair: step 2: pending atomic evidence: no capability evidence recorded for SCHEMA.reorder_after at client=1.10.1 server=1.12.0 format=V4; V4 is a draft format: the ad",
+        "interactions": [
+          "ST.051efa3b6c01563799b6"
         ]
       }
     ],
@@ -278,8 +398,8 @@
     "SNAP.rollback_time": 50
   },
   "specified_blocked_by_status": {
-    "BLOCKED": 11
+    "BLOCKED": 16
   },
-  "steps_in_tests": 32860,
-  "suite_sha256": "ac3594ce987833e73f255d53d2c40638ade3a8c6438300d370c5658df031fca9"
+  "steps_in_tests": 34025,
+  "suite_sha256": "62dc3100a5e6d04ff6ab891e6b941a4cd11b49dbba77d0d8bfecc09fb543aa96"
 }

@@ -1047,6 +1047,24 @@
         "operation_id": "DELETE.equality_sequence",
         "client": "1.11.0",
         "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe DELETE.equality_sequence on client 1.11.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.65ba6bea507349f6/stateful_AT.fb10ed70b674b11b16f1.json",
+        "result_sha256": "ccc452fb377ce669817c0d744b1352e55f61ddf8df86f56bcbf9ed97acf67d95",
+        "candidate_id": "AT.fb10ed70b674b11b16f1",
+        "case_id": "CASE.AT.fb10ed70b674b11b16f1.39247584c9d3",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "DELETE.equality_sequence",
+        "client": "1.11.0",
+        "server": "1.12.0",
         "table_format": 4
       },
       "capability": "SUPPORTED",

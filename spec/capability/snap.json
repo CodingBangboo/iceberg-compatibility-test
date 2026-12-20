@@ -380,6 +380,42 @@
       "key": {
         "operation_id": "SNAP.fast_forward",
         "client": "1.10.1",
+        "server": "1.10.1",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.fast_forward(branch=main,fixture=branched,to=fx_branch) on client 1.10.1 x server 1.10.1 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.8216db4503de44c7/stateful_AT.807e3f1bb73b93932bb0.json",
+        "result_sha256": "c0604c49d5016d59c8c4f104b7ff31d9aea5a774e01fb305f56651ff99f0087a",
+        "candidate_id": "AT.807e3f1bb73b93932bb0",
+        "case_id": "CASE.AT.807e3f1bb73b93932bb0.b95163bf599b",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.fast_forward",
+        "client": "1.10.1",
+        "server": "1.11.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.fast_forward(branch=main,fixture=branched,to=fx_branch) on client 1.10.1 x server 1.11.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.0fae619137ba4c14/stateful_AT.28ca0e9d268a3736be10.json",
+        "result_sha256": "43f86365661697ccc5c941203c7b2160db5eb3444b1f9281441bdcee9da5c64c",
+        "candidate_id": "AT.28ca0e9d268a3736be10",
+        "case_id": "CASE.AT.28ca0e9d268a3736be10.d6283e73b031",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.fast_forward",
+        "client": "1.10.1",
         "server": "1.11.0",
         "table_format": 4
       },
@@ -391,6 +427,42 @@
         "result_sha256": "05146e4019d9ff58af4a8d1c08a3d38ada2539182225278a82f74cf3e74cfc33",
         "candidate_id": "AT.df9a2d8351a1dd76e275",
         "case_id": "CASE.AT.df9a2d8351a1dd76e275.d6283e73b031",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.fast_forward",
+        "client": "1.10.2",
+        "server": "1.10.1",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.fast_forward(branch=main,fixture=branched,to=fx_branch) on client 1.10.2 x server 1.10.1 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.955630f6a7a4435a/stateful_AT.74bddca9a49406fad4cb.json",
+        "result_sha256": "e60eef68ea1017d20a9d3d453408c4140333849b456890799cf7c91571577ebf",
+        "candidate_id": "AT.74bddca9a49406fad4cb",
+        "case_id": "CASE.AT.74bddca9a49406fad4cb.49edbf68503f",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.fast_forward",
+        "client": "1.11.0",
+        "server": "1.11.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.fast_forward(branch=main,fixture=branched,to=fx_branch) on client 1.11.0 x server 1.11.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.24a433f587614d2f/stateful_AT.7e8842c783654d9f0f8b.json",
+        "result_sha256": "47420594a0d7f516fa2daa36d627ba5d06a9665e9d5207df5544ac44efceb0f2",
+        "candidate_id": "AT.7e8842c783654d9f0f8b",
+        "case_id": "CASE.AT.7e8842c783654d9f0f8b.c8f01c535a34",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -615,6 +687,24 @@
         "operation_id": "SNAP.rollback_id",
         "client": "1.10.2",
         "server": "1.10.2",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.rollback_id(fixture=history,to=s1) on client 1.10.2 x server 1.10.2 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.0eaa4a99e505469b/stateful_AT.36e3678331516d2659ff.json",
+        "result_sha256": "8a48fa5e2ffa3a0021e8b290031f9127dcbd5ed4dd3471e23a7dc2ad0b87d146",
+        "candidate_id": "AT.36e3678331516d2659ff",
+        "case_id": "CASE.AT.36e3678331516d2659ff.6a1c96bed451",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.rollback_id",
+        "client": "1.10.2",
+        "server": "1.10.2",
         "table_format": 4
       },
       "capability": "SUPPORTED",
@@ -625,6 +715,42 @@
         "result_sha256": "9668158f38af57e58b3cd15b2106a62871f727f5a9c1f631c4c417ec039b2aaf",
         "candidate_id": "AT.02edf4644f0ef30d0d32",
         "case_id": "CASE.AT.02edf4644f0ef30d0d32.6a1c96bed451",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.rollback_id",
+        "client": "1.10.2",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.rollback_id(fixture=history,to=s1) on client 1.10.2 x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b1000-stage2/attempts/ATT.9f30b76a818946f3/stateful_AT.45f3140f189057074c39.json",
+        "result_sha256": "329a00dca23f548d5ceed2d4d31efe1946586ca041802f5f8ebf8cb4bf7f87eb",
+        "candidate_id": "AT.45f3140f189057074c39",
+        "case_id": "CASE.AT.45f3140f189057074c39.f05965c7d2af",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.rollback_id",
+        "client": "1.11.0",
+        "server": "1.10.2",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.rollback_id(fixture=history,to=s1) on client 1.11.0 x server 1.10.2 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.36192f27da1a4198/stateful_AT.60b59161bfc11b5ef214.json",
+        "result_sha256": "713b5d70197609b3898227fa96ba08f2be0e50dabf9934c36babf24b5ae070b8",
+        "candidate_id": "AT.60b59161bfc11b5ef214",
+        "case_id": "CASE.AT.60b59161bfc11b5ef214.5fe04804b8a2",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -661,6 +787,24 @@
         "result_sha256": "2c9ad0b37f373ea28689d49f08b7fd5576c9fb86be5a7af5c72ab19f48ced5d7",
         "candidate_id": "AT.02eb05d63e17dc661971",
         "case_id": "CASE.AT.02eb05d63e17dc661971.29d37b132785",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "SNAP.rollback_id",
+        "client": "1.12.0",
+        "server": "1.11.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe SNAP.rollback_id(fixture=history,to=s1) on client 1.12.0 x server 1.11.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b3000-stage2/attempts/ATT.44c37593ea664c5c/stateful_AT.c98b5205e714cf6a3c47.json",
+        "result_sha256": "6cef567109fc06093b4b9db359952787ffed02e5e2019520e92c6091889cacbe",
+        "candidate_id": "AT.c98b5205e714cf6a3c47",
+        "case_id": "CASE.AT.c98b5205e714cf6a3c47.c147f1f86633",
         "verdict": "PASS_SUPPORTED"
       }
     },

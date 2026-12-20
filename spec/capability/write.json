@@ -3548,6 +3548,24 @@
       "key": {
         "operation_id": "WRITE.insert_values",
         "client": "1.10.1",
+        "server": "1.10.2",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe WRITE.insert_values(batch=1,start_id=5) on client 1.10.1 x server 1.10.2 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.c5b255f9b3fa4bf8/atomic_AT.0f50d001a6b390241f5c.json",
+        "result_sha256": "ffd09a7feeea099c63de822715a2ce12af43ba80145459324ad2fc08d29fc81a",
+        "candidate_id": "AT.0f50d001a6b390241f5c",
+        "case_id": "CASE.AT.0f50d001a6b390241f5c.6719113fa490",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "WRITE.insert_values",
+        "client": "1.10.1",
         "server": "1.12.0",
         "table_format": 4
       },

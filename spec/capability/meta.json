@@ -919,6 +919,24 @@
     {
       "key": {
         "operation_id": "META.partitions",
+        "client": "1.10.1",
+        "server": "1.10.2",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.partitions(fixture=evolved_partition) on client 1.10.1 x server 1.10.2 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.84143b44a57344d9/atomic_AT.1c4082e858a54d197995.json",
+        "result_sha256": "0788b14df148e2eb9b0a0b24c3330a4a2f86cd9b1fe6a94a3688a4e884ae40e3",
+        "candidate_id": "AT.1c4082e858a54d197995",
+        "case_id": "CASE.AT.1c4082e858a54d197995.6719113fa490",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.partitions",
         "client": "1.11.0",
         "server": "1.11.0",
         "table_format": 1

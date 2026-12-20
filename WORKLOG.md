@@ -1675,3 +1675,13 @@ capability-record; P04 pooled-session validation and P11 differential.
   PASS_EXPECTED_REJECTION, 275 BLOCKED_CAPABILITY_UNKNOWN, 291 BLOCKED_FIXTURE, 30 FAIL
   (RL-0124, RL-0137, RL-0142), 25 INCONCLUSIVE_INFRA (RL-0142). Spec `phase4-r27`. Report
   section 2c.
+- **7,500 tier started 12-20 17:25** (A-45-24, your choice over 7,000 for full coverage):
+  the first plan picked 2,051 new (1,258 atomic). Stage 1 (`p45-b7500-stage1`, 2 workers)
+  was **stopped at 17:30 after 20 results** (A-45-25): RL-0148, the continuation plan
+  counted measured-but-not-admitting prerequisite cells as satisfied (228 of 793
+  projected picks on blocked cells, 85 on RL-0149 cells), so 351 probes served picks that
+  could never run; RL-0147, 63 recordable atomic passes in stage-2 and rerun runs were
+  never recorded. Planner fixed with a test; capability recorded from every run;
+  regenerate, freeze `phase4-r28` / frozen-r6, re-plan. RL-0149 (namespace and listing
+  requests leave no REST log line, so the request check never sees them) left open for
+  your decision.

@@ -1243,6 +1243,24 @@
     {
       "key": {
         "operation_id": "REF.tag_create",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe REF.tag_create(name=audit) on client 1.10.1 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.831d6d7a0b474c6d/atomic_AT.0c0566cec2a90eb4598e.json",
+        "result_sha256": "ea06a67eb4dba3d6eb5c29d84c9f43010d625f363546efc4b3696d64b678583a",
+        "candidate_id": "AT.0c0566cec2a90eb4598e",
+        "case_id": "CASE.AT.0c0566cec2a90eb4598e.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "REF.tag_create",
         "client": "1.10.2",
         "server": "1.11.0",
         "table_format": 1

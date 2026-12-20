@@ -1315,6 +1315,24 @@
     {
       "key": {
         "operation_id": "PART.create_month",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe PART.create_month(format_version=4) on client 1.10.1 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.aaaa1327ede240d5/atomic_AT.14d567499f538d02a153.json",
+        "result_sha256": "bb2fc4e65911585fd5a297ee6e133980639d6f160927ca5a8197efc4bbd52efc",
+        "candidate_id": "AT.14d567499f538d02a153",
+        "case_id": "CASE.AT.14d567499f538d02a153.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "PART.create_month",
         "client": "1.10.2",
         "server": "1.10.2",
         "table_format": 4

@@ -92,6 +92,24 @@
       "key": {
         "operation_id": "UPDATE.cow",
         "client": "1.10.1",
+        "server": "1.10.2",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.cow on client 1.10.1 x server 1.10.2 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.92e45a1795714549/atomic_AT.12969de0bb2c6b17d759.json",
+        "result_sha256": "bc483dbdb48a3c2c492bca45b93a2e51c0b3d46bb207fe4e793ba0c53da5c6f3",
+        "candidate_id": "AT.12969de0bb2c6b17d759",
+        "case_id": "CASE.AT.12969de0bb2c6b17d759.6719113fa490",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.cow",
+        "client": "1.10.1",
         "server": "1.12.0",
         "table_format": 2
       },

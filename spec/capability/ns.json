@@ -20,6 +20,24 @@
       "key": {
         "operation_id": "NS.create",
         "client": "1.10.1",
+        "server": "1.10.2",
+        "table_format": null
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe NS.create(namespace=ba_ns_create) on client 1.10.1 x server 1.10.2 at any format: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1/attempts/ATT.306e71fedaf7484f/atomic_AT.1d722fb7e9254aeef713.json",
+        "result_sha256": "07ae9b02c50af5d2ad766b60f98d63a999f4798c3b2fcc7bb715c29cf7c475ef",
+        "candidate_id": "AT.1d722fb7e9254aeef713",
+        "case_id": "CASE.AT.1d722fb7e9254aeef713.6719113fa490",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "NS.create",
+        "client": "1.10.1",
         "server": "1.11.0",
         "table_format": null
       },
