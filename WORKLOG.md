@@ -1668,3 +1668,10 @@ capability-record; P04 pooled-session validation and P11 differential.
   tests. Known open rows recurring: RL-0137, RL-0124 (dynamic STREAM.read_rate on 1.10.x),
   RL-0142 (new variant: 1.10.1 cannot read the V3 `unknown` type after a client
   rollback). OOM kill 05:23 (p45a) during a case that passed with every oracle checked.
+- **5,000 tier closed 12-20 01:50.** Stage 2 (660 picks) finished 01:08; 15 RL-0145/RL-0146
+  results invalidated by signature and rerun as `p45-b5000-rerun7` on fixed code: 15/15
+  PASS_SUPPORTED. Cumulative: 4,095 of 5,000 attempts; 4,020 cases with a valid verdict
+  (atomic 2,570, stateful 277, dynamic 1,173): 3,093 PASS_SUPPORTED, 306
+  PASS_EXPECTED_REJECTION, 275 BLOCKED_CAPABILITY_UNKNOWN, 291 BLOCKED_FIXTURE, 30 FAIL
+  (RL-0124, RL-0137, RL-0142), 25 INCONCLUSIVE_INFRA (RL-0142). Spec `phase4-r27`. Report
+  section 2c.
