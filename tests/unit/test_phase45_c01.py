@@ -518,3 +518,30 @@ def test_rl0149_without_the_statement_log_the_channel_is_unavailable_not_zero(mo
 def test_rl0149_compose_turns_the_catalog_statement_log_on():
     text = (REPO / "infra/compose/docker-compose.yml").read_text()
     assert "log_statement=all" in text and "app=%a" in text
+
+
+def test_a4536_operation_floor_only_appends_to_the_selection():
+    """A-45-36: the floor keeps the first k picks exactly and adds the fewest
+    histories that hold a floored operation; unexplored operations stay uncovered."""
+    from types import SimpleNamespace as N
+    from iceberg_compat.planner import coverage_search as cs
+
+    def h(rank, *ops, patterns=()):
+        return N(actions=[N(operation_id=o) for o in ops], patterns=list(patterns),
+                 family_pairs=[], op_pairs=[], rank=rank)
+    hs = [h(0, "WRITE.a", "MAINT.b", patterns=["maintenance"]), h(1, "WRITE.a", "READ.c"),
+          h(2, "WRITE.a", "NS.set", "TABLE.list"), h(3, "WRITE.a", "NS.set"),
+          h(4, "WRITE.a", "VIEW.drop")]
+    plain = cs.select(list(hs), 1)
+    floored = cs.select(list(hs), 1, floor_ops=("NS.set", "TABLE.list", "VIEW.drop",
+                                                 "VIEW.never_explored"))
+    assert floored[:1] == plain                     # unchanged prefix
+    assert [x.rank for x in floored[1:]] == [2, 4]  # one history covers two floored ops
+    assert cs.select(list(hs), 1, floor_ops=()) == plain
+
+
+def test_a4536_the_stateful_floor_names_registered_operations():
+    import csv
+    from iceberg_compat.planner import stateful_suite
+    ops = {r["operation_id"] for r in csv.DictReader(open(REPO / "spec/phase1/operations.csv"))}
+    assert set(stateful_suite.FLOOR_OPS) <= ops and len(stateful_suite.FLOOR_OPS) == 24

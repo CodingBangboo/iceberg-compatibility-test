@@ -408,12 +408,17 @@ def coverage_of(histories, operations_universe, root_fixtures=None) -> dict:
     }
 
 
-def select(histories: list, k: int) -> list:
+def select(histories: list, k: int, floor_ops=()) -> list:
     """Pick ``k`` histories that together cover the most goals, deterministically.
 
     Priority: patterns, then operations, then meaningful (family) interactions, then
     operation pairs; ties go to the earlier-generated history. Each item must expose
     ``actions``, ``patterns``, ``family_pairs``, ``op_pairs`` and ``rank``.
+
+    ``floor_ops`` (A-45-36): operations that must appear in at least one selected
+    history when any explored history holds them. The first ``k`` picks are exactly
+    the unfloored selection; the floor only appends, so no selected history (and no
+    case derived from one) changes or disappears.
     """
     chosen: list = []
     got_p, got_o, got_f, got_q = set(), set(), set(), set()
@@ -431,6 +436,21 @@ def select(histories: list, k: int) -> list:
         got_o.update(a.operation_id for a in best.actions)
         got_f.update(best.family_pairs)
         got_q.update(best.op_pairs)
+    want = set(floor_ops)
+    while True:
+        missing = want - got_o
+        if not missing:
+            break
+
+        def floor_gain(h):
+            ops = {a.operation_id for a in h.actions}
+            return (len(ops & missing), -len(h.actions), -h.rank)
+        best = max(remaining, key=floor_gain, default=None)
+        if best is None or not ({a.operation_id for a in best.actions} & missing):
+            break  # the rest were never explored: reported as uncovered, not hidden
+        remaining.remove(best)
+        chosen.append(best)
+        got_o.update(a.operation_id for a in best.actions)
     return chosen
 
 
