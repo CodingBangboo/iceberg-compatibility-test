@@ -96,6 +96,19 @@ def jrow(*cols: str) -> str:
     return f"to_json(struct({', '.join(cols)}), map('ignoreNullFields', 'false'))"
 
 
+def without_tagged_extra(rows: list[dict]) -> list[dict]:
+    """The rows at the ref: everything but the ONE row the fixture wrote after it
+    (RL-0152: matched on every base column, never on the id alone, which a root may
+    reuse)."""
+    keys = ("id", "p", "v", "note")
+    out = list(rows)
+    for i in range(len(out) - 1, -1, -1):
+        if all(out[i].get(k) == TAGGED_EXTRA[k] for k in keys):
+            del out[i]
+            break
+    return out
+
+
 def jnamed(**exprs: str) -> str:
     inner = ", ".join(f"'{k}', {v}" for k, v in exprs.items())
     return f"to_json(named_struct({inner}), map('ignoreNullFields', 'false'))"
@@ -497,18 +510,18 @@ SPECS = (
                dataframe=True),
     _read_spec("READ.branch_sql",
                lambda s, a: [f"SELECT {jrow(*COLS)} FROM {fq(s)} VERSION AS OF '{BRANCH}'"],
-               lambda op: [r for r in rows_of(op.after) if r["id"] != TAGGED_EXTRA["id"]],
+               lambda op: without_tagged_extra(rows_of(op.after)),
                BRANCH_DIVERGED, claim="query a branch by name", doc=SPARK_DOCS["branching"]),
     _read_spec("READ.tag_sql",
                lambda s, a: [f"SELECT {jrow(*COLS)} FROM {fq(s)} VERSION AS OF '{TAG}'"],
-               lambda op: [r for r in rows_of(op.after) if r["id"] != TAGGED_EXTRA["id"]],
+               lambda op: without_tagged_extra(rows_of(op.after)),
                TAGGED, claim="query a tag by name", doc=SPARK_DOCS["branching"]),
     _read_spec("READ.branch_df", _df_read("branch", BRANCH),
-               lambda op: [r for r in rows_of(op.after) if r["id"] != TAGGED_EXTRA["id"]],
+               lambda op: without_tagged_extra(rows_of(op.after)),
                BRANCH_DIVERGED, claim="DataFrame read option branch",
                doc=SPARK_DOCS["branching"], dataframe=True),
     _read_spec("READ.tag_df", _df_read("tag", TAG),
-               lambda op: [r for r in rows_of(op.after) if r["id"] != TAGGED_EXTRA["id"]],
+               lambda op: without_tagged_extra(rows_of(op.after)),
                TAGGED, claim="DataFrame read option tag", doc=SPARK_DOCS["branching"],
                dataframe=True),
     OpSpec("READ.expired_snapshot",

@@ -15,8 +15,12 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 
 _TIMEOUT = 120
+#: RL-0153: a read is retried this many times in all. Reads are idempotent; a
+#: persistent failure still raises, so nothing is ever read as empty.
+_ATTEMPTS = 3
 #: Default container to run curl in; it is on the network and ships curl for its
 #: own healthcheck.
 DEFAULT_EXEC_CONTAINER = "object-store"
@@ -53,15 +57,21 @@ def _curl(
         command.append("--fail")
     command.append(url)
 
-    completed = subprocess.run(
-        ["docker", "exec", container, *command],
-        capture_output=True,
-        text=True,
-        timeout=_TIMEOUT,
-    )
-    if completed.returncode != 0:
-        raise StorageError(f"curl failed for {url}: {completed.stderr.strip()[:200]}")
-    return completed.stdout
+    for attempt in range(1, _ATTEMPTS + 1):
+        completed = subprocess.run(
+            ["docker", "exec", container, *command],
+            capture_output=True,
+            text=True,
+            timeout=_TIMEOUT,
+        )
+        if completed.returncode == 0:
+            return completed.stdout
+        if attempt < _ATTEMPTS:
+            time.sleep(2 * attempt)
+    # RL-0153: curl's message first; callers cut errors to 300 chars, and a long
+    # paginated URL used to push the message out.
+    raise StorageError(f"{completed.stderr.strip()[:200]} (curl, {_ATTEMPTS} attempts, "
+                       f"for {url})")
 
 
 def list_objects(

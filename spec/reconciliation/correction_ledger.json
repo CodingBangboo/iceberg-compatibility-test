@@ -3031,7 +3031,7 @@
         "spec/capability/"
       ],
       "prior_claim": "A measured SUPPORTED capability for (operation, client, server, format) predicts the operation's outcome in any table state.",
-      "current_evidence_or_decision": "Same-version 1.12.0 x 1.12.0. The DataFrame mergeSchema append (step 3) leaves write.spark.accept-any-schema=true. With that property Spark skips output resolution (skipSchemaResolution), so a positional INSERT OVERWRITE ... VALUES is matched by name ('Field col1 not found in source schema'): deterministic Iceberg/Spark behaviour in that state, not a harness defect and not version skew. The verdict is FAIL_COMPATIBILITY because capability evidence is keyed without table state, and the atomic probe measured the operation on a table without the property.",
+      "current_evidence_or_decision": "Same-version 1.12.0 x 1.12.0. The DataFrame mergeSchema append (step 3) leaves write.spark.accept-any-schema=true. With that property Spark skips output resolution (skipSchemaResolution), so a positional INSERT OVERWRITE ... VALUES is matched by name ('Field col1 not found in source schema'): deterministic Iceberg/Spark behaviour in that state, not a harness defect and not version skew. The verdict is FAIL_COMPATIBILITY because capability evidence is keyed without table state, and the atomic probe measured the operation on a table without the property. Variant seen in the 7,500 tier (4 Stateful/Dynamic results at V4, 1.11.0/1.12.0 clients x 1.12.0): after schema_merge_add, an INSERT ... VALUES with NULL literals is refused at V3+ with 'Cannot write incompatible dataset ... unknown cannot be promoted to string': with output resolution skipped, the NULL literal columns reach the writer as Iceberg's `unknown` type. Same trigger, grading open with RL-0137.",
       "resolution": "OPEN for review (grading policy, D9): keep as measured (not invalidated). Options: (a) a state-qualified expected-rejection entry (table property write.spark.accept-any-schema=true + positional VALUES write) with this basis; (b) adapters write by name when the property is set; (c) leave as a recorded stateful finding. No change made overnight.",
       "affected_artifacts": [],
       "verification_test": "",
@@ -3199,6 +3199,153 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED (code); rerun pending"
+    },
+    {
+      "id": "RL-0147",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b1000-rerun2, p45-b1000-stage2, p45-b1000-stage2b, p45-b3000-stage2: 63 atomic PASS_SUPPORTED results never recorded"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "docs/phase4/PHASE45_AUTONOMOUS_DECISIONS.md"
+      ],
+      "prior_claim": "Capability is recorded after each tier's stage 1; that records every measured atomic result.",
+      "current_evidence_or_decision": "Atomic cases also run in stage-2 runs (prerequisites) and reruns. capability-record ran only on stage-1 runs, so 63 recordable PASS_SUPPORTED atomic results (recorder dry run, write=False) never reached spec/capability and the Stateful/Dynamic tests depending on those cells stayed BLOCKED_PENDING_ATOMIC_EVIDENCE. Example: ST.70d43e9bd154bbbf1a61 waits on MAINT.expire_branch main x 1.10.1 V1, which passed in p45-b1000-rerun2.",
+      "resolution": "capability-record runs on every executed run (the recorder is idempotent and skips invalidated and non-recordable results), then the suites are regenerated and frozen before planning. Verified by a recorder dry run (write=False) on every run after recording: 0 entries left to record.",
+      "affected_artifacts": [
+        "spec/capability/*.json"
+      ],
+      "verification_test": "tests/unit/test_phase45_budget.py",
+      "status": "RESOLVED (procedure)"
+    },
+    {
+      "id": "RL-0148",
+      "classification": "harness defect",
+      "record_ids": [
+        "reports/phase45/selection_b7500.json (first 7,500 plan)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/planner/budget_selection.py"
+      ],
+      "prior_claim": "A measured prerequisite cell is satisfied: a continuation plan may pick any test whose pending cells were measured, at no prerequisite cost.",
+      "current_evidence_or_decision": "Measured is not admitting. The suites are regenerated after capability is recorded, so a measured cell that still leaves a test pending ended BLOCKED_FIXTURE, BCU, INCONCLUSIVE or an unrecordable pass, and never admits it (D11). The first 7,500 plan projected 793 Stateful/Dynamic picks; 228 depended on such cells and 85 on unrecordable catalog cells (RL-0149), so stage 1 spent 351 prerequisite probes on picks that could never run. This also explains earlier tiers' stage-2 shortfalls (5,000: 1,812 planned, 1,657 run).",
+      "resolution": "continue_plan drops candidates with any measured pending cell; only unmeasured prerequisites can still be satisfied by new probes. Regression test. The first 7,500 stage 1 was stopped after its in-flight commits (17+ results kept, counted as executed) and re-planned.",
+      "affected_artifacts": [
+        "reports/phase45/selection_b7500.json"
+      ],
+      "verification_test": "tests/unit/test_phase45_budget.py",
+      "status": "RESOLVED (code)"
+    },
+    {
+      "id": "RL-0149",
+      "classification": "fixture limitation",
+      "record_ids": [
+        "52 atomic PASS_SUPPORTED results across p45 runs skipped by the recorder: 'no catalog request observed'"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/execute.py (_observe_request_boundary)",
+        "src/iceberg_compat/adapters/capability_recorder.py"
+      ],
+      "prior_claim": "A new line in the REST server's application log shows the catalog saw the request.",
+      "current_evidence_or_decision": "The REST fixture logs table loads and commits but nothing for namespace and listing endpoints. CAT.pagination, TABLE.list, NS.exists, NS.set, NS.list and NS.create_if_exists pass with an oracle match yet always read 'no request observed', so the recorder (correctly, by its rule) never records them and 85 projected picks depending on them can never be admitted. No spec/capability entry for NS.set exists at all.",
+      "resolution": "Open: needs a request channel that sees every REST call (e.g. an access log or proxy in front of the catalog), then a rerun of the affected atomic cells. Not changed mid-tier; the evidence rule is not relaxed.",
+      "affected_artifacts": [],
+      "verification_test": null,
+      "status": "OPEN"
+    },
+    {
+      "id": "RL-0150",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2a: CASE.ST.4067ae8dacfc68682255, CASE.DY.0c2ee55802e4023b1286, CASE.DY.600b6845343e64d7b324, CASE.DY.6bbf65b5145d1e6f285e (harness exception, no verdict)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_v3.py"
+      ],
+      "prior_claim": "The FORMAT.v3_row_lineage oracle only runs on V3+ tables.",
+      "current_evidence_or_decision": "Below V3 the operation is an expected negative (format floor, KNOWN_UNSUPPORTED), but its rewrite_data_files succeeds on V2, so the executor runs the success oracle (by design: a success is graded as drift). V2 rows read a null _row_id and the oracle sorted them: TypeError, the whole case aborted. Seen first in the 7,500 tier because RL-0147 admitted Stateful/Dynamic tests with this step at V2.",
+      "resolution": "Below V3 the lineage oracle asserts no row-id or sequence facts (evidence notes why); main_rows() still verifies the data, so an unrejected V2 step grades BLOCKED_CAPABILITY_UNKNOWN (KNOWN_UNSUPPORTED_DID_NOT_REJECT). At V3+ the sort is null-safe, so null row ids are a reported mismatch, never a crash. Regression test. Stage 2a stopped after the 4 crashes and resumed on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2a"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code)"
+    },
+    {
+      "id": "RL-0151",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage1b: CASE.AT.5992da203a5e234cb822 (1.12.0 x 1.12.0 V4), CASE.AT.7bc7c1443d6471de52c0 (V2)",
+        "p45-b7500-stage1b: CASE.AT.a95756f8bd2cdaa377dc.c147f1f86633 (recurrence on run code fa02238, which predates the fix; rerun in stage 2)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/maint.py"
+      ],
+      "prior_claim": "MAINT.orphan_recent (default older_than) removes exactly the unreferenced files older than the newest observed object's time minus 3 days.",
+      "current_evidence_or_decision": "Iceberg cuts at (its clock at the call) - 3 days, minutes after the newest observed object. The test location wg/t holds unreferenced files from tests that ran 3 days earlier (the tiers have run since 12-17); 12 and 32 of them, written 2026-12-18 04:31-04:33Z, fell between the two cutoffs (window 4.4 and 6.0 minutes). Iceberg rightly removed them; the oracle graded FAIL_CORRECTNESS. No referenced object was removed and the planted old/recent orphans behaved correctly.",
+      "resolution": "The oracle bounds the cutoff: every orphan older than the earliest possible cutoff must go, nothing newer than the latest (oracle time - 3 days + 2 min) may; files in between may go either way. Replay of both failures: all extra removals inside the window. Regression test. Results invalidated by signature and rerun on fixed code. Rerun-8 (p45-b7500-rerun8, fixed code): both PASS_SUPPORTED.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0152",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2a2: CASE.DY.bc1ad9c112164bacf2f5 (1.12.0 x 1.12.0 V4, READ.tag_df)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/read.py"
+      ],
+      "prior_claim": "The rows at the tag (or diverged branch) are the current rows minus every row with TAGGED_EXTRA's id (5).",
+      "current_evidence_or_decision": "The multi-spec root holds its own row 5 (p='a', v=50, note 'e5'), written before the tag. The oracle dropped it too, so a correct tag read (it returned e5) was graded FAIL_CORRECTNESS. Same filter in READ.tag_sql/tag_df/branch_sql/branch_df.",
+      "resolution": "without_tagged_extra removes only the one row the fixture wrote after the ref, matched on every base column. Regression test. Result invalidated by signature and rerun on fixed code; no earlier run matches. Rerun-8: READ.tag_df PASS_SUPPORTED; the case then reached a later step and ended INCONCLUSIVE_INFRA on RL-0142 (1.11.0 cannot read main's V4 metadata after client_rollback: 'Missing required field: partition').",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2a2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0153",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage1b: CASE.AT.4d0cfa66cac8167363de.c147f1f86633 (1.12.0 x 1.11.0 V4, SORT.partition_distribution)",
+        "p45-b7500-stage1b: CASE.AT.21e2284b4f22d19a30a8.b95163bf599b (1.10.1 x 1.10.1 V2, TYPE.utc_timestamp; pre-fix run code, during the 03:19-03:26 OOM kills)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/oracles/storage.py"
+      ],
+      "prior_claim": "An object-store read that fails once means the observation is unavailable.",
+      "current_evidence_or_decision": "The table prefix wg/t/ holds 18,000-35,000 orphaned objects left by earlier cases (RL-0087 keeps them, as a non-purging DROP does), so one listing is about 35 paged curl calls (about 37 s). One page failed once and the case ended INCONCLUSIVE_INFRA. The 300-char error kept only the long URL, so curl's own message was lost. The same listing succeeds on all three stacks when repeated. The failed read coincided with a kernel OOM kill on the same stack (02:03:56), so memory pressure is the likely trigger.",
+      "resolution": "Each object-store read is retried up to 3 times in all (reads are idempotent; a persistent failure still raises, so nothing is read as empty, RL-0100). The error now leads with curl's message. Regression test. The one affected result is invalidated by signature and rerun on fixed code. Listing cost from the orphaned objects is a separate performance item for after the 7,500 tier (A-45-30).",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage1b"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0154",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2: CASE.ST.2def7fc8d26778cb1114.fbe8231cee2c (1.10.1 x 1.12.0 V2, the second SCHEMA.drop_readd(name=note))"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/schema.py",
+        "src/iceberg_compat/oracles/metadata_facts.py"
+      ],
+      "prior_claim": "SCHEMA.drop_readd always adds exactly 2 schemas (one for the drop, one for the re-add).",
+      "current_evidence_or_decision": "MEASURED from the case's metadata.json files: the second drop_readd of `note` dropped the table back to [id, p, v], which it already held as schema 1. Iceberg reused schema 1 (00011 sets current-schema-id 1) and added only schema 3 for the re-add, so 1 schema was added. Iceberg is correct. The data oracle matched; only the metadata count failed, so the result was a false FAIL_CORRECTNESS.",
+      "resolution": "The oracle now derives the intermediate schema from the OBSERVED before schema and applies Iceberg's reuse rule (same struct, including names, types, required and docs, and the same identifier field ids). Expected added = (0 if that schema already exists, else 1) + 1. Regression test, also verified on the case's real metadata files. A scan of every Phase 4.5 run finds only this result; it is invalidated by signature and rerun on fixed code. The old expectation could only fail on reuse, never pass wrongly.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

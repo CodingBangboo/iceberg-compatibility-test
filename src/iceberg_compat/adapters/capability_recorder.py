@@ -124,6 +124,21 @@ def candidate_entry(payload: dict, name: str, run_id: str, digest: str,
     }
 
 
+def _run_relative(path: Path, artifacts: Path, run_id: str) -> Path:
+    """``path`` relative to the artifacts directory. A worker running from another
+    worktree records its evidence under that worktree's path (often a symlink to the
+    same artifacts directory), so the path is located by its ``run_id`` component."""
+    for candidate, root in ((path, artifacts), (path.resolve(), artifacts.resolve())):
+        try:
+            return candidate.relative_to(root)
+        except ValueError:
+            pass
+    parts = path.parts
+    if run_id in parts:
+        return Path(*parts[parts.index(run_id):])
+    raise RecorderError(f"{path} is not evidence of run {run_id} under {artifacts}")
+
+
 def _result_files(artifacts: Path, run_id: str) -> list[tuple[Path, str]] | None:
     """The result files of a run: ``execution/*.json`` of an ``execute``-style run, or,
     for a checkpointed Phase 4.5 ``bench run`` (``run.db``), the evidence of each case's
@@ -145,8 +160,8 @@ def _result_files(artifacts: Path, run_id: str) -> list[tuple[Path, str]] | None
         out = []
         for rec in store.terminal_records():
             path = Path(rec["evidence"])
-            rel = path.relative_to(artifacts) if path.is_absolute() else path
-            out.append((path, f"artifacts/{rel}"))
+            rel = _run_relative(path, artifacts, run_id) if path.is_absolute() else path
+            out.append((artifacts / rel if path.is_absolute() else path, f"artifacts/{rel}"))
         return sorted(out, key=lambda x: x[1])
     finally:
         store.close()

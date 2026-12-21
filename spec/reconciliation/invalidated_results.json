@@ -472,6 +472,83 @@
       "ledger": "RL-0145",
       "case_id": "CASE.DY.88380210498b5313e668.e4e7d79f6ab4",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.5f25d3e287ec49bf/atomic_AT.5992da203a5e234cb822.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.5992da203a5e234cb822.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.26ec99609dbb4f2d/atomic_AT.7bc7c1443d6471de52c0.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.7bc7c1443d6471de52c0.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.07ffec3eb37e485e/dynamic_DY.bc1ad9c112164bacf2f5.json",
+      "reason": "harness defect: the tag/branch read oracle dropped every row with TAGGED_EXTRA's id, including the root's own row 5; run code predates the fix",
+      "ledger": "RL-0152",
+      "case_id": "CASE.DY.bc1ad9c112164bacf2f5.0564fa830e18",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.3b4b8a40fff94503/atomic_AT.4d0cfa66cac8167363de.json",
+      "reason": "harness defect: one transient failure on one page of a paginated object-store listing made the metadata oracle unreadable (no retry); run code predates the fix",
+      "ledger": "RL-0153",
+      "case_id": "CASE.AT.4d0cfa66cac8167363de.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.02ab4282b5034a67/dynamic_DY.0f0b60ab5bf177f785a5.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.0f0b60ab5bf177f785a5.533549b3509e",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.b92f02877d834855/stateful_ST.1d7cb7e5a053be04e17f.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.ST.1d7cb7e5a053be04e17f.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.0dcfb56af365419e/dynamic_DY.402de21b84b7a55ceb67.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.402de21b84b7a55ceb67.194ec24a943b",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.faf5c56700964333/dynamic_DY.85ce48dda1d67aca5b82.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.85ce48dda1d67aca5b82.533549b3509e",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.a0a8f4b4d0dc46f1/atomic_AT.a95756f8bd2cdaa377dc.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.a95756f8bd2cdaa377dc.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.c7963fddb2bb4b83/atomic_AT.21e2284b4f22d19a30a8.json",
+      "reason": "harness defect: one transient failure on one page of a paginated object-store listing made the metadata oracle unreadable (no retry); run code predates the fix",
+      "ledger": "RL-0153",
+      "case_id": "CASE.AT.21e2284b4f22d19a30a8.b95163bf599b",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2/attempts/ATT.c002ea8113aa4f54/stateful_ST.2def7fc8d26778cb1114.json",
+      "reason": "harness defect: drop_readd expected 2 new schemas; Iceberg reuses an existing identical schema for the drop, so 1 is correct; run code predates the fix",
+      "ledger": "RL-0154",
+      "case_id": "CASE.ST.2def7fc8d26778cb1114.fbe8231cee2c",
+      "rerun": "required on fixed code"
     }
   ]
 }

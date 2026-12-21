@@ -128,6 +128,24 @@
       "key": {
         "operation_id": "CAT.cached_reload",
         "client": "1.11.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.cached_reload on client 1.11.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.cfd01d3b76144143/atomic_AT.b7e5a7ba6954850ea25a.json",
+        "result_sha256": "99850e07b9f35bd038683168012416bbbc99ed15afd0b088de954fb003441f2b",
+        "candidate_id": "AT.b7e5a7ba6954850ea25a",
+        "case_id": "CASE.AT.b7e5a7ba6954850ea25a.39247584c9d3",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.cached_reload",
+        "client": "1.11.0",
         "server": "main-3c9c63e64aea",
         "table_format": 3
       },
@@ -157,6 +175,42 @@
         "result_sha256": "d902bac8f1e222e0143dbdc48a338ef5711187aa2dd60e163f803e89a00020ae",
         "candidate_id": "AT.e5b2a5d6ee4319512e66",
         "case_id": "CASE.AT.e5b2a5d6ee4319512e66.2a3415e52693",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.cached_reload",
+        "client": "1.12.0",
+        "server": "1.11.0",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.cached_reload on client 1.12.0 x server 1.11.0 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.93ed103b8cb74804/atomic_AT.5e14b79e893acb64a5bb.json",
+        "result_sha256": "e1ed7b5fbe577b34368a85b13f07e1d177a53980d69350db2c3aebc51729f66e",
+        "candidate_id": "AT.5e14b79e893acb64a5bb",
+        "case_id": "CASE.AT.5e14b79e893acb64a5bb.c147f1f86633",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.cached_reload",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.cached_reload on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.094ba09a4d8b420a/atomic_AT.3bb62341a0cec1830ef3.json",
+        "result_sha256": "76edf1ecc274a62c266c5d40a7f18eaf2cb77086c679dfc441166b1c1e5e3155",
+        "candidate_id": "AT.3bb62341a0cec1830ef3",
+        "case_id": "CASE.AT.3bb62341a0cec1830ef3.fa15b7438243",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -199,6 +253,24 @@
     {
       "key": {
         "operation_id": "CAT.commit_conflict",
+        "client": "1.10.1",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_conflict on client 1.10.1 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.221342b67ff4463c/atomic_AT.c6c6d2377a8679fd7c5e.json",
+        "result_sha256": "ec57561a02ac8677278b0c3e65a6f8595cfb4ff28c286a8b32378f89d4b141f0",
+        "candidate_id": "AT.c6c6d2377a8679fd7c5e",
+        "case_id": "CASE.AT.c6c6d2377a8679fd7c5e.fbe8231cee2c",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_conflict",
         "client": "1.10.2",
         "server": "1.10.1",
         "table_format": 2
@@ -229,6 +301,42 @@
         "result_sha256": "dfb24e023438b3ad367557b7ee86efcf2b0572a0cdf87905682342c319f56688",
         "candidate_id": "AT.afd85db6f0dbe29eaa9c",
         "case_id": "CASE.AT.afd85db6f0dbe29eaa9c.6a1c96bed451",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_conflict",
+        "client": "1.10.2",
+        "server": "1.11.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_conflict on client 1.10.2 x server 1.11.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.98f6899e69aa45ec/atomic_AT.b15a1dea24b23002ddbc.json",
+        "result_sha256": "34e3674c124d174dc76fd473f086e9d61160d6fe0bcfcb1ebeef55394e82af69",
+        "candidate_id": "AT.b15a1dea24b23002ddbc",
+        "case_id": "CASE.AT.b15a1dea24b23002ddbc.dd27167ca0ea",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_conflict",
+        "client": "1.10.2",
+        "server": "main-3c9c63e64aea",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_conflict on client 1.10.2 x server main-3c9c63e64aea at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.ed28c8acaf6042d8/atomic_AT.72068c612e5f157c4eb9.json",
+        "result_sha256": "42003f251ffaeb8eba2f3b42e83549ea5b0324c0c8426568046e6a9bffe13040",
+        "candidate_id": "AT.72068c612e5f157c4eb9",
+        "case_id": "CASE.AT.72068c612e5f157c4eb9.f05965c7d2af",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -272,6 +380,24 @@
       "key": {
         "operation_id": "CAT.commit_conflict",
         "client": "1.12.0",
+        "server": "1.10.2",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_conflict on client 1.12.0 x server 1.10.2 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.d76717311db94113/atomic_AT.e48959c2ca7483261562.json",
+        "result_sha256": "02b2fadff177a563334b9585efc482a7b74a15691d7cdbe51b808304ea117783",
+        "candidate_id": "AT.e48959c2ca7483261562",
+        "case_id": "CASE.AT.e48959c2ca7483261562.2a3415e52693",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_conflict",
+        "client": "1.12.0",
         "server": "1.12.0",
         "table_format": 4
       },
@@ -306,6 +432,24 @@
     },
     {
       "key": {
+        "operation_id": "CAT.commit_conflict",
+        "client": "main-3c9c63e64aea",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_conflict on client main-3c9c63e64aea x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.007f77dfd0aa42f2/atomic_AT.d36a6f3ce8b3141696a3.json",
+        "result_sha256": "02976877788223d0e0745338076473e4614e4248a1d126e7e1c3361e42816b83",
+        "candidate_id": "AT.d36a6f3ce8b3141696a3",
+        "case_id": "CASE.AT.d36a6f3ce8b3141696a3.479fc2bfd961",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
         "operation_id": "CAT.commit_unknown",
         "client": "1.10.1",
         "server": "1.10.1",
@@ -319,6 +463,24 @@
         "result_sha256": "82e75294905e3419922a2bb9ba5851614a78de4ce7fee76acf6152818c1e7bf6",
         "candidate_id": "AT.428041da3d57874c75c8",
         "case_id": "CASE.AT.428041da3d57874c75c8.b95163bf599b",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_unknown",
+        "client": "1.10.1",
+        "server": "1.11.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_unknown on client 1.10.1 x server 1.11.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.0e2cdc114d644a3e/atomic_AT.25db38afc502671479c5.json",
+        "result_sha256": "90015c92568ffc4693f7443de8a16b7453c22c4db7b295ed1fc2f0d2047a8739",
+        "candidate_id": "AT.25db38afc502671479c5",
+        "case_id": "CASE.AT.25db38afc502671479c5.d6283e73b031",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -391,6 +553,78 @@
         "result_sha256": "97c7b1547436d0b6253ea2d7bc845eee6eae369efe2baa053f354350ca82e959",
         "candidate_id": "AT.61211a9cc3bfc8798468",
         "case_id": "CASE.AT.61211a9cc3bfc8798468.c8f01c535a34",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_unknown",
+        "client": "1.11.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_unknown on client 1.11.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.64a8241746da42f4/atomic_AT.759cc79b42cc71d605f8.json",
+        "result_sha256": "09bdc6c96ceb5030b701d42ad4125c9514a31866b1b2204de8119166e5df44d8",
+        "candidate_id": "AT.759cc79b42cc71d605f8",
+        "case_id": "CASE.AT.759cc79b42cc71d605f8.39247584c9d3",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_unknown",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_unknown on client 1.12.0 x server 1.12.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.c669eda842b44e7f/atomic_AT.e1f545cc3590e40bad7f.json",
+        "result_sha256": "882cc76babb6ff257d7a4d62d8c86a52ee67464cd593bfa721c51fa213d2e297",
+        "candidate_id": "AT.e1f545cc3590e40bad7f",
+        "case_id": "CASE.AT.e1f545cc3590e40bad7f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_unknown",
+        "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_unknown on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.4b857e3b791f4628/atomic_AT.3d57540be3cdb2d80893.json",
+        "result_sha256": "e122edde4dc6a9c3833018c09436240f229ebc0aa623932bd896488a1a83c29d",
+        "candidate_id": "AT.3d57540be3cdb2d80893",
+        "case_id": "CASE.AT.3d57540be3cdb2d80893.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.commit_unknown",
+        "client": "main-3c9c63e64aea",
+        "server": "1.10.2",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.commit_unknown on client main-3c9c63e64aea x server 1.10.2 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.0df20f71c2b04ad2/atomic_AT.a9ce2047812bbef24a3f.json",
+        "result_sha256": "eb5615f1639e6eec70dd95d5e0e2b49aa2cf0f71332c7d5617b60020dab9dbaf",
+        "candidate_id": "AT.a9ce2047812bbef24a3f",
+        "case_id": "CASE.AT.a9ce2047812bbef24a3f.282e625a6290",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -496,6 +730,24 @@
         "run": "artifacts/run-p4e-smoke-blocked/execution/atomic_AT.d60ecdd185b35eb32f05.json",
         "result_sha256": "ee823bb9eae692571a0cde5a4de6906ed7a4c7826f28ed54b84fd5e9ef4e301c",
         "note": "server-side property of the fixture; keyed to the one server measured. Some evidence fields are redacted by services/redact (keys containing 'credentials'); load_keys and load_status are not"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.endpoint_discovery",
+        "client": "1.10.1",
+        "server": "1.10.1",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.endpoint_discovery on client 1.10.1 x server 1.10.1 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.2c82abe19c594371/atomic_AT.9f1d1d26afa3ae9b4c4e.json",
+        "result_sha256": "c358d905a6ba90d3083b7c6fd2988e1f3b5411d1c590e941f84401af735a4c90",
+        "candidate_id": "AT.9f1d1d26afa3ae9b4c4e",
+        "case_id": "CASE.AT.9f1d1d26afa3ae9b4c4e.b95163bf599b",
+        "verdict": "PASS_SUPPORTED"
       }
     },
     {
@@ -609,6 +861,24 @@
     {
       "key": {
         "operation_id": "CAT.endpoint_discovery",
+        "client": "1.11.0",
+        "server": "1.11.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.endpoint_discovery on client 1.11.0 x server 1.11.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.2cd76918a4284395/atomic_AT.c3209733193723e0266f.json",
+        "result_sha256": "d076e80f063fc9e160a7750e33e7c68f096117769d68691507580d6dd32b40bb",
+        "candidate_id": "AT.c3209733193723e0266f",
+        "case_id": "CASE.AT.c3209733193723e0266f.c8f01c535a34",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.endpoint_discovery",
         "client": "1.12.0",
         "server": "1.11.0",
         "table_format": 2
@@ -657,6 +927,24 @@
         "result_sha256": "00ac2e6e416ff17e82fefe254d49e790cb1be925e04be3df7900c149c13d7fef",
         "candidate_id": "AT.cb9ebee50730b7c5de0e",
         "case_id": "CASE.AT.cb9ebee50730b7c5de0e.b95163bf599b",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.purge_owner",
+        "client": "1.10.1",
+        "server": "1.10.1",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client 1.10.1 x server 1.10.1 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.bbadc45979784890/atomic_AT.3ebf61a2bb8c263c1a9c.json",
+        "result_sha256": "73c3d5635f2646e0c412d55779351d48fc0b8c368d32b3880fd5a66a9938d096",
+        "candidate_id": "AT.3ebf61a2bb8c263c1a9c",
+        "case_id": "CASE.AT.3ebf61a2bb8c263c1a9c.b95163bf599b",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -717,6 +1005,24 @@
     {
       "key": {
         "operation_id": "CAT.purge_owner",
+        "client": "1.11.0",
+        "server": "1.11.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client 1.11.0 x server 1.11.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.3bbbe10f74354305/atomic_AT.415e47f0311cad6f5832.json",
+        "result_sha256": "fa7575bc6519e7ebcd63c0fbf6aa0a3c609eafe2488633564f8622a0a000c239",
+        "candidate_id": "AT.415e47f0311cad6f5832",
+        "case_id": "CASE.AT.415e47f0311cad6f5832.c8f01c535a34",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.purge_owner",
         "client": "1.12.0",
         "server": "1.10.2",
         "table_format": 3
@@ -747,6 +1053,42 @@
         "result_sha256": "eb9f5399e1d3b0d11b43c605637688c560cf89cd8df9b7a41ed6a4cd3c708c46",
         "candidate_id": "AT.89ff5cbd94f650d3edf5",
         "case_id": "CASE.AT.89ff5cbd94f650d3edf5.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.purge_owner",
+        "client": "1.12.0",
+        "server": "main-3c9c63e64aea",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client 1.12.0 x server main-3c9c63e64aea at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.90a45ce9f73a4e6e/atomic_AT.8e01799352ae1f8a30b4.json",
+        "result_sha256": "4d59ebddd9bbe5102d251d2c692923321558774ad034ed0ff752b7efa505f728",
+        "candidate_id": "AT.8e01799352ae1f8a30b4",
+        "case_id": "CASE.AT.8e01799352ae1f8a30b4.0575ac1a3e19",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "CAT.purge_owner",
+        "client": "main-3c9c63e64aea",
+        "server": "1.12.0",
+        "table_format": 3
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe CAT.purge_owner on client main-3c9c63e64aea x server 1.12.0 at V3: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-stage1b/attempts/ATT.170704574b4c4530/atomic_AT.2d0be71ce63eb3a16a00.json",
+        "result_sha256": "6c1ab18527515379ce305c3eca58b7113c1a9698fe8150badfb12bb33c3d6ca8",
+        "candidate_id": "AT.2d0be71ce63eb3a16a00",
+        "case_id": "CASE.AT.2d0be71ce63eb3a16a00.479fc2bfd961",
         "verdict": "PASS_SUPPORTED"
       }
     }

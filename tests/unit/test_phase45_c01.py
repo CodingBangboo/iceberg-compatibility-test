@@ -276,3 +276,164 @@ def test_rl0146_rewrite_selects_only_partition_groups_reaching_min_input_files()
     mixed = {"x/old.parquet": {"content": 0, "partition": {}}, **files}
     assert "x/old.parquet" not in fam.rewrite_groups(mixed, 2)
     assert fam.RewriteZOrder.min_input_files == 2 and fam.RewriteMergeOnRead.min_input_files == 1
+
+
+def _lineage_ctx(fmt, row_id):
+    from types import SimpleNamespace as NS
+
+    from iceberg_compat.adapters.families import _v3
+    from iceberg_compat.adapters.families._dataplane import Observed, OpContext
+    from iceberg_compat.planner.workloads import BASE_COMMIT_BATCHES
+
+    rows = [{"id": r["id"], "row_id": row_id(n), "seq": None}
+            for n, r in enumerate(r for b in BASE_COMMIT_BATCHES for r in b)]
+    probe = NS(sql=lambda stmts: NS(ok=True, rows=rows))
+    state = NS(namespace="ns", table_name="t", table=NS(format_version=fmt))
+    op = OpContext(probe=probe, before=state, after=state, args={}, run=None, fixture={})
+    obs = Observed()
+    _v3._lineage(op, obs)
+    return obs
+
+
+def test_rl0150_row_lineage_oracle_claims_no_row_ids_below_v3_and_never_crashes():
+    """RL-0150: FORMAT.v3_row_lineage below V3 is an expected negative whose rewrite
+    succeeds anyway; the executor then runs the success oracle. V2 rows have no _row_id
+    (null), and sorting nulls crashed the whole case (TypeError). Below V3 the lineage
+    facts do not exist: the oracle asserts none, so the step grades as capability drift
+    (BLOCKED_CAPABILITY_UNKNOWN), never a crash or a false FAIL_CORRECTNESS."""
+    obs = _lineage_ctx(2, lambda n: None)
+    assert not [f for f in obs.expected if "row ids" in str(f) or "sequence" in str(f)]
+    # at V3, null row ids are a real mismatch: reported, not a crash
+    obs3 = _lineage_ctx(3, lambda n: None)
+    assert obs3.expected != obs3.actual
+
+
+def test_rl0151_orphan_default_cutoff_is_a_window_not_a_point(monkeypatch):
+    """RL-0151: remove_orphan_files without older_than cuts at (Spark's clock at the call)
+    - 3 days; the oracle only knows the newest object's time before the call. Leftover
+    files written exactly 3 days earlier (the tiers have run for 3 days) fall between
+    the two: Iceberg rightly removed them and the oracle called it FAIL_CORRECTNESS.
+    Files older than the earliest possible cutoff must go, files newer than the latest
+    possible cutoff must stay, files in between may go either way."""
+    from iceberg_compat.adapters.families import maint
+
+    monkeypatch.setattr(maint.mp, "referenced", lambda obs: {"live"})
+    day = 24 * 3600 * 1000
+    t0 = maint.mp.parse_iso("2026-12-21T04:30:00Z")
+
+    def iso(ms):
+        import datetime
+        return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).isoformat()
+
+    before = {"objects": {"old": {"last_modified": iso(t0 - 4 * day)},
+                          "edge": {"last_modified": iso(t0 - 3 * day + 60_000)},
+                          "new": {"last_modified": iso(t0)},
+                          "live": {"last_modified": iso(t0 - 5 * day)}}}
+    lo, hi = t0 - 3 * day, t0 - 3 * day + 5 * 60_000
+    ok = maint.orphan_removal_check(before, {"old", "edge"}, lo, hi)
+    assert ok["passed"], ok
+    assert maint.orphan_removal_check(before, {"old"}, lo, hi)["passed"]
+    assert not maint.orphan_removal_check(before, {"edge"}, lo, hi)["passed"]  # old kept
+    assert not maint.orphan_removal_check(before, {"old", "new"}, lo, hi)["passed"]
+    assert not maint.orphan_removal_check(before, {"old", "live"}, lo, hi)["passed"]
+
+
+def test_rl0152_tag_and_branch_reads_drop_only_the_row_written_after_the_ref():
+    """RL-0152: the tag/branch read oracles expected "current rows minus every row with
+    TAGGED_EXTRA's id (5)". A root that already holds its own row 5 (the multi-spec
+    root's e5) lost it from the expectation, and a correct tag read was graded
+    FAIL_CORRECTNESS. Only the one row the fixture wrote after the ref is excluded."""
+    from iceberg_compat.adapters.families import read
+    from iceberg_compat.adapters.families._dataplane import TAGGED_EXTRA, row
+
+    base = [row(1, "a", 10, "x"), row(5, "a", 50, "e5"), row(6, "b", 60, "e6")]
+    rows = base + [dict(TAGGED_EXTRA, extra=None)]
+    assert read.without_tagged_extra(rows) == base
+    assert read.without_tagged_extra(base) == base
+
+
+def test_rl0153_storage_read_retries_a_transient_curl_failure_and_keeps_its_message(monkeypatch):
+    """A 35-page listing died on one transient page failure (INCONCLUSIVE_INFRA), and the
+    300-char error kept only the URL, so curl's own message was lost."""
+    import subprocess as sp
+    from iceberg_compat.oracles import storage
+
+    calls = []
+
+    def flaky(cmd, **kw):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return sp.CompletedProcess(cmd, 56, "", "curl: (56) Recv failure: Connection reset by peer")
+        return sp.CompletedProcess(cmd, 0, "<ListBucketResult><Key>k</Key></ListBucketResult>", "")
+
+    monkeypatch.setattr(storage.subprocess, "run", flaky)
+    monkeypatch.setattr(storage.time, "sleep", lambda s: None)
+    assert storage.list_objects("c", "b", prefix="p/", access_key="a", secret_key="s") == ["k"]
+    assert len(calls) == 2
+
+    def always(cmd, **kw):
+        return sp.CompletedProcess(cmd, 56, "", "curl: (56) Recv failure: Connection reset by peer")
+
+    monkeypatch.setattr(storage.subprocess, "run", always)
+    try:
+        storage.list_objects("c", "b", prefix="p/" + "x" * 400, access_key="a", secret_key="s")
+    except storage.StorageError as exc:
+        assert str(exc).startswith("curl: (56) Recv failure")
+        assert "attempts" in str(exc)
+    else:
+        raise AssertionError("a persistent failure must still raise")
+
+
+def test_capability_recorder_locates_evidence_recorded_through_another_worktree(tmp_path):
+    """A worker run from a second worktree records evidence under that worktree's path
+    (a symlink to the same artifacts directory); the recorder failed with ValueError."""
+    from pathlib import Path
+    from iceberg_compat.adapters.capability_recorder import _run_relative, RecorderError
+
+    real = tmp_path / "run" / "artifacts"
+    (real / "R1" / "attempts" / "A").mkdir(parents=True)
+    other = tmp_path / "run2"
+    other.mkdir()
+    (other / "artifacts").symlink_to(real)
+    ev = other / "artifacts" / "R1" / "attempts" / "A" / "x.json"
+    assert _run_relative(ev, real, "R1") == Path("R1/attempts/A/x.json")
+    elsewhere = tmp_path / "dev" / "artifacts" / "R1" / "attempts" / "A" / "x.json"
+    assert _run_relative(elsewhere, real, "R1") == Path("R1/attempts/A/x.json")
+    try:
+        _run_relative(tmp_path / "nowhere" / "x.json", real, "R1")
+    except RecorderError:
+        pass
+    else:
+        raise AssertionError("a path outside the run must be refused")
+
+
+def test_rl0154_drop_readd_counts_a_reused_schema_as_not_added():
+    """MEASURED (p45-b7500-stage2, 1.10.1 x 1.12.0 V2): a second drop_readd of `note`
+    dropped back to [id, p, v], which the table already had as schema 1; Iceberg reused
+    it, so the step added 1 schema, not 2. The first drop_readd adds 2."""
+    from iceberg_compat.oracles.metadata_facts import check, observe
+
+    def f(i, n, t="string", req=False):
+        return {"id": i, "name": n, "type": t, "required": req}
+
+    base = [f(1, "id", "int", True), f(2, "p"), f(3, "v", "int")]
+
+    def md(schemas, current):
+        return {"format-version": 2, "current-schema-id": current,
+                "schemas": [{"schema-id": k, "type": "struct", "fields": v}
+                            for k, v in enumerate(schemas)]}
+
+    want = {"schemas_added_drop_then_add": {"dropped_ids": [5], "added": 1}}
+    before = observe(md([base + [f(4, "note")], base, base + [f(5, "note")]], 2))
+    after = observe(md([base + [f(4, "note")], base, base + [f(5, "note")],
+                        base + [f(6, "note")]], 3))
+    assert check(want, after, before=before)["passed"]
+
+    first = {"schemas_added_drop_then_add": {"dropped_ids": [4], "added": 1}}
+    b0 = observe(md([base + [f(4, "note")]], 0))
+    a0 = observe(md([base + [f(4, "note")], base, base + [f(5, "note")]], 2))
+    assert check(first, a0, before=b0)["passed"]
+    # a reuse is not an excuse for a missing add
+    assert not check(want, before, before=before)["passed"]
+    # nor does it excuse an extra schema when nothing was reusable
+    assert not check(first, after, before=b0)["passed"]

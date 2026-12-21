@@ -1675,3 +1675,33 @@ capability-record; P04 pooled-session validation and P11 differential.
   PASS_EXPECTED_REJECTION, 275 BLOCKED_CAPABILITY_UNKNOWN, 291 BLOCKED_FIXTURE, 30 FAIL
   (RL-0124, RL-0137, RL-0142), 25 INCONCLUSIVE_INFRA (RL-0142). Spec `phase4-r27`. Report
   section 2c.
+- **7,500 tier started 12-20 17:25** (A-45-24, your choice over 7,000 for full coverage):
+  the first plan picked 2,051 new (1,258 atomic). Stage 1 (`p45-b7500-stage1`, 2 workers)
+  was **stopped at 17:30 after 20 results** (A-45-25): RL-0148, the continuation plan
+  counted measured-but-not-admitting prerequisite cells as satisfied (228 of 793
+  projected picks on blocked cells, 85 on RL-0149 cells), so 351 probes served picks that
+  could never run; RL-0147, 63 recordable atomic passes in stage-2 and rerun runs were
+  never recorded. Planner fixed with a test; capability recorded from every run;
+  regenerate, freeze `phase4-r28` / frozen-r6, re-plan. RL-0149 (namespace and listing
+  requests leave no REST log line, so the request check never sees them) left open for
+  your decision.
+- **7,500 tier, 12-20 18:05 to 12-21 00:20.** Re-planned (A-45-25/26): 2,258 new (1,130
+  atomic as `p45-b7500-stage1b`, 2 workers; 142 already-admitted picks as stage 2a on p45c).
+  RL-0150 (V3 row-lineage oracle crashed below V3) stopped stage 2a after 4 crashes; it
+  reran as `p45-b7500-stage2a2` on the fix (A-45-27). By 00:05: stage 1b 597/1,130, stage
+  2a2 77/142. Triage (A-45-28): RL-0151 (orphan default-cutoff race with 3-day-old
+  leftover files), RL-0152 (tag read oracle dropped the root's own row 5), both fixed with
+  tests and rerun at once (rerun-8); 4 RL-0137 V3+ variants; RL-0124 and RL-0142 recur.
+  OOM kills 18:49, 22:42, 23:42 (p45b).
+- **7,500 tier, 12-21 00:20 to 16:10 (snapshot, still running).** Stage 1b closed 06:01
+  (1,130: 969 PASS_SUPPORTED, 64 PER, 47 BCU, 43 BF, 4 FAIL_CORRECTNESS, 3
+  INCONCLUSIVE_INFRA; RL-0151 ×3 and RL-0153 ×2 invalidated and rerun as rerun-9 and in
+  stage 2a3, all PASS_SUPPORTED; RL-0124 ×1). RL-0153 (object listing retries) fixed;
+  OOM kill of p45a's object store at 03:26, concurrency capped at 2 workers (A-45-31).
+  Capability recorded from every run (recorder now locates evidence written through
+  another worktree), spec `phase4-r36`, frozen-r7; stage 2 plan 930 picks (T1 760/760, T2
+  1,931/1,931, T3 8,526/8,526). Stage 2a3 (50) done 09:06. RL-0154 (drop_readd schema
+  reuse) fixed, `phase4-r37`; stage 2 relaunched as `p45-b7500-stage2b` (912) at 09:20,
+  141 done at 16:07, about 21/h. Tier so far: 1,465 attempts, 1,451 cases with a valid
+  verdict; cumulative 5,555 attempts, 5,471 cases. Your decisions: RL-0137 left as it is;
+  RL-0149 fixed after the tier. Report section 2d.

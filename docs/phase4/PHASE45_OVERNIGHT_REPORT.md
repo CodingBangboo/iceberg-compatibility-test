@@ -1,9 +1,9 @@
-# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-20 02:00)
+# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-21 16:10, 7,500 tier in progress)
 
 Branch `phase45/p01-baseline` (development worktree `scratchpad/p45`; runs from the
 detached run worktree `scratchpad/p45run`); merged into ai_main and main at your request.
 Every decision taken without you is in
-`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-23); the ones that need your review
+`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-33); the ones that need your review
 are listed in section 5.
 
 ## 1. Where things stand
@@ -17,8 +17,11 @@ are listed in section 5.
 | 5,000 tier, stage 1 | **Done 12-19 03:08.** 982 new atomic probes: 856 PASS_SUPPORTED, 50 PASS_EXPECTED_REJECTION, 43 BLOCKED_CAPABILITY_UNKNOWN, 33 BLOCKED_FIXTURE, **0 FAIL, 0 INCONCLUSIVE**. 829 capability entries recorded; spec `phase4-r26` |
 | 5,000 tier, stage 2 | **Done 12-20 01:08** (660 picks covering every coverable T1 (754) and T2 (1,890) goal); rerun 7 (15 cases, RL-0145/RL-0146) passed 15/15 at 01:50 |
 | **5,000 tier total** | **4,095 of 5,000 attempts; 4,020 cases with a valid verdict** (section 2c). 905 attempts unspent: the 15% reserve for reruns (750) plus what stage 2's cover did not need |
+| 7,500 tier, stage 1 | **Done 12-21 06:01** (`p45-b7500-stage1b`, re-planned after RL-0147/RL-0148): 1,130 new atomic probes: 969 PASS_SUPPORTED, 64 PASS_EXPECTED_REJECTION, 47 BCU, 43 BLOCKED_FIXTURE, 4 FAIL_CORRECTNESS, 3 INCONCLUSIVE_INFRA. All 7 non-passes explained: 1 RL-0124; 5 caused by harness defects (RL-0151 ×3, RL-0153 ×2), fixed, invalidated and rerun on fixed code (5/5 PASS_SUPPORTED); 1 more transient listing failure re-run beside them (PASS_SUPPORTED). Spec `phase4-r36`, frozen-r7 |
+| 7,500 tier, stage 2 | **Running (snapshot 12-21 16:10).** 930 picks (T1 760/760, T2 1,931/1,931, T3 8,526/8,526 coverable goals). Done: 142-pick stage 2a (`stage2a2` + `stage2a3`) and 160 of stage 2b's 912. About 770 still to run. **Not executed is not passed:** the totals below count only executed results |
+| **7,500 tier so far** | **1,465 new attempts; 1,451 cases with a valid verdict** (section 2d). Cumulative: **5,555 attempts, 5,471 cases with a valid verdict** |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
-| Harness defects | 20 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143 to RL-0146; section 3) |
+| Harness defects | 27 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143 to RL-0148, RL-0150 to RL-0154; section 3). RL-0149 open, to be fixed after this tier (your decision, A-45-29) |
 
 ## 2. The 1,000 tier: results
 
@@ -104,6 +107,61 @@ checked: every one finished with all oracles checked after its pooled applicatio
 relaunched, or (one BLOCKED_FIXTURE) was blocked by its observed table state, not the
 kill. No verdict was affected.
 
+## 2d. The 7,500 tier (in progress; snapshot 2026-12-21 16:10)
+
+`bench plan-continue --budget 7500` over every executed run (A-45-24). The first plan was
+stopped after 20 results (A-45-25): it counted measured-but-not-admitting prerequisites as
+met (RL-0148), and 63 recordable passes from stage-2 and rerun runs had never been recorded
+(RL-0147). After the fixes and a re-plan (A-45-26): 1,130 atomic probes (stage 1b), then
+stage 2, planned after stage 1 was recorded (D11): 930 Stateful/Dynamic picks covering
+every coverable T1 (760), T2 (1,931) and T3 (8,526) goal.
+
+| Run | Cases | State |
+|---|---|---|
+| `p45-b7500-stage1` | 20 | stopped (RL-0148 plan); its 20 results stand |
+| `p45-b7500-stage1b` | 1,130 | done 12-21 06:01 |
+| `p45-b7500-stage2a` / `stage2a2` / `stage2a3` | 142 already-admitted picks | done 09:06 (2a stopped on RL-0150 with no verdicts; 2a2 and 2a3 on fixed code) |
+| `p45-b7500-rerun8` / `rerun9` | 3 + 3 | invalidated results rerun at once on fixed code: 6/6 graded as designed |
+| `p45-b7500-stage2` | 19 | stopped after its commits for RL-0154 (A-45-33) |
+| `p45-b7500-stage2b` | 912 | **running** on 2 workers; 141 done at 16:07 |
+
+Valid verdicts from this tier's runs so far (invalidated results excluded):
+
+| Suite | Cases | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | BLOCKED_CAPABILITY_UNKNOWN | BLOCKED_FIXTURE | FAIL_* | INCONCLUSIVE_INFRA |
+|---|---|---|---|---|---|---|---|
+| Atomic | 1,150 | 991 | 65 | 49 | 44 | 1 FAIL_CORRECTNESS (RL-0124) | 0 |
+| Stateful | 63 | 29 | 14 | 8 | 9 | 3 FAIL_COMPATIBILITY (RL-0137) | 0 |
+| Dynamic | 238 | 108 | 44 | 29 | 43 | 11 FAIL_COMPATIBILITY (9 RL-0137, 2 RL-0142) | 3 (RL-0142) |
+| **Total** | **1,451** | **1,128** | **123** | **86** | **96** | **15** | **3** |
+
+Cumulative over all four tiers: 5,471 cases with a valid verdict (atomic 3,720, stateful
+340, dynamic 1,411): 4,221 PASS_SUPPORTED, 429 PASS_EXPECTED_REJECTION, 361 BCU, 387
+BLOCKED_FIXTURE, 45 FAIL (RL-0124, RL-0137, RL-0142), 28 INCONCLUSIVE_INFRA (RL-0142).
+
+Every FAIL and INCONCLUSIVE in this tier was traced to an open ledger row; none is
+unexplained. New in this tier:
+- **RL-0137 (V3+ variant).** After a schema-merge write leaves
+  `write.spark.accept-any-schema=true`, an `INSERT ... VALUES` with NULL literals is
+  refused at V3+ ("unknown cannot be promoted to string"): the NULLs reach the writer as
+  Iceberg's `unknown` type. Deterministic Iceberg/Spark behaviour, same-version included.
+  **Your decision 12-21: leave it as it is** (recorded FAIL_COMPATIBILITY, ledger row
+  open).
+- Harness defects found and fixed during the run, each with a regression test,
+  invalidated by signature and rerun at once (A-45-28): RL-0150, RL-0151, RL-0152,
+  RL-0153, RL-0154 (section 3).
+
+**Timing.** Stage 2 is slower per test than earlier tiers: the cost-aware cover takes the
+cheapest picks first, so the later tiers hold the longer histories (mean 5.9 steps
+against 3.2 at 1,000), and each step is slower (58 s against 39 s), mostly because
+listings of 18,000-35,000 leftover objects under `wg/t/` take about 37 s (RL-0153). Since
+the 03:26 object-store kill the run is capped at 2 workers (A-45-31). Stage 2b runs about
+21 tests an hour. Next steps (your go-ahead 12-21): purge leftover objects of finished
+runs and raise the Docker VM to 11 GB for a third worker.
+
+Kernel OOM kills in this tier: 16 between 12-20 22:42 and 12-21 16:05 (Spark
+applications, plus p45a's object store at 03:26). Each overlapping case was checked: no
+verdict was affected.
+
 ## 3. Harness defects found and fixed (all with regression tests)
 
 | Row | What was wrong | Effect before the fix |
@@ -121,6 +179,13 @@ kill. No verdict was affected.
 | RL-0144 | READ.case_sensitive expected base rows instead of current rows | false FAIL ×10 (found once RL-0143 let the suffix run) |
 | RL-0145 | a partitioning MAINT fixture recipe left the model's default spec at 0 (the D19 defect, in the MAINT recipes) | false FAIL ×8 |
 | RL-0146 | data-file rewrite oracle expected every live file rewritten; Iceberg rewrites only partition groups reaching `min-input-files`. A replay over all 116 recorded rewrite steps agrees with the fix | false FAIL ×7 |
+| RL-0147 | capability recorded only from stage-1 runs: 63 recordable atomic passes in stage-2 and rerun runs never recorded | dependent picks left unadmitted (procedure fixed: record from every run) |
+| RL-0148 | continuation plan counted measured-but-not-admitting prerequisites as met | 351 stage-1 probes served picks that could never run (plan stopped after 20) |
+| RL-0150 | V3 row-lineage oracle crashed on V2 tables | crashed cases, no verdict ×4 |
+| RL-0151 | orphan-file check raced Iceberg's 3-day default cutoff against 3-day-old leftover files | false FAIL ×7 |
+| RL-0152 | tag-read oracle dropped the root's own row 5 | false FAIL |
+| RL-0153 | one transient curl failure in a 35-page object listing ended a case | INCONCLUSIVE_INFRA ×2 (reads now retry) |
+| RL-0154 | repeated drop_readd expected 2 new schemas; Iceberg correctly reuses the identical earlier schema | false FAIL |
 | RL-0133 | rejected statement charged with its step's earlier commits | false FAIL_UNSAFE_REJECTION |
 | RL-0135 | empty table failed the vacuous-reachability guard | false FAIL across transitions |
 | RL-0136 | expiry oracle counted DELETED tombstones as dependencies | false FAIL (looked like data loss; it was not) |
@@ -167,8 +232,8 @@ verified live after it.
 
 1. **A-45-3 / RL-0124**: STREAM.read_rate KNOWN_UNSUPPORTED on clients 1.10.1/1.10.2
    (bytecode basis).
-2. **RL-0137**: a state-dependent rejection graded FAIL_COMPATIBILITY. Options are in
-   the ledger row.
+2. **RL-0137**: a state-dependent rejection graded FAIL_COMPATIBILITY. **Decided 12-21:
+   leave it as it is** (stays recorded, ledger row open).
 3. **RL-0142**: an older client's refusal to read a V4 table: grade it, or keep it not
    graded. The 5,000 tier added a non-V4 variant: 1.10.1 cannot read the V3 `unknown`
    type written by a newer client.
@@ -188,10 +253,11 @@ verified live after it.
 
 ## 6. Where to look
 
-- Results: `p45run/artifacts/p45-b1000-*`, `p45-b3000-*`, `p45-b5000-*` (checkpointed
+- Results: `p45run/artifacts/p45-b1000-*`, `p45-b3000-*`, `p45-b5000-*`, `p45-b7500-*` (checkpointed
   `run.db` and per-attempt evidence); consolidated with `scratchpad/sweep/tier_summary.py`.
-- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0146).
+- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0154).
   Invalidations: `spec/reconciliation/invalidated_results.json`.
 - Selections: `reports/phase45/selection_b1000_*.json`,
-  `reports/phase45/selection_b3000*.json`, `reports/phase45/selection_b5000*.json`. Differentials:
+  `reports/phase45/selection_b3000*.json`, `reports/phase45/selection_b5000*.json`,
+  `reports/phase45/selection_b7500*.json`. Differentials:
   `reports/phase45/differential_*.json`.

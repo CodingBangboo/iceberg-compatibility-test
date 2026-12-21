@@ -1,0 +1,78 @@
+{
+ "cases": [
+  {
+   "candidate_id": "AT.7bc7c1443d6471de52c0",
+   "case_id": "CASE.AT.7bc7c1443d6471de52c0.fa15b7438243",
+   "client": "1.12.0",
+   "family": "MAINT",
+   "fixture_complexity": "prepared",
+   "initial_format": 2,
+   "kind": "atomic",
+   "lane": "adopted",
+   "length": 1,
+   "mode": "atomic",
+   "operation_id": "MAINT.orphan_recent",
+   "path": [],
+   "root": "orphan",
+   "server": "1.12.0",
+   "session_mode": "fresh",
+   "status": "ADMITTED",
+   "stratum": "budget:prerequisite",
+   "suite": "atomic",
+   "transitions": 0
+  },
+  {
+   "candidate_id": "AT.5992da203a5e234cb822",
+   "case_id": "CASE.AT.5992da203a5e234cb822.fa15b7438243",
+   "client": "1.12.0",
+   "family": "MAINT",
+   "fixture_complexity": "prepared",
+   "initial_format": 4,
+   "kind": "atomic",
+   "lane": "experimental_v4",
+   "length": 1,
+   "mode": "atomic",
+   "operation_id": "MAINT.orphan_recent",
+   "path": [],
+   "root": "orphan",
+   "server": "1.12.0",
+   "session_mode": "fresh",
+   "status": "ADMITTED_AS_PROBE",
+   "stratum": "budget:prerequisite",
+   "suite": "atomic",
+   "transitions": 0
+  },
+  {
+   "candidate_id": "DY.bc1ad9c112164bacf2f5",
+   "case_id": "CASE.DY.bc1ad9c112164bacf2f5.0564fa830e18",
+   "client": "1.12.0",
+   "family": "SCHEMA",
+   "fixture_complexity": "simple",
+   "initial_format": 4,
+   "kind": "transition",
+   "lane": "experimental_v4",
+   "length": 6,
+   "mode": "dynamic",
+   "operation_id": null,
+   "path": [
+    "client_rollback[1.12.0v1.11.0]"
+   ],
+   "root": "base",
+   "server": "1.12.0",
+   "session_mode": "fresh",
+   "status": "ADMITTED",
+   "stratum": "budget:pick",
+   "suite": "dynamic",
+   "transitions": 1
+  }
+ ],
+ "inputs": {
+  "atomic_manifest_sha256": "cdc98fb147f58122f715d014dbce22210c75813319e2d22e075e27d927eeebbf",
+  "dynamic_index_sha256": "82f70202ba2e8115857d671959b51bf844eef5583ce154260669ec8156842654",
+  "dynamic_lines": 1223970,
+  "stateful_manifest_sha256": "62dc3100a5e6d04ff6ab891e6b941a4cd11b49dbba77d0d8bfecc09fb543aa96"
+ },
+ "seed": "budget-7500-rerun8",
+ "selection_version": "phase45-budget-1",
+ "stage": "rerun"
+}
