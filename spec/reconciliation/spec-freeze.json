@@ -67,7 +67,7 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
-    "spec/reconciliation/correction_ledger.json": "d42970af8d1e4e7622869e171f4446223cee8ddc08bae46c1cece578f4806427",
+    "spec/reconciliation/correction_ledger.json": "8b62fd771bd268360cf3d63a742247c7162b617ca6c337f4491a3ceea9fea035",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/invalidated_results.json": "084e08ea9b071d61e21d2f327813b3fc86c93dda8cbff1e5b09b18ea4efec6bf",
@@ -303,10 +303,18 @@
       "note": "Phase 4.5: RL-0147 capability recorded from every executed run; RL-0148 planner fix (7,500 re-plan)",
       "revision": "phase4-r28",
       "spec_sha256": "394b5fc080da45174000b0d3f8c72d52b46c615aa4dc9c3e9498d8b18b8a5c5b"
+    },
+    {
+      "date": "2026-12-20",
+      "file_count": 76,
+      "git_parent_commit": "8ffa562b2753a96c7f671be89982b1930170725a",
+      "note": "Phase 4.5: ledger RL-0147/RL-0149 classification, source paths, verification (no manifest change)",
+      "revision": "phase4-r29",
+      "spec_sha256": "21c7f99c8a853f5f184eba08fa32af9e470e6c23dc1b9f9cfdf633a0d5f36b3c"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r28",
+  "revision": "phase4-r29",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "394b5fc080da45174000b0d3f8c72d52b46c615aa4dc9c3e9498d8b18b8a5c5b"
+  "spec_sha256": "21c7f99c8a853f5f184eba08fa32af9e470e6c23dc1b9f9cfdf633a0d5f36b3c"
 }

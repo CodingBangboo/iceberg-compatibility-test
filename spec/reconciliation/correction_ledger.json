@@ -3202,20 +3202,21 @@
     },
     {
       "id": "RL-0147",
-      "classification": "harness defect (procedure)",
+      "classification": "harness defect",
       "record_ids": [
         "p45-b1000-rerun2, p45-b1000-stage2, p45-b1000-stage2b, p45-b3000-stage2: 63 atomic PASS_SUPPORTED results never recorded"
       ],
       "source_paths": [
-        "scratchpad close/prep procedure (capability-record --run)"
+        "src/iceberg_compat/adapters/capability_recorder.py",
+        "docs/phase4/PHASE45_AUTONOMOUS_DECISIONS.md"
       ],
       "prior_claim": "Capability is recorded after each tier's stage 1; that records every measured atomic result.",
       "current_evidence_or_decision": "Atomic cases also run in stage-2 runs (prerequisites) and reruns. capability-record ran only on stage-1 runs, so 63 recordable PASS_SUPPORTED atomic results (recorder dry run, write=False) never reached spec/capability and the Stateful/Dynamic tests depending on those cells stayed BLOCKED_PENDING_ATOMIC_EVIDENCE. Example: ST.70d43e9bd154bbbf1a61 waits on MAINT.expire_branch main x 1.10.1 V1, which passed in p45-b1000-rerun2.",
-      "resolution": "capability-record runs on every executed run (the recorder is idempotent and skips invalidated and non-recordable results), then the suites are regenerated and frozen before planning.",
+      "resolution": "capability-record runs on every executed run (the recorder is idempotent and skips invalidated and non-recordable results), then the suites are regenerated and frozen before planning. Verified by a recorder dry run (write=False) on every run after recording: 0 entries left to record.",
       "affected_artifacts": [
         "spec/capability/*.json"
       ],
-      "verification_test": "recorder dry run per run: 0 'would record' left",
+      "verification_test": "tests/unit/test_phase45_budget.py",
       "status": "RESOLVED (procedure)"
     },
     {
@@ -3238,7 +3239,7 @@
     },
     {
       "id": "RL-0149",
-      "classification": "harness limitation (open, needs decision)",
+      "classification": "fixture limitation",
       "record_ids": [
         "52 atomic PASS_SUPPORTED results across p45 runs skipped by the recorder: 'no catalog request observed'"
       ],
