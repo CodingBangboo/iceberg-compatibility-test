@@ -276,3 +276,33 @@ def test_rl0146_rewrite_selects_only_partition_groups_reaching_min_input_files()
     mixed = {"x/old.parquet": {"content": 0, "partition": {}}, **files}
     assert "x/old.parquet" not in fam.rewrite_groups(mixed, 2)
     assert fam.RewriteZOrder.min_input_files == 2 and fam.RewriteMergeOnRead.min_input_files == 1
+
+
+def _lineage_ctx(fmt, row_id):
+    from types import SimpleNamespace as NS
+
+    from iceberg_compat.adapters.families import _v3
+    from iceberg_compat.adapters.families._dataplane import Observed, OpContext
+    from iceberg_compat.planner.workloads import BASE_COMMIT_BATCHES
+
+    rows = [{"id": r["id"], "row_id": row_id(n), "seq": None}
+            for n, r in enumerate(r for b in BASE_COMMIT_BATCHES for r in b)]
+    probe = NS(sql=lambda stmts: NS(ok=True, rows=rows))
+    state = NS(namespace="ns", table_name="t", table=NS(format_version=fmt))
+    op = OpContext(probe=probe, before=state, after=state, args={}, run=None, fixture={})
+    obs = Observed()
+    _v3._lineage(op, obs)
+    return obs
+
+
+def test_rl0150_row_lineage_oracle_claims_no_row_ids_below_v3_and_never_crashes():
+    """RL-0150: FORMAT.v3_row_lineage below V3 is an expected negative whose rewrite
+    succeeds anyway; the executor then runs the success oracle. V2 rows have no _row_id
+    (null), and sorting nulls crashed the whole case (TypeError). Below V3 the lineage
+    facts do not exist: the oracle asserts none, so the step grades as capability drift
+    (BLOCKED_CAPABILITY_UNKNOWN), never a crash or a false FAIL_CORRECTNESS."""
+    obs = _lineage_ctx(2, lambda n: None)
+    assert not [f for f in obs.expected if "row ids" in str(f) or "sequence" in str(f)]
+    # at V3, null row ids are a real mismatch: reported, not a crash
+    obs3 = _lineage_ctx(3, lambda n: None)
+    assert obs3.expected != obs3.actual

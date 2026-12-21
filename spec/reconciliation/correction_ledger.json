@@ -3253,6 +3253,24 @@
       "affected_artifacts": [],
       "verification_test": null,
       "status": "OPEN"
+    },
+    {
+      "id": "RL-0150",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2a: CASE.ST.4067ae8dacfc68682255, CASE.DY.0c2ee55802e4023b1286, CASE.DY.600b6845343e64d7b324, CASE.DY.6bbf65b5145d1e6f285e (harness exception, no verdict)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/_v3.py"
+      ],
+      "prior_claim": "The FORMAT.v3_row_lineage oracle only runs on V3+ tables.",
+      "current_evidence_or_decision": "Below V3 the operation is an expected negative (format floor, KNOWN_UNSUPPORTED), but its rewrite_data_files succeeds on V2, so the executor runs the success oracle (by design: a success is graded as drift). V2 rows read a null _row_id and the oracle sorted them: TypeError, the whole case aborted. Seen first in the 7,500 tier because RL-0147 admitted Stateful/Dynamic tests with this step at V2.",
+      "resolution": "Below V3 the lineage oracle asserts no row-id or sequence facts (evidence notes why); main_rows() still verifies the data, so an unrejected V2 step grades BLOCKED_CAPABILITY_UNKNOWN (KNOWN_UNSUPPORTED_DID_NOT_REJECT). At V3+ the sort is null-safe, so null row ids are a reported mismatch, never a crash. Regression test. Stage 2a stopped after the 4 crashes and resumed on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2a"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED (code)"
     }
   ],
   "id_mapping": {

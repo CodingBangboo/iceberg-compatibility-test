@@ -119,12 +119,21 @@ def _lineage(op: OpContext, obs: Observed) -> None:
                            f"'seq', _last_updated_sequence_number)) FROM {fq(op.after)}"])
     got = {r.get("id"): r for r in result.rows}
     obs.reads.append({"ok": result.ok, "rows": len(result.rows)})
+    fmt = op.after.table.format_version
+    if fmt is not None and fmt < 3:
+        # RL-0150: below V3 there is no row lineage (rows read a null _row_id). The step
+        # is an expected negative whose rewrite may still succeed; it asserts no lineage
+        # facts, so a success grades as capability drift, never as a crash or a false
+        # correctness failure. main_rows() still checks the data.
+        obs.evidence["row_lineage"] = f"not asserted: table is V{fmt}"
+        return
     start = 0
     for commit, batch in enumerate(BASE_COMMIT_BATCHES, start=1):
         ids = [r["id"] for r in batch]
         obs.add(f"commit {commit}: row ids are exactly {start}..{start + len(ids) - 1}",
                 list(range(start, start + len(ids))),
-                sorted((got.get(i) or {}).get("row_id") for i in ids if i in got)
+                sorted(((got.get(i) or {}).get("row_id") for i in ids if i in got),
+                       key=lambda x: (x is None, x if x is not None else 0))
                 if all(i in got for i in ids) else "<missing rows>")
         obs.add(f"commit {commit}: last-updated sequence number {commit} kept after rewrite",
                 {i: commit for i in ids}, {i: (got.get(i) or {}).get("seq") for i in ids})
