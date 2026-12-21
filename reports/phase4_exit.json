@@ -6,19 +6,19 @@
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 30478,
+      "admitted": 45896,
       "executed": 17,
       "generated": 1223970,
       "materializable": 1223970,
-      "pending_atomic_evidence": 1187498,
+      "pending_atomic_evidence": 1172080,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1723,
+      "admitted": 1938,
       "generated": 9400,
       "materializable": 7180,
-      "pending_atomic_evidence": 5441
+      "pending_atomic_evidence": 5226
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
@@ -189,7 +189,7 @@
         "subject": "rewrite_data_files with min-input-files=2 replaces every live data file of the table (or of the filter)."
       },
       {
-        "classification": "harness defect (procedure)",
+        "classification": "harness defect",
         "id": "RL-0147",
         "status": "RESOLVED (procedure)",
         "subject": "Capability is recorded after each tier's stage 1; that records every measured atomic result."
@@ -201,10 +201,16 @@
         "subject": "A measured prerequisite cell is satisfied: a continuation plan may pick any test whose pending cells were measured, at no prerequisite cost."
       },
       {
-        "classification": "harness limitation (open, needs decision)",
+        "classification": "fixture limitation",
         "id": "RL-0149",
         "status": "OPEN",
         "subject": "A new line in the REST server's application log shows the catalog saw the request."
+      },
+      {
+        "classification": "harness defect",
+        "id": "RL-0150",
+        "status": "RESOLVED (code)",
+        "subject": "The FORMAT.v3_row_lineage oracle only runs on V3+ tables."
       }
     ],
     "stateful_no_test": {
@@ -339,8 +345,8 @@
           "inapplicable": 420,
           "other_lane": 800,
           "specified_blocked": 16,
-          "specified_executable": 1723,
-          "specified_pending": 5441,
+          "specified_executable": 1938,
+          "specified_pending": 5226,
           "technically_blocked": 100
         },
         "materializable_tests": 7180,
@@ -365,28 +371,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 10599,
+          "admitted": 14250,
           "blocked": 1376,
           "generated": 411720,
-          "pending": 399745
+          "pending": 396094
         },
         "client_upgrade": {
-          "admitted": 10844,
+          "admitted": 15029,
           "blocked": 1388,
           "generated": 411720,
-          "pending": 399488
+          "pending": 395303
         },
         "server_rollback": {
-          "admitted": 13595,
+          "admitted": 19411,
           "blocked": 1942,
           "generated": 587120,
-          "pending": 571583
+          "pending": 565767
         },
         "server_upgrade": {
-          "admitted": 13954,
+          "admitted": 20100,
           "blocked": 2306,
           "generated": 587120,
-          "pending": 570860
+          "pending": 564714
         }
       },
       "id": "D2",
@@ -482,8 +488,8 @@
       "evidence": {
         "by_category": {
           "specified_blocked": 5994,
-          "specified_executable": 30478,
-          "specified_pending": 1187498
+          "specified_executable": 45896,
+          "specified_pending": 1172080
         },
         "materializable_tests": 1223970,
         "obligations": 1223970
@@ -495,8 +501,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 16568,
-        "pending_atomic_evidence": 1187498
+        "distinct_evidence_keys": 15741,
+        "pending_atomic_evidence": 1172080
       },
       "id": "D9",
       "met": true,

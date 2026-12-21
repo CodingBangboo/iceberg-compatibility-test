@@ -382,3 +382,26 @@ def test_rl0153_storage_read_retries_a_transient_curl_failure_and_keeps_its_mess
         assert "attempts" in str(exc)
     else:
         raise AssertionError("a persistent failure must still raise")
+
+
+def test_capability_recorder_locates_evidence_recorded_through_another_worktree(tmp_path):
+    """A worker run from a second worktree records evidence under that worktree's path
+    (a symlink to the same artifacts directory); the recorder failed with ValueError."""
+    from pathlib import Path
+    from iceberg_compat.adapters.capability_recorder import _run_relative, RecorderError
+
+    real = tmp_path / "run" / "artifacts"
+    (real / "R1" / "attempts" / "A").mkdir(parents=True)
+    other = tmp_path / "run2"
+    other.mkdir()
+    (other / "artifacts").symlink_to(real)
+    ev = other / "artifacts" / "R1" / "attempts" / "A" / "x.json"
+    assert _run_relative(ev, real, "R1") == Path("R1/attempts/A/x.json")
+    elsewhere = tmp_path / "dev" / "artifacts" / "R1" / "attempts" / "A" / "x.json"
+    assert _run_relative(elsewhere, real, "R1") == Path("R1/attempts/A/x.json")
+    try:
+        _run_relative(tmp_path / "nowhere" / "x.json", real, "R1")
+    except RecorderError:
+        pass
+    else:
+        raise AssertionError("a path outside the run must be refused")
