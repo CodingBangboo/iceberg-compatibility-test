@@ -3283,12 +3283,12 @@
       ],
       "prior_claim": "MAINT.orphan_recent (default older_than) removes exactly the unreferenced files older than the newest observed object's time minus 3 days.",
       "current_evidence_or_decision": "Iceberg cuts at (its clock at the call) - 3 days, minutes after the newest observed object. The test location wg/t holds unreferenced files from tests that ran 3 days earlier (the tiers have run since 12-17); 12 and 32 of them, written 2026-12-18 04:31-04:33Z, fell between the two cutoffs (window 4.4 and 6.0 minutes). Iceberg rightly removed them; the oracle graded FAIL_CORRECTNESS. No referenced object was removed and the planted old/recent orphans behaved correctly.",
-      "resolution": "The oracle bounds the cutoff: every orphan older than the earliest possible cutoff must go, nothing newer than the latest (oracle time - 3 days + 2 min) may; files in between may go either way. Replay of both failures: all extra removals inside the window. Regression test. Results invalidated by signature and rerun on fixed code.",
+      "resolution": "The oracle bounds the cutoff: every orphan older than the earliest possible cutoff must go, nothing newer than the latest (oracle time - 3 days + 2 min) may; files in between may go either way. Replay of both failures: all extra removals inside the window. Regression test. Results invalidated by signature and rerun on fixed code. Rerun-8 (p45-b7500-rerun8, fixed code): both PASS_SUPPORTED.",
       "affected_artifacts": [
         "artifacts/p45-b7500-stage1b"
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
-      "status": "RESOLVED (code); rerun pending"
+      "status": "RESOLVED"
     },
     {
       "id": "RL-0152",
@@ -3301,12 +3301,12 @@
       ],
       "prior_claim": "The rows at the tag (or diverged branch) are the current rows minus every row with TAGGED_EXTRA's id (5).",
       "current_evidence_or_decision": "The multi-spec root holds its own row 5 (p='a', v=50, note 'e5'), written before the tag. The oracle dropped it too, so a correct tag read (it returned e5) was graded FAIL_CORRECTNESS. Same filter in READ.tag_sql/tag_df/branch_sql/branch_df.",
-      "resolution": "without_tagged_extra removes only the one row the fixture wrote after the ref, matched on every base column. Regression test. Result invalidated by signature and rerun on fixed code; no earlier run matches.",
+      "resolution": "without_tagged_extra removes only the one row the fixture wrote after the ref, matched on every base column. Regression test. Result invalidated by signature and rerun on fixed code; no earlier run matches. Rerun-8: READ.tag_df PASS_SUPPORTED; the case then reached a later step and ended INCONCLUSIVE_INFRA on RL-0142 (1.11.0 cannot read main's V4 metadata after client_rollback: 'Missing required field: partition').",
       "affected_artifacts": [
         "artifacts/p45-b7500-stage2a2"
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
-      "status": "RESOLVED (code); rerun pending"
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

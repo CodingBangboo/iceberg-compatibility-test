@@ -67,7 +67,7 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
-    "spec/reconciliation/correction_ledger.json": "a07970123d9af0d0a0bc3906f059cd27a2cbb3ce354121f3e776f019398e42fc",
+    "spec/reconciliation/correction_ledger.json": "51093f740441071aa2a176ea15ebc01788c7c99860e8adfeffabbd81121774bb",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/invalidated_results.json": "d59001b085c2a4c64c573b4bf726a5422752676d449f4af88f5f15799aa693fd",
@@ -327,10 +327,18 @@
       "note": "Phase 4.5: RL-0151 (orphan cutoff window), RL-0152 (tag read id collision), RL-0137 V3+ variant; 3 results invalidated",
       "revision": "phase4-r31",
       "spec_sha256": "517c7fb2970988fcbb976c4f6d1bd06e4f49a5f1204ef1ac15a636ae8558e624"
+    },
+    {
+      "date": "2026-12-21",
+      "file_count": 76,
+      "git_parent_commit": "74bd978cd156254f099baccfe0ecd175e17238d5",
+      "note": "Phase 4.5: RL-0151/RL-0152 resolved after rerun-8",
+      "revision": "phase4-r32",
+      "spec_sha256": "1d6a1fd6374f0e4799de10ea4200c7a08e86788554a85da99840cfea68b81a27"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r31",
+  "revision": "phase4-r32",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "517c7fb2970988fcbb976c4f6d1bd06e4f49a5f1204ef1ac15a636ae8558e624"
+  "spec_sha256": "1d6a1fd6374f0e4799de10ea4200c7a08e86788554a85da99840cfea68b81a27"
 }
