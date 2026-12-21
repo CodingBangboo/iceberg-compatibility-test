@@ -1685,3 +1685,11 @@ capability-record; P04 pooled-session validation and P11 differential.
   regenerate, freeze `phase4-r28` / frozen-r6, re-plan. RL-0149 (namespace and listing
   requests leave no REST log line, so the request check never sees them) left open for
   your decision.
+- **7,500 tier, 12-20 18:05 to 12-21 00:20.** Re-planned (A-45-25/26): 2,258 new (1,130
+  atomic as `p45-b7500-stage1b`, 2 workers; 142 already-admitted picks as stage 2a on p45c).
+  RL-0150 (V3 row-lineage oracle crashed below V3) stopped stage 2a after 4 crashes; it
+  reran as `p45-b7500-stage2a2` on the fix (A-45-27). By 00:05: stage 1b 597/1,130, stage
+  2a2 77/142. Triage (A-45-28): RL-0151 (orphan default-cutoff race with 3-day-old
+  leftover files), RL-0152 (tag read oracle dropped the root's own row 5), both fixed with
+  tests and rerun at once (rerun-8); 4 RL-0137 V3+ variants; RL-0124 and RL-0142 recur.
+  OOM kills 18:49, 22:42, 23:42 (p45b).
