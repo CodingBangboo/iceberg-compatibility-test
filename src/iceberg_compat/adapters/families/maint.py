@@ -331,6 +331,18 @@ def _eligible(obs: dict, cutoff_ms: int) -> set[str]:
             and (mp.parse_iso(meta.get("last_modified")) or cutoff_ms) < cutoff_ms}
 
 
+def orphan_removal_check(before: dict, removed: set[str], lo_ms: int, hi_ms: int) -> dict:
+    """RL-0151: Iceberg's cutoff is known only to lie in [lo_ms, hi_ms]. Every orphan
+    older than lo_ms must be removed; nothing outside the orphans older than hi_ms may
+    be (files in between may go either way)."""
+    must, may = _eligible(before, lo_ms), _eligible(before, hi_ms)
+    note = "eligible = unreferenced AND older than the cutoff, computed beforehand"
+    if hi_ms != lo_ms:
+        note += (f"; cutoff known only within [{lo_ms}, {hi_ms}] ms: "
+                 f"{len(may - must)} file(s) in that window may go either way")
+    return mp.check(must <= removed <= may, sorted(must), sorted(removed), note)
+
+
 class _Orphan(_Maint):
     """Orphans are planted in object storage (backdated, `_maint_fixtures`), because
     the procedure refuses an ``older_than`` within the last 24 hours. Listing uses
@@ -365,6 +377,11 @@ class _Orphan(_Maint):
     def cutoff_ms(self, prepared: dict) -> int:
         return ORPHAN_CUTOFF_MS
 
+    def cutoff_window(self, prepared: dict) -> tuple[int, int]:
+        """The earliest and latest cutoff Iceberg can have used (RL-0151)."""
+        c = self.cutoff_ms(prepared)
+        return c, c
+
     def oracle(self, before_state, success_state, args, prepared, after, stdout) -> dict:
         before = prepared["observation"]
         eligible = _eligible(before, self.cutoff_ms(prepared))
@@ -387,9 +404,8 @@ class _Orphan(_Maint):
                 listed == eligible, sorted(eligible), sorted(listed))
             out["dry_run_removes_nothing"] = mp.check(not removed, [], sorted(removed))
         else:
-            out["removed_exactly_the_eligible_orphans"] = mp.check(
-                removed == eligible, sorted(eligible), sorted(removed),
-                "eligible = unreferenced AND older than the cutoff, computed beforehand")
+            out["removed_exactly_the_eligible_orphans"] = orphan_removal_check(
+                before, removed, *self.cutoff_window(prepared))
         for item in planted:
             should_go = item["backdated"] and not self.dry_run
             out[f"planted_{item['label']}_{'removed' if should_go else 'retained'}"] = mp.check(
@@ -420,6 +436,14 @@ class OrphanRecentRetained(_Orphan):
                     for m in (prepared["observation"].get("objects") or {}).values()]
         newest = max(v for v in observed if v is not None)
         return newest - 3 * 24 * 3600 * 1000
+
+    def cutoff_window(self, prepared: dict) -> tuple[int, int]:
+        # RL-0151: Iceberg cuts at (its clock at the call) - 3 days. The call comes after
+        # the newest observed object and before this oracle runs; 2 minutes of margin
+        # for the host and Docker VM clocks.
+        import time
+        return (self.cutoff_ms(prepared),
+                int(time.time() * 1000) - 3 * 24 * 3600 * 1000 + 120_000)
 
 
 class OrphanSchemeMismatch(_Orphan):

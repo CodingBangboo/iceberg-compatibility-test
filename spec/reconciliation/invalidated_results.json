@@ -472,6 +472,27 @@
       "ledger": "RL-0145",
       "case_id": "CASE.DY.88380210498b5313e668.e4e7d79f6ab4",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.5f25d3e287ec49bf/atomic_AT.5992da203a5e234cb822.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.5992da203a5e234cb822.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.26ec99609dbb4f2d/atomic_AT.7bc7c1443d6471de52c0.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.7bc7c1443d6471de52c0.fa15b7438243",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.07ffec3eb37e485e/dynamic_DY.bc1ad9c112164bacf2f5.json",
+      "reason": "harness defect: the tag/branch read oracle dropped every row with TAGGED_EXTRA's id, including the root's own row 5; run code predates the fix",
+      "ledger": "RL-0152",
+      "case_id": "CASE.DY.bc1ad9c112164bacf2f5.0564fa830e18",
+      "rerun": "required on fixed code"
     }
   ]
 }

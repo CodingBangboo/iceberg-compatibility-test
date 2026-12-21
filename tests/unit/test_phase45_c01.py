@@ -306,3 +306,47 @@ def test_rl0150_row_lineage_oracle_claims_no_row_ids_below_v3_and_never_crashes(
     # at V3, null row ids are a real mismatch: reported, not a crash
     obs3 = _lineage_ctx(3, lambda n: None)
     assert obs3.expected != obs3.actual
+
+
+def test_rl0151_orphan_default_cutoff_is_a_window_not_a_point(monkeypatch):
+    """RL-0151: remove_orphan_files without older_than cuts at (Spark's clock at the call)
+    - 3 days; the oracle only knows the newest object's time before the call. Leftover
+    files written exactly 3 days earlier (the tiers have run for 3 days) fall between
+    the two: Iceberg rightly removed them and the oracle called it FAIL_CORRECTNESS.
+    Files older than the earliest possible cutoff must go, files newer than the latest
+    possible cutoff must stay, files in between may go either way."""
+    from iceberg_compat.adapters.families import maint
+
+    monkeypatch.setattr(maint.mp, "referenced", lambda obs: {"live"})
+    day = 24 * 3600 * 1000
+    t0 = maint.mp.parse_iso("2026-12-21T04:30:00Z")
+
+    def iso(ms):
+        import datetime
+        return datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).isoformat()
+
+    before = {"objects": {"old": {"last_modified": iso(t0 - 4 * day)},
+                          "edge": {"last_modified": iso(t0 - 3 * day + 60_000)},
+                          "new": {"last_modified": iso(t0)},
+                          "live": {"last_modified": iso(t0 - 5 * day)}}}
+    lo, hi = t0 - 3 * day, t0 - 3 * day + 5 * 60_000
+    ok = maint.orphan_removal_check(before, {"old", "edge"}, lo, hi)
+    assert ok["passed"], ok
+    assert maint.orphan_removal_check(before, {"old"}, lo, hi)["passed"]
+    assert not maint.orphan_removal_check(before, {"edge"}, lo, hi)["passed"]  # old kept
+    assert not maint.orphan_removal_check(before, {"old", "new"}, lo, hi)["passed"]
+    assert not maint.orphan_removal_check(before, {"old", "live"}, lo, hi)["passed"]
+
+
+def test_rl0152_tag_and_branch_reads_drop_only_the_row_written_after_the_ref():
+    """RL-0152: the tag/branch read oracles expected "current rows minus every row with
+    TAGGED_EXTRA's id (5)". A root that already holds its own row 5 (the multi-spec
+    root's e5) lost it from the expectation, and a correct tag read was graded
+    FAIL_CORRECTNESS. Only the one row the fixture wrote after the ref is excluded."""
+    from iceberg_compat.adapters.families import read
+    from iceberg_compat.adapters.families._dataplane import TAGGED_EXTRA, row
+
+    base = [row(1, "a", 10, "x"), row(5, "a", 50, "e5"), row(6, "b", 60, "e6")]
+    rows = base + [dict(TAGGED_EXTRA, extra=None)]
+    assert read.without_tagged_extra(rows) == base
+    assert read.without_tagged_extra(base) == base
