@@ -67,10 +67,10 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
-    "spec/reconciliation/correction_ledger.json": "fc9a7a256096c4ddeadf98727cb9e01ea0c33c4679ac3993ebdc2b5f6bade750",
+    "spec/reconciliation/correction_ledger.json": "0e4524b93379e5f386b390db38cdf231f6a2e090ebd34241680cdce381376c43",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
-    "spec/reconciliation/invalidated_results.json": "eb7d95aeb6749b5f2bfc835df0da49de8dea6645226891d5e106250358308ac6",
+    "spec/reconciliation/invalidated_results.json": "0469a228b82c47d88e893876dffb15b9122052c31dec2410af1c8c0e6ed0a70c",
     "spec/reconciliation/parameter_map.json": "88c5c3bad06acc86f7cfa3588a224f412441770c4538319e64dd3abacf66dba8",
     "spec/reconciliation/search_coverage.json": "0f79fd930af158c14e24b3a71a12bd8cc7b29bd035f637856fa8a92b708b90e5",
     "spec/reconciliation/step4_accounting.json": "c7af273ecfc718d4c73008a1c7761b2cc3b2a73b85b284425d81ee15c72e4993",
@@ -343,10 +343,18 @@
       "note": "Phase 4.5: RL-0153 object-store reads retried; RL-0151 recurrences and RL-0153 invalidated (7,500 tier)",
       "revision": "phase4-r33",
       "spec_sha256": "ac324d8cb15f3ee5d3e2d503342e3827bb144ab3fc32082f05898af609e5429f"
+    },
+    {
+      "date": "2026-12-21",
+      "file_count": 76,
+      "git_parent_commit": "c30ffcbe0e0c4ddb163fbf13c66a1bd63c502e8c",
+      "note": "Phase 4.5: RL-0151 recurrence in stage 1b invalidated; RL-0153 OOM note",
+      "revision": "phase4-r34",
+      "spec_sha256": "5a57b4de3311ca6c969628fa1d26cece798afae350f62f4f7152d8cc8d751445"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r33",
+  "revision": "phase4-r34",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "ac324d8cb15f3ee5d3e2d503342e3827bb144ab3fc32082f05898af609e5429f"
+  "spec_sha256": "5a57b4de3311ca6c969628fa1d26cece798afae350f62f4f7152d8cc8d751445"
 }

@@ -528,6 +528,13 @@
       "ledger": "RL-0151",
       "case_id": "CASE.DY.85ce48dda1d67aca5b82.533549b3509e",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.a0a8f4b4d0dc46f1/atomic_AT.a95756f8bd2cdaa377dc.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.AT.a95756f8bd2cdaa377dc.c147f1f86633",
+      "rerun": "required on fixed code"
     }
   ]
 }

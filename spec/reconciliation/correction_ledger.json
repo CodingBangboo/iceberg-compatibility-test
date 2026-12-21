@@ -3276,7 +3276,8 @@
       "id": "RL-0151",
       "classification": "harness defect",
       "record_ids": [
-        "p45-b7500-stage1b: CASE.AT.5992da203a5e234cb822 (1.12.0 x 1.12.0 V4), CASE.AT.7bc7c1443d6471de52c0 (V2)"
+        "p45-b7500-stage1b: CASE.AT.5992da203a5e234cb822 (1.12.0 x 1.12.0 V4), CASE.AT.7bc7c1443d6471de52c0 (V2)",
+        "p45-b7500-stage1b: CASE.AT.a95756f8bd2cdaa377dc.c147f1f86633 (recurrence on run code fa02238, which predates the fix; rerun in stage 2)"
       ],
       "source_paths": [
         "src/iceberg_compat/adapters/families/maint.py"
@@ -3318,7 +3319,7 @@
         "src/iceberg_compat/oracles/storage.py"
       ],
       "prior_claim": "An object-store read that fails once means the observation is unavailable.",
-      "current_evidence_or_decision": "The table prefix wg/t/ holds 18,000-35,000 orphaned objects left by earlier cases (RL-0087 keeps them, as a non-purging DROP does), so one listing is about 35 paged curl calls (about 37 s). One page failed once and the case ended INCONCLUSIVE_INFRA. The 300-char error kept only the long URL, so curl's own message was lost. The same listing succeeds on all three stacks when repeated.",
+      "current_evidence_or_decision": "The table prefix wg/t/ holds 18,000-35,000 orphaned objects left by earlier cases (RL-0087 keeps them, as a non-purging DROP does), so one listing is about 35 paged curl calls (about 37 s). One page failed once and the case ended INCONCLUSIVE_INFRA. The 300-char error kept only the long URL, so curl's own message was lost. The same listing succeeds on all three stacks when repeated. The failed read coincided with a kernel OOM kill on the same stack (02:03:56), so memory pressure is the likely trigger.",
       "resolution": "Each object-store read is retried up to 3 times in all (reads are idempotent; a persistent failure still raises, so nothing is read as empty, RL-0100). The error now leads with curl's message. Regression test. The one affected result is invalidated by signature and rerun on fixed code. Listing cost from the orphaned objects is a separate performance item for after the 7,500 tier (A-45-30).",
       "affected_artifacts": [
         "artifacts/p45-b7500-stage1b"
