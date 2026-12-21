@@ -493,6 +493,41 @@
       "ledger": "RL-0152",
       "case_id": "CASE.DY.bc1ad9c112164bacf2f5.0564fa830e18",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage1b/attempts/ATT.3b4b8a40fff94503/atomic_AT.4d0cfa66cac8167363de.json",
+      "reason": "harness defect: one transient failure on one page of a paginated object-store listing made the metadata oracle unreadable (no retry); run code predates the fix",
+      "ledger": "RL-0153",
+      "case_id": "CASE.AT.4d0cfa66cac8167363de.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.02ab4282b5034a67/dynamic_DY.0f0b60ab5bf177f785a5.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.0f0b60ab5bf177f785a5.533549b3509e",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.b92f02877d834855/stateful_ST.1d7cb7e5a053be04e17f.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.ST.1d7cb7e5a053be04e17f.c147f1f86633",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.0dcfb56af365419e/dynamic_DY.402de21b84b7a55ceb67.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.402de21b84b7a55ceb67.194ec24a943b",
+      "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2a2/attempts/ATT.faf5c56700964333/dynamic_DY.85ce48dda1d67aca5b82.json",
+      "reason": "harness defect: the default-cutoff orphan oracle used one point estimate of Iceberg's (call time - 3 days) cutoff; files written exactly 3 days earlier were rightly removed; run code predates the fix",
+      "ledger": "RL-0151",
+      "case_id": "CASE.DY.85ce48dda1d67aca5b82.533549b3509e",
+      "rerun": "required on fixed code"
     }
   ]
 }

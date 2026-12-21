@@ -350,3 +350,35 @@ def test_rl0152_tag_and_branch_reads_drop_only_the_row_written_after_the_ref():
     rows = base + [dict(TAGGED_EXTRA, extra=None)]
     assert read.without_tagged_extra(rows) == base
     assert read.without_tagged_extra(base) == base
+
+
+def test_rl0153_storage_read_retries_a_transient_curl_failure_and_keeps_its_message(monkeypatch):
+    """A 35-page listing died on one transient page failure (INCONCLUSIVE_INFRA), and the
+    300-char error kept only the URL, so curl's own message was lost."""
+    import subprocess as sp
+    from iceberg_compat.oracles import storage
+
+    calls = []
+
+    def flaky(cmd, **kw):
+        calls.append(cmd)
+        if len(calls) == 1:
+            return sp.CompletedProcess(cmd, 56, "", "curl: (56) Recv failure: Connection reset by peer")
+        return sp.CompletedProcess(cmd, 0, "<ListBucketResult><Key>k</Key></ListBucketResult>", "")
+
+    monkeypatch.setattr(storage.subprocess, "run", flaky)
+    monkeypatch.setattr(storage.time, "sleep", lambda s: None)
+    assert storage.list_objects("c", "b", prefix="p/", access_key="a", secret_key="s") == ["k"]
+    assert len(calls) == 2
+
+    def always(cmd, **kw):
+        return sp.CompletedProcess(cmd, 56, "", "curl: (56) Recv failure: Connection reset by peer")
+
+    monkeypatch.setattr(storage.subprocess, "run", always)
+    try:
+        storage.list_objects("c", "b", prefix="p/" + "x" * 400, access_key="a", secret_key="s")
+    except storage.StorageError as exc:
+        assert str(exc).startswith("curl: (56) Recv failure")
+        assert "attempts" in str(exc)
+    else:
+        raise AssertionError("a persistent failure must still raise")
