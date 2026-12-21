@@ -359,6 +359,9 @@ _INFRA_MARKERS: tuple[tuple[str, str], ...] = (
     ("java.net.ConnectException", "connection refused"),
     ("Connection refused", "connection refused"),
     ("java.net.UnknownHostException", "host not resolvable"),
+    # RL-0155: the AWS SDK names it without the package ("Received an
+    # UnknownHostException when attempting to interact with a service").
+    ("Received an UnknownHostException", "host not resolvable"),
     ("java.net.SocketTimeoutException", "socket timeout"),
     ("Unable to execute HTTP request", "object store / HTTP transport failure"),
     ("No space left on device", "disk full"),

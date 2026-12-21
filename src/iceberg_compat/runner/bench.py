@@ -176,6 +176,19 @@ def _cmd(*args: str, timeout: int = 60) -> str:
     return done.stdout.strip() if done.returncode == 0 else f"<exit {done.returncode}>"
 
 
+#: RL-0155: the long-running services every case needs. One that is not running (an
+#: OOM-killed object store exits 137 and stays down) made every later case grade the
+#: outage: 107 BLOCKED_FIXTURE and 7 inconclusive results in 12 minutes on one stack.
+STACK_SERVICES = ("object-store", "catalog-db", "rest", "spark")
+
+
+def stack_down(project: str, run=_cmd) -> list[str]:
+    """The stack's services that are not running (empty when all are)."""
+    return [f"{project}-{svc}" for svc in STACK_SERVICES
+            if run("docker", "inspect", "-f", "{{.State.Running}}", f"{project}-{svc}",
+                   timeout=30) != "true"]
+
+
 def environment(repo: Path, project: str) -> dict:
     """Host, Docker VM, stack and source identity for one benchmark run."""
     docker = {}
@@ -506,12 +519,22 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
     t_run = time.monotonic()
     done: list[dict] = []
     pool_stats = None
+    stopped: dict | None = None
     try:
         with sql_pool.pooled(policy.session_pool, policy.pool_max_apps) as pool:
             for case_id in pending:
                 case = by_id[case_id]
                 i = position[case_id]
                 record = records[case_id]
+                down = stack_down(project)
+                if down:
+                    # RL-0155: never claim a case on a stack missing a service; the
+                    # rest stays PENDING for a run after the stack is restored.
+                    stopped = {"reason": "stack service not running", "services": down,
+                               "before_case": case_id}
+                    echo(f"[bench] STOPPED: {', '.join(down)} not running; "
+                         f"remaining cases left PENDING")
+                    break
                 attempt = store.claim(case_id, worker)
                 if attempt is None:
                     continue
@@ -542,7 +565,16 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                 wall = time.monotonic() - started
                 if killing and killing[0] == "after-evidence":
                     _die("after-evidence")
-                if checkpoint.evidence_complete(evidence) is not None:
+                down = stack_down(project)
+                if down:
+                    # RL-0155: a service died during the case; whatever it recorded
+                    # may grade the outage. Not committed: RECOVERY_REQUIRED, rerun.
+                    error = error or f"stack service not running after the case: {down}"
+                    store.fail_attempt(case_id, attempt, error)
+                    state = checkpoint.RECOVERY_REQUIRED
+                    stopped = {"reason": "stack service not running", "services": down,
+                               "after_case": case_id}
+                elif checkpoint.evidence_complete(evidence) is not None:
                     store.commit_terminal(case_id, attempt, evidence)
                     state = checkpoint.TERMINAL
                 else:
@@ -576,6 +608,9 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
                 done.append(line)
                 echo(f"[bench {i}/{len(cases)}] {case['suite']:8} {wall:7.1f}s "
                      f"{line['verdict'] or error}  {case_id}")
+                if stopped:
+                    echo(f"[bench] STOPPED: {', '.join(stopped['services'])} not running")
+                    break
             if pool is not None:
                 pool_stats = {"applications_started": pool.started, "calls": pool.calls}
     finally:
@@ -588,7 +623,7 @@ def run_selection(repo: Path, selection: dict, records: dict[str, dict], *,
         "started_at": run_start_wall, "wall_s": round(total, 1),
         "cases_attempted_this_invocation": len(done),
         "driver_errors": sum(1 for d in done if d["driver_error"]),
-        "store_counts": counts, "resume": resume,
+        "store_counts": counts, "resume": resume, "stopped": stopped,
         "setup_s": runner.setup_s, "pool": pool_stats,
         "planned_server_changes": scheduling.server_changes(cases),
         "planned_client_changes": scheduling.client_changes(cases),

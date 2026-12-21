@@ -60,7 +60,16 @@ def run_records(repo: Path, ctx: stateful_suite.Context, records: list[dict], *,
                 raise _NotRun
             prepared = executor.prepare_root(stack, spec["root"], jars_dir,
                                              table_format=record["initial_format"])
-            if not prepared.get("prepared"):
+            infra = (executor.preparation_infra_failure(prepared)
+                     if not prepared.get("prepared") else None)
+            if infra:
+                # RL-0155: an unreachable service is not a fixture verdict.
+                result = executor.ExecutionResult(
+                    case_id=record["case_id"], candidate_id=record["candidate_id"],
+                    mode=record["mode"], client=record["client"], server=record["server"],
+                    initial_format=record["initial_format"], verdict=executor.INCONCLUSIVE_INFRA,
+                    reason=f"the root could not be prepared: environment failure, {infra}; not graded")
+            elif not prepared.get("prepared"):
                 result = executor.ExecutionResult(
                     case_id=record["case_id"], candidate_id=record["candidate_id"],
                     mode=record["mode"], client=record["client"], server=record["server"],

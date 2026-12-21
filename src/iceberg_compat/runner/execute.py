@@ -921,6 +921,23 @@ def _root_causes(stderr: str) -> list[str]:
     return root_causes(stderr)
 
 
+def preparation_infra_failure(prepared: dict) -> str | None:
+    """RL-0155: the environment failure a failed root/fixture preparation shows, or None.
+
+    A preparation that failed because a service of the stack was unreachable (its
+    container gone, as after an OOM kill) says nothing about the fixture: it is
+    INCONCLUSIVE_INFRA, never BLOCKED_FIXTURE.
+    """
+    lines: list[str] = []
+    for key in ("root_causes", "stderr_tail"):
+        lines += [str(x) for x in prepared.get(key) or ()]
+    for key in ("leftover_cleared", "namespace_cleared"):
+        err = (prepared.get(key) or {}).get("error")
+        if err:
+            lines.append(str(err))
+    return verdicts.infrastructure_failure(lines)
+
+
 def clear_leftover_sql(namespace: str, table: str) -> str:
     def lit(v: str) -> str:
         return "'" + str(v).replace("'", "''") + "'"

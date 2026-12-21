@@ -437,3 +437,24 @@ def test_rl0154_drop_readd_counts_a_reused_schema_as_not_added():
     assert not check(want, before, before=before)["passed"]
     # nor does it excuse an extra schema when nothing was reusable
     assert not check(first, after, before=b0)["passed"]
+
+
+def test_rl0155_a_root_that_failed_on_an_unreachable_store_is_infra_not_fixture():
+    """Recorded on p45b at 16:05 (object store OOM-killed): the REST server's own
+    S3 client could not resolve the store. The preparation said nothing about the
+    fixture, so it must not grade BLOCKED_FIXTURE."""
+    from iceberg_compat.runner import execute
+    prepared = {
+        "prepared": False, "root_fixture": "base",
+        "leftover_cleared": {"ok": True, "error": None},
+        "root_causes": ["org.apache.iceberg.exceptions.ServiceFailureException: Server "
+                        "error: SdkClientException: Received an UnknownHostException "
+                        "when attempting to interact with a service. See cause for the "
+                        "exact endpoint that is failing to resolve."],
+        "stderr_tail": ["\tat py4j.Gateway.invoke(Gateway.java:282)"]}
+    assert "host not resolvable" in execute.preparation_infra_failure(prepared)
+    # a fixture that failed for its own reason stays a fixture result
+    own = dict(prepared, root_causes=["org.apache.iceberg.exceptions.ValidationException: "
+                                      "Cannot add field p as an identifier field"])
+    assert execute.preparation_infra_failure(own) is None
+    assert execute.preparation_infra_failure({"prepared": False}) is None
