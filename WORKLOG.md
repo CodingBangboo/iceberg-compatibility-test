@@ -1693,3 +1693,15 @@ capability-record; P04 pooled-session validation and P11 differential.
   leftover files), RL-0152 (tag read oracle dropped the root's own row 5), both fixed with
   tests and rerun at once (rerun-8); 4 RL-0137 V3+ variants; RL-0124 and RL-0142 recur.
   OOM kills 18:49, 22:42, 23:42 (p45b).
+- **7,500 tier, 12-21 00:20 to 16:10 (snapshot, still running).** Stage 1b closed 06:01
+  (1,130: 969 PASS_SUPPORTED, 64 PER, 47 BCU, 43 BF, 4 FAIL_CORRECTNESS, 3
+  INCONCLUSIVE_INFRA; RL-0151 ×3 and RL-0153 ×2 invalidated and rerun as rerun-9 and in
+  stage 2a3, all PASS_SUPPORTED; RL-0124 ×1). RL-0153 (object listing retries) fixed;
+  OOM kill of p45a's object store at 03:26, concurrency capped at 2 workers (A-45-31).
+  Capability recorded from every run (recorder now locates evidence written through
+  another worktree), spec `phase4-r36`, frozen-r7; stage 2 plan 930 picks (T1 760/760, T2
+  1,931/1,931, T3 8,526/8,526). Stage 2a3 (50) done 09:06. RL-0154 (drop_readd schema
+  reuse) fixed, `phase4-r37`; stage 2 relaunched as `p45-b7500-stage2b` (912) at 09:20,
+  141 done at 16:07, about 21/h. Tier so far: 1,465 attempts, 1,451 cases with a valid
+  verdict; cumulative 5,555 attempts, 5,471 cases. Your decisions: RL-0137 left as it is;
+  RL-0149 fixed after the tier. Report section 2d.
