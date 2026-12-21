@@ -36,6 +36,7 @@ KNOWN_KEYS = frozenset({
     "field_ids_absent",       # ids that must not be in the current schema
     "last_column_id",
     "schemas_added",          # number of schemas added by the step (needs a before capture)
+    "schemas_added_drop_then_add",  # {dropped_ids, added}: RL-0154, see check()
     "identifier_field_ids",   # sorted list
     "default_spec_id",
     "spec_ids",               # sorted list of every spec id in the metadata
@@ -76,6 +77,14 @@ def _type_string(value: Any) -> str:
             return f"decimal({int(precision)},{int(scale)})"
         return value
     return json.dumps(value, sort_keys=True)
+
+
+def _schema_key(schema: dict) -> str:
+    """What Iceberg compares to reuse a schema (RL-0154): the struct (ids, names, types,
+    required, docs) and the identifier field ids."""
+    return json.dumps({"fields": schema.get("fields") or [],
+                       "identifier": sorted(schema.get("identifier-field-ids") or [])},
+                      sort_keys=True)
 
 
 def _current_schema(metadata: dict) -> dict:
@@ -119,6 +128,9 @@ def observe(metadata: dict) -> dict:
         "table_uuid": metadata.get("table-uuid"),
         "current_schema_id": metadata.get("current-schema-id"),
         "schema_count": len(metadata.get("schemas") or []),
+        # RL-0154: every schema, as Iceberg compares them for reuse
+        "schema_keys": [_schema_key(x) for x in metadata.get("schemas") or []],
+        "current_schema_key": _schema_key(schema),
         "last_column_id": metadata.get("last-column-id"),
         "fields": [
             {"name": f.get("name"), "id": f.get("id"), "type": _type_string(f.get("type")),
@@ -204,6 +216,27 @@ def check(expected: dict, observed: dict, *, before: dict | None = None,
                 miss(key, want, None, "no before/after observation to compute a delta")
             elif observed[source] - before[source] != want:
                 miss(key, want, observed[source] - before[source])
+        elif key == "schemas_added_drop_then_add":
+            # RL-0154: dropping a column can return the table to a schema it already has;
+            # Iceberg then reuses that schema instead of adding one. The intermediate
+            # schema is derived from the OBSERVED before schema, as Iceberg derives it.
+            if (before is None or before.get("current_schema_key") is None
+                    or before.get("schema_count") is None
+                    or observed.get("schema_count") is None):
+                miss(key, want, None, "no before/after observation to compute a delta")
+            else:
+                cur = json.loads(before["current_schema_key"])
+                dropped = set(want["dropped_ids"])
+                inter = json.dumps({"fields": [f for f in cur["fields"]
+                                               if f.get("id") not in dropped],
+                                    "identifier": [i for i in cur["identifier"]
+                                                   if i not in dropped]}, sort_keys=True)
+                reused = inter in set(before.get("schema_keys") or [])
+                expect = (0 if reused else 1) + int(want["added"])
+                got = observed["schema_count"] - before["schema_count"]
+                if got != expect:
+                    miss(key, expect, got, "drop reuses an existing schema"
+                         if reused else "drop adds a schema")
         elif key == "table_uuid_unchanged":
             if before is None:
                 miss(key, want, None, "no before observation")

@@ -405,3 +405,35 @@ def test_capability_recorder_locates_evidence_recorded_through_another_worktree(
         pass
     else:
         raise AssertionError("a path outside the run must be refused")
+
+
+def test_rl0154_drop_readd_counts_a_reused_schema_as_not_added():
+    """MEASURED (p45-b7500-stage2, 1.10.1 x 1.12.0 V2): a second drop_readd of `note`
+    dropped back to [id, p, v], which the table already had as schema 1; Iceberg reused
+    it, so the step added 1 schema, not 2. The first drop_readd adds 2."""
+    from iceberg_compat.oracles.metadata_facts import check, observe
+
+    def f(i, n, t="string", req=False):
+        return {"id": i, "name": n, "type": t, "required": req}
+
+    base = [f(1, "id", "int", True), f(2, "p"), f(3, "v", "int")]
+
+    def md(schemas, current):
+        return {"format-version": 2, "current-schema-id": current,
+                "schemas": [{"schema-id": k, "type": "struct", "fields": v}
+                            for k, v in enumerate(schemas)]}
+
+    want = {"schemas_added_drop_then_add": {"dropped_ids": [5], "added": 1}}
+    before = observe(md([base + [f(4, "note")], base, base + [f(5, "note")]], 2))
+    after = observe(md([base + [f(4, "note")], base, base + [f(5, "note")],
+                        base + [f(6, "note")]], 3))
+    assert check(want, after, before=before)["passed"]
+
+    first = {"schemas_added_drop_then_add": {"dropped_ids": [4], "added": 1}}
+    b0 = observe(md([base + [f(4, "note")]], 0))
+    a0 = observe(md([base + [f(4, "note")], base, base + [f(5, "note")]], 2))
+    assert check(first, a0, before=b0)["passed"]
+    # a reuse is not an excuse for a missing add
+    assert not check(want, before, before=before)["passed"]
+    # nor does it excuse an extra schema when nothing was reusable
+    assert not check(first, after, before=b0)["passed"]

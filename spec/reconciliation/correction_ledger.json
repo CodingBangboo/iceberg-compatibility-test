@@ -3327,6 +3327,25 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0154",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2: CASE.ST.2def7fc8d26778cb1114.fbe8231cee2c (1.10.1 x 1.12.0 V2, the second SCHEMA.drop_readd(name=note))"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/schema.py",
+        "src/iceberg_compat/oracles/metadata_facts.py"
+      ],
+      "prior_claim": "SCHEMA.drop_readd always adds exactly 2 schemas (one for the drop, one for the re-add).",
+      "current_evidence_or_decision": "MEASURED from the case's metadata.json files: the second drop_readd of `note` dropped the table back to [id, p, v], which it already held as schema 1. Iceberg reused schema 1 (00011 sets current-schema-id 1) and added only schema 3 for the re-add, so 1 schema was added. Iceberg is correct. The data oracle matched; only the metadata count failed, so the result was a false FAIL_CORRECTNESS.",
+      "resolution": "The oracle now derives the intermediate schema from the OBSERVED before schema and applies Iceberg's reuse rule (same struct, including names, types, required and docs, and the same identifier field ids). Expected added = (0 if that schema already exists, else 1) + 1. Regression test, also verified on the case's real metadata files. A scan of every Phase 4.5 run finds only this result; it is invalidated by signature and rerun on fixed code. The old expectation could only fail on reuse, never pass wrongly.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

@@ -348,8 +348,11 @@ class DropReadd(DropColumn):
         ]
 
     def extra_after_facts(self, before, after, args) -> dict:
-        return {"field_ids_absent": [before.table.schema.by_name(args["name"]).field_id],
-                "schemas_added": 2}
+        dropped = before.table.schema.by_name(args["name"]).field_id
+        # RL-0154: the drop may reuse an earlier schema; the oracle decides from the
+        # observed metadata. The re-add always adds one (its field id is new).
+        return {"field_ids_absent": [dropped],
+                "schemas_added_drop_then_add": {"dropped_ids": [dropped], "added": 1}}
 
 
 class RenameConflict(EvolutionAdapter):

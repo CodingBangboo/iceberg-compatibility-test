@@ -542,6 +542,13 @@
       "ledger": "RL-0153",
       "case_id": "CASE.AT.21e2284b4f22d19a30a8.b95163bf599b",
       "rerun": "required on fixed code"
+    },
+    {
+      "path": "artifacts/p45-b7500-stage2/attempts/ATT.c002ea8113aa4f54/stateful_ST.2def7fc8d26778cb1114.json",
+      "reason": "harness defect: drop_readd expected 2 new schemas; Iceberg reuses an existing identical schema for the drop, so 1 is correct; run code predates the fix",
+      "ledger": "RL-0154",
+      "case_id": "CASE.ST.2def7fc8d26778cb1114.fbe8231cee2c",
+      "rerun": "required on fixed code"
     }
   ]
 }
