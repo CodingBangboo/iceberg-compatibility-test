@@ -458,3 +458,63 @@ def test_rl0155_a_root_that_failed_on_an_unreachable_store_is_infra_not_fixture(
                                       "Cannot add field p as an identifier field"])
     assert execute.preparation_infra_failure(own) is None
     assert execute.preparation_infra_failure({"prepared": False}) is None
+
+
+def _fake_logs(monkeypatch, logs: dict):
+    from iceberg_compat.runner import execute
+    monkeypatch.setattr(execute.compose, "logs", lambda c, tail=200: logs[c])
+
+
+def test_rl0149_a_namespace_request_is_observed_through_the_catalog_database(monkeypatch):
+    """NS.exists writes no REST log line; the catalog server's own SQL on its
+    database is the signal. The harness's psql statements never count."""
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    jdbc = "2026-12-21 10:00:00 UTC [7] app=PostgreSQL JDBC Driver LOG:  execute <unnamed>: SELECT 1"
+    psql = "2026-12-21 10:00:00 UTC [8] app=psql LOG:  statement: DELETE FROM iceberg_tables"
+    logs = {ctx.rest_container: "a\nb", ctx.db_container: "\n".join([jdbc, psql])}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    assert before == {"rest_log_lines": 2, "catalog_db_statements": 1}
+    logs[ctx.db_container] += "\n" + jdbc          # the server ran SQL: a request
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["request_observed_at_server"] is True
+    assert ev["server_log_lines_added"] == 0 and ev["catalog_db_statements_added"] == 1
+    assert ev["observed_by"] == ["catalog database statements"]
+
+
+def test_rl0149_harness_sql_and_a_quiet_catalog_are_not_a_request(monkeypatch):
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    psql = "2026-12-21 10:00:00 UTC [8] app=psql LOG:  statement: SELECT count(*)"
+    logs = {ctx.rest_container: "a", ctx.db_container: psql}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    logs[ctx.db_container] += "\n" + psql            # only the harness's own psql
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["request_observed_at_server"] is False and ev["observed_by"] == []
+
+
+def test_rl0149_without_the_statement_log_the_channel_is_unavailable_not_zero(monkeypatch):
+    """A stack whose Postgres does not log statements must not read as 'no request':
+    the channel is None and only the REST log decides (the former behaviour)."""
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    logs = {ctx.rest_container: "a", ctx.db_container: "LOG:  database system is ready"}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    assert before["catalog_db_statements"] is None
+    logs[ctx.rest_container] += "\nGET /v1/namespaces/wg/tables/t"
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["catalog_db_statements_added"] is None
+    assert ev["request_observed_at_server"] is True and ev["observed_by"] == ["rest application log"]
+    # the old integer mark still works
+    assert execute._observe_request_boundary(ctx, 1)["request_observed_at_server"] is True
+
+
+def test_rl0149_compose_turns_the_catalog_statement_log_on():
+    text = (REPO / "infra/compose/docker-compose.yml").read_text()
+    assert "log_statement=all" in text and "app=%a" in text

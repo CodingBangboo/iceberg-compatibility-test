@@ -14,6 +14,10 @@ services:
     platform: ${PLATFORM}
     container_name: ${COMPOSE_PROJECT_NAME:-icebergcompat}-catalog-db
     networks: [iceberg_net]
+    # RL-0149: the statement log is the request signal for endpoints the REST
+    # fixture does not log (namespaces, listings); %a tells the catalog server's
+    # JDBC session from the harness's psql.
+    command: ["postgres", "-c", "log_statement=all", "-c", "log_line_prefix=%m [%p] app=%a "]
     environment:
       POSTGRES_USER: iceberg
       POSTGRES_PASSWORD: iceberg
