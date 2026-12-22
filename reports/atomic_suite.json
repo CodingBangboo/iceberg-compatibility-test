@@ -4020,7 +4020,7 @@
     "adapters": 336,
     "atomic_tier": "probe",
     "capability_evidence": {
-      "entries_total": 3416,
+      "entries_total": 3598,
       "files": {
         "spec/capability/cat.json": {
           "entries": 85,
@@ -4047,16 +4047,16 @@
           "sha256": "cf092bb736800b85f811177943f6ef97388c2bfae474ecdbedc84f924009c6a7"
         },
         "spec/capability/meta.json": {
-          "entries": 97,
-          "sha256": "810e2023b1c4a9edf6b479fd48e5c3553e4a67eb73445e9810c93d9c4d3e9b80"
+          "entries": 101,
+          "sha256": "9d0bc52746088190dc64665d0a257acb765ae2edb88a3e44f84800c916546cf6"
         },
         "spec/capability/mig.json": {
           "entries": 99,
           "sha256": "8b73e5ec0f214e43262e1dcf8524ab340d98554e8dcd9b21b7f5418085738caa"
         },
         "spec/capability/ns.json": {
-          "entries": 82,
-          "sha256": "ca3b487fdb2541b5797a4c7822efeffb406ee48689395288e9c89cba138084ed"
+          "entries": 136,
+          "sha256": "9ec3771771c9c43220c874645c7e39b08a5873599bb1d8f2d566093dff16980a"
         },
         "spec/capability/part.json": {
           "entries": 228,
@@ -4075,8 +4075,8 @@
           "sha256": "b614482e1a14e71f5bab6169d45f0062d0829aeca545b9834559b4da2822b1d8"
         },
         "spec/capability/snap.json": {
-          "entries": 96,
-          "sha256": "cb425e100f51d73183d23a3f43e47a0b55a0be63689f27c02c9cc3475f081f12"
+          "entries": 101,
+          "sha256": "f3fb2462a3ef3c07032ca7dce43ecb1a677ae285e1c8425f9726ae892b9f7a60"
         },
         "spec/capability/sort.json": {
           "entries": 110,
@@ -4087,24 +4087,24 @@
           "sha256": "7867eea454358f303961c43626334f302523db670aec4bb5d127023445e44d9b"
         },
         "spec/capability/table.json": {
-          "entries": 187,
-          "sha256": "840e82023f024ca7d5a40df8988a6ac7e1656b63d390d377aa68e81f171cb315"
+          "entries": 296,
+          "sha256": "5699d1f5b799bd2c0d5bf05e2fba2e23a0e8c4910d8df71bfed200f9fbd13f7f"
         },
         "spec/capability/type.json": {
           "entries": 79,
           "sha256": "916e10e75f55d7133c3b06a6ebf5fbcb13cb0a42f63d9d8e57681ae0861a853d"
         },
         "spec/capability/update.json": {
-          "entries": 74,
-          "sha256": "76344cc34365b1f116845d217216e0552776ad2a2da9d165c952f30455756928"
+          "entries": 77,
+          "sha256": "bf3f6c8348df228929ad078e288990b51c76993704784759470f2195469d9215"
         },
         "spec/capability/view.json": {
-          "entries": 87,
-          "sha256": "06eaaaa800a5e470d6b926732fa1a9490a705a66f499a9df729fb5ec445c0543"
+          "entries": 93,
+          "sha256": "7ab4cde215a1fd06f6b91cd0b16adb191f9a6cb091881abee725cbc3b6d9d9aa"
         },
         "spec/capability/write.json": {
-          "entries": 326,
-          "sha256": "b0511366fe25f9cc95b7daeb9e1eaea9bb189be006dd672dc43a61b60e8151c1"
+          "entries": 327,
+          "sha256": "795eb1fbeb2a224ab56e7f3a887037545203a27a6453c4429ce70e72f889a175"
         }
       },
       "policy": "measured",
@@ -4159,12 +4159,12 @@
       "TYPE.utc_timestamp"
     ],
     "regenerate": "iceberg-compat atomic-suite generate --capability-policy measured",
-    "spec_revision": "phase4-r38",
-    "spec_sha256": "024f51d57b574497a785590be0210e15720da06d7778c05e866c9887acd1b206"
+    "spec_revision": "phase4-r40",
+    "spec_sha256": "817637e0509cff37e5f9e73f8781bc5efb459f82c2aa01d528e97882f831403e"
   },
   "lines": 34825,
   "manifest": "atomic-manifest.jsonl",
-  "sha256": "8b6024f72739e38e2ac2eeee137fbcdddb35ea502f4c182c03cea92f044fbb06",
+  "sha256": "364c8f28e3d1da6a04698f7986e9cb78d73d9cc5c9dd75a32e61789fb742bd1e",
   "summary": {
     "by_family": {
       "CAT": {
@@ -4205,8 +4205,8 @@
         "NOT_APPLICABLE": 125
       },
       "META": {
-        "ADMITTED": 1111,
-        "ADMITTED_AS_PROBE": 339,
+        "ADMITTED": 1114,
+        "ADMITTED_AS_PROBE": 336,
         "NOT_APPLICABLE": 150
       },
       "MIG": {
@@ -4242,8 +4242,8 @@
         "ADMITTED_EXPECTED_NEGATIVE": 800
       },
       "SNAP": {
-        "ADMITTED": 716,
-        "ADMITTED_AS_PROBE": 184,
+        "ADMITTED": 718,
+        "ADMITTED_AS_PROBE": 182,
         "ADMITTED_EXPECTED_NEGATIVE": 300
       },
       "SORT": {
@@ -4257,8 +4257,8 @@
         "NOT_APPLICABLE": 90
       },
       "TABLE": {
-        "ADMITTED": 1579,
-        "ADMITTED_AS_PROBE": 421,
+        "ADMITTED": 1600,
+        "ADMITTED_AS_PROBE": 400,
         "ADMITTED_EXPECTED_NEGATIVE": 500
       },
       "TYPE": {
@@ -4267,8 +4267,8 @@
         "ADMITTED_EXPECTED_NEGATIVE": 100
       },
       "UPDATE": {
-        "ADMITTED": 527,
-        "ADMITTED_AS_PROBE": 148,
+        "ADMITTED": 528,
+        "ADMITTED_AS_PROBE": 147,
         "ADMITTED_EXPECTED_NEGATIVE": 125
       },
       "VIEW": {
@@ -4308,8 +4308,8 @@
       "experimental_main": {
         "admitted": 11591,
         "by_status": {
-          "ADMITTED": 7681,
-          "ADMITTED_AS_PROBE": 2561,
+          "ADMITTED": 7686,
+          "ADMITTED_AS_PROBE": 2556,
           "ADMITTED_EXPECTED_NEGATIVE": 1349,
           "BLOCKED_CAPABILITY_UNKNOWN": 18,
           "BLOCKED_FIXTURE": 76,
@@ -4322,8 +4322,8 @@
       "experimental_v4": {
         "admitted": 5224,
         "by_status": {
-          "ADMITTED": 1163,
-          "ADMITTED_AS_PROBE": 3461,
+          "ADMITTED": 1185,
+          "ADMITTED_AS_PROBE": 3439,
           "ADMITTED_EXPECTED_NEGATIVE": 600,
           "BLOCKED_CAPABILITY_UNKNOWN": 16,
           "BLOCKED_FIXTURE": 68,

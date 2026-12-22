@@ -326,6 +326,24 @@
       "key": {
         "operation_id": "UPDATE.mor",
         "client": "1.10.1",
+        "server": "1.10.1",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.mor on client 1.10.1 x server 1.10.1 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.debbb9e743a045bf/atomic_AT.4d693441b14756deb3dc.json",
+        "result_sha256": "6187796612ff4e7d2146c3f59706fd0fefa00b8bd3ab223cd3164e8b2049a5d1",
+        "candidate_id": "AT.4d693441b14756deb3dc",
+        "case_id": "CASE.AT.4d693441b14756deb3dc.b95163bf599b",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.mor",
+        "client": "1.10.1",
         "server": "1.12.0",
         "table_format": 2
       },
@@ -1207,6 +1225,24 @@
     {
       "key": {
         "operation_id": "UPDATE.partition_move",
+        "client": "1.10.2",
+        "server": "1.10.2",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.partition_move on client 1.10.2 x server 1.10.2 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.2abb45cfd9124d8e/atomic_AT.df5e056768db66aa88e5.json",
+        "result_sha256": "804a3855f10f513c8723b59333d0cd103aa8380d91b78374688f4ff1b906de49",
+        "candidate_id": "AT.df5e056768db66aa88e5",
+        "case_id": "CASE.AT.df5e056768db66aa88e5.6a1c96bed451",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.partition_move",
         "client": "1.11.0",
         "server": "1.10.2",
         "table_format": 3
@@ -1327,6 +1363,24 @@
         "result_sha256": "8450ad4d3dd99fa40664837ceb34150dd15fb4372ace682f47894bc5ccd09f15",
         "candidate_id": "AT.3d229f715b8c542d4bf6",
         "case_id": "CASE.AT.3d229f715b8c542d4bf6.aed45280b45b",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "UPDATE.partition_move",
+        "client": "main-3c9c63e64aea",
+        "server": "1.10.2",
+        "table_format": 1
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe UPDATE.partition_move on client main-3c9c63e64aea x server 1.10.2 at V1: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.58899b879ebe47e0/atomic_AT.d9e9d90acd9300658458.json",
+        "result_sha256": "bba694666a45bb8f064e75373c28a05d1cdd44803b0ca38e200f94422ac632aa",
+        "candidate_id": "AT.d9e9d90acd9300658458",
+        "case_id": "CASE.AT.d9e9d90acd9300658458.282e625a6290",
         "verdict": "PASS_SUPPORTED"
       }
     },
