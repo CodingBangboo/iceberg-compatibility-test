@@ -56,6 +56,16 @@ def updated(match, changes: dict):
     return effect
 
 
+def incremented(match, column: str, by: int = 1):
+    """``SET column = column + by``: relative to the current state, not the seeded
+    fixture's values (RL-0156); NULL stays NULL as in SQL."""
+    def effect(state, args):
+        rows = [dict(r, **{column: None if r[column] is None else r[column] + by})
+                if match(r) else r for r in rows_of(state)]
+        return with_rows(state, rows, "overwrite")
+    return effect
+
+
 @needs_row_change
 def _moved_partition(op, obs):
     _, _meta, new = _diff(op)
@@ -95,14 +105,14 @@ def _mode_update(mode: str):
 SPECS = (
     OpSpec(
         "UPDATE.cow", _mode_update("copy-on-write"),
-        updated(lambda r: r["id"] == 2, {"v": 21}),
+        incremented(lambda r: r["id"] == 2, "v"),
         (main_rows(), physical("cow")), fixture=single_file("copy-on-write"),
         minimum_format=1, tags=("data_evolution",),
         claim="copy-on-write UPDATE rewrites affected data files", evidence=DOC,
     ),
     OpSpec(
         "UPDATE.mor", _mode_update("merge-on-read"),
-        updated(lambda r: r["id"] == 2, {"v": 21}),
+        incremented(lambda r: r["id"] == 2, "v"),
         (main_rows(), physical("mor")), fixture=single_file("merge-on-read"),
         minimum_format=2, tags=("data_evolution",),
         claim="merge-on-read UPDATE masks old rows with deletes (V2) / DVs (V3)", evidence=DOC,

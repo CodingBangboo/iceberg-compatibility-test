@@ -3369,6 +3369,24 @@
       ],
       "verification_test": "tests/unit/test_phase45_checkpoint.py::test_rl0155_a_dead_stack_service_stops_the_worker_and_grades_nothing, ::test_rl0155_a_stack_down_before_a_claim_claims_nothing, ::test_rl0155_stack_down_names_services_not_running; tests/unit/test_phase45_c01.py::test_rl0155_a_root_that_failed_on_an_unreachable_store_is_infra_not_fixture",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0156",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2c CASE.ST.6d30b95d44e1a7fbf377.5fe04804b8a2 (1.11.0 x 1.10.2, V1: MERGE.insert set id 2 to v = 200; UPDATE.cow then expected v = 21, Iceberg wrote 201)"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/adapters/families/update.py"
+      ],
+      "prior_claim": "UPDATE.cow / UPDATE.mor (`SET v = v + 1 WHERE id = 2`) leave id 2 at v = 21.",
+      "current_evidence_or_decision": "MEASURED: the model hard-coded v = 21, which holds only for the seeded fixture (v = 20). In a Stateful/Dynamic history an earlier step can change id 2's v; here MERGE.insert made it 200 (steps 3 and 4 read 200 and passed), and the UPDATE's correct result 201 was graded FAIL_CORRECTNESS ('silently wrong results'). The physical checks (copy-on-write rewrite, no delete file) passed. Only these two operations use a relative SET; every other UPDATE/MERGE model assigns constants or source values. A scan of every Phase 4.5 run finds no other UPDATE.cow/UPDATE.mor failure. The defect can only produce false FAILs, never false passes.",
+      "resolution": "Fixed: the model adds 1 to the current value (`incremented`; NULL stays NULL). The seeded fixture still yields 21. The one result is invalidated (invalidated_results.json, RL-0156) and rerun on fixed code.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2c/"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py::test_rl0156_update_cow_mor_model_adds_one_to_the_current_value",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {
