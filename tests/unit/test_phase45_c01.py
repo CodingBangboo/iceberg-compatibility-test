@@ -545,3 +545,28 @@ def test_a4536_the_stateful_floor_names_registered_operations():
     from iceberg_compat.planner import stateful_suite
     ops = {r["operation_id"] for r in csv.DictReader(open(REPO / "spec/phase1/operations.csv"))}
     assert set(stateful_suite.FLOOR_OPS) <= ops and len(stateful_suite.FLOOR_OPS) == 24
+
+
+def test_rl0156_update_cow_mor_model_adds_one_to_the_current_value():
+    """RL-0156: `SET v = v + 1 WHERE id = 2` was modelled as v = 21 (right only for the
+    seeded fixture's v = 20). After an earlier step set id 2's v to 200, Iceberg's
+    correct 201 was graded FAIL_CORRECTNESS. The model must add 1 to the current value."""
+    from iceberg_compat.adapters import registry
+    from iceberg_compat.adapters.families import _dataplane as dp
+    from iceberg_compat.planner.workloads import initial_state
+
+    adapters = {a.operation_id: a for a in registry.discover()}
+    seeded = initial_state(2, seeded=True)
+    rows = [dict(r, v=200) if r["id"] == 2 else r for r in dp.rows_of(seeded)]
+    rows.append({"id": 9, "p": "a", "v": None, "note": "n"})
+    before = dp.with_rows(seeded, rows, "overwrite")
+    for op in ("UPDATE.cow", "UPDATE.mor"):
+        after = adapters[op].expected_effect(before, {}, "success").state.table.rows.as_dicts()
+        by_id = {r["id"]: r["v"] for r in after}
+        assert by_id[2] == 201, op
+        assert by_id[9] is None, op
+        assert {i: v for i, v in by_id.items() if i != 2} == {
+            r["id"]: r["v"] for r in rows if r["id"] != 2}, op
+        # the seeded fixture still yields 21
+        base = adapters[op].expected_effect(seeded, {}, "success").state.table.rows.as_dicts()
+        assert {r["id"]: r["v"] for r in base}[2] == 21, op

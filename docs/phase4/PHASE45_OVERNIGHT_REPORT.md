@@ -1,9 +1,9 @@
-# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-21 23:40, 7,500 tier in progress)
+# Phase 4.5 overnight report (2026-12-17 22:20 to 2026-12-22 11:00, 7,500 tier closed)
 
 Branch `phase45/p01-baseline` (development worktree `scratchpad/p45`; runs from the
 detached run worktree `scratchpad/p45run`); merged into ai_main and main at your request.
 Every decision taken without you is in
-`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-38); the ones that need your review
+`PHASE45_AUTONOMOUS_DECISIONS.md` (A-45-1 to A-45-40); the ones that need your review
 are listed in section 5.
 
 ## 1. Where things stand
@@ -18,11 +18,12 @@ are listed in section 5.
 | 5,000 tier, stage 2 | **Done 12-20 01:08** (660 picks covering every coverable T1 (754) and T2 (1,890) goal); rerun 7 (15 cases, RL-0145/RL-0146) passed 15/15 at 01:50 |
 | **5,000 tier total** | **4,095 of 5,000 attempts; 4,020 cases with a valid verdict** (section 2c). 905 attempts unspent: the 15% reserve for reruns (750) plus what stage 2's cover did not need |
 | 7,500 tier, stage 1 | **Done 12-21 06:01** (`p45-b7500-stage1b`, re-planned after RL-0147/RL-0148): 1,130 new atomic probes: 969 PASS_SUPPORTED, 64 PASS_EXPECTED_REJECTION, 47 BCU, 43 BLOCKED_FIXTURE, 4 FAIL_CORRECTNESS, 3 INCONCLUSIVE_INFRA. All 7 non-passes explained: 1 RL-0124; 5 caused by harness defects (RL-0151 ×3, RL-0153 ×2), fixed, invalidated and rerun on fixed code (5/5 PASS_SUPPORTED); 1 more transient listing failure re-run beside them (PASS_SUPPORTED). Spec `phase4-r36`, frozen-r7 |
-| 7,500 tier, stage 2 | **Running (snapshot 12-21 23:40).** 930 picks (T1 760/760, T2 1,931/1,931, T3 8,526/8,526 coverable goals). Done: stage 2a, 258 of stage 2b's 912. Stage 2b's other 652 and the 114 results invalidated by RL-0155 run as `p45-b7500-stage2c` (768): 164 done, 604 to run. **Not executed is not passed:** the totals count only executed results |
-| 7,500 tier, RL-0149 and operation floor | RL-0149 **fixed** (A-45-36): rl149a 75/75 PASS_SUPPORTED, rl149b 146 PASS_SUPPORTED + 4 BLOCKED_FIXTURE. Operation floor (A-45-36/37/38, your option B): floor stage 1 done 21:37 (244, **0 FAIL**); floor stage 2 running (116: 42 done), then stage 2c resumes |
-| **7,500 tier so far** | **2,279 new attempts; 2,107 cases with a valid verdict** (section 2e). Cumulative: **6,369 attempts, 6,127 cases with a valid verdict** |
+| 7,500 tier, stage 2 | **Done 12-22 10:46.** 930 picks (T1 760/760, T2 1,931/1,931, T3 8,526/8,526 coverable goals), run as stage 2a/2a2/2a3, 2b, 2c and 2d (split on harness fixes RL-0154, RL-0155, RL-0156) |
+| 7,500 tier, RL-0149 and operation floor | RL-0149 **fixed and RESOLVED** (A-45-36): rl149a 75/75 PASS_SUPPORTED, rl149b 146 PASS_SUPPORTED + 4 BLOCKED_FIXTURE. Operation floor for 24 namespace/catalog/table/view operations (A-45-36/37/38, your option B): 360 tests run (floor stage 1 244, stage 2 116), **0 FAIL**; 27 planned tests not run (their prerequisites came back BCU/BF) |
+| **7,500 tier total** | **2,957 new attempts; 2,769 cases with a valid verdict** (section 2f). Cumulative: **7,047 of 7,500 attempts, 6,789 cases with a valid verdict**. No new Iceberg incompatibility in this tier beyond RL-0137's V3+ variant (section 2d) |
 | Pool (P04) | Admitted after 3 defects were fixed: 24/24 semantically identical cases against fresh JVMs |
-| Harness defects | 29 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143 to RL-0155; section 3). RL-0149 fixed 12-21 on your instruction (A-45-36); its ledger row is marked RESOLVED at the tier's close so the running runs keep one spec |
+| Harness defects | 31 found and fixed (RL-0123, RL-0125 to RL-0133, RL-0135, RL-0136, RL-0138 to RL-0141, RL-0143 to RL-0156; section 3), RL-0149 included (A-45-36) |
+| Evidence loss | 156 evidence files of `p45-b1000-stage1` deleted by an automatic `/private/tmp` cleanup on 12-22 00:00 (A-45-39); verdicts and recorded capability unaffected. The run artifacts are backed up to `~/Workspace/p45-scratch-backup-20261222` |
 
 ## 2. The 1,000 tier: results
 
@@ -233,6 +234,64 @@ workers, until about 10:00-10:30 on 12-22). The tier then spends about 7,000 of 
 attempts. Close-out (capability, invalidations, reruns, RL-0149 ledger row, final
 section, unit suite, push) follows.
 
+## 2f. The 7,500 tier: final (closed 2026-12-22 10:46)
+
+Runs from 12-20 17:22 to 12-22 10:46, with your pause 12-21 22:00-22:32. After the
+23:40 snapshot (section 2e): floor stage 2 finished at 00:12 (116: 115 PASS_SUPPORTED, 1
+BLOCKED_FIXTURE, including the A-45-37 rerun, PASS_SUPPORTED); stage 2c ran from 00:20
+until **RL-0156** (harness defect, fixed): UPDATE.cow/UPDATE.mor's model hard-coded
+`v = 21` for `SET v = v + 1`, right only for the seeded fixture; in a Stateful history in
+which MERGE.insert had set the row to 200, Iceberg's correct 201 was graded
+FAIL_CORRECTNESS. The only matching result in every Phase 4.5 run was invalidated; stage
+2c stopped after its workers' commits at 04:27 and its 316 unfinished cases plus the rerun
+ran as `p45-b7500-stage2d` on fixed code (A-45-40; the rerun now passes the UPDATE and
+ends PASS_EXPECTED_REJECTION). The 00:00 `/tmp` cleanup (A-45-39) also cost a refused
+relaunch at 00:12; no test ran on a damaged worktree.
+
+| Run | Cases | State |
+|---|---|---|
+| `p45-b7500-stage1` / `stage1b` | 20 / 1,130 | done |
+| `p45-b7500-stage2a` / `2a2` / `2a3` | 142 | done |
+| `p45-b7500-rerun8` / `rerun9` | 3 + 3 | done |
+| `p45-b7500-stage2` / `2b` / `2c` / `2d` | 930 picks | done; split at RL-0154 (A-45-33), RL-0155 (A-45-35) and RL-0156 (A-45-40), each split rerunning the invalidated results |
+| `p45-b7500-rl149a` / `rl149b` | 75 + 150 | done |
+| `p45-b7500-floor1` / `floor2` | 244 + 116 | done |
+
+Every result invalidated in this tier (127: RL-0155 114, RL-0151 7, RL-0153 2, RL-0152 1,
+RL-0154 1, RL-0156 1, A-45-37 1) has a valid rerun. A final sweep of every run for every
+fixed defect's signature finds nothing more, and a scan for outage-caused results finds
+only the 114 already invalidated.
+
+Valid verdicts from this tier's runs (invalidated results excluded):
+
+| Suite | Cases | PASS_SUPPORTED | PASS_EXPECTED_REJECTION | BLOCKED_CAPABILITY_UNKNOWN | BLOCKED_FIXTURE | FAIL_* | INCONCLUSIVE_INFRA |
+|---|---|---|---|---|---|---|---|
+| Atomic | 1,402 | 1,228 | 65 | 53 | 55 | 1 FAIL_CORRECTNESS (RL-0124) | 0 |
+| Stateful | 298 | 184 | 41 | 33 | 31 | 8 FAIL_COMPATIBILITY (RL-0137), 1 FAIL_CORRECTNESS (RL-0124) | 0 |
+| Dynamic | 1,069 | 618 | 130 | 108 | 173 | 26 FAIL_COMPATIBILITY (20 RL-0137, 6 RL-0142), 5 FAIL_CORRECTNESS (RL-0124) | 9 (RL-0142) |
+| **Total** | **2,769** | **2,030** | **236** | **194** | **259** | **41** | **9** |
+
+Cumulative over all four tiers: **6,789 cases with a valid verdict** from 7,047 attempts
+(atomic 3,972, stateful 575, dynamic 2,242): 5,123 PASS_SUPPORTED, 542
+PASS_EXPECTED_REJECTION, 469 BCU, 550 BLOCKED_FIXTURE, 71 FAIL (RL-0124, RL-0137,
+RL-0142), 34 INCONCLUSIVE_INFRA (RL-0142). 453 attempts of the 7,500 budget are unspent.
+
+**Every FAIL and INCONCLUSIVE is attributed to an open ledger row; none is unexplained.**
+The tier's only new Iceberg-side finding is RL-0137's V3+ variant (section 2d; your
+decision: left as it is). In the operation floor's 360 tests no FAIL occurred. Not
+executed is not passed: 27 floor tests whose prerequisites came back BCU/BF were not run
+(`reports/phase45/floor_plan_b_dropped.json`), and 35 more operations still have no
+multi-step test (META, REF, SNAP, READ, SCHEMA, WRITE, STREAM, PART, MAINT; next step).
+
+Fixture blocks in the tier's multi-step cases: 204 of 1,367. The largest groups: data-file
+rewrites whose fixture holds too few small files (MAINT.rewrite_sort 38,
+MAINT.rewrite_partial 14, MAINT.rewrite_filter 8: a physical precondition the state model
+cannot see; section 5, item 4); MAINT fixtures whose setup commands failed or whose
+snapshots did not match the model before use (MAINT.rewrite_mor 26, MAINT.stats_partition
+25, MAINT.rewrite_position_filter 13, MAINT.remove_dangling 7); and main-client V4 roots
+on older servers, which cannot parse them ("Cannot parse missing list: manifests", REST
+500; 26; section 5, item 5). None was caused by an outage.
+
 ## 3. Harness defects found and fixed (all with regression tests)
 
 | Row | What was wrong | Effect before the fix |
@@ -258,6 +317,7 @@ section, unit suite, push) follows.
 | RL-0153 | one transient curl failure in a 35-page object listing ended a case | INCONCLUSIVE_INFRA ×2 (reads now retry) |
 | RL-0154 | repeated drop_readd expected 2 new schemas; Iceberg correctly reuses the identical earlier schema | false FAIL |
 | RL-0155 | the worker kept grading while its stack's object store was down (OOM-killed); a preparation that failed on the outage graded BLOCKED_FIXTURE | 107 false BLOCKED_FIXTURE, 6 INCONCLUSIVE_COMMIT, 1 INCONCLUSIVE_INFRA (all invalidated and rerun) |
+| RL-0156 | UPDATE.cow/mor model hard-coded `v = 21` for `SET v = v + 1`; wrong after an earlier step changed the row | false FAIL (1, invalidated and rerun) |
 | RL-0149 | namespace and listing operations write no REST log line, so the request could not be observed at the server | those operations' cases not graded (catalog-db statement log added as a second channel) |
 | RL-0133 | rejected statement charged with its step's earlier commits | false FAIL_UNSAFE_REJECTION |
 | RL-0135 | empty table failed the vacuous-reachability guard | false FAIL across transitions |
@@ -323,12 +383,17 @@ verified live after it.
      cannot parse ("Cannot parse missing field: error").
 6. **A-45-12/A-45-19**: stage runs were split on code fixes. Whether you want that
    pattern kept.
+7. **A-45-39: where run artifacts live.** The Phase 4.5 worktrees and artifacts are under
+   `/private/tmp`, which an automatic cleanup prunes (156 evidence files of the 1,000
+   tier's stage 1 were lost on 12-22). A backup is at `~/Workspace/p45-scratch-backup-20261222`;
+   I recommend moving the artifacts to a durable location (or an archive) before the
+   next phase.
 
 ## 6. Where to look
 
 - Results: `p45run/artifacts/p45-b1000-*`, `p45-b3000-*`, `p45-b5000-*`, `p45-b7500-*` (checkpointed
   `run.db` and per-attempt evidence); consolidated with `scratchpad/sweep/tier_summary.py`.
-- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0154).
+- Ledger: `spec/reconciliation/correction_ledger.json` (RL-0122 to RL-0156).
   Invalidations: `spec/reconciliation/invalidated_results.json`.
 - Selections: `reports/phase45/selection_b1000_*.json`,
   `reports/phase45/selection_b3000*.json`, `reports/phase45/selection_b5000*.json`,

@@ -3296,6 +3296,24 @@
       "key": {
         "operation_id": "TABLE.list",
         "client": "1.12.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe TABLE.list on client 1.12.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor2/attempts/ATT.8e327d9e8a6441d5/atomic_AT.a7e41b91be51bb78616f.json",
+        "result_sha256": "89e8e2b0756ab2c3cdbd2012916bcaacf434ff67e4034e728923f70fcd9e8778",
+        "candidate_id": "AT.a7e41b91be51bb78616f",
+        "case_id": "CASE.AT.a7e41b91be51bb78616f.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "TABLE.list",
+        "client": "1.12.0",
         "server": "main-3c9c63e64aea",
         "table_format": 1
       },
