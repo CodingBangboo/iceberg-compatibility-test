@@ -1715,3 +1715,13 @@ capability-record; P04 pooled-session validation and P11 differential.
   executed. Paused 22:00-22:32 at your request. Tier so far: 2,279 attempts, 2,107 cases
   with a valid verdict; cumulative 6,369 attempts, 6,127 cases. No new Iceberg
   incompatibility since 16:10 (repeats of RL-0124, RL-0137, RL-0142 only).
+- 12-22 11:00, **7,500 tier closed** (report section 2f). Floor stage 2 done 00:12 (116:
+  115 PASS_SUPPORTED, 1 BF). A `/private/tmp` cleanup at 00:00 deleted 156 evidence files
+  of `p45-b1000-stage1` and unchanged worktree files (A-45-39; worktrees, jars and
+  artifacts links restored; scratchpad backed up to `~/Workspace/p45-scratch-backup-20261222`).
+  RL-0156 (UPDATE.cow/mor model hard-coded v = 21) fixed, spec `phase4-r42`; stage 2c's
+  remainder ran as `p45-b7500-stage2d` (317) on fixed code, done 10:46 (A-45-40). RL-0149
+  marked RESOLVED. Tier: 2,957 attempts, 2,769 cases with a valid verdict (2,030
+  PASS_SUPPORTED, 236 PASS_EXPECTED_REJECTION, 194 BCU, 259 BF, 41 FAIL, 9 INCONCLUSIVE_INFRA;
+  every FAIL/INCONCLUSIVE is RL-0124, RL-0137 or RL-0142). Cumulative: 7,047 of 7,500
+  attempts, 6,789 cases with a valid verdict.

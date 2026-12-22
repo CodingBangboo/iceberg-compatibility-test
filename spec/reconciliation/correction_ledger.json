@@ -3244,15 +3244,19 @@
         "52 atomic PASS_SUPPORTED results across p45 runs skipped by the recorder: 'no catalog request observed'"
       ],
       "source_paths": [
-        "src/iceberg_compat/runner/execute.py (_observe_request_boundary)",
+        "src/iceberg_compat/runner/execute.py (_observe_request_boundary, request_marks, catalog_db_statement_count)",
+        "infra/compose/docker-compose.yml (catalog-db statement log)",
         "src/iceberg_compat/adapters/capability_recorder.py"
       ],
       "prior_claim": "A new line in the REST server's application log shows the catalog saw the request.",
       "current_evidence_or_decision": "The REST fixture logs table loads and commits but nothing for namespace and listing endpoints. CAT.pagination, TABLE.list, NS.exists, NS.set, NS.list and NS.create_if_exists pass with an oracle match yet always read 'no request observed', so the recorder (correctly, by its rule) never records them and 85 projected picks depending on them can never be admitted. No spec/capability entry for NS.set exists at all.",
-      "resolution": "Open: needs a request channel that sees every REST call (e.g. an access log or proxy in front of the catalog), then a rerun of the affected atomic cells. Not changed mid-tier; the evidence rule is not relaxed.",
-      "affected_artifacts": [],
-      "verification_test": null,
-      "status": "OPEN"
+      "resolution": "Fixed 2026-12-21 on the user's instruction (A-45-36): the catalog database (the REST fixture is a JdbcCatalog) logs every statement with its application name (log_statement=all, log_line_prefix with %a); statements from the REST server's JDBC driver are a second request channel beside the REST log, so a namespace or listing call is observed (verified live: NS.create_if_exists added 0 REST log lines and 10 catalog-db statements). Without the statement log the channel reads unavailable, never zero. The evidence rule is unchanged. Affected atomic cells rerun: p45-b7500-rl149a (NS.exists, NS.create_if_exists, CAT.pagination) 75/75 PASS_SUPPORTED, 75 recorded; p45-b7500-rl149b (NS.set, NS.list, TABLE.list) 146 PASS_SUPPORTED + 4 BLOCKED_FIXTURE, 145 recorded (one attempt invalidated by A-45-37, rerun in p45-b7500-floor2: PASS_SUPPORTED, recorded). The picks depending on them were admitted by the regenerations of phase4-r39/r41 and run in the operation floor (A-45-36/37/38).",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-rl149a/",
+        "artifacts/p45-b7500-rl149b/"
+      ],
+      "verification_test": "tests/unit/test_phase45_c01.py::test_rl0149_a_namespace_request_is_observed_through_the_catalog_database, ::test_rl0149_harness_sql_and_a_quiet_catalog_are_not_a_request, ::test_rl0149_without_the_statement_log_the_channel_is_unavailable_not_zero, ::test_rl0149_compose_turns_the_catalog_statement_log_on",
+      "status": "RESOLVED"
     },
     {
       "id": "RL-0150",

@@ -17,7 +17,7 @@
     "spec/capability/snap.json": "f3fb2462a3ef3c07032ca7dce43ecb1a677ae285e1c8425f9726ae892b9f7a60",
     "spec/capability/sort.json": "fad35a496a8f84be2ebd6e525756c83a2719e556aad3e5aed2ade6b7940ff7e3",
     "spec/capability/stream.json": "7867eea454358f303961c43626334f302523db670aec4bb5d127023445e44d9b",
-    "spec/capability/table.json": "5699d1f5b799bd2c0d5bf05e2fba2e23a0e8c4910d8df71bfed200f9fbd13f7f",
+    "spec/capability/table.json": "31c29053c47da9381556822296d0641993b35ba9562b2a0808b2939b76f25c25",
     "spec/capability/type.json": "916e10e75f55d7133c3b06a6ebf5fbcb13cb0a42f63d9d8e57681ae0861a853d",
     "spec/capability/update.json": "bf3f6c8348df228929ad078e288990b51c76993704784759470f2195469d9215",
     "spec/capability/view.json": "7ab4cde215a1fd06f6b91cd0b16adb191f9a6cb091881abee725cbc3b6d9d9aa",
@@ -67,14 +67,14 @@
     "spec/reconciliation/batches/batch-c-ledger.json": "b04ade8fbf89e8298a3c57c58dbd1122dac41db11c235b6c92156fa7bcb1a90d",
     "spec/reconciliation/batches/batch-d-ledger.json": "712a962f71b022257767c253f5daa3bd453711695555648ce9c9089b35287be6",
     "spec/reconciliation/batches/batch-e-ledger.json": "5a64ee7a6d628bfc68896b1a426ef5271a8d966696c36f0cc0eb532a17199223",
-    "spec/reconciliation/correction_ledger.json": "5ad87af32e70f41c5a540b6f068a3faf0641db78bb427942030d3458110bd123",
+    "spec/reconciliation/correction_ledger.json": "a0fe8b908e1ec75f6a6e826cc2990a2be263e5da373c01aaab3a2c20bc1a56dd",
     "spec/reconciliation/crosswalk.json": "bb47896da3df9c43791bc46d9f6aa682406372d9004d9bac80e996fce7e4b489",
     "spec/reconciliation/curated_interactions_audit.json": "820dc95dc95ddef35b9b8b1be0973767bcade987e0836b905cf93e1867d6ace6",
     "spec/reconciliation/invalidated_results.json": "199926568b4aaffdda2616e9f65ad0aff362548a07801f6e5f38ddc1341c8b2c",
     "spec/reconciliation/parameter_map.json": "88c5c3bad06acc86f7cfa3588a224f412441770c4538319e64dd3abacf66dba8",
     "spec/reconciliation/search_coverage.json": "0f79fd930af158c14e24b3a71a12bd8cc7b29bd035f637856fa8a92b708b90e5",
-    "spec/reconciliation/step4_accounting.json": "f2eadf888929bcd1175c9f5e41d755fe27ab0f3b3cc147eb93b7b1f9f90325e8",
-    "spec/reconciliation/suite-freeze.json": "cab5da19c37a79dab5f4642a8ad40fcdcfb895d3deb3d9546ee5fd6ed1c1f1ef",
+    "spec/reconciliation/step4_accounting.json": "b13bf64e3e21480fb43452e0104935656f7b8259d5942d31fe924386a558ee2b",
+    "spec/reconciliation/suite-freeze.json": "c709c5fc5bc591ab6e092677e169374337912b97a2a533a3203f69157a380391",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -415,10 +415,18 @@
       "note": "RL-0156 UPDATE.cow/mor relative model",
       "revision": "phase4-r42",
       "spec_sha256": "82bcbc6c65aa2ce8826350e8523fea3e26fd8e9a147598d5bbe169082d9adf0b"
+    },
+    {
+      "date": "2026-12-22",
+      "file_count": 76,
+      "git_parent_commit": "06a247ba3dfc6eeb54ee37e3de72ab7789fad56f",
+      "note": "7,500 tier close: floor2 capability, RL-0149 RESOLVED",
+      "revision": "phase4-r43",
+      "spec_sha256": "86584ed7ee77662be4adb8e597c89ebaa94c828c0f359bd4e9c62cf5c2c483c6"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r42",
+  "revision": "phase4-r43",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "82bcbc6c65aa2ce8826350e8523fea3e26fd8e9a147598d5bbe169082d9adf0b"
+  "spec_sha256": "86584ed7ee77662be4adb8e597c89ebaa94c828c0f359bd4e9c62cf5c2c483c6"
 }
