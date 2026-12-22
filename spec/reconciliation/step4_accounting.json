@@ -36,7 +36,7 @@
     }
   },
   "generator": "scripts/step4_accounting.py",
-  "measured_supported_cells": 3335,
+  "measured_supported_cells": 3410,
   "operations": [
     {
       "batch": "E",
@@ -122,6 +122,7 @@
     {
       "batch": "E",
       "category": "CAT",
+      "measured_supported_cells": 25,
       "operation_id": "CAT.pagination",
       "status": "ADAPTER"
     },
@@ -920,6 +921,7 @@
     {
       "batch": "A",
       "category": "NS",
+      "measured_supported_cells": 25,
       "operation_id": "NS.create_if_exists",
       "status": "ADAPTER"
     },
@@ -952,6 +954,7 @@
     {
       "batch": "A",
       "category": "NS",
+      "measured_supported_cells": 25,
       "operation_id": "NS.exists",
       "status": "ADAPTER"
     },
@@ -2500,7 +2503,7 @@
       "status": "ADAPTER"
     }
   ],
-  "operations_with_measured_evidence": 278,
+  "operations_with_measured_evidence": 281,
   "registered_expected_rejection_entries": 45,
   "rules": [
     "ADAPTER means implemented and unit-tested; it is not a compatibility result. Live smoke coverage is in docs/phase4/STEP4_SUMMARY.md and the batch write-ups.",

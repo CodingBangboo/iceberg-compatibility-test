@@ -6,19 +6,19 @@
       "generated": 34825
     },
     "dynamic": {
-      "admitted": 45896,
+      "admitted": 49042,
       "executed": 17,
-      "generated": 1223970,
-      "materializable": 1223970,
-      "pending_atomic_evidence": 1172080,
+      "generated": 1286270,
+      "materializable": 1286270,
+      "pending_atomic_evidence": 1231234,
       "selected": "Phase 4.5 (none selected here)"
     },
     "note": "generated, selected, admitted and executed coverage are distinct; no unexecuted candidate is empirical coverage (D21)",
     "stateful": {
-      "admitted": 1938,
-      "generated": 9400,
-      "materializable": 7180,
-      "pending_atomic_evidence": 5226
+      "admitted": 2039,
+      "generated": 11600,
+      "materializable": 9380,
+      "pending_atomic_evidence": 7325
     }
   },
   "generator": "scripts/phase4_exit.py (offline; runs nothing)",
@@ -312,10 +312,10 @@
     {
       "evidence": {
         "by_initial_format": {
-          "V1": 2350,
-          "V2": 2350,
-          "V3": 2350,
-          "V4": 2350
+          "V1": 2950,
+          "V2": 2875,
+          "V3": 2875,
+          "V4": 2900
         },
         "pairs": 25
       },
@@ -345,12 +345,12 @@
           "inapplicable": 420,
           "other_lane": 800,
           "specified_blocked": 16,
-          "specified_executable": 1938,
-          "specified_pending": 5226,
+          "specified_executable": 2039,
+          "specified_pending": 7325,
           "technically_blocked": 100
         },
-        "materializable_tests": 7180,
-        "obligations": 9400
+        "materializable_tests": 9380,
+        "obligations": 11600
       },
       "id": "S3",
       "met": true,
@@ -371,28 +371,28 @@
     {
       "evidence": {
         "client_rollback": {
-          "admitted": 14250,
+          "admitted": 14688,
           "blocked": 1376,
-          "generated": 411720,
-          "pending": 396094
+          "generated": 420620,
+          "pending": 404556
         },
         "client_upgrade": {
-          "admitted": 15029,
+          "admitted": 15477,
           "blocked": 1388,
-          "generated": 411720,
-          "pending": 395303
+          "generated": 420620,
+          "pending": 403755
         },
         "server_rollback": {
-          "admitted": 19411,
+          "admitted": 20293,
           "blocked": 1942,
-          "generated": 587120,
-          "pending": 565767
+          "generated": 604920,
+          "pending": 582685
         },
         "server_upgrade": {
-          "admitted": 20100,
+          "admitted": 20986,
           "blocked": 2306,
-          "generated": 587120,
-          "pending": 564714
+          "generated": 604920,
+          "pending": 581628
         }
       },
       "id": "D2",
@@ -416,8 +416,8 @@
         "multi_actor": 19700,
         "partial_reverse": 132600,
         "repeated": 66300,
-        "restart_control": 60350,
-        "single": 362100
+        "restart_control": 69250,
+        "single": 415500
       },
       "id": "D3",
       "met": true,
@@ -428,9 +428,9 @@
       "evidence": {
         "after_fixture": 113360,
         "after_last": 19700,
-        "after_root": 361652,
-        "before_last": 376148,
-        "interior": 822970
+        "after_root": 392452,
+        "before_last": 406948,
+        "interior": 823670
       },
       "id": "D4",
       "met": true,
@@ -441,13 +441,13 @@
       "evidence": {
         "kind": {
           "multi_actor": 19700,
-          "restart_control": 60350,
-          "transition": 1143920
+          "restart_control": 69250,
+          "transition": 1197320
         },
         "session_mode": {
-          "fresh": 957470,
+          "fresh": 1001970,
           "multi_actor": 19700,
-          "retained": 246800
+          "retained": 264600
         }
       },
       "id": "D5",
@@ -458,9 +458,9 @@
     {
       "evidence": {
         "lanes": {
-          "adopted": 406000,
-          "experimental_main": 688738,
-          "experimental_v4": 129232
+          "adopted": 429584,
+          "experimental_main": 719710,
+          "experimental_v4": 136976
         },
         "release_pairs": 25
       },
@@ -488,11 +488,11 @@
       "evidence": {
         "by_category": {
           "specified_blocked": 5994,
-          "specified_executable": 45896,
-          "specified_pending": 1172080
+          "specified_executable": 49042,
+          "specified_pending": 1231234
         },
-        "materializable_tests": 1223970,
-        "obligations": 1223970
+        "materializable_tests": 1286270,
+        "obligations": 1286270
       },
       "id": "D8",
       "met": true,
@@ -501,8 +501,8 @@
     },
     {
       "evidence": {
-        "distinct_evidence_keys": 15741,
-        "pending_atomic_evidence": 1172080
+        "distinct_evidence_keys": 16966,
+        "pending_atomic_evidence": 1231234
       },
       "id": "D9",
       "met": true,

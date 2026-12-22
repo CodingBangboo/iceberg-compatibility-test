@@ -1,7 +1,7 @@
 {
   "files": {
     "spec/PROVENANCE.json": "1ac32bec7514dd351d332e5c74d7f14c14ce5dec70457ff8d29935668a58cd9f",
-    "spec/capability/cat.json": "34e1f746bf65395afeaa72ad6471c626f3495ccdb5dca06ace8f47b62536491c",
+    "spec/capability/cat.json": "7aa0ca6ead90e487d13694b7df6a209f5389b0e36515119dfd89284d9c2e05ef",
     "spec/capability/cdc.json": "e86e42555385b2f72b39c4cf08de1929b9ddc10cd8fd5466578928fbc5eb4bde",
     "spec/capability/delete.json": "c2624926e47acc643964302f1bc45d423281ca7a370264baaf08094a515a0236",
     "spec/capability/format.json": "5c770aaaf2f3f3c1ee767ab28fcdebb21189667348c3eafbe949c27f38bb423f",
@@ -9,7 +9,7 @@
     "spec/capability/merge.json": "cf092bb736800b85f811177943f6ef97388c2bfae474ecdbedc84f924009c6a7",
     "spec/capability/meta.json": "810e2023b1c4a9edf6b479fd48e5c3553e4a67eb73445e9810c93d9c4d3e9b80",
     "spec/capability/mig.json": "8b73e5ec0f214e43262e1dcf8524ab340d98554e8dcd9b21b7f5418085738caa",
-    "spec/capability/ns.json": "b403d02bced8ca885247ea04bbf84ba5c2851ffe6e105d5237b649290f39022c",
+    "spec/capability/ns.json": "ca3b487fdb2541b5797a4c7822efeffb406ee48689395288e9c89cba138084ed",
     "spec/capability/part.json": "a8f8aa3f3f6982338137892850464e8ce7f368f0b56b4a5444baf97dfbf60c34",
     "spec/capability/read.json": "805683053e2d4f088d3ed8e445bb5b796ab5d91bdcd478a6e24064fbd71fd84f",
     "spec/capability/ref.json": "17b89f06ee02307319d9636556b9fbe277f0486485a4e9209d6cd4848a4d06bd",
@@ -73,8 +73,8 @@
     "spec/reconciliation/invalidated_results.json": "6ff225adeeccfc03df5e602ff34c72a3c8bd6d9080c8ab2e78781a23d3a16ac5",
     "spec/reconciliation/parameter_map.json": "88c5c3bad06acc86f7cfa3588a224f412441770c4538319e64dd3abacf66dba8",
     "spec/reconciliation/search_coverage.json": "0f79fd930af158c14e24b3a71a12bd8cc7b29bd035f637856fa8a92b708b90e5",
-    "spec/reconciliation/step4_accounting.json": "c5031c0cdc903d028140bd659215e00f69694a4f292db968a1a3451dc5a226dd",
-    "spec/reconciliation/suite-freeze.json": "6eec13150e9ad42a72567d7f399991e987293caf1d65557dcd61d34dec067108",
+    "spec/reconciliation/step4_accounting.json": "247e339efbfb4b3a23fb68970c3d3f27245c404bdad02d6efe0dedb4e2cedbe0",
+    "spec/reconciliation/suite-freeze.json": "d42434bc616b8bc9d2cbe54568d677861db4b7d2c03285d08e73eda0a2cd394b",
     "spec/scope.json": "0fb8c7cdb9e7a9bb88a3a403fcbf91320ba4867acaff2898bfa6546d1d777440"
   },
   "generator": "scripts/spec_freeze.py",
@@ -383,10 +383,18 @@
       "note": "",
       "revision": "phase4-r38",
       "spec_sha256": "024f51d57b574497a785590be0210e15720da06d7778c05e866c9887acd1b206"
+    },
+    {
+      "date": "2026-12-21",
+      "file_count": 76,
+      "git_parent_commit": "2d9ba14c9474382f7b7b09b68dca101d9b7deeb9",
+      "note": "A-45-36 operation floor; RL-0149 capability (rl149a)",
+      "revision": "phase4-r39",
+      "spec_sha256": "7a9fbab5554546d7a1c9a0f98d49a375f612caaee31bd382aa8e899008c9a40b"
     }
   ],
   "record": "canonical spec revision and SHA-256 (Phase 4 guide section 2)",
-  "revision": "phase4-r38",
+  "revision": "phase4-r39",
   "scope": "every file under spec/ except this record",
-  "spec_sha256": "024f51d57b574497a785590be0210e15720da06d7778c05e866c9887acd1b206"
+  "spec_sha256": "7a9fbab5554546d7a1c9a0f98d49a375f612caaee31bd382aa8e899008c9a40b"
 }
