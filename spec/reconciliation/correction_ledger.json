@@ -3346,6 +3346,29 @@
       ],
       "verification_test": "tests/unit/test_phase45_c01.py",
       "status": "RESOLVED"
+    },
+    {
+      "id": "RL-0155",
+      "classification": "harness defect",
+      "record_ids": [
+        "p45-b7500-stage2b: 114 results by the p45b worker (pid 56450) finished 2026-12-21 22:05:01Z-22:17:57Z: 107 BLOCKED_FIXTURE, 6 INCONCLUSIVE_COMMIT, 1 INCONCLUSIVE_INFRA"
+      ],
+      "source_paths": [
+        "src/iceberg_compat/runner/bench.py",
+        "src/iceberg_compat/runner/execute.py",
+        "src/iceberg_compat/runner/stateful_run.py",
+        "src/iceberg_compat/runner/dynamic_run.py",
+        "src/iceberg_compat/runner/atomic_run.py",
+        "src/iceberg_compat/runner/v4_verdicts.py"
+      ],
+      "prior_claim": "A worker's stack stays whole between attestation and the end of the run; a root that cannot be prepared is a property of the fixture (BLOCKED_FIXTURE).",
+      "current_evidence_or_decision": "MEASURED: at 22:05:01Z the kernel OOM-killed icebergcompat-p45b-object-store (exit 137, OOMKilled=true; no restart policy, so it stayed down). The p45b worker went on claiming: every root preparation failed in the REST server's S3 client ('Received an UnknownHostException when attempting to interact with a service'), so 107 cases were graded BLOCKED_FIXTURE in about 1.5 s each, 6 INCONCLUSIVE_COMMIT (reconciliation could not read the store) and the case in flight INCONCLUSIVE_INFRA (client timeout), 12 minutes in all. The infra marker list knew java.net.UnknownHostException but not the AWS SDK's own wording, and the runner never checked that the stack's services were still running. No verdict was a false pass, but 114 obligations were spent on the outage. A scan of every run's BLOCKED_FIXTURE and INCONCLUSIVE results for an environment failure in preparation finds only these.",
+      "resolution": "Fixed: (1) the bench loop checks the stack's services (object-store, catalog-db, rest, spark) are running before each claim and after each case; a service down before a claim stops the worker with the remaining cases PENDING; a service down after a case leaves that case RECOVERY_REQUIRED (never committed) and stops the worker. (2) A root/fixture preparation failing with an environment failure grades INCONCLUSIVE_INFRA, not BLOCKED_FIXTURE; the AWS SDK's 'Received an UnknownHostException' is an infra marker. The 114 results are invalidated (invalidated_results.json, RL-0155) and rerun on fixed code in p45-b7500-stage2c.",
+      "affected_artifacts": [
+        "artifacts/p45-b7500-stage2b/"
+      ],
+      "verification_test": "tests/unit/test_phase45_checkpoint.py::test_rl0155_a_dead_stack_service_stops_the_worker_and_grades_nothing, ::test_rl0155_a_stack_down_before_a_claim_claims_nothing, ::test_rl0155_stack_down_names_services_not_running; tests/unit/test_phase45_c01.py::test_rl0155_a_root_that_failed_on_an_unreachable_store_is_infra_not_fixture",
+      "status": "RESOLVED"
     }
   ],
   "id_mapping": {

@@ -5636,6 +5636,24 @@
       "key": {
         "operation_id": "WRITE.static_overwrite_all",
         "client": "1.12.0",
+        "server": "1.10.1",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe WRITE.static_overwrite_all on client 1.12.0 x server 1.10.1 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.11a071b08f93475d/atomic_AT.3c99cc368dc46073a285.json",
+        "result_sha256": "932b7edf44eae9778a31cdff0a719fc015e710265f4646986eb03600af5d788c",
+        "candidate_id": "AT.3c99cc368dc46073a285",
+        "case_id": "CASE.AT.3c99cc368dc46073a285.08b298861c39",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "WRITE.static_overwrite_all",
+        "client": "1.12.0",
         "server": "1.12.0",
         "table_format": 1
       },

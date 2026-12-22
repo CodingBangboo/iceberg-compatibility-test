@@ -105,7 +105,16 @@ def run_records(repo: Path, records: list[dict], *, project: str, rest_url: str,
                            f"({server_attestation}); case not run (RL-0094)")
                 raise _NotRun
             prepared = prepare_fixture(stack, t, jars_dir)
-            if not prepared.get("prepared"):
+            infra = (executor.preparation_infra_failure(prepared)
+                     if not prepared.get("prepared") else None)
+            if infra:
+                # RL-0155: an unreachable service is not a fixture verdict.
+                result = executor.ExecutionResult(
+                    case_id=record["case_id"], candidate_id=record["candidate_id"],
+                    mode="atomic", client=record["client"], server=record["server"],
+                    initial_format=t.fixture_format, verdict=executor.INCONCLUSIVE_INFRA,
+                    reason=f"the fixture could not be produced: environment failure, {infra}; not graded")
+            elif not prepared.get("prepared"):
                 result = executor.ExecutionResult(
                     case_id=record["case_id"], candidate_id=record["candidate_id"],
                     mode="atomic", client=record["client"], server=record["server"],

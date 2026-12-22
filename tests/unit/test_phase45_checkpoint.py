@@ -92,7 +92,7 @@ def test_terminal_evidence_tampering_is_detected(tmp_path):
 # --------------------------------------------------------------------------- driver
 
 DRIVER = textwrap.dedent("""
-    import json, sys
+    import json, os, sys
     from pathlib import Path
     from iceberg_compat.runner import bench, timing
 
@@ -106,6 +106,10 @@ DRIVER = textwrap.dedent("""
             with timing.phase("operation"):
                 import time; time.sleep(0.05 if "slow" not in record else 5)
             out_dir.mkdir(parents=True, exist_ok=True)
+            once = Path(os.environ["STACK_DOWN_FILE"] + ".once")
+            if record.get("kills_store") and not once.exists():
+                once.write_text("killed")
+                Path(os.environ["STACK_DOWN_FILE"]).write_text("down")
             path = out_dir / bench.evidence_name(suite, record)
             payload = {"verdict": "PASS_SUPPORTED", "case_id": record["case_id"]}
             path.write_text(json.dumps(payload))
@@ -115,20 +119,25 @@ DRIVER = textwrap.dedent("""
     bench.ResourceSampler.start = lambda self: self
     bench.quarantine_worker_clients = lambda project: {"no_client_process_left": True}
     bench.capture_left_state = lambda project, rest_url: {"table_exists": False}
+    _down = os.environ.get("STACK_DOWN_FILE")
+    bench.stack_down = lambda project: (
+        [project + "-object-store"] if _down and Path(_down).exists() else [])
     records = {c["case_id"]: dict(c, slow=True) if c.get("slow") else c
                for c in sel["cases"]}
     res = bench.run_selection(
         Path("."), sel, records, policy=bench.Policy(), project="p", rest_url="u",
         jars_dir=Path("."), out_dir=out, dynamic_dir=Path("."), label="t",
         recover=recover, echo=lambda *a: None)
-    print(json.dumps(res["store_counts"]))
+    print(json.dumps({**res["store_counts"], "stopped": res["stopped"]} if res["stopped"]
+                     else res["store_counts"]))
 """)
 
 
-def _selection(tmp_path: Path) -> Path:
+def _selection(tmp_path: Path, kills_store_at: int | None = None) -> Path:
     cases = []
     for i in range(4):
-        cases.append({"case_id": f"CASE.AT.{i}", "candidate_id": f"AT.{i}",
+        cases.append({"kills_store": i == kills_store_at,
+                      "case_id": f"CASE.AT.{i}", "candidate_id": f"AT.{i}",
                       "suite": "atomic", "stratum": "s", "client": "1.12.0",
                       "server": "1.12.0", "initial_format": 2, "lane": "adopted",
                       "kind": "atomic", "session_mode": "fresh", "transitions": 0,
@@ -140,7 +149,8 @@ def _selection(tmp_path: Path) -> Path:
 
 
 def _drive(tmp_path: Path, sel: Path, *, kill: str | None = None, recover=False):
-    env = dict(os.environ, PYTHONPATH=str(REPO / "src"))
+    env = dict(os.environ, PYTHONPATH=str(REPO / "src"),
+               STACK_DOWN_FILE=str(tmp_path / "stack-down"))
     env.pop(bench.KILL_ENV, None)
     if kill:
         env[bench.KILL_ENV] = kill
@@ -187,3 +197,40 @@ def test_kill_and_resume_loses_and_double_counts_nothing(tmp_path, point, expect
                .splitlines()]
     committed = [m for m in metrics if m["state"] == C.TERMINAL]
     assert len({m["case_id"] for m in committed}) == len(committed) <= 4
+
+
+def test_rl0155_a_dead_stack_service_stops_the_worker_and_grades_nothing(tmp_path):
+    """RL-0155: p45b's object store was OOM-killed and the worker went on: 107
+    BLOCKED_FIXTURE and 7 inconclusive results in 12 minutes. A service lost during
+    a case leaves that case RECOVERY_REQUIRED (not committed); no later case is
+    claimed; the rest stay PENDING for a run on the restored stack."""
+    sel = _selection(tmp_path, kills_store_at=1)
+    done = _drive(tmp_path, sel)
+    assert done.returncode == 0, done.stderr[-2000:]
+    counts = json.loads(done.stdout.strip().splitlines()[-1])
+    assert counts["TERMINAL"] == 1 and counts["RECOVERY_REQUIRED"] == 1
+    assert counts["PENDING"] == 2 and counts["RUNNING"] == 0
+    assert counts["stopped"]["services"] == ["p-object-store"]
+    assert counts["stopped"]["after_case"] == "CASE.AT.1"
+    # restored stack: the run resumes, and the interrupted case is rerun, never graded
+    (tmp_path / "stack-down").unlink()
+    resumed = _drive(tmp_path, sel, recover=True)
+    assert resumed.returncode == 0, resumed.stderr[-2000:]
+    counts = json.loads(resumed.stdout.strip().splitlines()[-1])
+    assert counts == {"PENDING": 0, "RUNNING": 0, "TERMINAL": 4, "RECOVERY_REQUIRED": 0}
+
+
+def test_rl0155_a_stack_down_before_a_claim_claims_nothing(tmp_path):
+    sel = _selection(tmp_path)
+    (tmp_path / "stack-down").write_text("down")
+    done = _drive(tmp_path, sel)
+    counts = json.loads(done.stdout.strip().splitlines()[-1])
+    assert counts["PENDING"] == 4 and counts["TERMINAL"] == 0
+    assert counts["stopped"]["before_case"] == "CASE.AT.0"
+
+
+def test_rl0155_stack_down_names_services_not_running():
+    state = {"p-object-store": "false", "p-rest": "<exit 1>"}
+    run = lambda *args, timeout: state.get(args[-1], "true")
+    assert bench.stack_down("p", run=run) == ["p-object-store", "p-rest"]
+    assert bench.stack_down("p", run=lambda *a, timeout: "true") == []

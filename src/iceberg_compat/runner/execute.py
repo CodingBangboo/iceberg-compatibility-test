@@ -147,17 +147,54 @@ class ExecutionResult:
 REQUEST_LOG_TAIL = "all"
 
 
-def _observe_request_boundary(ctx: StackContext, log_before: int) -> dict:
+#: RL-0149: the REST fixture logs table loads and commits but nothing for namespace
+#: and listing endpoints, so those requests were never observed. The fixture is a
+#: JdbcCatalog on the stack's Postgres: every request it serves runs SQL there. With
+#: the statement log on (infra/compose: log_statement=all, application name in the
+#: prefix) the catalog server's own statements carry the JDBC driver's application
+#: name; the harness's psql calls carry "psql" and are not counted.
+CATALOG_DB_APP_MARKER = "app=PostgreSQL JDBC Driver"
+
+
+def catalog_db_statement_count(ctx: StackContext) -> int | None:
+    """Statement-log lines of the catalog server's own DB session, or None when the
+    stack's statement log is not on (the channel is then unavailable, never 0)."""
+    log = compose.logs(ctx.db_container, tail=REQUEST_LOG_TAIL)
+    if "app=" not in log:
+        return None
+    return sum(1 for line in log.splitlines() if CATALOG_DB_APP_MARKER in line)
+
+
+def request_marks(ctx: StackContext) -> dict:
+    """Both request channels before an operation."""
+    return {"rest_log_lines": len(compose.logs(ctx.rest_container,
+                                               tail=REQUEST_LOG_TAIL).splitlines()),
+            "catalog_db_statements": catalog_db_statement_count(ctx)}
+
+
+def _observe_request_boundary(ctx: StackContext, log_before) -> dict:
     """Did the catalog see a request, or did the client reject locally?
 
-    Log-derived, and labelled as such. It is enough to distinguish the two cases the
-    policy cares about, and it is never presented as a proxy capture.
+    Log-derived, and labelled as such: the REST server's application log, and the
+    statements the catalog server ran on its database (RL-0149). It is enough to
+    distinguish the two cases the policy cares about, and it is never presented as a
+    proxy capture.
     """
+    marks = log_before if isinstance(log_before, dict) else {"rest_log_lines": log_before,
+                                                             "catalog_db_statements": None}
     lines = compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines()
-    delta = max(0, len(lines) - log_before)
+    delta = max(0, len(lines) - marks["rest_log_lines"])
+    db_before = marks.get("catalog_db_statements")
+    db_after = catalog_db_statement_count(ctx) if db_before is not None else None
+    db_delta = (max(0, db_after - db_before)
+                if db_before is not None and db_after is not None else None)
     return {
         "server_log_lines_added": delta,
-        "request_observed_at_server": delta > 0,
+        "catalog_db_statements_added": db_delta,
+        "request_observed_at_server": delta > 0 or bool(db_delta),
+        "observed_by": [name for name, n in (("rest application log", delta),
+                                             ("catalog database statements", db_delta))
+                        if n],
         "kind": "log-derived correlation (supporting evidence only)",
         "tail": redact.redact_lines(lines[-8:]),
     }
@@ -507,7 +544,7 @@ def execute_plan(
             metadata_facts.capture(ctx, state.namespace, state.table_name)
             if metadata_hook is not None else None
         )
-        log_before = len(compose.logs(ctx.rest_container, tail=REQUEST_LOG_TAIL).splitlines())
+        log_before = request_marks(ctx)
         # Optional adapter hook (RL-C-001): an operation whose surface is not spark-sql
         # (the DataFrame API) supplies its own runner; everything else is unchanged.
         runner = getattr(adapter, "run_statements", None)
@@ -919,6 +956,23 @@ def root_statements(root: PlanningState, *, table_format: int) -> list[str]:
 def _root_causes(stderr: str) -> list[str]:
     from ..adapters.families._dataplane import root_causes
     return root_causes(stderr)
+
+
+def preparation_infra_failure(prepared: dict) -> str | None:
+    """RL-0155: the environment failure a failed root/fixture preparation shows, or None.
+
+    A preparation that failed because a service of the stack was unreachable (its
+    container gone, as after an OOM kill) says nothing about the fixture: it is
+    INCONCLUSIVE_INFRA, never BLOCKED_FIXTURE.
+    """
+    lines: list[str] = []
+    for key in ("root_causes", "stderr_tail"):
+        lines += [str(x) for x in prepared.get(key) or ()]
+    for key in ("leftover_cleared", "namespace_cleared"):
+        err = (prepared.get(key) or {}).get("error")
+        if err:
+            lines.append(str(err))
+    return verdicts.infrastructure_failure(lines)
 
 
 def clear_leftover_sql(namespace: str, table: str) -> str:

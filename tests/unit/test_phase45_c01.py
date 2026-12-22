@@ -437,3 +437,111 @@ def test_rl0154_drop_readd_counts_a_reused_schema_as_not_added():
     assert not check(want, before, before=before)["passed"]
     # nor does it excuse an extra schema when nothing was reusable
     assert not check(first, after, before=b0)["passed"]
+
+
+def test_rl0155_a_root_that_failed_on_an_unreachable_store_is_infra_not_fixture():
+    """Recorded on p45b at 16:05 (object store OOM-killed): the REST server's own
+    S3 client could not resolve the store. The preparation said nothing about the
+    fixture, so it must not grade BLOCKED_FIXTURE."""
+    from iceberg_compat.runner import execute
+    prepared = {
+        "prepared": False, "root_fixture": "base",
+        "leftover_cleared": {"ok": True, "error": None},
+        "root_causes": ["org.apache.iceberg.exceptions.ServiceFailureException: Server "
+                        "error: SdkClientException: Received an UnknownHostException "
+                        "when attempting to interact with a service. See cause for the "
+                        "exact endpoint that is failing to resolve."],
+        "stderr_tail": ["\tat py4j.Gateway.invoke(Gateway.java:282)"]}
+    assert "host not resolvable" in execute.preparation_infra_failure(prepared)
+    # a fixture that failed for its own reason stays a fixture result
+    own = dict(prepared, root_causes=["org.apache.iceberg.exceptions.ValidationException: "
+                                      "Cannot add field p as an identifier field"])
+    assert execute.preparation_infra_failure(own) is None
+    assert execute.preparation_infra_failure({"prepared": False}) is None
+
+
+def _fake_logs(monkeypatch, logs: dict):
+    from iceberg_compat.runner import execute
+    monkeypatch.setattr(execute.compose, "logs", lambda c, tail=200: logs[c])
+
+
+def test_rl0149_a_namespace_request_is_observed_through_the_catalog_database(monkeypatch):
+    """NS.exists writes no REST log line; the catalog server's own SQL on its
+    database is the signal. The harness's psql statements never count."""
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    jdbc = "2026-12-21 10:00:00 UTC [7] app=PostgreSQL JDBC Driver LOG:  execute <unnamed>: SELECT 1"
+    psql = "2026-12-21 10:00:00 UTC [8] app=psql LOG:  statement: DELETE FROM iceberg_tables"
+    logs = {ctx.rest_container: "a\nb", ctx.db_container: "\n".join([jdbc, psql])}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    assert before == {"rest_log_lines": 2, "catalog_db_statements": 1}
+    logs[ctx.db_container] += "\n" + jdbc          # the server ran SQL: a request
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["request_observed_at_server"] is True
+    assert ev["server_log_lines_added"] == 0 and ev["catalog_db_statements_added"] == 1
+    assert ev["observed_by"] == ["catalog database statements"]
+
+
+def test_rl0149_harness_sql_and_a_quiet_catalog_are_not_a_request(monkeypatch):
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    psql = "2026-12-21 10:00:00 UTC [8] app=psql LOG:  statement: SELECT count(*)"
+    logs = {ctx.rest_container: "a", ctx.db_container: psql}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    logs[ctx.db_container] += "\n" + psql            # only the harness's own psql
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["request_observed_at_server"] is False and ev["observed_by"] == []
+
+
+def test_rl0149_without_the_statement_log_the_channel_is_unavailable_not_zero(monkeypatch):
+    """A stack whose Postgres does not log statements must not read as 'no request':
+    the channel is None and only the REST log decides (the former behaviour)."""
+    from iceberg_compat.runner import execute
+    from iceberg_compat.services.state import StackContext
+    ctx = StackContext(project="p", rest_url="u")
+    logs = {ctx.rest_container: "a", ctx.db_container: "LOG:  database system is ready"}
+    _fake_logs(monkeypatch, logs)
+    before = execute.request_marks(ctx)
+    assert before["catalog_db_statements"] is None
+    logs[ctx.rest_container] += "\nGET /v1/namespaces/wg/tables/t"
+    ev = execute._observe_request_boundary(ctx, before)
+    assert ev["catalog_db_statements_added"] is None
+    assert ev["request_observed_at_server"] is True and ev["observed_by"] == ["rest application log"]
+    # the old integer mark still works
+    assert execute._observe_request_boundary(ctx, 1)["request_observed_at_server"] is True
+
+
+def test_rl0149_compose_turns_the_catalog_statement_log_on():
+    text = (REPO / "infra/compose/docker-compose.yml").read_text()
+    assert "log_statement=all" in text and "app=%a" in text
+
+
+def test_a4536_operation_floor_only_appends_to_the_selection():
+    """A-45-36: the floor keeps the first k picks exactly and adds the fewest
+    histories that hold a floored operation; unexplored operations stay uncovered."""
+    from types import SimpleNamespace as N
+    from iceberg_compat.planner import coverage_search as cs
+
+    def h(rank, *ops, patterns=()):
+        return N(actions=[N(operation_id=o) for o in ops], patterns=list(patterns),
+                 family_pairs=[], op_pairs=[], rank=rank)
+    hs = [h(0, "WRITE.a", "MAINT.b", patterns=["maintenance"]), h(1, "WRITE.a", "READ.c"),
+          h(2, "WRITE.a", "NS.set", "TABLE.list"), h(3, "WRITE.a", "NS.set"),
+          h(4, "WRITE.a", "VIEW.drop")]
+    plain = cs.select(list(hs), 1)
+    floored = cs.select(list(hs), 1, floor_ops=("NS.set", "TABLE.list", "VIEW.drop",
+                                                 "VIEW.never_explored"))
+    assert floored[:1] == plain                     # unchanged prefix
+    assert [x.rank for x in floored[1:]] == [2, 4]  # one history covers two floored ops
+    assert cs.select(list(hs), 1, floor_ops=()) == plain
+
+
+def test_a4536_the_stateful_floor_names_registered_operations():
+    import csv
+    from iceberg_compat.planner import stateful_suite
+    ops = {r["operation_id"] for r in csv.DictReader(open(REPO / "spec/phase1/operations.csv"))}
+    assert set(stateful_suite.FLOOR_OPS) <= ops and len(stateful_suite.FLOOR_OPS) == 24

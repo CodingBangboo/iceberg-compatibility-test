@@ -668,6 +668,24 @@
       "key": {
         "operation_id": "META.files",
         "client": "1.11.0",
+        "server": "1.11.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.files(fixture=position_deleted) on client 1.11.0 x server 1.11.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.289b1108d2a048bf/atomic_AT.51eb4d8563dee27be72a.json",
+        "result_sha256": "c21ae29a0316ee3b40acd857ff094d2f630b1f8af543ea0a652ee2ee215c1c10",
+        "candidate_id": "AT.51eb4d8563dee27be72a",
+        "case_id": "CASE.AT.51eb4d8563dee27be72a.c8f01c535a34",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.files",
+        "client": "1.11.0",
         "server": "1.12.0",
         "table_format": 2
       },
@@ -679,6 +697,24 @@
         "result_sha256": "30489f76c37c466739f1523b17aaa26c8f82c7af2b11806fa2c03832a1cf5ddb",
         "candidate_id": "AT.d14c4bdcc07b75b7eb20",
         "case_id": "CASE.AT.d14c4bdcc07b75b7eb20.39247584c9d3",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.files",
+        "client": "1.11.0",
+        "server": "1.12.0",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.files(fixture=position_deleted) on client 1.11.0 x server 1.12.0 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.e992e18d77a94f24/atomic_AT.26ab9aa4b6f55212eb79.json",
+        "result_sha256": "db6fdfc08442cb55c677902a908224abe49e6e3a149e67eb81474f7e8eb3666e",
+        "candidate_id": "AT.26ab9aa4b6f55212eb79",
+        "case_id": "CASE.AT.26ab9aa4b6f55212eb79.39247584c9d3",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -715,6 +751,24 @@
         "result_sha256": "13acf973a09280676473c8cbf93ccd9824ce1dec449098e2e482881f3eced940",
         "candidate_id": "AT.2b0b61a414958c8f8798",
         "case_id": "CASE.AT.2b0b61a414958c8f8798.fa15b7438243",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.files",
+        "client": "main-3c9c63e64aea",
+        "server": "1.11.0",
+        "table_format": 2
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.files(fixture=position_deleted) on client main-3c9c63e64aea x server 1.11.0 at V2: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.eb33c87e387d4fe6/atomic_AT.f6b6299e240b0dd73618.json",
+        "result_sha256": "17f24f470dc4201fa11179db1da91de305bd26d6e261439fec30a00ed23fa34f",
+        "candidate_id": "AT.f6b6299e240b0dd73618",
+        "case_id": "CASE.AT.f6b6299e240b0dd73618.75ab6d3af0ac",
         "verdict": "PASS_SUPPORTED"
       }
     },
@@ -1309,6 +1363,24 @@
         "result_sha256": "0788b14df148e2eb9b0a0b24c3330a4a2f86cd9b1fe6a94a3688a4e884ae40e3",
         "candidate_id": "AT.1c4082e858a54d197995",
         "case_id": "CASE.AT.1c4082e858a54d197995.6719113fa490",
+        "verdict": "PASS_SUPPORTED"
+      }
+    },
+    {
+      "key": {
+        "operation_id": "META.partitions",
+        "client": "1.10.2",
+        "server": "1.10.1",
+        "table_format": 4
+      },
+      "capability": "SUPPORTED",
+      "reason": "PASS_SUPPORTED atomic probe META.partitions(fixture=evolved_partition) on client 1.10.2 x server 1.10.1 at V4: data oracle matched and the catalog saw the request",
+      "evidence": {
+        "basis": "measured",
+        "run": "artifacts/p45-b7500-floor1/attempts/ATT.87a7798a370343b6/atomic_AT.673076acc6c0dd3adbfc.json",
+        "result_sha256": "31072627e44137a38fbf1c3154520551183cf66879e0ed1647798d89d5f61d0a",
+        "candidate_id": "AT.673076acc6c0dd3adbfc",
+        "case_id": "CASE.AT.673076acc6c0dd3adbfc.49edbf68503f",
         "verdict": "PASS_SUPPORTED"
       }
     },

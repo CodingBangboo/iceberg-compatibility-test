@@ -1705,3 +1705,13 @@ capability-record; P04 pooled-session validation and P11 differential.
   141 done at 16:07, about 21/h. Tier so far: 1,465 attempts, 1,451 cases with a valid
   verdict; cumulative 5,555 attempts, 5,471 cases. Your decisions: RL-0137 left as it is;
   RL-0149 fixed after the tier. Report section 2d.
+- 12-21 16:10-23:40, 7,500 tier (report section 2e). Speed-up: 74,965 leftover objects
+  purged, Docker VM 10.69 GB, third worker. RL-0155 (worker graded an OOM-killed object
+  store; 114 results invalidated, fixed, rerun in `p45-b7500-stage2c`, spec `phase4-r38`).
+  RL-0149 fixed on your instruction (catalog-db statement log as a second request
+  channel): rl149a 75/75 PASS_SUPPORTED, rl149b 146 PASS_SUPPORTED + 4 BF. Operation floor
+  (24 namespace/catalog/table/view ops, option B): floor stage 1 244 done, 0 FAIL; spec
+  `phase4-r41`, frozen-r9; floor stage 2 (116) running, 27 picks not admitted and not
+  executed. Paused 22:00-22:32 at your request. Tier so far: 2,279 attempts, 2,107 cases
+  with a valid verdict; cumulative 6,369 attempts, 6,127 cases. No new Iceberg
+  incompatibility since 16:10 (repeats of RL-0124, RL-0137, RL-0142 only).

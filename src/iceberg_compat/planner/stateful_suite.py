@@ -76,6 +76,22 @@ class Context:
     measurement: dict = field(default_factory=dict)
 
 
+#: A-45-36 (user, 2026-12-21): namespace, catalog, table and view operations the
+#: 50-history selection left without any multi-step history, plus the three
+#: RL-0149 operations, are kept in at least one history per format. The floor only
+#: appends to the selection (coverage_search.select).
+FLOOR_OPS = (
+    "NS.exists", "NS.create_if_exists", "CAT.pagination",
+    "NS.set", "NS.list", "NS.list_nested",
+    "TABLE.list", "TABLE.rename", "TABLE.rename_conflict", "TABLE.rename_cross_namespace",
+    "TABLE.ctas", "TABLE.ctas_failure", "TABLE.rtas", "TABLE.rtas_failure",
+    "TABLE.set_property", "TABLE.location", "TABLE.create_or_replace_existing",
+    "TABLE.drop_missing_guard",
+    "VIEW.create_location", "VIEW.drop", "VIEW.rename", "VIEW.replace",
+    "VIEW.set_properties", "VIEW.show_create",
+)
+
+
 def build_context(repo: Path, inputs: PlanInputs, *, selected: int = SELECTED_PER_FORMAT,
                   policy: Policy | None = None, clients=None, servers=None,
                   formats: tuple[int, ...] | None = None, pools: bool = True) -> Context:
@@ -109,7 +125,7 @@ def _build_pools(ctx: Context, formats: tuple[int, ...]) -> None:
             max_workloads=ctx.selected, deadline=deadline, memo=memo)
         curated = [w for w in pool if "curated" in w.provenance]
         search_pool = [w for w in pool if "curated" not in w.provenance and len(w) >= 2]
-        chosen = coverage_search.select(search_pool, ctx.selected)
+        chosen = coverage_search.select(search_pool, ctx.selected, floor_ops=FLOOR_OPS)
         ctx.pools[fmt] = {
             "curated": curated, "selected": chosen, "rejections": rejections,
             "coverage": {
